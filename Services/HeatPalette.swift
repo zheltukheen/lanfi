@@ -4,13 +4,52 @@ import Foundation
 /// yellow to green (strong). Pure functions only, so the mapping is
 /// unit-testable without SwiftUI.
 enum HeatPalette {
-    /// Range the ramp spans, in dBm.
+    /// Range the ramp spans when nothing better is known, in dBm.
     static let range: ClosedRange<Double> = -90...(-40)
 
-    /// RGB components in 0...1 for an RSSI value; values outside the range
+    /// The dBm window the ramp is painted over. A measured survey can span its
+    /// own weakest and strongest reading, the way NetSpot's “smart range” does,
+    /// so a clean office does not look uniformly green.
+    struct Scale: Equatable {
+        let lower: Double
+        let upper: Double
+
+        static let standard = Scale(lower: range.lowerBound, upper: range.upperBound)
+
+        var span: Double { max(upper - lower, 1) }
+        var isMeasured: Bool { self != .standard }
+    }
+
+    /// Builds a scale from survey values: the outer tenth on each side is
+    /// dropped so one outlier cannot flatten the whole map, a too-narrow span
+    /// is widened, and the result stays inside a readable dBm window.
+    static func measured(_ values: [Int], minimumSpan: Double = 10) -> Scale {
+        guard values.count >= 4 else { return .standard }
+        let sorted = values.sorted()
+        let lastIndex = sorted.count - 1
+        let low = Double(sorted[Int((Double(lastIndex) * 0.1).rounded())])
+        let high = Double(sorted[max(0, Int((Double(lastIndex) * 0.9).rounded()))])
+        var span = max(minimumSpan, high - low)
+        span = min(span, 60)
+        var lower = (low + high) / 2 - span / 2
+        var upper = lower + span
+        if lower < -100 {
+            upper += -100 - lower
+            lower = -100
+        }
+        if upper > -20 {
+            lower -= upper - (-20)
+            upper = -20
+        }
+        return Scale(lower: lower.rounded(), upper: upper.rounded())
+    }
+
+    /// RGB components in 0...1 for an RSSI value; values outside the scale
     /// clamp to the nearest end of the ramp.
-    static func rgb(_ rssi: Double) -> (r: Double, g: Double, b: Double) {
-        let t = min(max((rssi - range.lowerBound) / (range.upperBound - range.lowerBound), 0), 1)
+    static func rgb(
+        _ rssi: Double, scale: Scale = .standard
+    ) -> (r: Double, g: Double, b: Double) {
+        let t = min(max((rssi - scale.lower) / scale.span, 0), 1)
         // Four anchor stops: red → orange → yellow → green.
         return interpolate(t: t)
     }

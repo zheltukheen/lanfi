@@ -30,6 +30,37 @@ final class HeatPaletteTests: XCTestCase {
         XCTAssertEqual(high.b, highRef.b, accuracy: 0.0001)
     }
 
+    func testMeasuredScaleUsesTheSurveyRange() {
+        let values = [-82, -80, -78, -70, -66, -60, -58, -56, -54, -52]
+        let scale = HeatPalette.measured(values)
+        XCTAssertTrue(scale.isMeasured)
+        XCTAssertGreaterThan(scale.lower, -90)
+        XCTAssertLessThan(scale.upper, -40)
+        XCTAssertGreaterThanOrEqual(scale.span, 10)
+        // Endpoints of the measured scale are the ramp endpoints.
+        let weak = HeatPalette.rgb(scale.lower, scale: scale)
+        let strong = HeatPalette.rgb(scale.upper, scale: scale)
+        XCTAssertEqual(weak.r, 0.85, accuracy: 0.01)
+        XCTAssertEqual(strong.g, 0.85, accuracy: 0.01)
+    }
+
+    func testMeasuredScaleNeedsEnoughValues() {
+        XCTAssertEqual(HeatPalette.measured([-70, -60]), .standard)
+        XCTAssertEqual(HeatPalette.measured([]), .standard)
+    }
+
+    func testMeasuredScaleWidensAndClamps() {
+        // Six readings within 2 dB still get a readable span.
+        let narrow = HeatPalette.measured([-61, -60, -60, -60, -60, -59])
+        XCTAssertGreaterThanOrEqual(narrow.span, 10)
+
+        let veryStrong = HeatPalette.measured([-30, -29, -28, -27, -26, -25])
+        XCTAssertLessThanOrEqual(veryStrong.upper, -20)
+
+        let veryWeak = HeatPalette.measured([-120, -110, -100, -95, -92, -90])
+        XCTAssertGreaterThanOrEqual(veryWeak.lower, -100)
+    }
+
     func testMonotonicGreenChannel() {
         var previous = -Double.greatestFiniteMagnitude
         for rssi in stride(from: -90.0, through: -40.0, by: 5.0) {

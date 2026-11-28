@@ -2811,3 +2811,13 @@
 "Only %lld%% of this window was observed; a verdict needs more continuous recording." = "Nur %lld%% dieses Fensters wurden beobachtet; für ein Urteil braucht es mehr durchgehende Aufzeichnung.";
 
 "not observed for %@" = "nicht beobachtet für %@";
+
+"· measured scale" = "· gemessene Skala";
+
+"File count" = "Dateianzahl";
+
+"Keep every part" = "Alle Teile behalten";
+
+"Ring of %lld files" = "Ring aus %lld Dateien";
+
+"With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge." = "Mit einem Ring überschreibt tcpdump den ältesten Teil, statt die Platte zu füllen. LanFi ordnet den Ring beim Zusammenführen wieder in Aufnahmeordnung.";

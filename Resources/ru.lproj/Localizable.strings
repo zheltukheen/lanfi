@@ -2848,3 +2848,13 @@
 "Only %lld%% of this window was observed; a verdict needs more continuous recording." = "Наблюдалось только %lld%% окна; для вердикта нужна более непрерывная запись.";
 
 "not observed for %@" = "не наблюдалось %@";
+
+"· measured scale" = "· шкала по измерениям";
+
+"File count" = "Число файлов";
+
+"Keep every part" = "Хранить все части";
+
+"Ring of %lld files" = "Кольцо из %lld файлов";
+
+"With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge." = "С кольцом tcpdump перезаписывает самую старую часть вместо заполнения диска. LanFi восстанавливает порядок записи при объединении.";

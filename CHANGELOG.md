@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Added
+- **The survey heatmap scales to the measured signal range (G19).** A clean site
+  no longer looks uniformly green: the ramp now spans the survey's own readings
+  (outer tenth trimmed, narrow spans widened, clamped to a readable dBm window),
+  and the legend shows those numbers with a “measured scale” note. Falls back to
+  the fixed −90…−40 dBm window when there are fewer than four values.
+
+### Added
 - **Bounded capture files: a ring of 2, 4 or 8 parts (G1).** Alongside the size
   cap, the capture screen can now tell tcpdump to overwrite its oldest part
   (`-W`), so a long session cannot fill the disk. When a ring wraps, the parts

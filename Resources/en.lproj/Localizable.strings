@@ -2812,3 +2812,13 @@
 "Only %lld%% of this window was observed; a verdict needs more continuous recording." = "Only %lld%% of this window was observed; a verdict needs more continuous recording.";
 
 "not observed for %@" = "not observed for %@";
+
+"· measured scale" = "· measured scale";
+
+"File count" = "File count";
+
+"Keep every part" = "Keep every part";
+
+"Ring of %lld files" = "Ring of %lld files";
+
+"With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge." = "With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge.";

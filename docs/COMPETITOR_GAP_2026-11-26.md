@@ -728,12 +728,17 @@ G11 shipping. Sources are listed at the end of this section.
   MCC/MNC and a custom pair, and tests whether Wi-Fi Calling works for that
   carrier. LanFi has no calling-path check; a small slice could reuse the
   existing gateway/DNS checks plus the carrier's ePDG hostname.
-- **G18 — Export scan results as PCAP/PCAPNG (P2, S).** WiFi Explorer Pro 3.10
-  does this; LanFi parses pcap but never writes a scan as one. Synthetic radiotap
-  beacon frames would let another tool ingest a LanFi scan.
+- ~~**G18 — Export scan results as PCAP/PCAPNG.**~~ Already shipped: Data →
+  Export PCAP / PCAPNG (Synthetic Beacons) writes radiotap beacon frames from the
+  visible scan (`AnalyzerViewModel.exportPCAP`/`exportPCAPNG`). The research note
+  that claimed LanFi only reads pcap was wrong; no work is needed here.
 - **G19 — Per-floor slab materials and a data-driven heatmap scale (P2, M).**
   NetSpot models floor material/thickness/attenuation and scales the heatmap to
-  the measured range; LanFi has one fixed inter-floor loss and a fixed scale.
+  the measured range; LanFi has one fixed inter-floor loss. **The measured scale
+  shipped 2026-11-28:** `HeatPalette.Scale` + `measured()` drop the outer tenth
+  of the readings, widen a narrow span, clamp to the readable dBm window and
+  drive both the heat cells and the legend, which prints the real endpoints and
+  “measured scale”. Per-floor materials are still open.
 - **Depth, not gaps.** NetSpot's M5-only Wi-Fi 7 support is an Apple limitation,
   not a feature difference. The Aruba Utilities header spellings worth adding to
   G4b (`Channel Width (MHz)`, `Security Mode`, `Signal (dBm)`) were added on

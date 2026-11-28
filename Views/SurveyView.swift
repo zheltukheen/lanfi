@@ -23,6 +23,7 @@ struct SurveyView: View {
     @State private var showingPlanning = false
     @State private var showingMap = false
     @State private var heatGrid: HeatGridCache.Grid?
+    @State private var heatScale = HeatPalette.Scale.standard
     /// Pan and zoom of the plan view. The heat grid is still built for the
     /// fitted sheet; these only transform what is drawn, so sampling and the
     /// overlay geometry keep working in plan coordinates.
@@ -824,14 +825,18 @@ struct SurveyView: View {
                                 drawPlanGrid(context: context, rect: sheet)
                             }
                             if let heatGrid {
-                                drawHeatGrid(context: context, rect: sheet, grid: heatGrid, cell: cell)
+                                drawHeatGrid(
+                                    context: context, rect: sheet, grid: heatGrid, cell: cell,
+                                    scale: heatScale)
                             }
                             for sample in displayedSamples {
                                 let point = CGPoint(
                                     x: sheet.minX + sample.x * sheet.width,
                                     y: sheet.minY + sample.y * sheet.height
                                 )
-                                drawSample(context: context, at: point, rssi: sample.rssi)
+                                drawSample(
+                                    context: context, at: point, rssi: sample.rssi,
+                                    scale: heatScale)
                             }
                             if survey.requirement.isEnabled,
                                 let validation = SurveyValidator.evaluate(
@@ -861,6 +866,7 @@ struct SurveyView: View {
                             }.value
                             guard !Task.isCancelled else { return }
                             heatGrid = built
+                            heatScale = HeatPalette.measured(built.cells.compactMap { $0 })
                         }
                         .accessibilityLabel(String(localized: "Floor plan heatmap"))
                         .accessibilityValue(
@@ -1203,7 +1209,8 @@ struct SurveyView: View {
     }
 
     private func drawHeatGrid(
-        context: GraphicsContext, rect: CGRect, grid: HeatGridCache.Grid, cell: CGFloat
+        context: GraphicsContext, rect: CGRect, grid: HeatGridCache.Grid, cell: CGFloat,
+        scale: HeatPalette.Scale
     ) {
         let predicted = mode == .predictive && !survey.accessPoints.isEmpty
         let baseOpacity = predicted ? 0.42 : 0.46
@@ -1225,7 +1232,7 @@ struct SurveyView: View {
                             y: rect.minY + CGFloat(row) * cell,
                             width: cell + 0.5, height: cell + 0.5
                         )),
-                    with: .color(heatColor(rssi).opacity(baseOpacity * confidence))
+                    with: .color(heatColor(rssi, scale: scale).opacity(baseOpacity * confidence))
                 )
             }
         }
@@ -1319,11 +1326,14 @@ struct SurveyView: View {
 
     private var legend: some View {
         HStack(spacing: 6) {
-            Text("-90").font(.caption2).foregroundColor(.secondary)
+            Text("\(Int(heatScale.lower))").font(.caption2).foregroundColor(.secondary)
             LinearGradient(colors: [.red, .orange, .yellow, .green], startPoint: .leading, endPoint: .trailing)
                 .frame(width: 110, height: 7)
                 .clipShape(Capsule())
-            Text("-40 dBm").font(.caption2).foregroundColor(.secondary)
+            Text("\(Int(heatScale.upper)) dBm").font(.caption2).foregroundColor(.secondary)
+            if heatScale.isMeasured {
+                Text("· measured scale").font(.caption2).foregroundColor(.secondary)
+            }
             Text("· walls/rooms -8 dB").font(.caption2).foregroundColor(.secondary)
             if mode == .predictive { Text("· predictive").font(.caption2).foregroundColor(.purple) }
             if survey.requirement.isEnabled {
@@ -1405,8 +1415,11 @@ struct SurveyView: View {
         }
     }
 
-    private func drawSample(context: GraphicsContext, at point: CGPoint, rssi: Int) {
-        let color = heatColor(rssi)
+    private func drawSample(
+        context: GraphicsContext, at point: CGPoint, rssi: Int,
+        scale: HeatPalette.Scale = .standard
+    ) {
+        let color = heatColor(rssi, scale: scale)
         context.fill(
             Path(ellipseIn: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)),
             with: .color(color)
@@ -1441,8 +1454,10 @@ struct SurveyView: View {
         }
     }
 
-    private func heatColor(_ rssi: Int) -> Color {
-        let (r, g, b) = HeatPalette.rgb(Double(rssi))
+    private func heatColor(
+        _ rssi: Int, scale: HeatPalette.Scale = .standard
+    ) -> Color {
+        let (r, g, b) = HeatPalette.rgb(Double(rssi), scale: scale)
         return Color(red: r, green: g, blue: b)
     }
 }
