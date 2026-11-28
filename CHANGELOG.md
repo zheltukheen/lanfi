@@ -15,6 +15,14 @@
   playback. Covered by `LanFiTests/SpectrumRecordingTests` (cadence, both trim
   limits, round-trip, truncated, empty, newer-format and invalid-frame cases).
 
+### Fixed
+- **A period when LanFi was closed is no longer scored as a quiet network
+  (G10).** The reliability verdict now measures the holes in the monitor window:
+  gaps longer than both two minutes and five times the usual sample interval
+  become `gaps`/`unobservedSeconds`/`coverage`, and a window under 50 % coverage
+  reports “not enough data” instead of a score. The Monitor card and the combined
+  report say how long nothing was observed.
+
 ### Changed
 - **Toolkit, inspector, survey and settings strings are translated.**
   141 further strings — tool descriptions, offline capture and HARTraffic

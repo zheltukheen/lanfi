@@ -83,6 +83,46 @@ final class ReliabilityTests: XCTestCase {
         XCTAssertEqual(first.score, 35)
     }
 
+    func testAWindowWithARealGapStillScoresButReportsIt() {
+        var list = samples(count: 60, every: 60) { _ in -55 }
+        let resume = (list.last?.at ?? start).addingTimeInterval(1_800)
+        list += (0..<60).map {
+            ReliabilitySample(at: resume.addingTimeInterval(Double($0) * 60), rssi: -55)
+        }
+
+        let assessment = ReliabilityAssessor.assess(samples: list, signals: [])
+
+        XCTAssertNotNil(assessment.score)
+        XCTAssertEqual(assessment.gaps.count, 1)
+        XCTAssertEqual(assessment.gaps.first?.duration ?? 0, 1_800, accuracy: 0.5)
+        XCTAssertEqual(assessment.unobservedSeconds, 1_800, accuracy: 0.5)
+        XCTAssertLessThan(assessment.coverage, 1)
+    }
+
+    func testMostlyUnobservedWindowIsInsufficient() {
+        // Two short sessions an hour apart: plenty of samples, but most of the
+        // window has no observation at all.
+        let first = samples(count: 12, every: 60) { _ in -55 }
+        let second = first.map {
+            ReliabilitySample(at: $0.at.addingTimeInterval(3_600), rssi: $0.rssi)
+        }
+
+        let assessment = ReliabilityAssessor.assess(samples: first + second, signals: [])
+
+        XCTAssertTrue(assessment.isInsufficient)
+        XCTAssertNil(assessment.score)
+        XCTAssertLessThan(assessment.coverage, ReliabilityAssessor.minimumCoverage)
+        XCTAssertEqual(assessment.gaps.count, 1)
+    }
+
+    func testEvenlySampledWindowHasNoGaps() {
+        let assessment = ReliabilityAssessor.assess(
+            samples: samples(count: 60, every: 60) { _ in -55 }, signals: [])
+        XCTAssertTrue(assessment.gaps.isEmpty)
+        XCTAssertEqual(assessment.coverage, 1, accuracy: 0.0001)
+        XCTAssertEqual(assessment.unobservedSeconds, 0, accuracy: 0.0001)
+    }
+
     func testSignalOrderIsByCostThenName() {
         let problems = ReliabilityAssessor.problemList(
             signals([

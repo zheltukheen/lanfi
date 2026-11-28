@@ -222,6 +222,17 @@ struct MonitorView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
+                if assessment.unobservedSeconds >= 60 {
+                    Text(
+                        String(
+                            format: String(
+                                localized:
+                                    "Not observed for %@ — LanFi was closed or the Mac slept."
+                            ), durationText(assessment.unobservedSeconds))
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.orange)
+                }
                 if assessment.weakSampleShare > 0 {
                     Text(
                         String(
@@ -267,6 +278,20 @@ struct MonitorView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                if assessment.coverage < ReliabilityAssessor.minimumCoverage,
+                    assessment.unobservedSeconds >= 60
+                {
+                    Text(
+                        String(
+                            format: String(
+                                localized:
+                                    "Only %lld%% of this window was observed; a verdict needs more continuous recording."
+                            ), Int((assessment.coverage * 100).rounded()))
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .padding(DesignToken.Spacing.compact)

@@ -2805,3 +2805,9 @@
 "The recording was written by a newer version (format %lld)." = "该录制由更新版本写入（格式 %lld）。";
 
 "The recording contains a frame that cannot be replayed." = "该录制包含无法回放的帧。";
+
+"Not observed for %@ — LanFi was closed or the Mac slept." = "有 %@ 未观测——LanFi 已关闭或 Mac 已休眠。";
+
+"Only %lld%% of this window was observed; a verdict needs more continuous recording." = "该时间窗仅观测到 %lld%%，需要更连续的记录才能给出判定。";
+
+"not observed for %@" = "未观测 %@";

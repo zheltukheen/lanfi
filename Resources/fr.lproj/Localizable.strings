@@ -2805,3 +2805,9 @@
 "The recording was written by a newer version (format %lld)." = "La capture provient d'une version plus récente (format %lld).";
 
 "The recording contains a frame that cannot be replayed." = "La capture contient une image impossible à rejouer.";
+
+"Not observed for %@ — LanFi was closed or the Mac slept." = "Non observé pendant %@ — LanFi était fermé ou le Mac dormait.";
+
+"Only %lld%% of this window was observed; a verdict needs more continuous recording." = "Seuls %lld%% de cette fenêtre ont été observés ; un verdict exige un enregistrement plus continu.";
+
+"not observed for %@" = "non observé pendant %@";

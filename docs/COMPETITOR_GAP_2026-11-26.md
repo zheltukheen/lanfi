@@ -514,11 +514,18 @@ problem table. Covered by `LanFiCoreTests.ReliabilityTests` (clean, flapping,
 sparse, empty, deterministic and ordering fixtures) and
 `Tests/MonitorReliabilityTests` (event mapping, summary, report HTML).
 
+**Follow-up 2026-11-28.** The window now reports its own holes:
+`ReliabilityAssessor` measures gaps longer than both two minutes and five times
+the usual sample interval, exposes them as `gaps`, `unobservedSeconds` and
+`coverage`, and refuses a verdict below 50 % coverage — a closed app or a
+sleeping Mac is “insufficient observation”, not a quiet, healthy day. The
+Monitor card says how long LanFi did not observe, the report's reliability line
+carries the same note, and `LanFiCoreTests.ReliabilityTests` covers a real gap,
+a mostly-empty window and an evenly sampled one.
+
 Not delivered: the score covers whatever the monitor retains (24 hours by
-default), so a week-long verdict needs a longer retention, and nothing judges
-data the monitor never recorded — a period when LanFi was closed is absent from
-the window rather than reported as “insufficient observation”. The card was not
-viewed in a GUI session here.
+default), so a week-long verdict still needs a longer retention. The card was
+not viewed in a GUI session here.
 
 ### G11 — Spectrum recording and replay (P2, S/M)
 
@@ -683,6 +690,58 @@ waiting on a hardware-free slice: the remaining items are G12 (blocked on the
 helper), G13 (roaming simulation and a capacity estimate, each a product-sized
 slice), G14 (not scheduled) and the “not delivered” notes under the shipped
 gaps, which are depth rather than parity.
+
+## Research update, 28 November 2026
+
+A second read of the vendors' own release notes and product pages, prompted by
+G11 shipping. Sources are listed at the end of this section.
+
+**Confirms what we already recorded.**
+
+- Airtool 2 still advertises “file limits and rotation — limit captures by size,
+  time or number”. LanFi has size-based rotation (`-C`); time-based rotation and
+  the file-count ring remain the two open pieces of G1.
+- WiFi Lens Pro's “Continuous Observation” is exactly G12: it observes after the
+  app closes. Their notes say it pauses when the Mac sleeps, which is the same
+  permission/agent problem already marked blocked.
+- WiFi Explorer Pro 3 (3.10, June 2026) added PCAPNG/PCAP export of scan results
+  and more remote-sensor work; its 3.6.9/Jun–Sep 2026 notes are decoder fixes for
+  Wi-Fi 7 MLD parameters, AKM and cipher suites, and 802.11-2024 regulatory
+  fields — depth in the same direction as our decoded-field catalogue.
+- NetSpot 6 (August 2026) added multi-floor planning with floor-slab material,
+  thickness and attenuation, and 6.1 (November 2026) added a Smart Data Range
+  heatmap scale, plus BSSIDs, aliases and AP names in reports.
+
+**New candidates, not yet in the numbered gaps.**
+
+- **G17 — Wi-Fi Calling test (P2, S).** WiFi Lens Pro ships carrier presets with
+  MCC/MNC and a custom pair, and tests whether Wi-Fi Calling works for that
+  carrier. LanFi has no calling-path check; a small slice could reuse the
+  existing gateway/DNS checks plus the carrier's ePDG hostname.
+- **G18 — Export scan results as PCAP/PCAPNG (P2, S).** WiFi Explorer Pro 3.10
+  does this; LanFi parses pcap but never writes a scan as one. Synthetic radiotap
+  beacon frames would let another tool ingest a LanFi scan.
+- **G19 — Per-floor slab materials and a data-driven heatmap scale (P2, M).**
+  NetSpot models floor material/thickness/attenuation and scales the heatmap to
+  the measured range; LanFi has one fixed inter-floor loss and a fixed scale.
+- **Depth, not gaps.** WiFi Explorer's Aruba Utilities import (width and
+  security) is a G4b alias worth adding; NetSpot's M5-only Wi-Fi 7 support is an
+  Apple limitation, not a feature difference.
+
+Nothing here changes the priority order: G12 stays blocked, and G13 remains the
+only product-sized slice left.
+
+### Sources for this update
+
+- WiFi Lens (ShiinaLabs) README — <https://github.com/ShiinaLabs/wifi-lens>
+- WiFi Explorer release notes — <https://www.intuitibits.com/release-notes/wifiexplorer/>
+- WiFi Explorer Pro 3 release notes — <https://www.intuitibits.com/release-notes/wifiexplorerpro3/>
+- Airtool 2 product page — <https://www.intuitibits.com/products/airtool2>
+- NetSpot 6 multi-floor planning — <https://www.netspotapp.com/help/netspot-6-0-with-multi-floor-planning>
+- NetSpot 6.1 update — <https://www.netspotapp.com/help/netspot-6-1-for-windows-and-macos-minor-update>
+- Oscium MetaGeek App macOS beta — <https://www.oscium.com/blog/oscium-metageek-macos-app-support/>
+
+Read 28 November 2026.
 
 ## Sources
 

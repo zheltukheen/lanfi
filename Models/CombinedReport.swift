@@ -72,7 +72,7 @@ struct CombinedReport: Equatable {
 
         static func make(_ assessment: ReliabilityAssessment) -> ReliabilitySummary? {
             guard assessment.sampleCount > 0 else { return nil }
-            let detail: String
+            var detail: String
             if let score = assessment.score {
                 detail = String(
                     format: String(
@@ -83,6 +83,13 @@ struct CombinedReport: Equatable {
                 detail = String(
                     format: String(localized: "Not enough data: %lld samples over %@."),
                     assessment.sampleCount, duration(assessment.observedSeconds))
+            }
+            if assessment.unobservedSeconds >= 60 {
+                detail +=
+                    " · "
+                    + String(
+                        format: String(localized: "not observed for %@"),
+                        duration(assessment.unobservedSeconds))
             }
             let formatter = DateFormatter()
             formatter.dateStyle = .short

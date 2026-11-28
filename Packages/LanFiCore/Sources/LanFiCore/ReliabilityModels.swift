@@ -61,6 +61,22 @@ public struct ReliabilityProblem: Equatable, Identifiable, Sendable {
     public var id: String { signal.rawValue }
 }
 
+/// A stretch of the window with no samples: LanFi was closed, the Mac slept,
+/// or the monitor stopped recording. Kept apart from the score so a quiet
+/// period is reported as *unobserved* rather than counted as a healthy one.
+public struct ReliabilityObservationGap: Equatable, Identifiable, Sendable {
+    public let start: Date
+    public let end: Date
+
+    public init(start: Date, end: Date) {
+        self.start = start
+        self.end = end
+    }
+
+    public var id: TimeInterval { start.timeIntervalSince1970 }
+    public var duration: TimeInterval { max(0, end.timeIntervalSince(start)) }
+}
+
 public struct ReliabilityAssessment: Equatable, Sendable {
     /// Nil when the history is too sparse to score.
     public let score: Int?
@@ -72,11 +88,18 @@ public struct ReliabilityAssessment: Equatable, Sendable {
     public let problems: [ReliabilityProblem]
     public let startedAt: Date?
     public let endedAt: Date?
+    /// Periods inside the window that have no samples at all.
+    public let gaps: [ReliabilityObservationGap]
+    /// Seconds of the window no sample covers.
+    public let unobservedSeconds: TimeInterval
+    /// Share of the window that was actually observed, 0…1.
+    public let coverage: Double
 
     public init(
         score: Int?, grade: ReliabilityGrade, sampleCount: Int, observedSeconds: TimeInterval,
         averageRSSI: Int?, weakSampleShare: Double, problems: [ReliabilityProblem],
-        startedAt: Date?, endedAt: Date?
+        startedAt: Date?, endedAt: Date?, gaps: [ReliabilityObservationGap] = [],
+        unobservedSeconds: TimeInterval = 0, coverage: Double = 1
     ) {
         self.score = score
         self.grade = grade
@@ -87,11 +110,15 @@ public struct ReliabilityAssessment: Equatable, Sendable {
         self.problems = problems
         self.startedAt = startedAt
         self.endedAt = endedAt
+        self.gaps = gaps
+        self.unobservedSeconds = unobservedSeconds
+        self.coverage = coverage
     }
 
     public static let empty = ReliabilityAssessment(
         score: nil, grade: .insufficient, sampleCount: 0, observedSeconds: 0, averageRSSI: nil,
-        weakSampleShare: 0, problems: [], startedAt: nil, endedAt: nil)
+        weakSampleShare: 0, problems: [], startedAt: nil, endedAt: nil, gaps: [],
+        unobservedSeconds: 0, coverage: 1)
 
     public var isInsufficient: Bool { grade == .insufficient }
 }
@@ -108,6 +135,12 @@ public enum ReliabilityAssessor {
     /// sampling rate, not the network.
     public static let minimumSamples = 10
     public static let minimumObservation: TimeInterval = 5 * 60
+    /// A window this empty cannot describe the network, however many samples
+    /// it started with.
+    public static let minimumCoverage = 0.5
+    /// Shortest silence treated as a gap; below it, a sparse sample interval is
+    /// just a sparse sample interval.
+    public static let minimumGap: TimeInterval = 120
 
     public static func assess(
         samples: [ReliabilitySample], signals: [ReliabilitySignalRecord]
@@ -122,13 +155,19 @@ public enum ReliabilityAssessor {
         let weak = ordered.filter { $0.rssi <= -75 }.count
         let weakShare = Double(weak) / Double(ordered.count)
         let problems = problemList(signals)
-        let enough = ordered.count >= minimumSamples && observed >= minimumObservation
+        let gaps = observationGaps(ordered)
+        let unobserved = gaps.reduce(0) { $0 + $1.duration }
+        let coverage = observed > 0 ? min(1, max(0, 1 - unobserved / observed)) : 0
+        let enough =
+            ordered.count >= minimumSamples && observed >= minimumObservation
+            && coverage >= minimumCoverage
 
         guard enough else {
             return ReliabilityAssessment(
                 score: nil, grade: .insufficient, sampleCount: ordered.count,
                 observedSeconds: observed, averageRSSI: average, weakSampleShare: weakShare,
-                problems: problems, startedAt: first.at, endedAt: last.at)
+                problems: problems, startedAt: first.at, endedAt: last.at, gaps: gaps,
+                unobservedSeconds: unobserved, coverage: coverage)
         }
 
         var score = 100
@@ -149,7 +188,25 @@ public enum ReliabilityAssessor {
         return ReliabilityAssessment(
             score: score, grade: grade, sampleCount: ordered.count, observedSeconds: observed,
             averageRSSI: average, weakSampleShare: weakShare, problems: problems,
-            startedAt: first.at, endedAt: last.at)
+            startedAt: first.at, endedAt: last.at, gaps: gaps, unobservedSeconds: unobserved,
+            coverage: coverage)
+    }
+
+    /// Silences longer than both a floor and five times the usual sample
+    /// interval. A closed app or a sleeping Mac leaves one long silence;
+    /// jittered scheduling does not.
+    static func observationGaps(_ ordered: [ReliabilitySample]) -> [ReliabilityObservationGap] {
+        guard ordered.count >= 2 else { return [] }
+        let intervals = zip(ordered.dropFirst(), ordered)
+            .map { $0.at.timeIntervalSince($1.at) }
+            .filter { $0 > 0 }
+            .sorted()
+        let median = intervals.isEmpty ? 30 : intervals[intervals.count / 2]
+        let threshold = max(minimumGap, median * 5)
+        return zip(ordered, ordered.dropFirst()).compactMap { previous, next in
+            guard next.at.timeIntervalSince(previous.at) > threshold else { return nil }
+            return ReliabilityObservationGap(start: previous.at, end: next.at)
+        }
     }
 
     /// One row per signal, ordered by how much it can cost the score.

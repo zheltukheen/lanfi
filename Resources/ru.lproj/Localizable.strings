@@ -2842,3 +2842,9 @@
 "The recording was written by a newer version (format %lld)." = "Запись создана более новой версией (формат %lld).";
 
 "The recording contains a frame that cannot be replayed." = "Запись содержит кадр, который нельзя воспроизвести.";
+
+"Not observed for %@ — LanFi was closed or the Mac slept." = "Не наблюдалось %@ — LanFi был закрыт или Mac спал.";
+
+"Only %lld%% of this window was observed; a verdict needs more continuous recording." = "Наблюдалось только %lld%% окна; для вердикта нужна более непрерывная запись.";
+
+"not observed for %@" = "не наблюдалось %@";
