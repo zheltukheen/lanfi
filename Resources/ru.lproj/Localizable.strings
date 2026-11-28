@@ -2536,3 +2536,285 @@
 "Visible networks / networks in the scan" = "Видимые сети / сети в сканировании";
 
 "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one." = "Сохраните видимое сканирование под именем, затем сравните два. A — более старый, B — более новый.";
+
+"HTTP Traffic" = "HTTP-трафик";
+
+"Known Networks" = "Известные сети";
+
+"Per-AP client load, captured clients and probe patterns." = "Нагрузка клиентов по AP, пойманные клиенты и шаблоны probe-запросов.";
+
+"Per-process receive and send rates from nettop." = "Скорости приёма и отправки по процессам из nettop.";
+
+"Roaming Test" = "Тест роуминга";
+
+"Security Watch" = "Наблюдение за безопасностью";
+
+"TCP connections and the processes that own them." = "TCP-соединения и процессы, которым они принадлежат.";
+
+"The same screen as Visual Traceroute." = "Тот же экран, что и Visual Traceroute.";
+
+"EAPOL handshakes, PMKIDs and management-frame disruption" = "EAPOL-рукопожатия, PMKID и нарушения management-кадров";
+
+"Filter SSID/BSSID" = "Фильтр SSID/BSSID";
+
+"No EAPOL or management anomalies in this capture." = "В этой записи нет аномалий EAPOL или management-кадров.";
+
+"No beacons, deauth or disassociation frames counted." = "Beacon-, deauth- и disassociation-кадры не обнаружены.";
+
+"Open in Wireshark…" = "Открыть в Wireshark…";
+
+"Security…" = "Безопасность…";
+
+"Join a Wi-Fi network to see its roaming capabilities and BSSID transitions." = "Подключитесь к Wi-Fi, чтобы увидеть возможности роуминга и смену BSSID.";
+
+"No BSSID changes in the window yet. Start a walk test and move around the coverage area." = "За это окно BSSID ещё не менялся. Запустите тест-прогулку и походите по зоне покрытия.";
+
+"No connected network" = "Нет подключённой сети";
+
+"No roam events recorded by the Wi-Fi Monitor yet." = "Wi-Fi Monitor пока не записал событий роуминга.";
+
+"Start Walk Test" = "Запустить тест-прогулку";
+
+"The client is on a reasonable BSSID for this signal level." = "Клиент на разумном BSSID для такого уровня сигнала.";
+
+"Use all history" = "Вся история";
+
+"Without 802.11k/v the client scans on its own and decides when to roam; without 802.11r the handshake is repeated on every move." = "Без 802.11k/v клиент сканирует сам и решает, когда роумиться; без 802.11r рукопожатие повторяется при каждом переходе.";
+
+"Active mode is the analyzer's normal background scan; nothing else to start." = "Активный режим — обычное фоновое сканирование анализатора; запускать больше нечего.";
+
+"Capture needs one administrator authorization, like the Capture tab. Nothing is installed." = "Захват требует однократного подтверждения администратора, как и вкладка «Захват». Ничего не устанавливается.";
+
+"Dwell" = "Задержка";
+
+"One beacon interval is 102.4 ms. Longer dwell catches every access point but makes the sweep slower." = "Один интервал beacon — 102,4 мс. Большая задержка ловит каждую точку доступа, но замедляет проход.";
+
+"Passive listening finds the 6 GHz and beacon-only access points macOS active scans skip." = "Пассивное прослушивание находит 6 ГГц и точки доступа только с beacon, которые пропускает активное сканирование macOS.";
+
+"Select 5 GHz" = "Выбрать 5 ГГц";
+
+"Select 6 GHz" = "Выбрать 6 ГГц";
+
+"The monitor capture ends with its timer, then the frames are read." = "Захват в режиме monitor заканчивается по таймеру, затем кадры считываются.";
+
+"LanFi scans automatically every few seconds. Refresh now if you expected results already." = "LanFi сканирует автоматически каждые несколько секунд. Обновите сейчас, если результаты уже ожидались.";
+
+"Move closer to an access point and refresh the scan." = "Подойдите ближе к точке доступа и обновите сканирование.";
+
+"No Wi-Fi hardware" = "Нет Wi-Fi оборудования";
+
+"Scan failed" = "Сканирование не удалось";
+
+"The newest scan is older than expected, so the table may not match what is in the air right now." = "Последнее сканирование старее ожидаемого, таблица может не совпадать с тем, что сейчас в эфире.";
+
+"The scan stopped updating" = "Сканирование перестало обновляться";
+
+"macOS did not report a Wi-Fi interface. Check that this Mac has Wi-Fi and that the radio is on." = "macOS не сообщил о Wi-Fi интерфейсе. Проверьте, что на Mac есть Wi-Fi и радио включено.";
+
+"macOS hides SSIDs and BSSIDs from apps without Location Services. Other scan data still works." = "macOS скрывает SSID и BSSID от приложений без служб геолокации. Остальные данные сканирования доступны.";
+
+"A passive scan is already running." = "Пассивное сканирование уже идёт.";
+
+"Active mode uses the normal CoreWLAN scan." = "Активный режим использует обычное сканирование CoreWLAN.";
+
+"Administrator authorization was cancelled." = "Подтверждение администратора отменено.";
+
+"Monitor capture failed." = "Захват в режиме monitor не удался.";
+
+"No beacon frames were decoded. Another app may hold the interface in monitor mode." = "Beacon-кадры не декодированы. Возможно, интерфейс занят другой программой в режиме monitor.";
+
+"The channel plan is empty." = "План каналов пуст.";
+
+"The monitor capture wrote no frames. Check that Wi-Fi is on and the interface supports monitor mode." = "Захват в режиме monitor не записал кадров. Проверьте, что Wi-Fi включён и интерфейс поддерживает режим monitor.";
+
+"Wi-Fi interface not found." = "Wi-Fi интерфейс не найден.";
+
+"Captive portal check" = "Проверка captive portal";
+
+"Client error (4xx)" = "Ошибка клиента (4xx)";
+
+"Failed / blocked" = "Сбой / заблокировано";
+
+"No \"log\" object found — this is not a HAR archive." = "Объект \"log\" не найден — это не HAR-архив.";
+
+"Redirect (3xx)" = "Перенаправление (3xx)";
+
+"Server error (5xx)" = "Ошибка сервера (5xx)";
+
+"Success (2xx)" = "Успех (2xx)";
+
+"The file is not a HAR object." = "Файл не является HAR-объектом.";
+
+"Click a bar to select that network and show it in the inspector. The legend under the chart repeats these marks." = "Нажмите на столбец, чтобы выбрать сеть и показать её в инспекторе. Легенда под графиком повторяет эти обозначения.";
+
+"Each band has its own frequency axis. A bar is one access point: it starts at the access point's channel, is as wide as the channel it occupies, and its height is signal strength." = "У каждого диапазона своя ось частот. Столбец — это точка доступа: он начинается с её канала, шириной равен занятому каналу, а высота — уровень сигнала.";
+
+"Every nearby access point drawn on its own band." = "Каждая точка доступа рядом, на своём диапазоне.";
+
+"Explain this chart" = "Объяснить график";
+
+"Reading the All Bands chart" = "Как читать график «Все диапазоны»";
+
+"What is this?" = "Что это?";
+
+"What this chart shows" = "Что показывает этот график";
+
+"Alias for all selected" = "Псевдоним для всех выбранных";
+
+"Bulk annotation" = "Массовая пометка";
+
+"Channel recommendation" = "Рекомендация канала";
+
+"DFS channel — verify router/region support" = "DFS-канал — проверьте поддержку роутером и регионом";
+
+"Keep current channel" = "Оставить текущий канал";
+
+"Notes for all selected" = "Заметки для всех выбранных";
+
+"PSC channel — active scans probe it, so 6 GHz clients find it" = "PSC-канал — активные сканирования его опрашивают, поэтому клиенты 6 ГГц его находят";
+
+"Location allowed" = "Доступ к геопозиции разрешён";
+
+"Location denied — enable it in Settings" = "Доступ к геопозиции запрещён — включите в настройках";
+
+"Location failed" = "Не удалось определить геопозицию";
+
+"Location is temporarily unavailable" = "Геопозиция временно недоступна";
+
+"Location not requested" = "Геопозиция не запрошена";
+
+"Waiting for location permission" = "Ожидание разрешения на геопозицию";
+
+"±%.0f m accuracy" = "точность ±%.0f м";
+
+"New Blank Plan" = "Новый пустой план";
+
+"Off by default. Turn it on to judge sampled points against your own thresholds; the PDF and HTML report then carry the verdict." = "По умолчанию выключено. Включите, чтобы оценивать измеренные точки по своим порогам; в PDF- и HTML-отчёт тогда попадёт вердикт.";
+
+"Record points to see a verdict." = "Запишите точки, чтобы увидеть вердикт.";
+
+"Remove survey point" = "Удалить точку измерения";
+
+"Validate against requirement" = "Проверить по требованию";
+
+"· red ring = fails requirement" = "· красное кольцо = не проходит требование";
+
+"Discover…" = "Обнаружить…";
+
+"No client count in BSS Load." = "В BSS Load нет числа клиентов.";
+
+"No iBeacon / proximity beacon advertised by this BSSID." = "Этот BSSID не рассылает iBeacon или proximity-beacon.";
+
+"Per-client MAC list requires a monitor-mode capture or AP telemetry; CoreWLAN does not expose it." = "Список MAC по клиентам требует захвата в режиме monitor или телеметрии AP; CoreWLAN его не отдаёт.";
+
+"Proximity beacon" = "Proximity-beacon";
+
+"No other radios of this access point were inferred. LanFi merges radios only when an unnamed AP shares vendor, model and IE fingerprint across bands, and even then only one radio per band." = "Других радио этого точки доступа не выведено. LanFi объединяет радио только когда безымянная AP совпадает по вендору, модели и отпечатку IE между диапазонами, и даже тогда — по одному радио на диапазон.";
+
+"Nothing in this beacon limits discovery: no hidden SSID and no regulatory or scanning-channel caveat." = "В этом beacon нет ограничений обнаружения: SSID не скрыт, нет оговорок по регуляторике или каналам сканирования.";
+
+"Same access point (inferred)" = "Та же точка доступа (предположительно)";
+
+"Select this radio" = "Выбрать это радио";
+
+"Why it may be hard to see" = "Почему его может быть трудно увидеть";
+
+"Align Text" = "Выровнять текст";
+
+"Auto Size All Columns" = "Подогнать все столбцы";
+
+"Auto Size Column" = "Подогнать столбец";
+
+"Hide Column" = "Скрыть столбец";
+
+"Pin Column" = "Закрепить столбец";
+
+"Rename Column" = "Переименовать столбец";
+
+"Combined HTML" = "Сводный HTML";
+
+"Enable scheduled reports" = "Включить отчёты по расписанию";
+
+"Reports write the current scan (CSV/PDF) or the combined handover report (HTML with the latest survey, speed history and monitor events) while LanFi is running. macOS does not run this timer when the app is closed." = "Отчёты записывают текущее сканирование (CSV/PDF) или сводный отчёт для передачи (HTML с последним обмером, историей скорости и событиями монитора), пока LanFi запущен. macOS не выполняет этот таймер при закрытом приложении.";
+
+"Save settings" = "Сохранить настройки";
+
+"Write report now" = "Записать отчёт сейчас";
+
+"Add a UniFi or Meraki controller account." = "Добавьте аккаунт контроллера UniFi или Meraki.";
+
+"Add controller" = "Добавить контроллер";
+
+"Controller account" = "Аккаунт контроллера";
+
+"Delete controller account" = "Удалить аккаунт контроллера";
+
+"Fetch APs" = "Получить AP";
+
+"LanFi does not start at login." = "LanFi не запускается при входе.";
+
+"LanFi starts when you log in." = "LanFi запускается при входе.";
+
+"The login item is unavailable for this build." = "Элемент входа недоступен в этой сборке.";
+
+"Unknown login-item state." = "Неизвестное состояние элемента входа.";
+
+"Waiting for approval in System Settings → General → Login Items." = "Ожидание подтверждения в Системных настройках → Основные → Объекты входа.";
+
+"Channel changed" = "Канал изменён";
+
+"New access point" = "Новая точка доступа";
+
+"Roamed" = "Роуминг";
+
+"Security changed" = "Безопасность изменена";
+
+"Low Power Indoor (LPI)" = "Малая мощность в помещении (LPI)";
+
+"Other regulatory mode" = "Другой регуляторный режим";
+
+"Standard Power (SP)" = "Стандартная мощность (SP)";
+
+"Very Low Power (VLP)" = "Очень малая мощность (VLP)";
+
+"Hidden network name" = "Скрытое имя сети";
+
+"Missing a 6 GHz network? macOS active scans probe only the preferred scanning channels (PSC). Switch the scan mode to Passive or Directed to listen on every 6 GHz channel." = "Не хватает сети 6 ГГц? Активное сканирование macOS опрашивает только предпочтительные каналы сканирования (PSC). Переключите режим на пассивный или направленный, чтобы слушать каждый канал 6 ГГц.";
+
+"Not a preferred scanning channel" = "Не предпочтительный канал сканирования";
+
+"This access point does not broadcast an SSID. Scans still report its BSSID, channel and security." = "Эта точка доступа не рассылает SSID. Сканирование всё равно сообщает BSSID, канал и безопасность.";
+
+"Ad-hoc signed build · notarization requires an Apple Developer account" = "Сборка подписана ad-hoc · нотаризация требует аккаунта Apple Developer";
+
+"Native macOS Wi‑Fi diagnostician" = "Нативный Wi‑Fi-диагност для macOS";
+
+"Releases" = "Релизы";
+
+"© 2025–2026 zheltukheen and LanFi contributors" = "© 2025–2026 zheltukheen и участники LanFi";
+
+"History mode" = "Режим истории";
+
+"Leave full screen" = "Выйти из полноэкранного режима";
+
+"Open history in a window" = "Открыть историю в окне";
+
+"Signal history" = "История сигнала";
+
+"solid signal · dashed noise" = "сплошная — сигнал · пунктир — шум";
+
+"Blank plan created · %.0f × %.0f m. Draw walls and click to sample." = "Пустой план создан · %.0f × %.0f м. Нарисуйте стены и щёлкайте для измерений.";
+
+"GPS track · %lld points · %.0f m." = "GPS-трек · %lld точек · %.0f м.";
+
+"Last sample tagged with the current location." = "Последняя точка отмечена текущей геопозицией.";
+
+"Planned %lld access points." = "Запланировано точек доступа: %lld.";
+
+"A single AP reaches far at this target — verify with a walk-through." = "Одна AP при такой цели покрывает далеко — проверьте обходом.";
+
+"Coverage is below 90%; add an AP or lower the target." = "Покрытие ниже 90 %; добавьте AP или снизьте цель.";
+
+"Free-space radius %.1f m at %d dBm target." = "Радиус в свободном пространстве %.1f м при цели %d дБм.";
+
+"Walls, floors and furniture reduce coverage; add walls to refine." = "Стены, перекрытия и мебель уменьшают покрытие; добавьте стены для точности.";

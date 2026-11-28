@@ -2500,3 +2500,285 @@
 "Visible networks / networks in the scan" = "Visible networks / networks in the scan";
 
 "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one." = "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one.";
+
+"HTTP Traffic" = "HTTP Traffic";
+
+"Known Networks" = "Known Networks";
+
+"Per-AP client load, captured clients and probe patterns." = "Per-AP client load, captured clients and probe patterns.";
+
+"Per-process receive and send rates from nettop." = "Per-process receive and send rates from nettop.";
+
+"Roaming Test" = "Roaming Test";
+
+"Security Watch" = "Security Watch";
+
+"TCP connections and the processes that own them." = "TCP connections and the processes that own them.";
+
+"The same screen as Visual Traceroute." = "The same screen as Visual Traceroute.";
+
+"EAPOL handshakes, PMKIDs and management-frame disruption" = "EAPOL handshakes, PMKIDs and management-frame disruption";
+
+"Filter SSID/BSSID" = "Filter SSID/BSSID";
+
+"No EAPOL or management anomalies in this capture." = "No EAPOL or management anomalies in this capture.";
+
+"No beacons, deauth or disassociation frames counted." = "No beacons, deauth or disassociation frames counted.";
+
+"Open in Wireshark…" = "Open in Wireshark…";
+
+"Security…" = "Security…";
+
+"Join a Wi-Fi network to see its roaming capabilities and BSSID transitions." = "Join a Wi-Fi network to see its roaming capabilities and BSSID transitions.";
+
+"No BSSID changes in the window yet. Start a walk test and move around the coverage area." = "No BSSID changes in the window yet. Start a walk test and move around the coverage area.";
+
+"No connected network" = "No connected network";
+
+"No roam events recorded by the Wi-Fi Monitor yet." = "No roam events recorded by the Wi-Fi Monitor yet.";
+
+"Start Walk Test" = "Start Walk Test";
+
+"The client is on a reasonable BSSID for this signal level." = "The client is on a reasonable BSSID for this signal level.";
+
+"Use all history" = "Use all history";
+
+"Without 802.11k/v the client scans on its own and decides when to roam; without 802.11r the handshake is repeated on every move." = "Without 802.11k/v the client scans on its own and decides when to roam; without 802.11r the handshake is repeated on every move.";
+
+"Active mode is the analyzer's normal background scan; nothing else to start." = "Active mode is the analyzer's normal background scan; nothing else to start.";
+
+"Capture needs one administrator authorization, like the Capture tab. Nothing is installed." = "Capture needs one administrator authorization, like the Capture tab. Nothing is installed.";
+
+"Dwell" = "Dwell";
+
+"One beacon interval is 102.4 ms. Longer dwell catches every access point but makes the sweep slower." = "One beacon interval is 102.4 ms. Longer dwell catches every access point but makes the sweep slower.";
+
+"Passive listening finds the 6 GHz and beacon-only access points macOS active scans skip." = "Passive listening finds the 6 GHz and beacon-only access points macOS active scans skip.";
+
+"Select 5 GHz" = "Select 5 GHz";
+
+"Select 6 GHz" = "Select 6 GHz";
+
+"The monitor capture ends with its timer, then the frames are read." = "The monitor capture ends with its timer, then the frames are read.";
+
+"LanFi scans automatically every few seconds. Refresh now if you expected results already." = "LanFi scans automatically every few seconds. Refresh now if you expected results already.";
+
+"Move closer to an access point and refresh the scan." = "Move closer to an access point and refresh the scan.";
+
+"No Wi-Fi hardware" = "No Wi-Fi hardware";
+
+"Scan failed" = "Scan failed";
+
+"The newest scan is older than expected, so the table may not match what is in the air right now." = "The newest scan is older than expected, so the table may not match what is in the air right now.";
+
+"The scan stopped updating" = "The scan stopped updating";
+
+"macOS did not report a Wi-Fi interface. Check that this Mac has Wi-Fi and that the radio is on." = "macOS did not report a Wi-Fi interface. Check that this Mac has Wi-Fi and that the radio is on.";
+
+"macOS hides SSIDs and BSSIDs from apps without Location Services. Other scan data still works." = "macOS hides SSIDs and BSSIDs from apps without Location Services. Other scan data still works.";
+
+"A passive scan is already running." = "A passive scan is already running.";
+
+"Active mode uses the normal CoreWLAN scan." = "Active mode uses the normal CoreWLAN scan.";
+
+"Administrator authorization was cancelled." = "Administrator authorization was cancelled.";
+
+"Monitor capture failed." = "Monitor capture failed.";
+
+"No beacon frames were decoded. Another app may hold the interface in monitor mode." = "No beacon frames were decoded. Another app may hold the interface in monitor mode.";
+
+"The channel plan is empty." = "The channel plan is empty.";
+
+"The monitor capture wrote no frames. Check that Wi-Fi is on and the interface supports monitor mode." = "The monitor capture wrote no frames. Check that Wi-Fi is on and the interface supports monitor mode.";
+
+"Wi-Fi interface not found." = "Wi-Fi interface not found.";
+
+"Captive portal check" = "Captive portal check";
+
+"Client error (4xx)" = "Client error (4xx)";
+
+"Failed / blocked" = "Failed / blocked";
+
+"No \"log\" object found — this is not a HAR archive." = "No \"log\" object found — this is not a HAR archive.";
+
+"Redirect (3xx)" = "Redirect (3xx)";
+
+"Server error (5xx)" = "Server error (5xx)";
+
+"Success (2xx)" = "Success (2xx)";
+
+"The file is not a HAR object." = "The file is not a HAR object.";
+
+"Click a bar to select that network and show it in the inspector. The legend under the chart repeats these marks." = "Click a bar to select that network and show it in the inspector. The legend under the chart repeats these marks.";
+
+"Each band has its own frequency axis. A bar is one access point: it starts at the access point's channel, is as wide as the channel it occupies, and its height is signal strength." = "Each band has its own frequency axis. A bar is one access point: it starts at the access point's channel, is as wide as the channel it occupies, and its height is signal strength.";
+
+"Every nearby access point drawn on its own band." = "Every nearby access point drawn on its own band.";
+
+"Explain this chart" = "Explain this chart";
+
+"Reading the All Bands chart" = "Reading the All Bands chart";
+
+"What is this?" = "What is this?";
+
+"What this chart shows" = "What this chart shows";
+
+"Alias for all selected" = "Alias for all selected";
+
+"Bulk annotation" = "Bulk annotation";
+
+"Channel recommendation" = "Channel recommendation";
+
+"DFS channel — verify router/region support" = "DFS channel — verify router/region support";
+
+"Keep current channel" = "Keep current channel";
+
+"Notes for all selected" = "Notes for all selected";
+
+"PSC channel — active scans probe it, so 6 GHz clients find it" = "PSC channel — active scans probe it, so 6 GHz clients find it";
+
+"Location allowed" = "Location allowed";
+
+"Location denied — enable it in Settings" = "Location denied — enable it in Settings";
+
+"Location failed" = "Location failed";
+
+"Location is temporarily unavailable" = "Location is temporarily unavailable";
+
+"Location not requested" = "Location not requested";
+
+"Waiting for location permission" = "Waiting for location permission";
+
+"±%.0f m accuracy" = "±%.0f m accuracy";
+
+"New Blank Plan" = "New Blank Plan";
+
+"Off by default. Turn it on to judge sampled points against your own thresholds; the PDF and HTML report then carry the verdict." = "Off by default. Turn it on to judge sampled points against your own thresholds; the PDF and HTML report then carry the verdict.";
+
+"Record points to see a verdict." = "Record points to see a verdict.";
+
+"Remove survey point" = "Remove survey point";
+
+"Validate against requirement" = "Validate against requirement";
+
+"· red ring = fails requirement" = "· red ring = fails requirement";
+
+"Discover…" = "Discover…";
+
+"No client count in BSS Load." = "No client count in BSS Load.";
+
+"No iBeacon / proximity beacon advertised by this BSSID." = "No iBeacon / proximity beacon advertised by this BSSID.";
+
+"Per-client MAC list requires a monitor-mode capture or AP telemetry; CoreWLAN does not expose it." = "Per-client MAC list requires a monitor-mode capture or AP telemetry; CoreWLAN does not expose it.";
+
+"Proximity beacon" = "Proximity beacon";
+
+"No other radios of this access point were inferred. LanFi merges radios only when an unnamed AP shares vendor, model and IE fingerprint across bands, and even then only one radio per band." = "No other radios of this access point were inferred. LanFi merges radios only when an unnamed AP shares vendor, model and IE fingerprint across bands, and even then only one radio per band.";
+
+"Nothing in this beacon limits discovery: no hidden SSID and no regulatory or scanning-channel caveat." = "Nothing in this beacon limits discovery: no hidden SSID and no regulatory or scanning-channel caveat.";
+
+"Same access point (inferred)" = "Same access point (inferred)";
+
+"Select this radio" = "Select this radio";
+
+"Why it may be hard to see" = "Why it may be hard to see";
+
+"Align Text" = "Align Text";
+
+"Auto Size All Columns" = "Auto Size All Columns";
+
+"Auto Size Column" = "Auto Size Column";
+
+"Hide Column" = "Hide Column";
+
+"Pin Column" = "Pin Column";
+
+"Rename Column" = "Rename Column";
+
+"Combined HTML" = "Combined HTML";
+
+"Enable scheduled reports" = "Enable scheduled reports";
+
+"Reports write the current scan (CSV/PDF) or the combined handover report (HTML with the latest survey, speed history and monitor events) while LanFi is running. macOS does not run this timer when the app is closed." = "Reports write the current scan (CSV/PDF) or the combined handover report (HTML with the latest survey, speed history and monitor events) while LanFi is running. macOS does not run this timer when the app is closed.";
+
+"Save settings" = "Save settings";
+
+"Write report now" = "Write report now";
+
+"Add a UniFi or Meraki controller account." = "Add a UniFi or Meraki controller account.";
+
+"Add controller" = "Add controller";
+
+"Controller account" = "Controller account";
+
+"Delete controller account" = "Delete controller account";
+
+"Fetch APs" = "Fetch APs";
+
+"LanFi does not start at login." = "LanFi does not start at login.";
+
+"LanFi starts when you log in." = "LanFi starts when you log in.";
+
+"The login item is unavailable for this build." = "The login item is unavailable for this build.";
+
+"Unknown login-item state." = "Unknown login-item state.";
+
+"Waiting for approval in System Settings → General → Login Items." = "Waiting for approval in System Settings → General → Login Items.";
+
+"Channel changed" = "Channel changed";
+
+"New access point" = "New access point";
+
+"Roamed" = "Roamed";
+
+"Security changed" = "Security changed";
+
+"Low Power Indoor (LPI)" = "Low Power Indoor (LPI)";
+
+"Other regulatory mode" = "Other regulatory mode";
+
+"Standard Power (SP)" = "Standard Power (SP)";
+
+"Very Low Power (VLP)" = "Very Low Power (VLP)";
+
+"Hidden network name" = "Hidden network name";
+
+"Missing a 6 GHz network? macOS active scans probe only the preferred scanning channels (PSC). Switch the scan mode to Passive or Directed to listen on every 6 GHz channel." = "Missing a 6 GHz network? macOS active scans probe only the preferred scanning channels (PSC). Switch the scan mode to Passive or Directed to listen on every 6 GHz channel.";
+
+"Not a preferred scanning channel" = "Not a preferred scanning channel";
+
+"This access point does not broadcast an SSID. Scans still report its BSSID, channel and security." = "This access point does not broadcast an SSID. Scans still report its BSSID, channel and security.";
+
+"Ad-hoc signed build · notarization requires an Apple Developer account" = "Ad-hoc signed build · notarization requires an Apple Developer account";
+
+"Native macOS Wi‑Fi diagnostician" = "Native macOS Wi‑Fi diagnostician";
+
+"Releases" = "Releases";
+
+"© 2025–2026 zheltukheen and LanFi contributors" = "© 2025–2026 zheltukheen and LanFi contributors";
+
+"History mode" = "History mode";
+
+"Leave full screen" = "Leave full screen";
+
+"Open history in a window" = "Open history in a window";
+
+"Signal history" = "Signal history";
+
+"solid signal · dashed noise" = "solid signal · dashed noise";
+
+"Blank plan created · %.0f × %.0f m. Draw walls and click to sample." = "Blank plan created · %.0f × %.0f m. Draw walls and click to sample.";
+
+"GPS track · %lld points · %.0f m." = "GPS track · %lld points · %.0f m.";
+
+"Last sample tagged with the current location." = "Last sample tagged with the current location.";
+
+"Planned %lld access points." = "Planned %lld access points.";
+
+"A single AP reaches far at this target — verify with a walk-through." = "A single AP reaches far at this target — verify with a walk-through.";
+
+"Coverage is below 90%; add an AP or lower the target." = "Coverage is below 90%; add an AP or lower the target.";
+
+"Free-space radius %.1f m at %d dBm target." = "Free-space radius %.1f m at %d dBm target.";
+
+"Walls, floors and furniture reduce coverage; add walls to refine." = "Walls, floors and furniture reduce coverage; add walls to refine.";

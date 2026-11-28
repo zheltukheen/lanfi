@@ -2499,3 +2499,285 @@
 "Visible networks / networks in the scan" = "可见网络 / 扫描中的网络";
 
 "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one." = "为当前可见扫描命名保存，然后比较其中两个。A 是较早的扫描，B 是较新的。";
+
+"HTTP Traffic" = "HTTP 流量";
+
+"Known Networks" = "已知网络";
+
+"Per-AP client load, captured clients and probe patterns." = "按 AP 的客户端负载、捕获的客户端与探测模式。";
+
+"Per-process receive and send rates from nettop." = "来自 nettop 的每进程收发速率。";
+
+"Roaming Test" = "漫游测试";
+
+"Security Watch" = "安全监视";
+
+"TCP connections and the processes that own them." = "TCP 连接及其所属进程。";
+
+"The same screen as Visual Traceroute." = "与可视化路由跟踪相同的界面。";
+
+"EAPOL handshakes, PMKIDs and management-frame disruption" = "EAPOL 握手、PMKID 与管理帧干扰";
+
+"Filter SSID/BSSID" = "筛选 SSID/BSSID";
+
+"No EAPOL or management anomalies in this capture." = "此捕获中没有 EAPOL 或管理帧异常。";
+
+"No beacons, deauth or disassociation frames counted." = "未统计到信标、解除认证或解除关联帧。";
+
+"Open in Wireshark…" = "在 Wireshark 中打开…";
+
+"Security…" = "安全性…";
+
+"Join a Wi-Fi network to see its roaming capabilities and BSSID transitions." = "连接 Wi-Fi 网络以查看其漫游能力与 BSSID 切换。";
+
+"No BSSID changes in the window yet. Start a walk test and move around the coverage area." = "该时间窗内尚无 BSSID 变化。启动步行测试并在覆盖区域内移动。";
+
+"No connected network" = "未连接网络";
+
+"No roam events recorded by the Wi-Fi Monitor yet." = "Wi-Fi 监视器尚未记录漫游事件。";
+
+"Start Walk Test" = "开始步行测试";
+
+"The client is on a reasonable BSSID for this signal level." = "对于该信号强度，客户端所处的 BSSID 合理。";
+
+"Use all history" = "使用全部历史";
+
+"Without 802.11k/v the client scans on its own and decides when to roam; without 802.11r the handshake is repeated on every move." = "没有 802.11k/v 时，客户端自行扫描并决定何时漫游；没有 802.11r 时，每次切换都要重新握手。";
+
+"Active mode is the analyzer's normal background scan; nothing else to start." = "主动模式就是分析器的常规后台扫描，无需再启动。";
+
+"Capture needs one administrator authorization, like the Capture tab. Nothing is installed." = "捕获需要一次管理员授权，与“捕获”标签页相同。不会安装任何内容。";
+
+"Dwell" = "驻留";
+
+"One beacon interval is 102.4 ms. Longer dwell catches every access point but makes the sweep slower." = "一个信标间隔为 102.4 毫秒。驻留更久可捕获每个接入点，但扫描更慢。";
+
+"Passive listening finds the 6 GHz and beacon-only access points macOS active scans skip." = "被动监听可发现 macOS 主动扫描跳过的 6 GHz 与仅发信标的接入点。";
+
+"Select 5 GHz" = "选择 5 GHz";
+
+"Select 6 GHz" = "选择 6 GHz";
+
+"The monitor capture ends with its timer, then the frames are read." = "监听捕获按计时结束，然后读取帧。";
+
+"LanFi scans automatically every few seconds. Refresh now if you expected results already." = "LanFi 每隔几秒自动扫描。若你已预期有结果，请立即刷新。";
+
+"Move closer to an access point and refresh the scan." = "靠近接入点并刷新扫描。";
+
+"No Wi-Fi hardware" = "无 Wi-Fi 硬件";
+
+"Scan failed" = "扫描失败";
+
+"The newest scan is older than expected, so the table may not match what is in the air right now." = "最新扫描比预期更旧，表格可能与当前空中状况不符。";
+
+"The scan stopped updating" = "扫描已停止更新";
+
+"macOS did not report a Wi-Fi interface. Check that this Mac has Wi-Fi and that the radio is on." = "macOS 未报告 Wi-Fi 接口。请确认此 Mac 具备 Wi-Fi 且无线已开启。";
+
+"macOS hides SSIDs and BSSIDs from apps without Location Services. Other scan data still works." = "macOS 会对未获定位服务的应用隐藏 SSID 与 BSSID，其他扫描数据仍可用。";
+
+"A passive scan is already running." = "被动扫描已在进行中。";
+
+"Active mode uses the normal CoreWLAN scan." = "主动模式使用常规 CoreWLAN 扫描。";
+
+"Administrator authorization was cancelled." = "管理员授权已取消。";
+
+"Monitor capture failed." = "监听捕获失败。";
+
+"No beacon frames were decoded. Another app may hold the interface in monitor mode." = "未解码到信标帧。可能有其他应用占用接口处于监听模式。";
+
+"The channel plan is empty." = "信道计划为空。";
+
+"The monitor capture wrote no frames. Check that Wi-Fi is on and the interface supports monitor mode." = "监听捕获未写入任何帧。请确认 Wi-Fi 已开启且接口支持监听模式。";
+
+"Wi-Fi interface not found." = "未找到 Wi-Fi 接口。";
+
+"Captive portal check" = "强制门户检测";
+
+"Client error (4xx)" = "客户端错误 (4xx)";
+
+"Failed / blocked" = "失败 / 被阻止";
+
+"No \"log\" object found — this is not a HAR archive." = "未找到 \"log\" 对象——这不是 HAR 归档。";
+
+"Redirect (3xx)" = "重定向 (3xx)";
+
+"Server error (5xx)" = "服务器错误 (5xx)";
+
+"Success (2xx)" = "成功 (2xx)";
+
+"The file is not a HAR object." = "该文件不是 HAR 对象。";
+
+"Click a bar to select that network and show it in the inspector. The legend under the chart repeats these marks." = "点击柱条可选择该网络并在检查器中显示。图表下方的图例重复这些标记。";
+
+"Each band has its own frequency axis. A bar is one access point: it starts at the access point's channel, is as wide as the channel it occupies, and its height is signal strength." = "每个频段都有自己的频率轴。柱条代表一个接入点：从该接入点的信道开始，宽度等于占用信道，高度为信号强度。";
+
+"Every nearby access point drawn on its own band." = "附近每个接入点都绘制在其所属频段上。";
+
+"Explain this chart" = "解释此图表";
+
+"Reading the All Bands chart" = "如何阅读“所有频段”图表";
+
+"What is this?" = "这是什么？";
+
+"What this chart shows" = "此图表展示的内容";
+
+"Alias for all selected" = "为所有选中项设置别名";
+
+"Bulk annotation" = "批量标注";
+
+"Channel recommendation" = "信道建议";
+
+"DFS channel — verify router/region support" = "DFS 信道——请确认路由器/区域支持";
+
+"Keep current channel" = "保持当前信道";
+
+"Notes for all selected" = "为所有选中项添加备注";
+
+"PSC channel — active scans probe it, so 6 GHz clients find it" = "PSC 信道——主动扫描会探测它，6 GHz 客户端因此能找到它";
+
+"Location allowed" = "已允许定位";
+
+"Location denied — enable it in Settings" = "定位被拒绝——请在设置中开启";
+
+"Location failed" = "定位失败";
+
+"Location is temporarily unavailable" = "定位暂时不可用";
+
+"Location not requested" = "未请求定位";
+
+"Waiting for location permission" = "等待定位权限";
+
+"±%.0f m accuracy" = "精度 ±%.0f 米";
+
+"New Blank Plan" = "新建空白计划";
+
+"Off by default. Turn it on to judge sampled points against your own thresholds; the PDF and HTML report then carry the verdict." = "默认关闭。开启后按你设定的阈值判定采样点，PDF 与 HTML 报告会带上判定结果。";
+
+"Record points to see a verdict." = "记录采样点后即可查看判定。";
+
+"Remove survey point" = "删除测量点";
+
+"Validate against requirement" = "按需求校验";
+
+"· red ring = fails requirement" = "· 红圈 = 不满足要求";
+
+"Discover…" = "发现…";
+
+"No client count in BSS Load." = "BSS Load 中没有客户端数量。";
+
+"No iBeacon / proximity beacon advertised by this BSSID." = "该 BSSID 未广播 iBeacon / 近场信标。";
+
+"Per-client MAC list requires a monitor-mode capture or AP telemetry; CoreWLAN does not expose it." = "每客户端 MAC 列表需要监听模式捕获或 AP 遥测；CoreWLAN 不提供。";
+
+"Proximity beacon" = "近场信标";
+
+"No other radios of this access point were inferred. LanFi merges radios only when an unnamed AP shares vendor, model and IE fingerprint across bands, and even then only one radio per band." = "未推断出该接入点的其他射频。只有当未命名 AP 在各频段共享厂商、型号与 IE 指纹时 LanFi 才合并射频，即便如此每个频段也只合并一个。";
+
+"Nothing in this beacon limits discovery: no hidden SSID and no regulatory or scanning-channel caveat." = "此信标没有任何限制发现的因素：没有隐藏 SSID，也没有法规或扫描信道方面的限制。";
+
+"Same access point (inferred)" = "同一接入点（推断）";
+
+"Select this radio" = "选择此射频";
+
+"Why it may be hard to see" = "为何可能难以发现";
+
+"Align Text" = "对齐文本";
+
+"Auto Size All Columns" = "自动调整所有列宽";
+
+"Auto Size Column" = "自动调整列宽";
+
+"Hide Column" = "隐藏列";
+
+"Pin Column" = "固定列";
+
+"Rename Column" = "重命名列";
+
+"Combined HTML" = "合并 HTML";
+
+"Enable scheduled reports" = "启用定时报告";
+
+"Reports write the current scan (CSV/PDF) or the combined handover report (HTML with the latest survey, speed history and monitor events) while LanFi is running. macOS does not run this timer when the app is closed." = "报告会写入当前扫描（CSV/PDF）或综合交接报告（HTML，含最新测量、速度历史与监视事件），仅在 LanFi 运行时进行。macOS 在应用关闭时不会执行此定时器。";
+
+"Save settings" = "保存设置";
+
+"Write report now" = "立即生成报告";
+
+"Add a UniFi or Meraki controller account." = "添加 UniFi 或 Meraki 控制器账户。";
+
+"Add controller" = "添加控制器";
+
+"Controller account" = "控制器账户";
+
+"Delete controller account" = "删除控制器账户";
+
+"Fetch APs" = "获取 AP";
+
+"LanFi does not start at login." = "LanFi 不会在登录时启动。";
+
+"LanFi starts when you log in." = "LanFi 会在登录时启动。";
+
+"The login item is unavailable for this build." = "此版本无法使用登录项。";
+
+"Unknown login-item state." = "登录项状态未知。";
+
+"Waiting for approval in System Settings → General → Login Items." = "等待在“系统设置”→“通用”→“登录项”中批准。";
+
+"Channel changed" = "信道已更改";
+
+"New access point" = "新接入点";
+
+"Roamed" = "已漫游";
+
+"Security changed" = "安全性已更改";
+
+"Low Power Indoor (LPI)" = "低功率室内 (LPI)";
+
+"Other regulatory mode" = "其他法规模式";
+
+"Standard Power (SP)" = "标准功率 (SP)";
+
+"Very Low Power (VLP)" = "超低功率 (VLP)";
+
+"Hidden network name" = "隐藏的网络名称";
+
+"Missing a 6 GHz network? macOS active scans probe only the preferred scanning channels (PSC). Switch the scan mode to Passive or Directed to listen on every 6 GHz channel." = "缺少 6 GHz 网络？macOS 主动扫描只探测首选扫描信道（PSC）。将扫描模式切换为被动或定向，以监听每个 6 GHz 信道。";
+
+"Not a preferred scanning channel" = "不是首选扫描信道";
+
+"This access point does not broadcast an SSID. Scans still report its BSSID, channel and security." = "该接入点不广播 SSID。扫描仍会报告其 BSSID、信道与安全性。";
+
+"Ad-hoc signed build · notarization requires an Apple Developer account" = "ad-hoc 签名版本 · 公证需要 Apple Developer 账户";
+
+"Native macOS Wi‑Fi diagnostician" = "原生 macOS Wi‑Fi 诊断工具";
+
+"Releases" = "版本发布";
+
+"© 2025–2026 zheltukheen and LanFi contributors" = "© 2025–2026 zheltukheen 与 LanFi 贡献者";
+
+"History mode" = "历史模式";
+
+"Leave full screen" = "退出全屏";
+
+"Open history in a window" = "在窗口中打开历史";
+
+"Signal history" = "信号历史";
+
+"solid signal · dashed noise" = "实线：信号 · 虚线：噪声";
+
+"Blank plan created · %.0f × %.0f m. Draw walls and click to sample." = "已创建空白计划 · %.0f × %.0f 米。绘制墙体并点击采样。";
+
+"GPS track · %lld points · %.0f m." = "GPS 轨迹 · %lld 个点 · %.0f 米。";
+
+"Last sample tagged with the current location." = "最新采样点已标记当前位置。";
+
+"Planned %lld access points." = "已规划 %lld 个接入点。";
+
+"A single AP reaches far at this target — verify with a walk-through." = "该目标下单台 AP 覆盖很远——请实地走查确认。";
+
+"Coverage is below 90%; add an AP or lower the target." = "覆盖率低于 90%，请增加 AP 或降低目标。";
+
+"Free-space radius %.1f m at %d dBm target." = "自由空间半径 %.1f 米，目标 %d dBm。";
+
+"Walls, floors and furniture reduce coverage; add walls to refine." = "墙体、楼板与家具会降低覆盖；添加墙体以提高精度。";

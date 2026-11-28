@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Changed
+- **Toolkit, inspector, survey and settings strings are translated.**
+  141 further strings — tool descriptions, offline capture and HARTraffic
+  statuses, the roaming walk test, passive scan and its errors, the empty
+  states, RF overview help, inspector sections for annotations, proximity and
+  regulatory detail, the table's column menu, location status, scheduled
+  reports, controller accounts, login-item state, 6 GHz power modes and survey
+  planning text — now exist in all five languages. The untranslated backlog is
+  175.
 - **Security, monitor, survey, first-run and filter strings are translated.**
   107 further strings — the 802.11 reason codes and Security Watch findings, the
   monitor's alerts, histories and clear confirmation, survey planning, the

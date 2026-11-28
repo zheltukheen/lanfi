@@ -2499,3 +2499,285 @@
 "Visible networks / networks in the scan" = "Réseaux visibles / réseaux du balayage";
 
 "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one." = "Enregistrez le balayage visible sous un nom, puis comparez-en deux. A est le plus ancien, B le plus récent.";
+
+"HTTP Traffic" = "Trafic HTTP";
+
+"Known Networks" = "Réseaux connus";
+
+"Per-AP client load, captured clients and probe patterns." = "Charge client par AP, clients capturés et motifs de probe.";
+
+"Per-process receive and send rates from nettop." = "Débits reçus et envoyés par processus via nettop.";
+
+"Roaming Test" = "Test d'itinérance";
+
+"Security Watch" = "Veille sécurité";
+
+"TCP connections and the processes that own them." = "Connexions TCP et les processus qui les possèdent.";
+
+"The same screen as Visual Traceroute." = "Le même écran que Visual Traceroute.";
+
+"EAPOL handshakes, PMKIDs and management-frame disruption" = "Poignées de main EAPOL, PMKID et perturbations des trames de gestion";
+
+"Filter SSID/BSSID" = "Filtrer SSID/BSSID";
+
+"No EAPOL or management anomalies in this capture." = "Aucune anomalie EAPOL ou de gestion dans cette capture.";
+
+"No beacons, deauth or disassociation frames counted." = "Aucune trame beacon, deauth ou de désassociation comptée.";
+
+"Open in Wireshark…" = "Ouvrir dans Wireshark…";
+
+"Security…" = "Sécurité…";
+
+"Join a Wi-Fi network to see its roaming capabilities and BSSID transitions." = "Connectez-vous à un réseau Wi-Fi pour voir ses capacités d'itinérance et les changements de BSSID.";
+
+"No BSSID changes in the window yet. Start a walk test and move around the coverage area." = "Aucun changement de BSSID dans la fenêtre. Lancez un test de marche et déplacez-vous dans la zone couverte.";
+
+"No connected network" = "Aucun réseau connecté";
+
+"No roam events recorded by the Wi-Fi Monitor yet." = "Aucun événement d'itinérance enregistré par le moniteur Wi-Fi.";
+
+"Start Walk Test" = "Lancer le test de marche";
+
+"The client is on a reasonable BSSID for this signal level." = "Le client est sur un BSSID raisonnable pour ce niveau de signal.";
+
+"Use all history" = "Utiliser tout l'historique";
+
+"Without 802.11k/v the client scans on its own and decides when to roam; without 802.11r the handshake is repeated on every move." = "Sans 802.11k/v, le client scanne seul et décide de l'itinérance ; sans 802.11r, la poignée de main est répétée à chaque déplacement.";
+
+"Active mode is the analyzer's normal background scan; nothing else to start." = "Le mode actif est le balayage d'arrière-plan normal de l'analyseur ; rien d'autre à lancer.";
+
+"Capture needs one administrator authorization, like the Capture tab. Nothing is installed." = "La capture nécessite une autorisation administrateur, comme l'onglet Capture. Rien n'est installé.";
+
+"Dwell" = "Durée de séjour";
+
+"One beacon interval is 102.4 ms. Longer dwell catches every access point but makes the sweep slower." = "Un intervalle de beacon est de 102,4 ms. Une durée plus longue capte chaque point d'accès mais ralentit le balayage.";
+
+"Passive listening finds the 6 GHz and beacon-only access points macOS active scans skip." = "L'écoute passive trouve les points d'accès 6 GHz et beacon-only que les balayages actifs de macOS ignorent.";
+
+"Select 5 GHz" = "Sélectionner 5 GHz";
+
+"Select 6 GHz" = "Sélectionner 6 GHz";
+
+"The monitor capture ends with its timer, then the frames are read." = "La capture monitor se termine avec son minuteur, puis les trames sont lues.";
+
+"LanFi scans automatically every few seconds. Refresh now if you expected results already." = "LanFi scanne automatiquement toutes les quelques secondes. Actualisez maintenant si vous attendiez déjà des résultats.";
+
+"Move closer to an access point and refresh the scan." = "Rapprochez-vous d'un point d'accès et actualisez le balayage.";
+
+"No Wi-Fi hardware" = "Aucun matériel Wi-Fi";
+
+"Scan failed" = "Échec du balayage";
+
+"The newest scan is older than expected, so the table may not match what is in the air right now." = "Le dernier balayage est plus ancien que prévu ; le tableau peut ne pas refléter l'état actuel.";
+
+"The scan stopped updating" = "Le balayage ne se met plus à jour";
+
+"macOS did not report a Wi-Fi interface. Check that this Mac has Wi-Fi and that the radio is on." = "macOS n'a signalé aucune interface Wi-Fi. Vérifiez que ce Mac a du Wi-Fi et que la radio est activée.";
+
+"macOS hides SSIDs and BSSIDs from apps without Location Services. Other scan data still works." = "macOS masque les SSID et BSSID aux apps sans service de localisation. Les autres données de scan restent disponibles.";
+
+"A passive scan is already running." = "Un balayage passif est déjà en cours.";
+
+"Active mode uses the normal CoreWLAN scan." = "Le mode actif utilise le balayage CoreWLAN normal.";
+
+"Administrator authorization was cancelled." = "L'autorisation administrateur a été annulée.";
+
+"Monitor capture failed." = "La capture en mode monitor a échoué.";
+
+"No beacon frames were decoded. Another app may hold the interface in monitor mode." = "Aucune trame beacon décodée. Une autre app détient peut-être l'interface en mode monitor.";
+
+"The channel plan is empty." = "Le plan de canaux est vide.";
+
+"The monitor capture wrote no frames. Check that Wi-Fi is on and the interface supports monitor mode." = "La capture monitor n'a écrit aucune trame. Vérifiez que le Wi-Fi est activé et que l'interface prend en charge le mode monitor.";
+
+"Wi-Fi interface not found." = "Interface Wi-Fi introuvable.";
+
+"Captive portal check" = "Vérification du portail captif";
+
+"Client error (4xx)" = "Erreur client (4xx)";
+
+"Failed / blocked" = "Échec / bloqué";
+
+"No \"log\" object found — this is not a HAR archive." = "Aucun objet \"log\" trouvé — ce n'est pas une archive HAR.";
+
+"Redirect (3xx)" = "Redirection (3xx)";
+
+"Server error (5xx)" = "Erreur serveur (5xx)";
+
+"Success (2xx)" = "Succès (2xx)";
+
+"The file is not a HAR object." = "Le fichier n'est pas un objet HAR.";
+
+"Click a bar to select that network and show it in the inspector. The legend under the chart repeats these marks." = "Cliquez sur une barre pour sélectionner ce réseau et l'afficher dans l'inspecteur. La légende sous le graphique reprend ces marques.";
+
+"Each band has its own frequency axis. A bar is one access point: it starts at the access point's channel, is as wide as the channel it occupies, and its height is signal strength." = "Chaque bande a son propre axe de fréquence. Une barre est un point d'accès : elle commence à son canal, a la largeur du canal occupé et sa hauteur est la puissance du signal.";
+
+"Every nearby access point drawn on its own band." = "Chaque point d'accès proche, dessiné sur sa propre bande.";
+
+"Explain this chart" = "Expliquer ce graphique";
+
+"Reading the All Bands chart" = "Lire le graphique « Toutes les bandes »";
+
+"What is this?" = "Qu'est-ce que c'est ?";
+
+"What this chart shows" = "Ce que montre ce graphique";
+
+"Alias for all selected" = "Alias pour toute la sélection";
+
+"Bulk annotation" = "Annotation groupée";
+
+"Channel recommendation" = "Recommandation de canal";
+
+"DFS channel — verify router/region support" = "Canal DFS — vérifiez la prise en charge routeur/région";
+
+"Keep current channel" = "Conserver le canal actuel";
+
+"Notes for all selected" = "Notes pour toute la sélection";
+
+"PSC channel — active scans probe it, so 6 GHz clients find it" = "Canal PSC — les balayages actifs le sondent, donc les clients 6 GHz le trouvent";
+
+"Location allowed" = "Localisation autorisée";
+
+"Location denied — enable it in Settings" = "Localisation refusée — activez-la dans Réglages";
+
+"Location failed" = "Échec de la localisation";
+
+"Location is temporarily unavailable" = "Localisation temporairement indisponible";
+
+"Location not requested" = "Localisation non demandée";
+
+"Waiting for location permission" = "En attente de l'autorisation de localisation";
+
+"±%.0f m accuracy" = "précision ±%.0f m";
+
+"New Blank Plan" = "Nouveau plan vierge";
+
+"Off by default. Turn it on to judge sampled points against your own thresholds; the PDF and HTML report then carry the verdict." = "Désactivé par défaut. Activez-le pour juger les points échantillonnés selon vos seuils ; le rapport PDF et HTML porte alors le verdict.";
+
+"Record points to see a verdict." = "Enregistrez des points pour voir un verdict.";
+
+"Remove survey point" = "Supprimer le point de mesure";
+
+"Validate against requirement" = "Valider par rapport à l'exigence";
+
+"· red ring = fails requirement" = "· anneau rouge = exigence non respectée";
+
+"Discover…" = "Découvrir…";
+
+"No client count in BSS Load." = "Pas de nombre de clients dans BSS Load.";
+
+"No iBeacon / proximity beacon advertised by this BSSID." = "Aucun iBeacon / beacon de proximité diffusé par ce BSSID.";
+
+"Per-client MAC list requires a monitor-mode capture or AP telemetry; CoreWLAN does not expose it." = "Une liste de MAC par client nécessite une capture monitor ou la télémétrie de l'AP ; CoreWLAN ne la fournit pas.";
+
+"Proximity beacon" = "Beacon de proximité";
+
+"No other radios of this access point were inferred. LanFi merges radios only when an unnamed AP shares vendor, model and IE fingerprint across bands, and even then only one radio per band." = "Aucune autre radio de ce point d'accès n'a été déduite. LanFi fusionne des radios seulement quand un AP sans nom partage fabricant, modèle et empreinte IE entre bandes, et même alors une seule radio par bande.";
+
+"Nothing in this beacon limits discovery: no hidden SSID and no regulatory or scanning-channel caveat." = "Rien dans ce beacon ne limite la découverte : pas de SSID masqué ni de restriction réglementaire ou de canal de balayage.";
+
+"Same access point (inferred)" = "Même point d'accès (déduit)";
+
+"Select this radio" = "Sélectionner cette radio";
+
+"Why it may be hard to see" = "Pourquoi il peut être difficile à voir";
+
+"Align Text" = "Aligner le texte";
+
+"Auto Size All Columns" = "Ajuster toutes les colonnes";
+
+"Auto Size Column" = "Ajuster la colonne";
+
+"Hide Column" = "Masquer la colonne";
+
+"Pin Column" = "Épingler la colonne";
+
+"Rename Column" = "Renommer la colonne";
+
+"Combined HTML" = "HTML combiné";
+
+"Enable scheduled reports" = "Activer les rapports planifiés";
+
+"Reports write the current scan (CSV/PDF) or the combined handover report (HTML with the latest survey, speed history and monitor events) while LanFi is running. macOS does not run this timer when the app is closed." = "Les rapports écrivent le balayage actuel (CSV/PDF) ou le rapport de passation combiné (HTML avec la dernière mesure, l'historique de débit et les événements du moniteur) pendant que LanFi tourne. macOS n'exécute pas ce minuteur quand l'app est fermée.";
+
+"Save settings" = "Enregistrer les réglages";
+
+"Write report now" = "Écrire le rapport maintenant";
+
+"Add a UniFi or Meraki controller account." = "Ajouter un compte de contrôleur UniFi ou Meraki.";
+
+"Add controller" = "Ajouter un contrôleur";
+
+"Controller account" = "Compte de contrôleur";
+
+"Delete controller account" = "Supprimer le compte de contrôleur";
+
+"Fetch APs" = "Récupérer les AP";
+
+"LanFi does not start at login." = "LanFi ne démarre pas à l'ouverture de session.";
+
+"LanFi starts when you log in." = "LanFi démarre à l'ouverture de session.";
+
+"The login item is unavailable for this build." = "L'élément de connexion n'est pas disponible dans cette version.";
+
+"Unknown login-item state." = "État de l'élément de connexion inconnu.";
+
+"Waiting for approval in System Settings → General → Login Items." = "En attente d'approbation dans Réglages Système → Général → Ouverture.";
+
+"Channel changed" = "Canal changé";
+
+"New access point" = "Nouveau point d'accès";
+
+"Roamed" = "Itinérance";
+
+"Security changed" = "Sécurité modifiée";
+
+"Low Power Indoor (LPI)" = "Faible puissance intérieur (LPI)";
+
+"Other regulatory mode" = "Autre mode réglementaire";
+
+"Standard Power (SP)" = "Puissance standard (SP)";
+
+"Very Low Power (VLP)" = "Très faible puissance (VLP)";
+
+"Hidden network name" = "Nom de réseau masqué";
+
+"Missing a 6 GHz network? macOS active scans probe only the preferred scanning channels (PSC). Switch the scan mode to Passive or Directed to listen on every 6 GHz channel." = "Un réseau 6 GHz manque ? Les balayages actifs de macOS ne sondent que les canaux de balayage préférés (PSC). Passez en mode Passif ou Dirigé pour écouter sur chaque canal 6 GHz.";
+
+"Not a preferred scanning channel" = "Pas un canal de balayage préféré";
+
+"This access point does not broadcast an SSID. Scans still report its BSSID, channel and security." = "Ce point d'accès ne diffuse pas de SSID. Les balayages rapportent quand même son BSSID, son canal et sa sécurité.";
+
+"Ad-hoc signed build · notarization requires an Apple Developer account" = "Build signé ad hoc · la notarisation nécessite un compte Apple Developer";
+
+"Native macOS Wi‑Fi diagnostician" = "Diagnostic Wi‑Fi natif pour macOS";
+
+"Releases" = "Versions";
+
+"© 2025–2026 zheltukheen and LanFi contributors" = "© 2025–2026 zheltukheen et les contributeurs de LanFi";
+
+"History mode" = "Mode historique";
+
+"Leave full screen" = "Quitter le plein écran";
+
+"Open history in a window" = "Ouvrir l'historique dans une fenêtre";
+
+"Signal history" = "Historique du signal";
+
+"solid signal · dashed noise" = "trait plein : signal · pointillés : bruit";
+
+"Blank plan created · %.0f × %.0f m. Draw walls and click to sample." = "Plan vierge créé · %.0f × %.0f m. Dessinez les murs et cliquez pour mesurer.";
+
+"GPS track · %lld points · %.0f m." = "Trace GPS · %lld points · %.0f m.";
+
+"Last sample tagged with the current location." = "Dernier point étiqueté avec la position actuelle.";
+
+"Planned %lld access points." = "%lld points d'accès prévus.";
+
+"A single AP reaches far at this target — verify with a walk-through." = "Un seul AP porte loin avec cet objectif — vérifiez en marchant.";
+
+"Coverage is below 90%; add an AP or lower the target." = "Couverture sous 90 % ; ajoutez un AP ou baissez l'objectif.";
+
+"Free-space radius %.1f m at %d dBm target." = "Rayon en espace libre %.1f m pour %d dBm.";
+
+"Walls, floors and furniture reduce coverage; add walls to refine." = "Murs, planchers et meubles réduisent la couverture ; ajoutez des murs pour affiner.";
