@@ -10,9 +10,9 @@ struct FilterBarView: View {
     @State private var showCustomFilters = false
 
     private struct SortOption: Identifiable {
-        let column: ColumnId
+        let key: String
         let title: String
-        var id: String { column.rawValue }
+        var id: String { key }
     }
 
     /// Sort options follow the visible table columns in column order, minus the
@@ -23,9 +23,14 @@ struct FilterBarView: View {
             .sorted { $0.order < $1.order }
             .filter { $0.isVisible }
             .compactMap { definition in
+                // Field-backed columns sort through the decoded-field catalogue,
+                // so any visible one is a valid sort key.
+                if definition.id.hasPrefix("field:") {
+                    return SortOption(key: definition.id, title: definition.displayTitle)
+                }
                 guard let column = ColumnId(rawValue: definition.id), column.isSortableOption
                 else { return nil }
-                return SortOption(column: column, title: definition.displayTitle)
+                return SortOption(key: definition.id, title: definition.displayTitle)
             }
     }
 
@@ -102,9 +107,9 @@ struct FilterBarView: View {
             Menu {
                 ForEach(sortOptions) { option in
                     Button {
-                        viewModel.currentSortKey = option.column.rawValue
+                        viewModel.currentSortKey = option.key
                     } label: {
-                        if viewModel.currentSortKey == option.column.rawValue {
+                        if viewModel.currentSortKey == option.key {
                             Label(option.title, systemImage: "checkmark")
                         } else {
                             Text(option.title)

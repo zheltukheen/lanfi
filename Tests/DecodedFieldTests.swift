@@ -131,3 +131,20 @@ final class DecodedFieldTests: XCTestCase {
         return result
     }
 }
+
+/// G4: field-backed columns sort numerically when the value starts with a number
+/// and alphabetically otherwise, with missing values first.
+final class DecodedFieldOrderingTests: XCTestCase {
+    func testNumericValuesSortByNumberNotText() {
+        XCTAssertEqual(DecodedFieldOrdering.compare("5180 MHz", "2412 MHz"), .orderedDescending)
+        XCTAssertEqual(DecodedFieldOrdering.compare("-70 dBm", "-55 dBm"), .orderedAscending)
+        XCTAssertEqual(DecodedFieldOrdering.compare("5745 MHz", "5745 MHz"), .orderedSame)
+    }
+
+    func testTextAndMissingValuesHaveAStableOrder() {
+        XCTAssertEqual(DecodedFieldOrdering.compare("WPA3", "WPA2"), .orderedDescending)
+        XCTAssertEqual(DecodedFieldOrdering.compare(nil, "-90 dBm"), .orderedAscending)
+        XCTAssertEqual(DecodedFieldOrdering.compare("open", nil), .orderedDescending)
+        XCTAssertEqual(DecodedFieldOrdering.compare(nil, nil), .orderedSame)
+    }
+}

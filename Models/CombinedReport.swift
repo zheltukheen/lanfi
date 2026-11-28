@@ -28,6 +28,16 @@ struct CombinedReport: Equatable {
         var verdict: String? = nil
     }
 
+    /// One decoded field row, so the report carries the values that only the
+    /// inspector and the column picker used to show.
+    struct FieldRow: Equatable {
+        let ssid: String
+        let bssid: String
+        let key: String
+        let label: String
+        let value: String
+    }
+
     struct Finding: Equatable {
         let severity: String
         let title: String
@@ -133,6 +143,7 @@ struct CombinedReport: Equatable {
     let speedTests: [SpeedRow]
     let events: [EventRow]
     let reliability: ReliabilitySummary?
+    var decodedFields: [FieldRow] = []
 }
 
 enum CombinedReportBuilder {
@@ -145,7 +156,8 @@ enum CombinedReportBuilder {
         speedTests: [ThroughputMeasurement],
         events: [MonitorEvent],
         monitorSamples: [MonitorSample] = [],
-        maximumEvents: Int = 40
+        maximumEvents: Int = 40,
+        maximumFieldRows: Int = 400
     ) -> CombinedReport {
         let scan =
             networks
@@ -221,6 +233,21 @@ enum CombinedReportBuilder {
                     }
                 }))
 
+        // Strongest networks first, capped so a dense scan does not turn the
+        // report into a thousand-row IE dump.
+        let fieldRows: [CombinedReport.FieldRow] = Array(
+            networks
+                .sorted { $0.signal > $1.signal }
+                .prefix(30)
+                .flatMap { network in
+                    DecodedFieldCatalog.fields(for: network).map { field in
+                        CombinedReport.FieldRow(
+                            ssid: network.displaySSID, bssid: network.bssid,
+                            key: field.key, label: field.label, value: field.value)
+                    }
+                }
+                .prefix(max(0, maximumFieldRows)))
+
         let branding = survey.flatMap { project -> CombinedReport.Branding? in
             let title = project.reportTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
             let client = project.clientName?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -244,7 +271,8 @@ enum CombinedReportBuilder {
             diagnostics: diagnosticRows,
             speedTests: speedRows,
             events: eventRows,
-            reliability: reliability
+            reliability: reliability,
+            decodedFields: fieldRows
         )
     }
 

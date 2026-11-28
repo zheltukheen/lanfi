@@ -205,3 +205,33 @@ struct DecodedFieldCSVExporter {
         return "\u{FEFF}" + ([headers] + rows).joined(separator: "\r\n") + "\r\n"
     }
 }
+
+/// Sorting for field-backed columns. Values are display strings ("5180 MHz",
+/// "-67 dBm", "WPA3"), so a leading number is compared numerically and the rest
+/// with the Finder-style localized order; a missing value sorts first.
+enum DecodedFieldOrdering {
+    static func compare(_ lhs: String?, _ rhs: String?) -> ComparisonResult {
+        switch (lhs, rhs) {
+        case (nil, nil): return .orderedSame
+        case (nil, _): return .orderedAscending
+        case (_, nil): return .orderedDescending
+        case let (left?, right?):
+            if let a = number(left), let b = number(right), a != b {
+                return a < b ? .orderedAscending : .orderedDescending
+            }
+            return left.localizedStandardCompare(right)
+        }
+    }
+
+    static func number(_ text: String) -> Double? {
+        var token = ""
+        for character in text.trimmingCharacters(in: .whitespaces) {
+            if character.isNumber || character == "-" || character == "+" || character == "." {
+                token.append(character)
+            } else {
+                break
+            }
+        }
+        return Double(token)
+    }
+}

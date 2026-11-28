@@ -8,6 +8,9 @@ enum CombinedReportExporter {
         sections.append(summary(report))
         if let notes = report.branding?.notes { sections.append(brandingNotes(notes)) }
         sections.append(scanSection(report.scan))
+        if !report.decodedFields.isEmpty {
+            sections.append(decodedFieldsSection(report.decodedFields))
+        }
         if let survey = report.survey { sections.append(surveySection(survey)) }
         sections.append(findingsSection(CombinedReportBuilder.sortedFindings(report.findings)))
         if let reliability = report.reliability {
@@ -87,6 +90,23 @@ enum CombinedReportExporter {
             <table><thead><tr><th>SSID</th><th>BSSID</th><th>Band</th><th>Channel</th>\
             <th>Width</th><th>Signal</th><th>Quality</th><th>Security</th></tr></thead>\
             <tbody>\(body)</tbody></table>
+            """)
+    }
+
+    /// G4: the catalogue's rows, as stable keys with their decoded values.
+    private static func decodedFieldsSection(_ rows: [CombinedReport.FieldRow]) -> String {
+        let body = rows.map { row in
+            """
+            <tr><td>\(escape(row.ssid))</td><td>\(escape(row.bssid))</td>\
+            <td>\(escape(row.key))</td><td>\(escape(row.label))</td>\
+            <td>\(escape(row.value))</td></tr>
+            """
+        }.joined()
+        return section(
+            "Decoded fields",
+            """
+            <table><thead><tr><th>SSID</th><th>BSSID</th><th>Key</th><th>Field</th>\
+            <th>Value</th></tr></thead><tbody>\(body)</tbody></table>
             """)
     }
 

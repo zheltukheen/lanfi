@@ -284,9 +284,14 @@ over MCP: filter by SSID/BSSID, narrow to a group (`radio`, `capabilities`,
 and get `present` plus the value per network. It reads the live snapshot or an
 exported scan, like the other scan tools.
 
-Not delivered: the catalogue does not yet feed the HTML report, and
-field-backed columns are not in the sort menu (sorting still keys off the 46
-`ColumnId` cases). Field depth also grows only as fast as the decoder — this
+**Report and sorting delivered 2026-11-28.** The combined HTML report now
+carries a “Decoded fields” table (strongest 30 networks, capped at 400 rows) with
+SSID, BSSID, stable key, label and value. A promoted field column is a first
+class sort key: it appears in the sort menu, survives relaunch, and sorts
+numerically when the value starts with a number and alphabetically otherwise
+(`DecodedFieldOrdering`, covered by `DecodedFieldOrderingTests`).
+
+Not delivered: field depth still grows only as fast as the decoder — this
 closes the mechanism, not WiFi Explorer's 850-field count.
 
 **G4b (S).** Extend `GenericScanImporter` header aliases to the foreign CSV

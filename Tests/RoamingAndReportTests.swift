@@ -126,6 +126,19 @@ final class KnownNetworkTests: XCTestCase {
 }
 
 final class CombinedReportTests: XCTestCase {
+    func testReportCarriesDecodedFields() {
+        let network = makeNetwork(
+            bssid: "AA:BB:CC:DD:EE:02", ssid: "Lab", channel: 36, signal: -61)
+        let report = CombinedReportBuilder.make(
+            networks: [network], analysis: .empty, survey: nil, diagnostics: nil,
+            speedTests: [], events: [])
+        XCTAssertFalse(report.decodedFields.isEmpty)
+        XCTAssertTrue(report.decodedFields.contains { $0.key == "radio.frequency" })
+        let html = CombinedReportExporter.html(for: report)
+        XCTAssertTrue(html.contains("Decoded fields"))
+        XCTAssertTrue(html.contains("radio.frequency"))
+    }
+
     func testBuilderIncludesScanFindingsAndEscapesHTML() {
         let network = makeNetwork(
             bssid: "AA:BB:CC:DD:EE:01", ssid: "Cafe <Guest>", security: "Open", signal: -58)

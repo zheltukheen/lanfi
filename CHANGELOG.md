@@ -11,6 +11,11 @@
   with a 5-minute sample cadence, so the reliability score and its observation
   gaps cover a week without changing the picker first.
 
+- **Decoded fields reach the report and the sort menu (G4).** The combined HTML
+  report gains a “Decoded fields” table of stable keys and values for the
+  strongest networks, and a promoted field column can now be sorted — numeric
+  values numerically, text alphabetically — with the choice surviving relaunch.
+
 - **Decoded fields over MCP (G4).** `lanfi_decoded_fields` exposes the same
   catalogue the column picker uses: filter by SSID/BSSID, narrow to a group, or
   ask for one stable key and get the value (or `present: false`) per network.

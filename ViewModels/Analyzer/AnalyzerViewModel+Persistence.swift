@@ -104,7 +104,9 @@ extension AnalyzerViewModel {
         if defaults.object(forKey: AppSettingsKey.highlightConnected.rawValue) != nil {
             highlightConnectedNetworks = defaults.bool(forKey: AppSettingsKey.highlightConnected.rawValue)
         }
-        if let sortKey = defaults.string(forKey: AppSettingsKey.sortKey.rawValue), ColumnId(rawValue: sortKey) != nil {
+        if let sortKey = defaults.string(forKey: AppSettingsKey.sortKey.rawValue),
+            ColumnId(rawValue: sortKey) != nil || sortKey.hasPrefix("field:")
+        {
             currentSortKey = sortKey
         }
         if defaults.object(forKey: AppSettingsKey.sortAscending.rawValue) != nil {
