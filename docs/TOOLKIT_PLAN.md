@@ -168,4 +168,6 @@ Notarization and/or sandboxed Mac App Store split; privacy manifest.
 - [x] Speed-test history and hourly/6h/daily scheduling.
 - [x] Uptime Monitor, LAN Scanner and iperf3 client.
 - [x] Localisation of the toolkit strings in five languages.
-- [ ] Whois, GeoIP, DNS Propagation and Visual Traceroute remain planned.
+- [x] Whois, GeoIP, DNS Propagation and Visual Traceroute are delivered as
+      merged screens (Whois/GeoIP, DNS Lookup/Propagation, Traceroute/Visual
+      Traceroute); shipped 2026-11-27.

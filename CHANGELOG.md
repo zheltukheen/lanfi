@@ -3,6 +3,15 @@
 ## Unreleased
 
 ### Changed
+- **Settings, snapshot comparison and menu commands are translated.** Another
+  38 strings — vendor OUI overrides, the diagnostics bundle and crash-log
+  actions, the scan snapshot screens, and the menu-bar commands and their help
+  entries — now exist in all five languages. The untranslated backlog is 424.
+- **The toolkit plans no longer call delivered tools “planned”.** Whois, GeoIP,
+  DNS Propagation, Visual Traceroute and the Local Network permission hint are
+  marked delivered in `TOOLKIT_PLAN.md` and `TOOLKIT_PHASE2_PLAN.md`; the
+  remaining open boxes all need an Apple Developer Program account or a
+  privileged capture helper.
 - **The field catalogue, decoded fields and scan-mode plan are translated.** 65
   more strings that only existed as literals — every Wi-Fi column description
   (airtime, BSS Load, SNR, punctured channels, spatial streams and the rest),

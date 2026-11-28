@@ -122,6 +122,9 @@ they will be reported as not run rather than skipped silently.
 - [x] iperf3 JSON client + install hint, 4 tests.
 - [x] Static toolkit strings localised in five languages (697 keys each, no
       duplicates).
-- [ ] Whois, GeoIP, DNS Propagation and Visual Traceroute remain planned.
-- [ ] The macOS Local Network permission is required for LAN MAC/vendor/TCP
-      results; the app shows that hint when it is missing.
+- [x] Whois, GeoIP, DNS Propagation and Visual Traceroute are delivered.
+      Whois and GeoIP share one screen and DNS Lookup carries the Propagation
+      tab; classic Traceroute opens Visual Traceroute. Shipped 2026-11-27.
+- [x] The macOS Local Network permission is required for LAN MAC/vendor/TCP
+      results; `LANScannerToolView.localNetworkGate` explains the missing ARP
+      and vendor data and links to System Settings.
