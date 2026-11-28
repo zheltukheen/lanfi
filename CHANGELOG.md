@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- **A saved snapshot opens back in the table (G5).** The snapshot window's “Open
+  in table” menu restores A or B through the normal session path, so a before/after
+  pair can be inspected without a live scan. Only the metrics a snapshot stores
+  are filled in; undecoded fields stay empty.
+
 - **Survey pass/fail can judge each band separately (G9).** Each point records
   its band, and the requirement holds optional per-band RSSI floors (2.4, 5 and
   6 GHz) that fall back to the general one, appear in the summary and are edited

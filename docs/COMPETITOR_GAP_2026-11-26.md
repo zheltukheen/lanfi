@@ -338,10 +338,15 @@ shows added/removed/changed with a 10 dBm signal threshold so ±3 dBm scan noise
 does not bury real changes, and exports the diff to CSV. Saving from the menu
 posts a notification that refreshes an already open window.
 
-Not delivered: importing a snapshot back into the table (the first plan already
-has session open/save for that) and a semantic “expected vs unexpected change”
-verdict. The window was not opened in a GUI session here; the diff and store are
-covered by `Tests/ScanSnapshotDiffTests`.
+**Snapshot restore delivered 2026-11-28.** “Open in table” in the snapshot
+window loads A or B through `ScanSnapshotBuilder.networks(from:)` and the normal
+session path, filling only the metrics a snapshot stores (band, channel, width,
+security, signal, vendor, generation) and leaving undecoded fields empty.
+`ScanSnapshotRestoreTests` covers the mapping and the unknown-label fallback.
+
+Not delivered: a semantic “expected vs unexpected change” verdict. The window was
+not opened in a GUI session here; the diff, store and restore are covered by
+`Tests/ScanSnapshotDiffTests` and `ScanSnapshotRestoreTests`.
 
 ### G6 — Environment baseline and "new AP appeared" alert (P0, S)
 

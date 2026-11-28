@@ -26,6 +26,29 @@ enum ScanSnapshotBuilder {
             generation: model.generation.label)
     }
 
+    /// G5: a snapshot restored into the table. Only the metrics a snapshot
+    /// stores are filled in; everything the live scan would have decoded is
+    /// absent rather than invented.
+    static func network(from saved: ScanSnapshotNetwork) -> NetworkModel {
+        NetworkModel(
+            summaryID: saved.bssid, bssid: saved.bssid, ssid: saved.ssid,
+            band: band(from: saved.band), channel: saved.channel,
+            widthMHz: saved.widthMHz, generation: generation(from: saved.generation),
+            security: saved.security, signal: saved.rssi, vendor: saved.vendor)
+    }
+
+    static func networks(from snapshot: ScanSnapshot) -> [NetworkModel] {
+        snapshot.networks.map(network(from:))
+    }
+
+    static func band(from label: String) -> WiFiBand {
+        WiFiBand.allCases.first { $0.label == label } ?? .unknown
+    }
+
+    static func generation(from label: String) -> WiFiStandard {
+        WiFiStandard.allCases.first { $0.label == label } ?? .unknown
+    }
+
     static func snapshot(
         label: String, note: String = "", networks: [NetworkModel], now: Date = Date()
     ) -> ScanSnapshot {

@@ -270,6 +270,17 @@ struct SnapshotComparisonView: View {
                     .truncationMode(.middle)
             }
             Spacer()
+            Menu("Open in table") {
+                Button(before.map { "A: \($0.label)" } ?? "A") {
+                    if let before { viewModel.openSnapshot(before) }
+                }
+                .disabled(before == nil)
+                Button(after.map { "B: \($0.label)" } ?? "B") {
+                    if let after { viewModel.openSnapshot(after) }
+                }
+                .disabled(after == nil)
+            }
+            .fixedSize()
             Button("Export diff CSV…") { exportCSV() }
                 .disabled(diff == nil)
         }

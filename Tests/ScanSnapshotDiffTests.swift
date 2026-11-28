@@ -123,3 +123,34 @@ final class ScanSnapshotDiffTests: XCTestCase {
         XCTAssertEqual(row?.rssi, -61)
     }
 }
+
+/// G5: a snapshot restores the table's metrics without inventing the fields it
+/// never stored.
+final class ScanSnapshotRestoreTests: XCTestCase {
+    func testSnapshotRestoresStoredMetrics() {
+        let snapshot = ScanSnapshot(
+            label: "Before", note: "", createdAt: Date(timeIntervalSince1970: 10),
+            networks: [
+                ScanSnapshotNetwork(
+                    bssid: "AA:BB:CC:00:00:01", ssid: "Lab", band: "5GHz", channel: 44,
+                    widthMHz: 80, security: "WPA3", rssi: -58, vendor: "Acme",
+                    generation: "11ax")
+            ])
+        let networks = ScanSnapshotBuilder.networks(from: snapshot)
+        XCTAssertEqual(networks.count, 1)
+        let network = networks[0]
+        XCTAssertEqual(network.bssid, "AA:BB:CC:00:00:01")
+        XCTAssertEqual(network.band, .band5)
+        XCTAssertEqual(network.channelWidthMHz, 80)
+        XCTAssertEqual(network.generation, .mode11ax)
+        XCTAssertEqual(network.signal, -58)
+        XCTAssertEqual(network.security, "WPA3")
+        XCTAssertNil(network.noise)
+        XCTAssertTrue(network.informationElements.isEmpty)
+    }
+
+    func testUnknownLabelsFallBackInsteadOfGuessing() {
+        XCTAssertEqual(ScanSnapshotBuilder.band(from: "60GHz"), .unknown)
+        XCTAssertEqual(ScanSnapshotBuilder.generation(from: "-"), .unknown)
+    }
+}

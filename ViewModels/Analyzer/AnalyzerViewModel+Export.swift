@@ -251,6 +251,20 @@ extension AnalyzerViewModel {
         }
     }
 
+    /// G5: restore a saved snapshot into the table without a live scan.
+    func openSnapshot(_ snapshot: ScanSnapshot) {
+        let networks = ScanSnapshotBuilder.networks(from: snapshot)
+        guard !networks.isEmpty else {
+            presentError("The snapshot contained no usable networks.")
+            return
+        }
+        loadSession(
+            ScanSession(
+                id: UUID(), name: "Snapshot \(snapshot.label)", createdAt: Date(),
+                networks: networks, annotations: annotations)
+        )
+    }
+
     func promptImportExternalScanURL() {
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 380, height: 22))
         field.placeholderString = "https://example.com/scan.json"
