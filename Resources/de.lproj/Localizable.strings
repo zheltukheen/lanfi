@@ -2877,3 +2877,13 @@
 "The recording has no frames to draw." = "Die Aufzeichnung enthält keine Frames.";
 
 "The waterfall image could not be created." = "Das Waterfall-Bild konnte nicht erstellt werden.";
+
+"Capacity estimate" = "Kapazitätsschätzung";
+
+"Target per client: %lld Mbps" = "Ziel pro Client: %lld Mbit/s";
+
+"≈ %lld clients" = "≈ %lld Clients";
+
+"No network in this scan advertises a rate a capacity can be estimated from." = "Kein Netz in diesem Scan nennt eine Rate, aus der sich die Kapazität schätzen lässt.";
+
+"Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement." = "Nur eine Schätzung: PHY-Rate × 55 % Airtime-Effizienz ÷ Ziel pro Client. Keine Kontention-Simulation und keine Messung.";

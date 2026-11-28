@@ -2878,3 +2878,13 @@
 "The recording has no frames to draw." = "The recording has no frames to draw.";
 
 "The waterfall image could not be created." = "The waterfall image could not be created.";
+
+"Capacity estimate" = "Capacity estimate";
+
+"Target per client: %lld Mbps" = "Target per client: %lld Mbps";
+
+"≈ %lld clients" = "≈ %lld clients";
+
+"No network in this scan advertises a rate a capacity can be estimated from." = "No network in this scan advertises a rate a capacity can be estimated from.";
+
+"Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement." = "Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement.";

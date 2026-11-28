@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- **Client Analytics estimates per-AP capacity (G13).** A card ranks the
+  strongest APs by estimated clients at a target throughput, using the PHY rate
+  for the AP's band, width, generation and streams × 55% airtime efficiency. It
+  is labelled an estimate and does not simulate contention.
+
 - **A survey report flags points taken on an 802.11b-only BSSID (G7).** Each
   point records whether its BSSID advertised only legacy basic rates, and the
   combined report counts those points even when their signal passes.

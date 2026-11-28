@@ -632,6 +632,14 @@ narrow slice worth taking later is **roaming simulation on the plan** (reusing
 `RoamProbeAnalyzer`'s rules against predicted RSSI) and a **capacity estimate**
 (clients × demand vs. airtime per AP), both clearly labelled as estimates.
 
+**Capacity estimate delivered 2026-11-28.** Client Analytics gained a “Capacity
+estimate” card: per-AP PHY rate (per-stream table by generation and width ×
+streams) × 55 % airtime efficiency ÷ a target per client the user sets, ranked by
+signal and labelled an estimate that does not simulate contention.
+`CapacityEstimatorTests` covers the rate table, the division and the unknown
+generation. The optimiser, bill of materials and roaming simulation remain
+product-sized and unscheduled.
+
 ### G14 — 3D model and CAD import (not scheduled)
 
 Hamina, iBwave, Ekahau and Sidos build 3D models, often with AI wall detection

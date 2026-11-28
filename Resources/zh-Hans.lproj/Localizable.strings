@@ -2877,3 +2877,13 @@
 "The recording has no frames to draw." = "录制中没有可绘制的帧。";
 
 "The waterfall image could not be created." = "无法创建瀑布图。";
+
+"Capacity estimate" = "容量估算";
+
+"Target per client: %lld Mbps" = "每客户端目标：%lld Mbps";
+
+"≈ %lld clients" = "≈ %lld 个客户端";
+
+"No network in this scan advertises a rate a capacity can be estimated from." = "本次扫描中没有网络公布可用于估算容量的速率。";
+
+"Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement." = "仅为估算：PHY 速率 × 55% 空口效率 ÷ 每客户端目标。不模拟竞争，也不是实测。";

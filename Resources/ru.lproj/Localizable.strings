@@ -2914,3 +2914,13 @@
 "The recording has no frames to draw." = "В записи нет кадров для отрисовки.";
 
 "The waterfall image could not be created." = "Не удалось создать изображение водопада.";
+
+"Capacity estimate" = "Оценка ёмкости";
+
+"Target per client: %lld Mbps" = "Цель на клиента: %lld Мбит/с";
+
+"≈ %lld clients" = "≈ %lld клиентов";
+
+"No network in this scan advertises a rate a capacity can be estimated from." = "Ни одна сеть в скане не сообщает скорость, по которой можно оценить ёмкость.";
+
+"Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement." = "Только оценка: PHY-скорость × 55 % эффективности airtime ÷ цель на клиента. Не моделирует конкуренцию и не является измерением.";
