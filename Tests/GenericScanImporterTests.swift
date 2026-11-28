@@ -14,6 +14,21 @@ final class GenericScanImporterTests: XCTestCase {
         XCTAssertEqual(networks[0].band, .band5)
     }
 
+    /// WiFi Explorer Pro 3.10 added width and security for Aruba Utilities
+    /// exports; its headers are not the bare `widthMHz` spelling.
+    func testParsesArubaStyleHeaders() {
+        let text = """
+            SSID,BSSID,Channel,Channel Width (MHz),Security Mode,Signal (dBm)
+            Lab,AA:BB:CC:DD:EE:FF,36,80,WPA3 Enterprise,-52
+            """
+        let result = GenericScanImporter.parseCSVDetailed(text)
+        XCTAssertEqual(result.networks.count, 1)
+        XCTAssertEqual(result.networks[0].channelWidthMHz, 80)
+        XCTAssertEqual(result.networks[0].security, "WPA3 Enterprise")
+        XCTAssertEqual(result.networks[0].signal, -52)
+        XCTAssertTrue(result.unmappedColumns.isEmpty)
+    }
+
     func testParsesJSONNetworks() throws {
         let json = """
             {"networks":[{"ssid":"Lab","bssid":"AA:BB:CC:DD:EE:FF","band":"2.4GHz","channel":6,"signalDbm":-60,"security":"WPA2"}]}

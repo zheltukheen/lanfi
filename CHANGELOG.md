@@ -15,6 +15,12 @@
   playback. Covered by `LanFiTests/SpectrumRecordingTests` (cadence, both trim
   limits, round-trip, truncated, empty, newer-format and invalid-frame cases).
 
+### Changed
+- **Scan imports accept the Aruba Utilities header spellings.** `Channel Width
+  (MHz)`, `Security Mode`, `Signal (dBm)` and their close variants now map to
+  width, security and signal instead of landing in the unmapped-column report,
+  matching what WiFi Explorer Pro gained for the same exports.
+
 ### Fixed
 - **A period when LanFi was closed is no longer scored as a quiet network
   (G10).** The reliability verdict now measures the holes in the monitor window:

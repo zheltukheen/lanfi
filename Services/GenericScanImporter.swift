@@ -138,16 +138,18 @@ enum GenericScanImporter {
             case .width:
                 return [
                     "width", "widthmhz", "width mhz", "channel width", "channelwidth", "bandwidth",
-                    "bw",
+                    "bw", "channel width (mhz)", "width (mhz)", "channel bandwidth",
                 ]
             case .signal:
                 return [
                     "signal", "signal dbm", "signal db", "signal strength", "signal level",
-                    "rssi", "rssi dbm", "rssi db", "rssidbm", "rssidb", "dbm",
+                    "rssi", "rssi dbm", "rssi db", "rssidbm", "rssidb", "dbm", "signal (dbm)",
+                    "rssi (dbm)",
                 ]
             case .security:
                 return [
                     "security", "auth", "authentication", "encryption", "security type", "auth type",
+                    "security mode", "encryption type", "wpa mode",
                 ]
             case .vendor:
                 return ["vendor", "manufacturer", "oui", "vendor name"]

@@ -724,9 +724,10 @@ G11 shipping. Sources are listed at the end of this section.
 - **G19 — Per-floor slab materials and a data-driven heatmap scale (P2, M).**
   NetSpot models floor material/thickness/attenuation and scales the heatmap to
   the measured range; LanFi has one fixed inter-floor loss and a fixed scale.
-- **Depth, not gaps.** WiFi Explorer's Aruba Utilities import (width and
-  security) is a G4b alias worth adding; NetSpot's M5-only Wi-Fi 7 support is an
-  Apple limitation, not a feature difference.
+- **Depth, not gaps.** NetSpot's M5-only Wi-Fi 7 support is an Apple limitation,
+  not a feature difference. The Aruba Utilities header spellings worth adding to
+  G4b (`Channel Width (MHz)`, `Security Mode`, `Signal (dBm)`) were added on
+  28 November 2026 together with a regression test.
 
 Nothing here changes the priority order: G12 stays blocked, and G13 remains the
 only product-sized slice left.
