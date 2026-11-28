@@ -36,6 +36,7 @@ enum ToolboxTool: String, CaseIterable, Identifiable, Hashable, Sendable {
     case whois
     case geoIP
     case sslCertificate
+    case wifiCalling
 
     case portScan
     case pathCheck

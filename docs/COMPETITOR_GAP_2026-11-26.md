@@ -725,9 +725,14 @@ G11 shipping. Sources are listed at the end of this section.
 **New candidates, not yet in the numbered gaps.**
 
 - **G17 — Wi-Fi Calling test (P2, S).** WiFi Lens Pro ships carrier presets with
-  MCC/MNC and a custom pair, and tests whether Wi-Fi Calling works for that
-  carrier. LanFi has no calling-path check; a small slice could reuse the
-  existing gateway/DNS checks plus the carrier's ePDG hostname.
+  MCC/MNC and a custom pair. **Delivered 2026-11-28:** the Diagnostics section has
+  a Wi-Fi Calling screen with 24 carrier presets and a custom MCC/MNC pair,
+  builds the 3GPP TS 23.003 ePDG names (zero-padded and operator form), resolves
+  them with a five-second timeout and reports addresses and latency per name. It
+  says plainly that a resolved name only proves the DNS half — IKEv2 on UDP
+  500/4500 can still be blocked — and that call quality is not tested.
+  `WiFiCallingTests` covers the name form, MNC padding, validation, preset
+  uniqueness and a local resolution.
 - ~~**G18 — Export scan results as PCAP/PCAPNG.**~~ Already shipped: Data →
   Export PCAP / PCAPNG (Synthetic Beacons) writes radiotap beacon frames from the
   visible scan (`AnalyzerViewModel.exportPCAP`/`exportPCAPNG`). The research note

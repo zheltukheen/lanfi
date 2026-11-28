@@ -2868,3 +2868,37 @@
 "slab default" = "перекрытие: по умолчанию";
 
 "Loss through this floor's slab, used by the 3D coverage prediction" = "Потери в перекрытии этого этажа, используются в 3D-прогнозе покрытия";
+
+"Wi-Fi Calling" = "Wi-Fi Calling";
+
+"Resolve the carrier's ePDG to explain why calls will not start on Wi-Fi." = "Разрешить ePDG оператора, чтобы понять, почему звонки не начинаются по Wi-Fi.";
+
+"Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested." = "Проверяет, разрешает ли эта сеть ePDG вашего оператора — шлюз, через который работает Wi-Fi Calling. Блокировка обычно означает split-horizon DNS, VPN или файрвол; качество связи не проверяется.";
+
+"Custom MCC / MNC" = "Свои MCC / MNC";
+
+"MCC" = "MCC";
+
+"MNC" = "MNC";
+
+"MCC is three digits, MNC two or three." = "MCC — три цифры, MNC — две или три.";
+
+"Carrier" = "Оператор";
+
+"Check ePDG" = "Проверить ePDG";
+
+"The name resolves, so the DNS half of Wi-Fi Calling is in place. The carrier can still block IKEv2 on UDP 500/4500." = "Имя разрешается, значит DNS-часть Wi-Fi Calling в порядке. Оператор всё равно может блокировать IKEv2 на UDP 500/4500.";
+
+"Names follow 3GPP TS 23.003: epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org, with the MNC zero-padded to three digits. Nothing is sent to the carrier beyond a DNS lookup." = "Имена по 3GPP TS 23.003: epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org, MNC дополняется до трёх цифр. Кроме DNS-запроса оператору ничего не отправляется.";
+
+"No ePDG name resolved on this network." = "В этой сети не разрешилось ни одно имя ePDG.";
+
+"Custom carrier" = "Свой оператор";
+
+"The lookup timed out." = "Запрос превысил время ожидания.";
+
+"The lookup did not run." = "Запрос не выполнился.";
+
+"%lld ms" = "%lld мс";
+
+"The lookup failed." = "Запрос завершился ошибкой.";

@@ -2832,3 +2832,37 @@
 "slab default" = "slab default";
 
 "Loss through this floor's slab, used by the 3D coverage prediction" = "Loss through this floor's slab, used by the 3D coverage prediction";
+
+"Wi-Fi Calling" = "Wi-Fi Calling";
+
+"Resolve the carrier's ePDG to explain why calls will not start on Wi-Fi." = "Resolve the carrier's ePDG to explain why calls will not start on Wi-Fi.";
+
+"Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested." = "Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested.";
+
+"Custom MCC / MNC" = "Custom MCC / MNC";
+
+"MCC" = "MCC";
+
+"MNC" = "MNC";
+
+"MCC is three digits, MNC two or three." = "MCC is three digits, MNC two or three.";
+
+"Carrier" = "Carrier";
+
+"Check ePDG" = "Check ePDG";
+
+"The name resolves, so the DNS half of Wi-Fi Calling is in place. The carrier can still block IKEv2 on UDP 500/4500." = "The name resolves, so the DNS half of Wi-Fi Calling is in place. The carrier can still block IKEv2 on UDP 500/4500.";
+
+"Names follow 3GPP TS 23.003: epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org, with the MNC zero-padded to three digits. Nothing is sent to the carrier beyond a DNS lookup." = "Names follow 3GPP TS 23.003: epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org, with the MNC zero-padded to three digits. Nothing is sent to the carrier beyond a DNS lookup.";
+
+"No ePDG name resolved on this network." = "No ePDG name resolved on this network.";
+
+"Custom carrier" = "Custom carrier";
+
+"The lookup timed out." = "The lookup timed out.";
+
+"The lookup did not run." = "The lookup did not run.";
+
+"%lld ms" = "%lld ms";
+
+"The lookup failed." = "The lookup failed.";

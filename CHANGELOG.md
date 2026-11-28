@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Added
+- **A Wi-Fi Calling (ePDG) check (G17).** Diagnostics now has a Wi-Fi Calling
+  screen: pick a carrier or type its MCC/MNC, and LanFi resolves the 3GPP ePDG
+  names for it (zero-padded and operator form), reporting addresses and latency
+  per name with a timeout. A resolution only proves the DNS half — the copy says
+  so, and that IKEv2 on UDP 500/4500 can still be blocked.
+
+### Added
 - **Each survey floor carries its own slab loss (G19).** A concrete floor above a
   wooden one no longer shares one global number: the multi-floor sheet sets a
   material per floor (drywall, wood, concrete, metal deck, or the sheet's

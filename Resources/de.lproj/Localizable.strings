@@ -2831,3 +2831,37 @@
 "slab default" = "Decke: Standard";
 
 "Loss through this floor's slab, used by the 3D coverage prediction" = "Verlust durch die Decke dieses Stockwerks, genutzt von der 3D-Abdeckungsprognose";
+
+"Wi-Fi Calling" = "Wi-Fi Calling";
+
+"Resolve the carrier's ePDG to explain why calls will not start on Wi-Fi." = "ePDG des Anbieters auflösen, um zu erklären, warum Anrufe über WLAN nicht starten.";
+
+"Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested." = "Prüft, ob dieses Netzwerk das ePDG Ihres Anbieters auflöst — das Gateway, mit dem Wi-Fi Calling verbindet. Eine blockierte Auflösung liegt meist an Split-Horizon-DNS, einem VPN oder einer Firewall; die Sprachqualität wird nicht getestet.";
+
+"Custom MCC / MNC" = "Eigene MCC / MNC";
+
+"MCC" = "MCC";
+
+"MNC" = "MNC";
+
+"MCC is three digits, MNC two or three." = "MCC hat drei Ziffern, MNC zwei oder drei.";
+
+"Carrier" = "Anbieter";
+
+"Check ePDG" = "ePDG prüfen";
+
+"The name resolves, so the DNS half of Wi-Fi Calling is in place. The carrier can still block IKEv2 on UDP 500/4500." = "Der Name wird aufgelöst, die DNS-Hälfte von Wi-Fi Calling steht also. Der Anbieter kann IKEv2 auf UDP 500/4500 trotzdem blockieren.";
+
+"Names follow 3GPP TS 23.003: epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org, with the MNC zero-padded to three digits. Nothing is sent to the carrier beyond a DNS lookup." = "Die Namen folgen 3GPP TS 23.003: epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org, MNC mit drei Ziffern. Über die DNS-Abfrage hinaus wird nichts an den Anbieter gesendet.";
+
+"No ePDG name resolved on this network." = "In diesem Netzwerk wurde kein ePDG-Name aufgelöst.";
+
+"Custom carrier" = "Eigener Anbieter";
+
+"The lookup timed out." = "Die Abfrage hat zu lange gedauert.";
+
+"The lookup did not run." = "Die Abfrage wurde nicht ausgeführt.";
+
+"%lld ms" = "%lld ms";
+
+"The lookup failed." = "Die Abfrage ist fehlgeschlagen.";

@@ -17,6 +17,7 @@ enum ToolScreen: String, CaseIterable, Sendable {
     case dnsLookup
     case whoisGeoIP
     case sslCertificate
+    case wifiCalling
 
     case portScan
     case subnetCalculator

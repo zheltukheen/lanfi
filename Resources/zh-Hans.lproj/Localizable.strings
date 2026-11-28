@@ -2831,3 +2831,37 @@
 "slab default" = "楼板：默认";
 
 "Loss through this floor's slab, used by the 3D coverage prediction" = "穿过该楼层楼板的损耗，用于 3D 覆盖预测";
+
+"Wi-Fi Calling" = "Wi-Fi 通话";
+
+"Resolve the carrier's ePDG to explain why calls will not start on Wi-Fi." = "解析运营商的 ePDG，以解释为何无法通过 Wi-Fi 发起通话。";
+
+"Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested." = "检查当前网络能否解析运营商的 ePDG——Wi-Fi 通话所连接的网关。解析被阻止通常是分裂 DNS、VPN 或防火墙所致；不测试通话质量。";
+
+"Custom MCC / MNC" = "自定义 MCC / MNC";
+
+"MCC" = "MCC";
+
+"MNC" = "MNC";
+
+"MCC is three digits, MNC two or three." = "MCC 为三位数字，MNC 为两到三位。";
+
+"Carrier" = "运营商";
+
+"Check ePDG" = "检查 ePDG";
+
+"The name resolves, so the DNS half of Wi-Fi Calling is in place. The carrier can still block IKEv2 on UDP 500/4500." = "名称可解析，说明 Wi-Fi 通话的 DNS 环节正常。运营商仍可能阻止 UDP 500/4500 上的 IKEv2。";
+
+"Names follow 3GPP TS 23.003: epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org, with the MNC zero-padded to three digits. Nothing is sent to the carrier beyond a DNS lookup." = "名称遵循 3GPP TS 23.003：epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org，MNC 补齐为三位。除 DNS 查询外不会向运营商发送任何内容。";
+
+"No ePDG name resolved on this network." = "此网络未解析出任何 ePDG 名称。";
+
+"Custom carrier" = "自定义运营商";
+
+"The lookup timed out." = "查询超时。";
+
+"The lookup did not run." = "查询未执行。";
+
+"%lld ms" = "%lld 毫秒";
+
+"The lookup failed." = "查询失败。";

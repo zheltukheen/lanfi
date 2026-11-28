@@ -284,6 +284,8 @@ struct NetworkToolkitView: View {
             WhoisGeoIPToolView(whois: toolkit.whois, geo: toolkit.geoIP, toolkit: toolkit)
         case .sslCertificate:
             SSLToolView(model: toolkit.ssl)
+        case .wifiCalling:
+            WiFiCallingToolView()
         case .portScan:
             PortScanToolView(model: toolkit.portScan)
         case .natTest:

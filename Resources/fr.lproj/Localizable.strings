@@ -2831,3 +2831,37 @@
 "slab default" = "dalle : défaut";
 
 "Loss through this floor's slab, used by the 3D coverage prediction" = "Perte à travers la dalle de cet étage, utilisée par la prédiction de couverture 3D";
+
+"Wi-Fi Calling" = "Appels Wi-Fi";
+
+"Resolve the carrier's ePDG to explain why calls will not start on Wi-Fi." = "Résoudre l'ePDG de l'opérateur pour expliquer pourquoi les appels ne démarrent pas en Wi-Fi.";
+
+"Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested." = "Vérifie si ce réseau résout l'ePDG de votre opérateur — la passerelle utilisée par les appels Wi-Fi. Un échec vient souvent d'un DNS split-horizon, d'un VPN ou d'un pare-feu ; la qualité audio n'est pas testée.";
+
+"Custom MCC / MNC" = "MCC / MNC personnalisés";
+
+"MCC" = "MCC";
+
+"MNC" = "MNC";
+
+"MCC is three digits, MNC two or three." = "Le MCC fait trois chiffres, le MNC deux ou trois.";
+
+"Carrier" = "Opérateur";
+
+"Check ePDG" = "Vérifier l'ePDG";
+
+"The name resolves, so the DNS half of Wi-Fi Calling is in place. The carrier can still block IKEv2 on UDP 500/4500." = "Le nom se résout : la partie DNS des appels Wi-Fi est en place. L'opérateur peut néanmoins bloquer IKEv2 sur UDP 500/4500.";
+
+"Names follow 3GPP TS 23.003: epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org, with the MNC zero-padded to three digits. Nothing is sent to the carrier beyond a DNS lookup." = "Les noms suivent la 3GPP TS 23.003 : epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org, MNC sur trois chiffres. Rien n'est envoyé à l'opérateur au-delà de la requête DNS.";
+
+"No ePDG name resolved on this network." = "Aucun nom ePDG résolu sur ce réseau.";
+
+"Custom carrier" = "Opérateur personnalisé";
+
+"The lookup timed out." = "La requête a expiré.";
+
+"The lookup did not run." = "La requête n'a pas été exécutée.";
+
+"%lld ms" = "%lld ms";
+
+"The lookup failed." = "La requête a échoué.";

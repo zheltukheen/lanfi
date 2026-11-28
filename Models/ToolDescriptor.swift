@@ -102,6 +102,13 @@ enum ToolRegistry {
             title: String(localized: "SSL Certificate"),
             icon: "lock.shield", section: .dnsDomains),
         ToolDescriptor(
+            tool: .wifiCalling, screen: .wifiCalling, title: String(localized: "Wi-Fi Calling"),
+            icon: "phone.connection", section: .diagnostics,
+            plannedDetail: String(
+                localized:
+                    "Resolve the carrier's ePDG to explain why calls will not start on Wi-Fi."
+            )),
+        ToolDescriptor(
             tool: .portScan, screen: .portScan, mcpTools: ["lanfi_port_scan"], title: String(localized: "Port Scan"),
             icon: "square.grid.3x3", section: .networkTools),
         ToolDescriptor(
