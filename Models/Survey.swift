@@ -20,6 +20,9 @@ struct SurveySample: Codable, Identifiable, Equatable {
     /// G9: the band the point was recorded on, so a per-band RSSI floor can
     /// apply. Optional because older walks did not store it.
     var band: WiFiBand? = nil
+    /// G7: the BSSID advertised only 802.11b basic rates when the point was
+    /// taken. Optional so older walks decode and an unknown stays unknown.
+    var legacyOnly: Bool? = nil
 }
 
 struct SurveyPoint: Codable, Equatable {

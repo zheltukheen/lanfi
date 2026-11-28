@@ -422,10 +422,14 @@ insights (busiest BSSID share, legacy frames), the scan table gained a “Legacy
 802.11b” column with a sort comparator, and the inspector shows the flag in
 Technical Specs. Covered by `Tests/ChannelAirtimeTests`.
 
-Not delivered: the survey report has no per-network model to flag (samples
-store SSID/BSSID only), and airtime here is the reserved Duration/ID sum, not
-measured time-on-air — it is an estimate that ranks BSSIDs correctly, not a
-replacement for a spectrum analyzer.
+**Survey flag delivered 2026-11-28.** A survey point now records whether its
+BSSID advertised only 802.11b basic rates at capture time (`legacyOnly`), and
+the combined report prints how many of a survey's samples were taken on such a
+BSSID even when their RSSI passes. Covered by `CombinedReportTests`.
+
+Not delivered: airtime here is the reserved Duration/ID sum, not measured
+time-on-air — it is an estimate that ranks BSSIDs correctly, not a replacement
+for a spectrum analyzer.
 
 ### G8 — Client inventory and RSSI locator (P1, M)
 
@@ -593,10 +597,16 @@ analyzer and Export CSV writes the displayed frame in the existing
 file, a newer format version and frames without a usable grid, with a message in
 the replay bar.
 
-Not delivered: there is no waterfall image or long-term history (the recording
-is bounded on purpose), no A/B of two recordings, and wifi networks are not
-overlaid on the replayed trace beyond the existing channel guides. The replay
-bar was not viewed in a GUI session here.
+**Waterfall image delivered 2026-11-28.** “Export waterfall…” in the replay bar
+writes the whole recording as one PNG, newest sweep at the top, with the
+recording's own frequency span and the survey heat ramp scaled to its measured
+values; a long capture is sampled down to 600 rows. `SpectrumWaterfallTests`
+covers the image dimensions, the row cap and the empty-recording error.
+
+Not delivered: no long-term history (the recording is bounded on purpose), no
+A/B of two recordings, and wifi networks are not overlaid on the replayed trace
+beyond the existing channel guides. The replay bar was not viewed in a GUI
+session here.
 
 ### G12 — Observation while the app is closed (P2, blocked)
 

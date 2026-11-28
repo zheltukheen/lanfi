@@ -126,6 +126,24 @@ final class KnownNetworkTests: XCTestCase {
 }
 
 final class CombinedReportTests: XCTestCase {
+    func testSurveyReportFlagsLegacySamples() {
+        var project = SurveyProject.new(name: "Legacy")
+        project.samples = [
+            SurveySample(
+                id: UUID(), x: 0.2, y: 0.2, rssi: -52, ssid: "Printer",
+                bssid: "AA:00:00:00:00:09", recordedAt: Date(), legacyOnly: true),
+            SurveySample(
+                id: UUID(), x: 0.4, y: 0.4, rssi: -58, ssid: "Office",
+                bssid: "AA:00:00:00:00:0A", recordedAt: Date(), legacyOnly: false),
+        ]
+        let report = CombinedReportBuilder.make(
+            networks: [], analysis: .empty, survey: project, diagnostics: nil,
+            speedTests: [], events: [])
+        XCTAssertEqual(report.survey?.legacySampleCount, 1)
+        let html = CombinedReportExporter.html(for: report)
+        XCTAssertTrue(html.contains("802.11b-only"))
+    }
+
     func testReportCarriesDecodedFields() {
         let network = makeNetwork(
             bssid: "AA:BB:CC:DD:EE:02", ssid: "Lab", channel: 36, signal: -61)

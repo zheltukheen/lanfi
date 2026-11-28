@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- **A survey report flags points taken on an 802.11b-only BSSID (G7).** Each
+  point records whether its BSSID advertised only legacy basic rates, and the
+  combined report counts those points even when their signal passes.
+
 - **A spectrum recording exports as a waterfall PNG (G11).** “Export waterfall…”
   in the replay bar writes the whole recording as one image, newest sweep on top,
   over its own frequency span and with the heat ramp scaled to the measured

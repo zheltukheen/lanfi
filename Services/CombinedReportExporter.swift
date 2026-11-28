@@ -118,10 +118,19 @@ enum CombinedReportExporter {
             "Survey",
             """
             <p><strong>\(escape(survey.name))</strong> · \(survey.sampleCount) samples</p>
+            \(legacyHTML(survey))
             \(verdictHTML(survey))
             <table><thead><tr><th>Average</th><th>Strongest</th><th>Weakest</th></tr></thead>\
             <tbody><tr><td>\(average)</td><td>\(strongest)</td><td>\(weakest)</td></tr></tbody></table>
             """)
+    }
+
+    /// G7: a survey point taken on an 802.11b-only BSSID is a coverage problem
+    /// even when its RSSI passes, so it gets its own line.
+    private static func legacyHTML(_ survey: CombinedReport.SurveySummary) -> String {
+        guard survey.legacySampleCount > 0 else { return "" }
+        return
+            "<p class=\"warning\">\(survey.legacySampleCount) of \(survey.sampleCount) samples were taken on an 802.11b-only BSSID (legacy rates).</p>"
     }
 
     /// G9: the requirement and its verdict, or nothing at all when the survey

@@ -80,7 +80,8 @@ final class SurveyViewModel: ObservableObject {
             recordedAt: Date(),
             latitude: coordinate?.latitude,
             longitude: coordinate?.longitude,
-            band: network.band == .unknown ? nil : network.band
+            band: network.band == .unknown ? nil : network.band,
+            legacyOnly: LegacyWiFiDetector.flag(network)
         )
         project.samples.append(sample)
         project.updatedAt = Date()

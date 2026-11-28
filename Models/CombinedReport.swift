@@ -26,6 +26,8 @@ struct CombinedReport: Equatable {
         /// G9 verdict, absent when no requirement is enabled.
         var requirementSummary: String? = nil
         var verdict: String? = nil
+        /// G7: points recorded on an 802.11b-only BSSID, when any were.
+        var legacySampleCount: Int = 0
     }
 
     /// One decoded field row, so the report carries the values that only the
@@ -187,7 +189,8 @@ enum CombinedReportBuilder {
                 weakestRSSI: values.min(),
                 strongestRSSI: values.max(),
                 requirementSummary: validation.map(\.requirement.summary),
-                verdict: validation?.reportLine
+                verdict: validation?.reportLine,
+                legacySampleCount: project.samples.filter { $0.legacyOnly == true }.count
             )
         }
 
