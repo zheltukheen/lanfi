@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **The field catalogue, decoded fields and scan-mode plan are translated.** 65
+  more strings that only existed as literals — every Wi-Fi column description
+  (airtime, BSS Load, SNR, punctured channels, spatial streams and the rest),
+  the MCS/PHY field names and the 6 GHz scan-mode limits and statuses — now
+  exist in all five languages. No duplicated keys were added: the same literal
+  appears in several files but has one catalogue entry. The untranslated
+  backlog is down from 527 to 462.
+
 ## 5.7.1 — 2026-11-27
 
 ### Added
