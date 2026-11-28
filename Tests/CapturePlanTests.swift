@@ -47,6 +47,25 @@ final class CapturePlanTests: XCTestCase {
         XCTAssertFalse(CaptureLimits(maxFileSizeMB: 0, sliceDataFrameBytes: 0).rotates)
     }
 
+    func testFileCountAddsTheRingArgument() {
+        let ring = CaptureLimits(
+            maxFileSizeMB: 100, maxFileCount: 4, sliceDataFrameBytes: nil)
+        XCTAssertTrue(ring.keepsARing)
+        XCTAssertEqual(ring.tcpdumpArguments, ["-C", "100", "-W", "4"])
+        XCTAssertTrue(ring.fileCountLabel.contains("4"))
+
+        let unbounded = CaptureLimits(maxFileSizeMB: 100, sliceDataFrameBytes: nil)
+        XCTAssertFalse(unbounded.keepsARing)
+        XCTAssertEqual(unbounded.tcpdumpArguments, ["-C", "100"])
+
+        // A count without a size makes no sense: tcpdump needs -C or -G to
+        // rotate at all, so the argument is dropped.
+        XCTAssertFalse(
+            CaptureLimits(maxFileCount: 4, sliceDataFrameBytes: nil).keepsARing)
+        XCTAssertEqual(
+            CaptureLimits(maxFileCount: 4, sliceDataFrameBytes: nil).tcpdumpArguments, [])
+    }
+
     func testPreferredOnlyKeepsJustThePSCChannels() {
         let available = [
             SupportedChannel(band: .band6, channel: 5),

@@ -5,6 +5,9 @@ import Foundation
 struct CaptureLimits: Codable, Equatable {
     /// Rotate the capture file every N million bytes (tcpdump `-C`).
     var maxFileSizeMB: Int?
+    /// Keep at most this many rotated files (tcpdump `-W`): the ring overwrites
+    /// the oldest part instead of filling the disk. Nil keeps every part.
+    var maxFileCount: Int?
     /// Truncate each data frame to this many captured bytes, keeping every
     /// management and control frame whole. Nil keeps full frames.
     var sliceDataFrameBytes: Int?
@@ -12,6 +15,7 @@ struct CaptureLimits: Codable, Equatable {
     static let none = CaptureLimits()
 
     static let sizeChoices: [Int] = [50, 100, 250, 500]
+    static let fileCountChoices: [Int] = [2, 4, 8]
     static let sliceChoices: [Int] = [128, 256, 512]
 
     var rotates: Bool {
@@ -27,9 +31,18 @@ struct CaptureLimits: Codable, Equatable {
     /// `tcpdump` arguments for the size cap. Rotation is size-based on purpose:
     /// time-based rotation needs a strftime name, which would break the single
     /// output path the rest of the app (analysis, MCP, profiles) depends on.
+    var keepsARing: Bool {
+        guard rotates, let maxFileCount else { return false }
+        return maxFileCount >= 2
+    }
+
     var tcpdumpArguments: [String] {
         guard let maxFileSizeMB, maxFileSizeMB > 0 else { return [] }
-        return ["-C", "\(maxFileSizeMB)"]
+        var arguments = ["-C", "\(maxFileSizeMB)"]
+        if let maxFileCount, maxFileCount >= 2 {
+            arguments.append(contentsOf: ["-W", "\(maxFileCount)"])
+        }
+        return arguments
     }
 
     var sizeLabel: String {
@@ -37,6 +50,13 @@ struct CaptureLimits: Codable, Equatable {
             return String(localized: "Single file")
         }
         return String(localized: "\(maxFileSizeMB) MB per file")
+    }
+
+    var fileCountLabel: String {
+        guard rotates, let maxFileCount, maxFileCount >= 2 else {
+            return String(localized: "Keep every part")
+        }
+        return String(localized: "Ring of \(maxFileCount) files")
     }
 
     var sliceLabel: String {

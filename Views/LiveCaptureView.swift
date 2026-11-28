@@ -27,6 +27,7 @@ struct LiveCaptureView: View {
     @State private var autoOpenWireshark = UserDefaults.standard.bool(
         forKey: AppSettingsKey.captureAutoWireshark.rawValue)
     @State private var maxFileSizeMB: Int?
+    @State private var maxFileCount: Int?
     @State private var sliceDataFrameBytes: Int?
     @State private var dwellMilliseconds = 150
     @State private var sixGHzPreferredOnly = false
@@ -178,6 +179,27 @@ struct LiveCaptureView: View {
                             streamToWireshark
                                 ? "A live stream reads one file, so the size cap is off while Wireshark is watching."
                                 : "tcpdump rotates the file at this size; LanFi merges the parts back into one capture."
+                        )
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .frame(width: 300, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                GridRow {
+                    Text("File count").foregroundColor(.secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Picker("", selection: $maxFileCount) {
+                            Text("Keep every part").tag(Int?.none)
+                            ForEach(CaptureLimits.fileCountChoices, id: \.self) { count in
+                                Text("Ring of \(count) files").tag(Int?.some(count))
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 220)
+                        .disabled(maxFileSizeMB == nil || streamToWireshark)
+                        Text(
+                            "With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge."
                         )
                         .font(.caption2)
                         .foregroundColor(.secondary)
@@ -434,6 +456,7 @@ struct LiveCaptureView: View {
             ? CaptureChannelPlan(channels: refs, dwellMilliseconds: dwellMilliseconds) : nil
         let limits = CaptureLimits(
             maxFileSizeMB: streamToWireshark ? nil : maxFileSizeMB,
+            maxFileCount: streamToWireshark ? nil : maxFileCount,
             sliceDataFrameBytes: sliceDataFrameBytes)
         let options = LiveCaptureOptions(
             interfaceName: selectedInterface,
@@ -503,6 +526,7 @@ struct LiveCaptureView: View {
         channelText = (profile.channels ?? profile.channel.map { [$0] } ?? []).map(String.init)
             .joined(separator: ",")
         maxFileSizeMB = profile.limits?.maxFileSizeMB
+        maxFileCount = profile.limits?.maxFileCount
         sliceDataFrameBytes = profile.limits?.sliceDataFrameBytes
         dwellMilliseconds = profile.dwellMilliseconds ?? 150
         sixGHzPreferredOnly = profile.sixGHzPreferredOnly ?? false
@@ -525,7 +549,8 @@ struct LiveCaptureView: View {
             monitorMode: monitorMode, filter: filter,
             channel: pinnedChannel, channels: CaptureProfile.parseChannels(channelText),
             limits: CaptureLimits(
-                maxFileSizeMB: maxFileSizeMB, sliceDataFrameBytes: sliceDataFrameBytes),
+                maxFileSizeMB: maxFileSizeMB, maxFileCount: maxFileCount,
+                sliceDataFrameBytes: sliceDataFrameBytes),
             dwellMilliseconds: dwellMilliseconds,
             sixGHzPreferredOnly: sixGHzPreferredOnly
         )

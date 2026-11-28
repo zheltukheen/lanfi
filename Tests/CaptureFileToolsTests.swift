@@ -25,6 +25,37 @@ final class CaptureFileToolsTests: XCTestCase {
         XCTAssertEqual(beacons.map(\.ssid), ["First", "Second"])
     }
 
+    /// With `tcpdump -W` the lowest part index holds the newest records once the
+    /// ring wraps; the merge has to go by record timestamps, not by name.
+    func testRingPartsAreMergedByRecordTime() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lanfi-ring-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let base = folder.appendingPathComponent("capture.pcap")
+        try Self.pcap(frames: [Self.beacon(ssid: "Newer", bssidSuffix: 0x22)], startSecond: 1_700_000_200)
+            .write(to: base)
+        try Self.pcap(
+            frames: [Self.beacon(ssid: "Older", bssidSuffix: 0x11)],
+            startSecond: 1_700_000_100
+        ).write(to: URL(fileURLWithPath: base.path + "1"))
+
+        try CaptureFiles.mergeParts(base: base)
+
+        let merged = try Data(contentsOf: base)
+        let firstSecond =
+            UInt32(merged[24]) | (UInt32(merged[25]) << 8) | (UInt32(merged[26]) << 16)
+            | (UInt32(merged[27]) << 24)
+        XCTAssertEqual(firstSecond, 1_700_000_100)
+        // PcapAnalyzer merges beacons per BSSID and may reorder them, so the
+        // chronological proof is the first record's timestamp above.
+        let beacons = try PcapAnalyzer.parse(data: merged)
+        XCTAssertEqual(beacons.count, 2)
+        XCTAssertEqual(Set(beacons.map(\.ssid)), ["Older", "Newer"])
+        XCTAssertEqual(CaptureFiles.partURLs(base: base).count, 1)
+    }
+
     func testPartsWithDifferentLinkTypesAreRefused() throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("lanfi-merge-\(UUID().uuidString)", isDirectory: true)
@@ -86,13 +117,13 @@ final class CaptureFileToolsTests: XCTestCase {
 
     /// A radiotap-wrapped beacon with one SSID element — enough for the
     /// analyzer to name it and for the slicer to see a management frame.
-    private static func beacon(ssid: String) -> Data {
+    private static func beacon(ssid: String, bssidSuffix: UInt8 = 0x01) -> Data {
         var frame = Data()
         frame.append(contentsOf: [0x80, 0x00])  // beacon
         frame.append(contentsOf: [0, 0])  // duration
         frame.append(contentsOf: [UInt8](repeating: 0xFF, count: 6))  // broadcast
-        frame.append(contentsOf: [0x02, 0, 0, 0, 0, 0x01])  // bssid
-        frame.append(contentsOf: [0x02, 0, 0, 0, 0, 0x01])
+        frame.append(contentsOf: [0x02, 0, 0, 0, 0, bssidSuffix])  // bssid
+        frame.append(contentsOf: [0x02, 0, 0, 0, 0, bssidSuffix])
         frame.append(contentsOf: [0, 0])  // sequence
         frame.append(contentsOf: [UInt8](repeating: 0, count: 8))  // timestamp
         frame.append(contentsOf: [0x64, 0x00])  // beacon interval
@@ -114,7 +145,7 @@ final class CaptureFileToolsTests: XCTestCase {
         Data([0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00])
     }
 
-    private static func pcap(frames: [Data]) -> Data {
+    private static func pcap(frames: [Data], startSecond: UInt32 = 1_700_000_000) -> Data {
         var data = Data()
         data.append(contentsOf: littleEndian(UInt32(0xA1B2_C3D4)))
         data.append(contentsOf: littleEndian(UInt16(2)))
@@ -124,7 +155,7 @@ final class CaptureFileToolsTests: XCTestCase {
         data.append(contentsOf: littleEndian(UInt32(65_535)))
         data.append(contentsOf: littleEndian(UInt32(127)))
         for (index, frame) in frames.enumerated() {
-            data.append(contentsOf: littleEndian(UInt32(1_700_000_000 + index)))
+            data.append(contentsOf: littleEndian(startSecond + UInt32(index)))
             data.append(contentsOf: littleEndian(UInt32(0)))
             data.append(contentsOf: littleEndian(UInt32(frame.count)))
             data.append(contentsOf: littleEndian(UInt32(frame.count)))

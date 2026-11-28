@@ -133,11 +133,21 @@ alone. Channel dwell is applied by `CaptureChannelPlan` from the app through
 uses, and `CaptureChannelRef` keeps the band so channel 5 on 6 GHz is not
 confused with channel 5 on 2.4 GHz. Duration now ranges 5–600 s.
 
-Not delivered: a file-count ring (`-W`) and time-based rotation. Both would
-rename or overwrite the single output the app depends on, and the size cap
-covers the disk risk the feature exists for. The real run was not exercised here
-(it needs the admin prompt and a monitor-capable adapter); tests cover the
-command builder, part merging, slicing and the hop schedule.
+**Follow-up 2026-11-28.** The file-count ring shipped: `CaptureLimits` gained
+`maxFileCount` (2, 4 or 8) and passes `tcpdump -W`, so a long session overwrites
+its oldest part instead of filling the disk. A wrapped ring is not in name order,
+so `CaptureFiles.orderedPartURLs` orders parts by the timestamp of their first
+record and `mergeParts` streams the result into a temporary file before replacing
+the named capture — the app still sees one file, in capture order. The capture
+screen has the “Ring of N files” picker next to the size cap, and the choice
+round-trips through capture profiles. `CapturePlanTests` covers the arguments and
+`CaptureFileToolsTests` a ring whose part 0 holds the newest records.
+
+Not delivered: time-based rotation, which tcpdump only offers through a strftime
+name pattern that would break the single-output contract. The real ring was not
+exercised here (it needs the admin prompt and a monitor-capable adapter); tests
+cover the command builder, ring ordering, part merging, slicing and the hop
+schedule.
 
 ### G2 — Live capture streamed into Wireshark (P0, S/M)
 

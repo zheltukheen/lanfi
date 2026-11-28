@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Added
+- **Bounded capture files: a ring of 2, 4 or 8 parts (G1).** Alongside the size
+  cap, the capture screen can now tell tcpdump to overwrite its oldest part
+  (`-W`), so a long session cannot fill the disk. When a ring wraps, the parts
+  are no longer in name order; LanFi orders them by their first record and merges
+  into one file in capture order, so everything downstream still reads a single
+  capture.
+
+### Added
 - **Spectrum sweeps can be recorded and replayed (G11).** The hardware spectrum
   window records every RF Explorer sweep with its timestamp into a bounded
   local file (10 minutes or 3600 frames, oldest frames dropped, a hard stop at

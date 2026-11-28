@@ -42,12 +42,30 @@ enum CaptureFiles {
         }
     }
 
-    /// Appends every rotated part to the named file and removes the parts.
-    /// Pure record concatenation: a pcap global header followed by records, so
-    /// the result is the same file a non-rotating capture would have written.
+    /// Rotated parts in capture order. Index order is not enough once tcpdump
+    /// rings with `-W`: the oldest index is then the newest file, so the parts
+    /// are ordered by the timestamp of their first record.
+    static func orderedPartURLs(base: URL) -> [URL] {
+        let parts = partURLs(base: base)
+        guard parts.count > 1 else { return parts }
+        let keyed = parts.map { ($0, firstRecordSecond(of: $0)) }
+        guard keyed.allSatisfy({ $0.1 != nil }) else { return parts }
+        return keyed.sorted { lhs, rhs in
+            let left = lhs.1 ?? 0
+            let right = rhs.1 ?? 0
+            if left != right { return left < right }
+            return lhs.0.lastPathComponent < rhs.0.lastPathComponent
+        }.map(\.0)
+    }
+
+    /// Concatenates every rotated part into the named file in capture order and
+    /// removes the parts. Pure record concatenation: a pcap global header
+    /// followed by records, so the result is the file a non-rotating capture
+    /// would have written. The merged file is streamed into a temporary file, so
+    /// a ring whose newest records live in part 0 still merges chronologically.
     @discardableResult
     static func mergeParts(base: URL) throws -> URL {
-        let parts = partURLs(base: base)
+        let parts = orderedPartURLs(base: base)
         guard parts.count > 1 else { return base }
 
         let globalHeader = try headerBytes(of: parts[0])
@@ -55,20 +73,48 @@ enum CaptureFiles {
             throw CaptureFileError.linkTypeMismatch
         }
 
-        let writer = try FileHandle(forWritingTo: base)
-        defer { try? writer.close() }
-        try writer.seekToEnd()
-
-        for part in parts.dropFirst() {
-            let reader = try FileHandle(forReadingFrom: part)
-            defer { try? reader.close() }
-            try reader.seek(toOffset: UInt64(globalHeaderLength))
-            while let chunk = try reader.read(upToCount: 4 << 20), !chunk.isEmpty {
-                try writer.write(contentsOf: chunk)
+        let merged = URL(fileURLWithPath: base.path + ".merged")
+        try? FileManager.default.removeItem(at: merged)
+        FileManager.default.createFile(atPath: merged.path, contents: nil)
+        let writer = try FileHandle(forWritingTo: merged)
+        do {
+            try writer.write(contentsOf: globalHeader)
+            for part in parts {
+                let reader = try FileHandle(forReadingFrom: part)
+                defer { try? reader.close() }
+                try reader.seek(toOffset: UInt64(globalHeaderLength))
+                while let chunk = try reader.read(upToCount: 4 << 20), !chunk.isEmpty {
+                    try writer.write(contentsOf: chunk)
+                }
             }
-            try? FileManager.default.removeItem(at: part)
+            try writer.close()
+        } catch {
+            try? writer.close()
+            try? FileManager.default.removeItem(at: merged)
+            throw error
         }
+
+        _ = try FileManager.default.replaceItemAt(base, withItemAt: merged)
+        for part in parts where part != base { try? FileManager.default.removeItem(at: part) }
         return base
+    }
+
+    /// Seconds of the first record's timestamp, or nil when the part is not a
+    /// classic pcap with at least one record.
+    private static func firstRecordSecond(of url: URL) -> UInt32? {
+        guard let reader = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? reader.close() }
+        guard let head = try? reader.read(upToCount: globalHeaderLength + 16),
+            head.count == globalHeaderLength + 16
+        else { return nil }
+        let little = head[head.startIndex..<head.startIndex + 4].elementsEqual([0xD4, 0xC3, 0xB2, 0xA1])
+        let start = head.startIndex + globalHeaderLength
+        if little {
+            return UInt32(head[start]) | (UInt32(head[start + 1]) << 8)
+                | (UInt32(head[start + 2]) << 16) | (UInt32(head[start + 3]) << 24)
+        }
+        return (UInt32(head[start]) << 24) | (UInt32(head[start + 1]) << 16)
+            | (UInt32(head[start + 2]) << 8) | UInt32(head[start + 3])
     }
 
     private static func headerBytes(of url: URL) throws -> Data {
