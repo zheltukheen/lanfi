@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Added
+- **Each survey floor carries its own slab loss (G19).** A concrete floor above a
+  wooden one no longer shares one global number: the multi-floor sheet sets a
+  material per floor (drywall, wood, concrete, metal deck, or the sheet's
+  default), the 3D predictor sums every crossed slab and every crossed floor
+  height, and the choice is saved with the survey on that Mac.
+
+### Added
 - **The survey heatmap scales to the measured signal range (G19).** A clean site
   no longer looks uniformly green: the ramp now spans the survey's own readings
   (outer tenth trimmed, narrow spans widened, clamped to a readable dBm window),

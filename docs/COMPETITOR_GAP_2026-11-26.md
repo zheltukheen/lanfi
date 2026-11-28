@@ -738,7 +738,13 @@ G11 shipping. Sources are listed at the end of this section.
   shipped 2026-11-28:** `HeatPalette.Scale` + `measured()` drop the outer tenth
   of the readings, widen a narrow span, clamp to the readable dBm window and
   drive both the heat cells and the legend, which prints the real endpoints and
-  “measured scale”. Per-floor materials are still open.
+  “measured scale”. **Per-floor slabs shipped the same day:** each floor carries
+  an optional `slabAttenuationDb` (drywall 3, wood 6, concrete 15, metal deck
+  25 dB, or the view's default), the 3D predictor sums every crossed slab and
+  every crossed floor height instead of assuming the sender's floor height, and
+  the multi-floor sheet has a per-floor slab menu that saves with the survey.
+  Covered by `SurveyPredictorTests` (per-floor override, multi-slab sums, floor
+  height distance).
 - **Depth, not gaps.** NetSpot's M5-only Wi-Fi 7 support is an Apple limitation,
   not a feature difference. The Aruba Utilities header spellings worth adding to
   G4b (`Channel Width (MHz)`, `Security Mode`, `Signal (dBm)`) were added on

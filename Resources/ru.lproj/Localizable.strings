@@ -2858,3 +2858,13 @@
 "Ring of %lld files" = "Кольцо из %lld файлов";
 
 "With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge." = "С кольцом tcpdump перезаписывает самую старую часть вместо заполнения диска. LanFi восстанавливает порядок записи при объединении.";
+
+"Use the default" = "Использовать значение по умолчанию";
+
+"Metal deck" = "Металлическое перекрытие";
+
+"slab %@ dB" = "перекрытие %@ дБ";
+
+"slab default" = "перекрытие: по умолчанию";
+
+"Loss through this floor's slab, used by the 3D coverage prediction" = "Потери в перекрытии этого этажа, используются в 3D-прогнозе покрытия";

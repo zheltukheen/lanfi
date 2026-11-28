@@ -135,6 +135,10 @@ struct SurveyProject: Codable, Identifiable, Equatable {
     var planHeightMeters: Double? = nil
     /// Imported or recorded GPS walk for the whole floor (P1.9).
     var gpsTrack: [GeoPoint]? = nil
+    /// Loss through the slab that separates this floor from the one below, in
+    /// dB. Optional: older files, and floors nobody set, fall back to the
+    /// multi-floor view's own value.
+    var slabAttenuationDb: Double? = nil
     var reportTitle: String?
     var clientName: String?
     var reportNotes: String?
@@ -152,7 +156,7 @@ struct SurveyProject: Codable, Identifiable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case id, name, imageFileName, samples, walls, obstacles, accessPoints, cutouts, floorLevel,
-            floorHeightMeters, planWidthMeters, planHeightMeters, gpsTrack
+            floorHeightMeters, planWidthMeters, planHeightMeters, gpsTrack, slabAttenuationDb
         case reportTitle, clientName, reportNotes, requirement, updatedAt
     }
 
@@ -170,6 +174,7 @@ struct SurveyProject: Codable, Identifiable, Equatable {
         planWidthMeters: Double? = nil,
         planHeightMeters: Double? = nil,
         gpsTrack: [GeoPoint]? = nil,
+        slabAttenuationDb: Double? = nil,
         reportTitle: String? = nil,
         clientName: String? = nil,
         reportNotes: String? = nil,
@@ -189,6 +194,7 @@ struct SurveyProject: Codable, Identifiable, Equatable {
         self.planWidthMeters = planWidthMeters
         self.planHeightMeters = planHeightMeters
         self.gpsTrack = gpsTrack
+        self.slabAttenuationDb = slabAttenuationDb
         self.reportTitle = reportTitle
         self.clientName = clientName
         self.reportNotes = reportNotes
@@ -211,6 +217,7 @@ struct SurveyProject: Codable, Identifiable, Equatable {
         planWidthMeters = try container.decodeIfPresent(Double.self, forKey: .planWidthMeters)
         planHeightMeters = try container.decodeIfPresent(Double.self, forKey: .planHeightMeters)
         gpsTrack = try container.decodeIfPresent([GeoPoint].self, forKey: .gpsTrack)
+        slabAttenuationDb = try container.decodeIfPresent(Double.self, forKey: .slabAttenuationDb)
         reportTitle = try container.decodeIfPresent(String.self, forKey: .reportTitle)
         clientName = try container.decodeIfPresent(String.self, forKey: .clientName)
         reportNotes = try container.decodeIfPresent(String.self, forKey: .reportNotes)

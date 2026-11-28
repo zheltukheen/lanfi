@@ -2822,3 +2822,13 @@
 "Ring of %lld files" = "Ring of %lld files";
 
 "With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge." = "With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge.";
+
+"Use the default" = "Use the default";
+
+"Metal deck" = "Metal deck";
+
+"slab %@ dB" = "slab %@ dB";
+
+"slab default" = "slab default";
+
+"Loss through this floor's slab, used by the 3D coverage prediction" = "Loss through this floor's slab, used by the 3D coverage prediction";

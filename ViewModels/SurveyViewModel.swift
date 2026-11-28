@@ -292,6 +292,18 @@ final class SurveyViewModel: ObservableObject {
         scheduleSave()
     }
 
+    /// Per-floor slab loss for the multi-floor predictor. Nil clears the
+    /// override so the view's own default applies again.
+    func setSlabAttenuation(_ value: Double?, for projectID: UUID) {
+        guard var target = store.projects().first(where: { $0.id == projectID }) else { return }
+        guard target.slabAttenuationDb != value else { return }
+        target.slabAttenuationDb = value
+        target.updatedAt = Date()
+        store.save(target, imageData: store.imageData(for: target))
+        projects = store.projects()
+        if project.id == projectID { project = target }
+    }
+
     func updateReportMetadata(title: String, client: String, planWidth: String, notes: String) {
         project.reportTitle = title.isEmpty ? nil : title
         project.clientName = client.isEmpty ? nil : client

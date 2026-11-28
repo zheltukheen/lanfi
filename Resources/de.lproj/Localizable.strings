@@ -2821,3 +2821,13 @@
 "Ring of %lld files" = "Ring aus %lld Dateien";
 
 "With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge." = "Mit einem Ring überschreibt tcpdump den ältesten Teil, statt die Platte zu füllen. LanFi ordnet den Ring beim Zusammenführen wieder in Aufnahmeordnung.";
+
+"Use the default" = "Standard verwenden";
+
+"Metal deck" = "Metallbewehrung";
+
+"slab %@ dB" = "Decke %@ dB";
+
+"slab default" = "Decke: Standard";
+
+"Loss through this floor's slab, used by the 3D coverage prediction" = "Verlust durch die Decke dieses Stockwerks, genutzt von der 3D-Abdeckungsprognose";

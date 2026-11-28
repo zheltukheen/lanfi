@@ -1,6 +1,73 @@
 import XCTest
 
 final class SurveyPredictorTests: XCTestCase {
+    func testPerFloorSlabReplacesTheDefaultLoss() throws {
+        let ap = SurveyAccessPoint.new(x: 0.5, y: 0.5)
+        let lower = SurveyFloorInput(
+            floorLevel: 0, floorHeightMeters: 3, walls: [], obstacles: [], accessPoints: [ap])
+        let wooden = SurveyFloorInput(
+            floorLevel: 1, floorHeightMeters: 3, walls: [], obstacles: [], accessPoints: [],
+            slabAttenuationDb: 6)
+        let concrete = SurveyFloorInput(
+            floorLevel: 1, floorHeightMeters: 3, walls: [], obstacles: [], accessPoints: [],
+            slabAttenuationDb: 19)
+
+        let throughWood = try XCTUnwrap(
+            SurveyPredictor.estimate3D(
+                x: 0.5, y: 0.5, targetFloorLevel: 1, floors: [lower, wooden],
+                planWidthMeters: 12, floorAttenuationDb: 12))
+        let throughConcrete = try XCTUnwrap(
+            SurveyPredictor.estimate3D(
+                x: 0.5, y: 0.5, targetFloorLevel: 1, floors: [lower, concrete],
+                planWidthMeters: 12, floorAttenuationDb: 12))
+
+        XCTAssertEqual(throughWood - throughConcrete, 13, accuracy: 1)
+    }
+
+    func testSlabLossSumsEveryCrossedFloor() {
+        let floors = [
+            SurveyFloorInput(
+                floorLevel: 0, floorHeightMeters: 3, walls: [], obstacles: [], accessPoints: []),
+            SurveyFloorInput(
+                floorLevel: 1, floorHeightMeters: 3, walls: [], obstacles: [], accessPoints: [],
+                slabAttenuationDb: 3),
+            SurveyFloorInput(
+                floorLevel: 2, floorHeightMeters: 3, walls: [], obstacles: [], accessPoints: [],
+                slabAttenuationDb: 25),
+        ]
+        XCTAssertEqual(
+            SurveyPredictor.slabLoss(
+                from: 0, to: 2, floors: floors, fallbackDb: 12), 28, accuracy: 0.001)
+        // A level with no entry at all keeps the caller's default.
+        XCTAssertEqual(
+            SurveyPredictor.slabLoss(
+                from: 0, to: 1, floors: [floors[0], floors[2]], fallbackDb: 12), 12,
+            accuracy: 0.001)
+        XCTAssertEqual(
+            SurveyPredictor.slabLoss(from: 1, to: 1, floors: floors, fallbackDb: 12), 0,
+            accuracy: 0.001)
+        XCTAssertEqual(
+            SurveyPredictor.slabLoss(
+                from: 0, to: 1, floors: [floors[0], floors[1]], fallbackDb: 12), 3,
+            accuracy: 0.001)
+    }
+
+    func testVerticalDistanceUsesTheCrossedFloors() {
+        let floors = [
+            SurveyFloorInput(
+                floorLevel: 0, floorHeightMeters: 3, walls: [], obstacles: [], accessPoints: []),
+            SurveyFloorInput(
+                floorLevel: 1, floorHeightMeters: 4.5, walls: [], obstacles: [], accessPoints: []),
+        ]
+        XCTAssertEqual(
+            SurveyPredictor.verticalDistance(from: 0, to: 1, floors: floors), 4.5,
+            accuracy: 0.001)
+        XCTAssertEqual(
+            SurveyPredictor.verticalDistance(from: 1, to: 0, floors: floors), 4.5,
+            accuracy: 0.001)
+        XCTAssertEqual(SurveyPredictor.verticalDistance(from: 0, to: 0, floors: floors), 0)
+    }
+
     func testPredictionFallsWithDistance() throws {
         let ap = SurveyAccessPoint.new(x: 0.2, y: 0.5)
         let near = try XCTUnwrap(SurveyPredictor.estimate(x: 0.3, y: 0.5, accessPoints: [ap], walls: [], obstacles: []))

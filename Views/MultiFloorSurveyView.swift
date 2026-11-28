@@ -71,7 +71,8 @@ struct MultiFloorSurveyView: View {
                 walls: $0.walls,
                 obstacles: $0.obstacles,
                 accessPoints: $0.accessPoints,
-                cutouts: $0.cutouts
+                cutouts: $0.cutouts,
+                slabAttenuationDb: $0.slabAttenuationDb
             )
         }
     }
@@ -150,6 +151,35 @@ struct MultiFloorSurveyView: View {
         }
     }
 
+    private static let slabPresets: [(name: String, db: Double)] = [
+        ("Drywall", 3), ("Wood", 6), ("Concrete", 15), ("Metal deck", 25),
+    ]
+
+    /// Per-floor slab material. The floor's own value wins over the “Floor
+    /// loss” slider, which stays the default for floors nobody set.
+    private func slabMenu(_ floor: SurveyProject) -> some View {
+        Menu {
+            Button("Use the default") { survey.setSlabAttenuation(nil, for: floor.id) }
+            Divider()
+            ForEach(Self.slabPresets, id: \.db) { preset in
+                Button("\(preset.name) · \(Int(preset.db)) dB") {
+                    survey.setSlabAttenuation(preset.db, for: floor.id)
+                }
+            }
+        } label: {
+            Text(
+                floor.slabAttenuationDb.map {
+                    String(format: String(localized: "slab %@ dB"), String(format: "%.0f", $0))
+                }
+                    ?? String(localized: "slab default")
+            )
+            .font(.caption2)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help("Loss through this floor's slab, used by the 3D coverage prediction")
+    }
+
     private func floorCard(_ floor: SurveyProject, index: Int, total: Int, size: CGSize) -> some View {
         let center = CGFloat(total - 1) / 2
         let offset = CGFloat(index) - center
@@ -184,6 +214,8 @@ struct MultiFloorSurveyView: View {
                 Text("\(floor.samples.count) pts")
                 Text("\(floor.obstacles.count) rooms")
                 if !floor.accessPoints.isEmpty { Text("\(floor.accessPoints.count) APs") }
+                Spacer()
+                slabMenu(floor)
             }
             .font(.caption2)
             .foregroundColor(.secondary)

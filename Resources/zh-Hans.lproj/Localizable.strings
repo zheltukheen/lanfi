@@ -2821,3 +2821,13 @@
 "Ring of %lld files" = "%lld 个文件循环";
 
 "With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge." = "启用循环后，tcpdump 会覆盖最旧的分段而不是占满磁盘。LanFi 在合并时会恢复为录制顺序。";
+
+"Use the default" = "使用默认值";
+
+"Metal deck" = "金属楼板";
+
+"slab %@ dB" = "楼板 %@ dB";
+
+"slab default" = "楼板：默认";
+
+"Loss through this floor's slab, used by the 3D coverage prediction" = "穿过该楼层楼板的损耗，用于 3D 覆盖预测";

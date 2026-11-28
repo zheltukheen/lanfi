@@ -105,6 +105,8 @@ struct SurveyFloorInput {
     let obstacles: [SurveyObstacle]
     let accessPoints: [SurveyAccessPoint]
     var cutouts: [SurveyCutout] = []
+    /// Loss through this floor's slab, in dB; nil uses the caller's default.
+    var slabAttenuationDb: Double? = nil
 }
 
 enum SurveyPredictor {
@@ -122,12 +124,14 @@ enum SurveyPredictor {
         for floor in floors {
             for ap in floor.accessPoints {
                 let horizontal = hypot(ap.x - x, ap.y - y) * planWidthMeters
-                let vertical = Double(abs(floor.floorLevel - targetFloorLevel)) * floor.floorHeightMeters
+                let vertical = verticalDistance(
+                    from: floor.floorLevel, to: targetFloorLevel, floors: floors)
                 let distance = max(0.3, hypot(horizontal, vertical))
                 let frequency = frequencyMHz(band: ap.band, channel: ap.channel)
                 let fspl = 20 * log10(distance) + 20 * log10(frequency) - 27.55
-                let floorLoss =
-                    Double(abs(floor.floorLevel - targetFloorLevel)) * floorAttenuationDb
+                let floorLoss = slabLoss(
+                    from: floor.floorLevel, to: targetFloorLevel, floors: floors,
+                    fallbackDb: floorAttenuationDb)
                 let wallLoss =
                     floors.first(where: { $0.floorLevel == targetFloorLevel })?.walls.reduce(0.0) {
                         total, wall in
@@ -147,6 +151,38 @@ enum SurveyPredictor {
             }
         }
         return strongest
+    }
+
+    /// Loss through every slab between two levels: each crossed floor owns the
+    /// slab below it, so a concrete second floor costs more than a wooden one
+    /// while a floor nobody set keeps the view's default.
+    static func slabLoss(
+        from sourceLevel: Int, to targetLevel: Int, floors: [SurveyFloorInput],
+        fallbackDb: Double
+    ) -> Double {
+        guard sourceLevel != targetLevel else { return 0 }
+        let low = min(sourceLevel, targetLevel)
+        let high = max(sourceLevel, targetLevel)
+        var loss = 0.0
+        for level in (low + 1)...high {
+            loss += floors.first { $0.floorLevel == level }?.slabAttenuationDb ?? fallbackDb
+        }
+        return loss
+    }
+
+    /// Height between two levels, summed from the floors in between rather than
+    /// assumed to be the same as the sender's floor.
+    static func verticalDistance(
+        from sourceLevel: Int, to targetLevel: Int, floors: [SurveyFloorInput]
+    ) -> Double {
+        guard sourceLevel != targetLevel else { return 0 }
+        let low = min(sourceLevel, targetLevel)
+        let high = max(sourceLevel, targetLevel)
+        var distance = 0.0
+        for level in (low + 1)...high {
+            distance += floors.first { $0.floorLevel == level }?.floorHeightMeters ?? 3.0
+        }
+        return distance
     }
 
     /// `planHeightMeters` keeps the distance honest when the plan is drawn
