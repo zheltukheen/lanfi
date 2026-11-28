@@ -79,6 +79,24 @@ final class BridgeMIBTests: XCTestCase {
         XCTAssertEqual(neighbours[1].label, "ap-lobby")
     }
 
+    func testLLDPDecodesPortIDChassisAndSystemDescription() {
+        let neighbours = LLDP.decode([
+            bind("1.0.8802.1.1.2.1.4.1.1.9.0.105.1", .text("core-sw-1")),
+            bind("1.0.8802.1.1.2.1.4.1.1.7.0.105.1", .text("Gi1/0/24")),
+            bind("1.0.8802.1.1.2.1.4.1.1.8.0.105.1", .text("GigabitEthernet uplink")),
+            bind("1.0.8802.1.1.2.1.4.1.1.5.0.105.1", .text("AA:BB:CC:00:11:22")),
+            bind("1.0.8802.1.1.2.1.4.1.1.10.0.105.1", .text("Cisco IOS XE 17.9")),
+        ])
+        let neighbour = try? XCTUnwrap(neighbours.first)
+        XCTAssertEqual(neighbour?.portID, "Gi1/0/24")
+        XCTAssertEqual(neighbour?.portDescription, "GigabitEthernet uplink")
+        XCTAssertEqual(neighbour?.chassisID, "AA:BB:CC:00:11:22")
+        XCTAssertEqual(neighbour?.systemDescription, "Cisco IOS XE 17.9")
+        // The far end's own port name wins over its paraphrase.
+        XCTAssertEqual(neighbour?.label, "core-sw-1 · Gi1/0/24")
+        XCTAssertEqual(neighbour?.detail, "AA:BB:CC:00:11:22 · Cisco IOS XE 17.9")
+    }
+
     func testInventoryExplainsTheUplinkOfAPort() {
         let table = BridgeMIB.decode([
             bind("1.3.6.1.2.1.17.1.4.1.2.5", .integer(105)),

@@ -263,11 +263,24 @@ public struct LLDPNeighbour: Equatable, Sendable {
     public let localPort: Int
     public let systemName: String?
     public let portDescription: String?
+    /// `lldpRemPortId`, the far end's own port name: the value an operator reads
+    /// off the other switch, which `lldpRemPortDesc` often only paraphrases.
+    public let portID: String?
+    /// `lldpRemChassisId`, the far end's identity (MAC, `local` or a name).
+    public let chassisID: String?
+    /// `lldpRemSysDesc`, the advertised model and software version.
+    public let systemDescription: String?
 
-    public init(localPort: Int, systemName: String? = nil, portDescription: String? = nil) {
+    public init(
+        localPort: Int, systemName: String? = nil, portDescription: String? = nil,
+        portID: String? = nil, chassisID: String? = nil, systemDescription: String? = nil
+    ) {
         self.localPort = localPort
         self.systemName = systemName
         self.portDescription = portDescription
+        self.portID = portID
+        self.chassisID = chassisID
+        self.systemDescription = systemDescription
     }
 
     public var id: String { "\(localPort)" }
@@ -275,44 +288,68 @@ public struct LLDPNeighbour: Equatable, Sendable {
     public var label: String {
         var parts: [String] = []
         if let systemName, !systemName.isEmpty { parts.append(systemName) }
-        if let portDescription, !portDescription.isEmpty { parts.append(portDescription) }
+        let port = [portID, portDescription].compactMap { $0 }.first { !$0.isEmpty }
+        if let port { parts.append(port) }
         return parts.joined(separator: " · ")
+    }
+
+    /// The identity line under the label: chassis and advertised model, so two
+    /// switches with the same system name can still be told apart.
+    public var detail: String? {
+        let parts = [chassisID, systemDescription]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
 /// Decodes `LLDP-MIB`'s `lldpRemTable` rows into one neighbour per local port.
 public enum LLDP {
-    public static let remSystemName = "1.0.8802.1.1.2.1.4.1.1.9"
+    public static let remChassisId = "1.0.8802.1.1.2.1.4.1.1.5"
+    public static let remPortId = "1.0.8802.1.1.2.1.4.1.1.7"
     public static let remPortDesc = "1.0.8802.1.1.2.1.4.1.1.8"
-    public static let walkRoots = [remSystemName, remPortDesc]
+    public static let remSystemName = "1.0.8802.1.1.2.1.4.1.1.9"
+    public static let remSystemDesc = "1.0.8802.1.1.2.1.4.1.1.10"
+    public static let walkRoots = [remChassisId, remPortId, remPortDesc, remSystemName, remSystemDesc]
 
     public static func decode(_ varBinds: [SNMPVarBind]) -> [LLDPNeighbour] {
         var names: [Int: String] = [:]
-        var ports: [Int: String] = [:]
+        var descriptions: [Int: String] = [:]
+        var portIDs: [Int: String] = [:]
+        var chassis: [Int: String] = [:]
+        var systemDescriptions: [Int: String] = [:]
         for bind in varBinds {
-            let components: [Int]?
-            if bind.oid.hasPrefix(remSystemName + ".") {
-                components = suffix(bind.oid, after: remSystemName)
-                if let components, components.count == 3, let name = bind.value.textValue,
-                    !name.isEmpty
-                {
-                    let port = components[1]
-                    if names[port] == nil { names[port] = name }
-                }
-            } else if bind.oid.hasPrefix(remPortDesc + ".") {
-                components = suffix(bind.oid, after: remPortDesc)
-                if let components, components.count == 3, let description = bind.value.textValue,
-                    !description.isEmpty
-                {
-                    let port = components[1]
-                    if ports[port] == nil { ports[port] = description }
-                }
-            }
+            collect(bind, prefix: remSystemName, into: &names)
+            collect(bind, prefix: remPortDesc, into: &descriptions)
+            collect(bind, prefix: remPortId, into: &portIDs)
+            collect(bind, prefix: remChassisId, into: &chassis)
+            collect(bind, prefix: remSystemDesc, into: &systemDescriptions)
         }
-        let localPorts = Set(names.keys).union(ports.keys).sorted()
+        let localPorts = Set(names.keys)
+            .union(descriptions.keys)
+            .union(portIDs.keys)
+            .union(chassis.keys)
+            .union(systemDescriptions.keys)
+            .sorted()
         return localPorts.map {
-            LLDPNeighbour(localPort: $0, systemName: names[$0], portDescription: ports[$0])
+            LLDPNeighbour(
+                localPort: $0, systemName: names[$0], portDescription: descriptions[$0],
+                portID: portIDs[$0], chassisID: chassis[$0],
+                systemDescription: systemDescriptions[$0])
         }
+    }
+
+    /// LLDP table indices are `timeMark.localPortNum.remIndex`; the local port
+    /// is the middle component and the first value seen for it wins.
+    private static func collect(
+        _ bind: SNMPVarBind, prefix: String, into storage: inout [Int: String]
+    ) {
+        guard bind.oid.hasPrefix(prefix + "."),
+            let components = suffix(bind.oid, after: prefix), components.count == 3,
+            let text = bind.value.textValue, !text.isEmpty
+        else { return }
+        let port = components[1]
+        if storage[port] == nil { storage[port] = text }
     }
 
     private static func suffix(_ oid: String, after prefix: String) -> [Int]? {

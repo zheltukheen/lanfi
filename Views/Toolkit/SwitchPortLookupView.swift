@@ -118,7 +118,15 @@ struct SwitchPortLookupView: View {
                         if let uplink = inventory.uplinkDescription(for: match) {
                             Text(String(format: String(localized: "Uplink: %@"), uplink))
                                 .font(.caption)
-                                .foregroundColor(.secondary)
+                            if let neighbour = inventory.neighbour(
+                                forLocalPort: match.interfaceIndex ?? match.bridgePort),
+                                let detail = neighbour.detail
+                            {
+                                Text(detail)
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                                    .textSelection(.enabled)
+                            }
                         }
                     } else if device.mac != nil {
                         Text(

@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Added
+- **Switch uplinks carry the far end's port ID and chassis (G15).** LLDP now
+  decodes `lldpRemPortId`, `lldpRemChassisId` and `lldpRemSysDesc`, prefers the
+  far end's own port name over its description, and shows the chassis and
+  advertised model under the uplink in the switch lookup sheet.
+- **The monitor keeps a week by default (G10).** Retention now starts at 7 days
+  with a 5-minute sample cadence, so the reliability score and its observation
+  gaps cover a week without changing the picker first.
+
 - **Decoded fields over MCP (G4).** `lanfi_decoded_fields` exposes the same
   catalogue the column picker uses: filter by SSID/BSSID, narrow to a group, or
   ask for one stable key and get the value (or `present: false`) per network.

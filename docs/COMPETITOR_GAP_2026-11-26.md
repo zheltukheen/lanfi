@@ -539,9 +539,10 @@ Monitor card says how long LanFi did not observe, the report's reliability line
 carries the same note, and `LanFiCoreTests.ReliabilityTests` covers a real gap,
 a mostly-empty window and an evenly sampled one.
 
-Not delivered: the score covers whatever the monitor retains (24 hours by
-default), so a week-long verdict still needs a longer retention. The card was
-not viewed in a GUI session here.
+**Retention delivered 2026-11-28.** A week is now the default retention
+(`MonitorRetention.defaultRetention`), with the existing 15-minute sample cadence
+for that window, so the score and its gaps cover a week without the user having
+to change the picker first. The card was not viewed in a GUI session here.
 
 ### G11 — Spectrum recording and replay (P2, S/M)
 
@@ -656,10 +657,16 @@ seen and an authorization flag per device; the scan card reports untrusted and
 missing counts, seeds silently on the first guarded scan, and the old key-only
 `lan-guard.json` is migrated to trusted entries.
 
-Not delivered: LLDP is only used to name the far end of a port (no
-`lldpRemPortId`/chassis-id decoding), a device behind a downstream switch still
-reports that switch's port rather than the edge port, and SNMPv3 is not
-implemented. No real switch was queried here — the decoders and the walk wire
+**LLDP depth delivered 2026-11-28.** `LLDPNeighbour` now decodes
+`lldpRemPortId`, `lldpRemChassisId` and `lldpRemSysDesc` alongside the existing
+name and port description; the far end's own port ID takes precedence over its
+paraphrased description in the label, and the sheet shows chassis and advertised
+model under the uplink line. `BridgeMIBTests` covers the new bindings and the
+precedence rule.
+
+Not delivered: a device behind a downstream switch still reports that switch's
+port rather than the edge port (that needs a walk of the next switch), and SNMPv3
+is not implemented. No real switch was queried here — the decoders and the walk wire
 format are covered by `LanFiCoreTests.BridgeMIBTests`,
 `LanFiCoreTests.DeviceInventoryTests` and `Tests/SwitchInventoryTests`; the
 sheet, its table and the trust actions were not opened in a GUI session.

@@ -9,6 +9,10 @@ enum MonitorRetention: String, CaseIterable, Identifiable, Codable, Hashable {
 
     var id: String { rawValue }
 
+    /// A week is the default so the reliability score and the weekly trend see
+    /// the same history; it still trims to the chosen window.
+    static let defaultRetention: MonitorRetention = .week
+
     var title: String {
         switch self {
         case .hour: return String(localized: "1 hour")

@@ -11,7 +11,7 @@ final class MonitorViewModel: ObservableObject {
             if !isRecording { scheduleSave(immediately: true) }
         }
     }
-    @Published var retention: MonitorRetention = .day {
+    @Published var retention: MonitorRetention = MonitorRetention.defaultRetention {
         didSet {
             UserDefaults.standard.set(retention.rawValue, forKey: Self.retentionKey)
             var trimmed = snapshot
@@ -46,7 +46,7 @@ final class MonitorViewModel: ObservableObject {
         let savedRecording = defaults.object(forKey: Self.recordingKey) as? Bool ?? true
         let savedRetention =
             MonitorRetention(rawValue: defaults.string(forKey: Self.retentionKey) ?? "")
-            ?? .day
+            ?? MonitorRetention.defaultRetention
         isRecording = savedRecording
         retention = savedRetention
         if let data = defaults.data(forKey: Self.alertsKey),
