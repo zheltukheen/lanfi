@@ -172,7 +172,7 @@ enum ToolRegistry {
             tool: .wifiAnalyzer, screen: .wifiAnalyzer,
             mcpTools: [
                 "lanfi_scan_summary", "lanfi_analyze", "lanfi_protocols", "lanfi_channels", "lanfi_capture",
-                "lanfi_spectrum",
+                "lanfi_spectrum", "lanfi_decoded_fields",
             ], title: String(localized: "Wi-Fi Analyzer"),
             icon: "wifi", section: .wifi),
         ToolDescriptor(

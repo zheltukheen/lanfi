@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- **Decoded fields over MCP (G4).** `lanfi_decoded_fields` exposes the same
+  catalogue the column picker uses: filter by SSID/BSSID, narrow to a group, or
+  ask for one stable key and get the value (or `present: false`) per network.
+  Values that only existed in the inspector — RNR neighbours, MLO links, vendor
+  IEs — are now readable by an agent from the live snapshot or an exported scan.
+
 - **A Wi-Fi Calling (ePDG) check (G17).** Diagnostics now has a Wi-Fi Calling
   screen: pick a carrier or type its MCC/MNC, and LanFi resolves the 3GPP ePDG
   names for it (zero-padded and operator form), reporting addresses and latency

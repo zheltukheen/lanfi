@@ -9,7 +9,7 @@ final class MCPProtocolTests: XCTestCase {
         "lanfi_tls", "lanfi_subnet", "lanfi_interfaces", "lanfi_routes", "lanfi_lan_scan",
         "lanfi_iperf3", "lanfi_speed_test", "lanfi_uptime", "lanfi_diagnostics", "lanfi_info",
         "lanfi_spectrum", "lanfi_devices", "lanfi_har", "lanfi_client_analytics",
-        "lanfi_survey_plan", "lanfi_open_connections",
+        "lanfi_survey_plan", "lanfi_open_connections", "lanfi_decoded_fields",
         "lanfi_scan_now", "lanfi_start_capture", "lanfi_survey_sample",
     ]
 
@@ -136,6 +136,39 @@ final class MCPProtocolTests: XCTestCase {
         XCTAssertTrue((0.0...1.0).contains(first["x"] as? Double ?? -1))
         XCTAssertTrue((0.0...1.0).contains(first["y"] as? Double ?? -1))
         XCTAssertGreaterThan(object["estimatedCoveragePercent"] as? Double ?? 0, 0)
+    }
+
+    func testDecodedFieldsExposeStableKeys() async throws {
+        let url = try writeFixture()
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let grouped = try await callTool(
+            "lanfi_decoded_fields", ["path": url.path, "ssid": "Home-5G", "group": "radio"])
+        XCTAssertFalse(grouped.isError, grouped.text)
+        let object = try XCTUnwrap(jsonObject(grouped.text))
+        let networks = try XCTUnwrap(object["networks"] as? [[String: Any]])
+        XCTAssertEqual(networks.count, 1)
+        let fields = try XCTUnwrap(networks.first?["fields"] as? [[String: Any]])
+        XCTAssertFalse(fields.isEmpty)
+        XCTAssertTrue(fields.contains { $0["key"] as? String == "radio.frequency" })
+        XCTAssertTrue(fields.allSatisfy { ($0["key"] as? String)?.hasPrefix("radio.") == true })
+
+        let single = try await callTool(
+            "lanfi_decoded_fields", ["path": url.path, "key": "radio.frequency"])
+        let singleObject = try XCTUnwrap(jsonObject(single.text))
+        let rows = try XCTUnwrap(singleObject["fields"] as? [[String: Any]])
+        XCTAssertEqual(rows.first?["present"] as? Bool, true)
+        XCTAssertTrue((rows.first?["value"] as? String)?.contains("MHz") == true)
+
+        let missing = try await callTool(
+            "lanfi_decoded_fields", ["path": url.path, "key": "mlo.apmld"])
+        let missingObject = try XCTUnwrap(jsonObject(missing.text))
+        let missingRows = try XCTUnwrap(missingObject["fields"] as? [[String: Any]])
+        XCTAssertEqual(missingRows.first?["present"] as? Bool, false)
+
+        let badGroup = try await callTool(
+            "lanfi_decoded_fields", ["path": url.path, "group": "nope"])
+        XCTAssertTrue(badGroup.isError)
     }
 
     func testMissingScanFileIsAnError() async throws {

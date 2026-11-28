@@ -108,6 +108,7 @@ final class ToolRoutingTests: XCTestCase {
         XCTAssertTrue(names.contains("lanfi_scan_summary"))
         XCTAssertTrue(names.contains("lanfi_open_connections"))
         XCTAssertTrue(names.contains("lanfi_diagnostics"))
-        XCTAssertEqual(names.count, 33)
+        XCTAssertTrue(names.contains("lanfi_decoded_fields"))
+        XCTAssertEqual(names.count, 34)
     }
 }

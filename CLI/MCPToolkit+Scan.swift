@@ -434,3 +434,63 @@ extension MCPToolkit {
         }
     }
 }
+
+extension MCPToolkit {
+    /// The same fields the analyzer's column picker offers, so an agent can read
+    /// a value the summary tables do not show (an IE, an MLO link) without
+    /// parsing a full protocol dump.
+    static func decodedFields(_ arguments: [String: Any]) -> MCPToolOutcome {
+        do {
+            let scan = try ScanExport.loadDefault(string(arguments, "path"))
+            var networks = scan.networks
+            if let ssid = string(arguments, "ssid") {
+                networks = networks.filter { $0.ssid.caseInsensitiveCompare(ssid) == .orderedSame }
+            }
+            if let bssid = string(arguments, "bssid") {
+                networks = networks.filter { $0.bssid.caseInsensitiveCompare(bssid) == .orderedSame }
+            }
+            guard !networks.isEmpty else { return .error("No network matched that selector.") }
+            var group: DecodedFieldGroup?
+            if let name = string(arguments, "group") {
+                guard let parsed = DecodedFieldGroup(rawValue: name) else {
+                    return .error(
+                        "Unknown group '\(name)'. Use radio, capabilities, security, sixGHz, mlo or informationElements."
+                    )
+                }
+                group = parsed
+            }
+            if let key = string(arguments, "key") {
+                let rows: [[String: Any]] = networks.map { network in
+                    let value = DecodedFieldCatalog.value(for: key, network: network)
+                    return [
+                        "bssid": network.bssid,
+                        "ssid": network.ssid,
+                        "key": key,
+                        "present": value != nil,
+                        "value": value ?? NSNull(),
+                    ]
+                }
+                return .json(["fields": rows])
+            }
+            let limit = min(max(int(arguments, "limit") ?? 20, 1), 100)
+            let rows: [[String: Any]] = networks.prefix(limit).map { network in
+                let fields = DecodedFieldCatalog.fields(for: network)
+                    .filter { group == nil || $0.group == group }
+                    .map { ["key": $0.key, "label": $0.label, "value": $0.value] }
+                return [
+                    "bssid": network.bssid,
+                    "ssid": network.ssid,
+                    "fieldCount": fields.count,
+                    "fields": fields,
+                ]
+            }
+            return .json([
+                "matched": networks.count,
+                "listed": rows.count,
+                "networks": rows,
+            ])
+        } catch {
+            return .error(error.localizedDescription)
+        }
+    }
+}

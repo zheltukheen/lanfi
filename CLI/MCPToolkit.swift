@@ -45,6 +45,7 @@ enum MCPToolkit {
         case "lanfi_spectrum": return spectrum(arguments)
         case "lanfi_devices": return devices(arguments)
         case "lanfi_client_analytics": return clientAnalytics(arguments)
+        case "lanfi_decoded_fields": return decodedFields(arguments)
         case "lanfi_survey_plan": return surveyPlan(arguments)
         // Network probes
         case "lanfi_ping": return await ping(arguments)

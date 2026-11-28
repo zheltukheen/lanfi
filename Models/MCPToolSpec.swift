@@ -75,6 +75,24 @@ enum MCPToolRegistry {
                 ],
                 required: ["path"]),
             MCPToolSpec(
+                "lanfi_decoded_fields",
+                "Every decoded 802.11 field for a network — radio, capabilities, security, 6 GHz, Multi-Link and information elements — as stable keys with values. Pass `key` to read one field, or `group` to narrow the list.",
+                properties: [
+                    "path": pathProperty,
+                    "ssid": ["type": "string", "description": "Only this SSID."],
+                    "bssid": ["type": "string", "description": "Only this BSSID."],
+                    "group": [
+                        "type": "string",
+                        "description":
+                            "radio, capabilities, security, sixGHz, mlo or informationElements.",
+                    ],
+                    "key": [
+                        "type": "string",
+                        "description": "One field key, such as radio.frequency or mlo.apmld.",
+                    ],
+                    "limit": ["type": "integer", "description": "Networks to list, default 20, max 100."],
+                ]),
+            MCPToolSpec(
                 "lanfi_client_analytics",
                 "Per-access-point advertised client load from the latest scan (or an exported scan JSON): clients, utilization, busiest APs and plain-language insights.",
                 properties: ["path": pathProperty]),

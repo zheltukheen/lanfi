@@ -278,7 +278,13 @@ same cell path and the normal CSV export. “Export CSV (All Decoded Fields)…�
 writes the union of keys with aligned empty cells. Covered by
 `Tests/DecodedFieldTests`.
 
-Not delivered: the catalogue does not yet feed the report or MCP, and
+**MCP delivered 2026-11-28.** `lanfi_decoded_fields` serves the same catalogue
+over MCP: filter by SSID/BSSID, narrow to a group (`radio`, `capabilities`,
+`security`, `sixGHz`, `mlo`, `informationElements`), or ask for one stable key
+and get `present` plus the value per network. It reads the live snapshot or an
+exported scan, like the other scan tools.
+
+Not delivered: the catalogue does not yet feed the HTML report, and
 field-backed columns are not in the sort menu (sorting still keys off the 46
 `ColumnId` cases). Field depth also grows only as fast as the decoder — this
 closes the mechanism, not WiFi Explorer's 850-field count.
