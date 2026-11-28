@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Added
+- **Spectrum sweeps can be recorded and replayed (G11).** The hardware spectrum
+  window records every RF Explorer sweep with its timestamp into a bounded
+  local file (10 minutes or 3600 frames, oldest frames dropped, a hard stop at
+  either limit), saved as `.lanfispectrum` next to the app's other data in
+  `~/Library/Application Support/LanFi/spectrum-recordings`. A scrubber and play
+  button replay the recording at its own recorded cadence, the trace and peak
+  marker follow the frame under the playhead, Live returns to the analyzer, and
+  Export CSV writes the displayed frame in the existing `frequency,dbm` format.
+  A truncated or foreign file is refused with a message instead of a guessed
+  playback. Covered by `LanFiTests/SpectrumRecordingTests` (cadence, both trim
+  limits, round-trip, truncated, empty, newer-format and invalid-frame cases).
+
 ### Changed
 - **Toolkit, inspector, survey and settings strings are translated.**
   141 further strings — tool descriptions, offline capture and HARTraffic

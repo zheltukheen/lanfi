@@ -2781,3 +2781,27 @@
 "Free-space radius %.1f m at %d dBm target." = "Freiraumradius %.1f m bei %d dBm Ziel.";
 
 "Walls, floors and furniture reduce coverage; add walls to refine." = "Wände, Decken und Möbel verringern die Abdeckung; Wände hinzufügen für genauere Werte.";
+
+"Stop Recording" = "Aufzeichnung stoppen";
+
+"Save Recording…" = "Aufzeichnung sichern…";
+
+"Open Recording…" = "Aufzeichnung öffnen…";
+
+"Live" = "Live";
+
+"Pause replay" = "Wiedergabe pausieren";
+
+"Replay at the recorded cadence" = "Mit der aufgezeichneten Rate wiedergeben";
+
+"Could not write the recording: %@" = "Aufzeichnung konnte nicht geschrieben werden: %@";
+
+"Could not read the recording: %@" = "Aufzeichnung konnte nicht gelesen werden: %@";
+
+"The recording file is empty." = "Die Aufzeichnungsdatei ist leer.";
+
+"The recording is truncated or not a LanFi spectrum recording." = "Die Aufzeichnung ist abgeschnitten oder keine LanFi-Spektrumaufzeichnung.";
+
+"The recording was written by a newer version (format %lld)." = "Die Aufzeichnung stammt aus einer neueren Version (Format %lld).";
+
+"The recording contains a frame that cannot be replayed." = "Die Aufzeichnung enthält einen nicht wiedergebbaren Frame.";

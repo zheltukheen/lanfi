@@ -2818,3 +2818,27 @@
 "Free-space radius %.1f m at %d dBm target." = "Радиус в свободном пространстве %.1f м при цели %d дБм.";
 
 "Walls, floors and furniture reduce coverage; add walls to refine." = "Стены, перекрытия и мебель уменьшают покрытие; добавьте стены для точности.";
+
+"Stop Recording" = "Остановить запись";
+
+"Save Recording…" = "Сохранить запись…";
+
+"Open Recording…" = "Открыть запись…";
+
+"Live" = "Онлайн";
+
+"Pause replay" = "Пауза воспроизведения";
+
+"Replay at the recorded cadence" = "Воспроизвести в записанном темпе";
+
+"Could not write the recording: %@" = "Не удалось записать файл: %@";
+
+"Could not read the recording: %@" = "Не удалось прочитать запись: %@";
+
+"The recording file is empty." = "Файл записи пуст.";
+
+"The recording is truncated or not a LanFi spectrum recording." = "Запись обрезана или не является записью спектра LanFi.";
+
+"The recording was written by a newer version (format %lld)." = "Запись создана более новой версией (формат %lld).";
+
+"The recording contains a frame that cannot be replayed." = "Запись содержит кадр, который нельзя воспроизвести.";

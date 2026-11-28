@@ -2,7 +2,8 @@
 
 Status: **active backlog**. Baseline: LanFi 5.6.34 (build 117). G1, G2, G4, G4b,
 G5, G6, G7, G8, G9, G10, G15 and G3 shipped on 2026-11-26/27 and are marked
-below; the next slice is G11 (spectrum recording and replay).
+below; the last scheduled slice, G11 (spectrum recording and replay), shipped on
+2026-11-28.
 
 This is the second pass. [`COMMERCIAL_GAP.md`](COMMERCIAL_GAP.md) asked *"can we
 sell this?"*; [`GAP_ANALYSIS_2026-11.md`](GAP_ANALYSIS_2026-11.md) asked *"what
@@ -75,7 +76,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | 20+ heatmap visualisations (SNR, noise, SIR, AP count, band) | NetSpot, iBwave, NetAlly AirMapper | ◐ measured RSSI heatmap + pass/fail overlay; SNR/noise live in the scan, not per survey point | partly delivered (G9), layers open |
 | User-defined pass/fail validation profiles | NetAlly AutoTest, Sidos, Ekahau, iBwave, LanFi | ✅ per-floor profile (RSSI, throughput, latency) with PDF/HTML verdict | delivered |
 | Network reliability score and problem history | WiFi Lens Pro | ✅ score, grade and ranked problems over the monitor window, also in the report | delivered (G10) |
-| Spectrum recording and replay | WiFi Lens Pro, Chanalyzer | — (live sweep + CSV import) | **G11** |
+| Spectrum recording and replay | WiFi Lens Pro, Chanalyzer | ✅ bounded sweep recording, cadence replay with a scrubber, CSV export of the displayed frame | delivered (G11) |
 | Continuous observation while the app is closed | WiFi Lens Pro | — (menu-bar app must run) | **G12** (blocked) |
 | AP placement optimisation, capacity planning, BOM | Ekahau AI Pro, Hamina, iBwave | ◐ predictive placement, no optimiser/capacity/BOM | **G13** |
 | Client roaming simulation in a plan | Hamina | — (live roaming test ships) | **G13b** |
@@ -537,6 +538,26 @@ local file only.
 waterfall matches the source frames; a truncated recording is rejected with a
 message.
 
+**Delivered 2026-11-28.** `SpectrumRecording` stores each RF Explorer sweep with
+its offset from the recording start, trimmed to 3600 frames and 1200 seconds
+(oldest frames dropped; either limit is a hard stop for a live recording).
+Frames are written as one `.lanfispectrum` JSON file in
+`~/Library/Application Support/LanFi/spectrum-recordings` by
+`SpectrumRecordingStore` — the same local-only rule as captures. The hardware
+spectrum window gained Record/Stop, Save Recording… and Open Recording…, and a
+replay bar with a scrubber and a play button that advances at the recording's
+median frame gap, so a 60 s recording replays in 60 s and the trace, peak marker
+and interferer strip follow the frame under the playhead; Live returns to the
+analyzer and Export CSV writes the displayed frame in the existing
+`frequency,dbm` layout. `SpectrumRecording.decode` rejects an empty or truncated
+file, a newer format version and frames without a usable grid, with a message in
+the replay bar.
+
+Not delivered: there is no waterfall image or long-term history (the recording
+is bounded on purpose), no A/B of two recordings, and wifi networks are not
+overlaid on the replayed trace beyond the existing channel guides. The replay
+bar was not viewed in a GUI session here.
+
 ### G12 — Observation while the app is closed (P2, blocked)
 
 WiFi Lens Pro optionally keeps observing after the app quits. On macOS that
@@ -656,8 +677,12 @@ G4 (field catalogue) and G7 (airtime attribution, legacy flag) shipped on
 (SNMP bridge/VLAN path and an authorized device inventory) shipped later the
 same day, and G10 (a reliability score over stored monitor data) closed the
 hardware-free items on 2026-11-27, and G3 (multi-sensor capture merged into one
-trace) followed. The next slice is G11: recording a spectrum sweep and replaying
-it against the Wi-Fi table.
+trace) followed, and G11 (bounded spectrum recording with cadence replay)
+closed the last scheduled slice on 2026-11-28. Nothing in this document is now
+waiting on a hardware-free slice: the remaining items are G12 (blocked on the
+helper), G13 (roaming simulation and a capacity estimate, each a product-sized
+slice), G14 (not scheduled) and the “not delivered” notes under the shipped
+gaps, which are depth rather than parity.
 
 ## Sources
 

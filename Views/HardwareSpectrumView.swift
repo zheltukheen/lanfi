@@ -16,6 +16,13 @@ struct HardwareSpectrumView: View {
     @State private var remoteURL = ""
     @State private var remoteError: String?
     @State private var remoteLoading = false
+    @State private var replayIndex = 0.0
+    @State private var isReplaying = false
+    @State private var replayActive = false
+    @State private var replayClock = Date()
+    @State private var recordingError: String?
+
+    private let replayTicker = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
 
     private let plotInsets = EdgeInsets(top: 24, leading: 56, bottom: 26, trailing: 16)
     private let amplitudeRange: ClosedRange<Double> = -110...(-20)
@@ -24,16 +31,22 @@ struct HardwareSpectrumView: View {
         VStack(spacing: 0) {
             header
             Divider()
-            if let sweep = controller.latestSweep {
+            if let sweep = displayedSweep {
                 VStack(spacing: 0) {
                     chart(sweep: sweep)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(DesignToken.Spacing.small)
+                    if replayActive, let recording = controller.recording {
+                        replayBar(recording)
+                    }
                     interfererStrip(sweep: sweep)
                 }
             } else {
                 emptyState
             }
+        }
+        .onReceive(replayTicker) { now in
+            advanceReplay(to: now)
         }
         .frame(minWidth: embedded ? 0 : 900, minHeight: embedded ? 0 : 520)
         .sheet(isPresented: $showingRemoteSource) { remoteSourceSheet }
@@ -97,12 +110,148 @@ struct HardwareSpectrumView: View {
             Button("Reset") { controller.resetMaxHold() }
                 .controlSize(.small)
                 .disabled(controller.maxHoldSweep == nil)
+            Button(controller.isRecording ? "Stop Recording" : "Record") { toggleRecording() }
+                .controlSize(.small)
+                .foregroundColor(controller.isRecording ? .red : nil)
+            Button("Save Recording…") { saveRecording() }
+                .controlSize(.small)
+                .disabled(controller.recording?.isEmpty ?? true)
+            Button("Open Recording…") { openRecording() }
+                .controlSize(.small)
             Button("Export CSV…") { exportCSV() }
                 .controlSize(.small)
-                .disabled(controller.latestSweep == nil)
+                .disabled(displayedSweep == nil)
         }
         .padding(DesignToken.Spacing.compact)
         .background(Material.bar)
+    }
+
+    // MARK: - Recording replay
+
+    private var displayedSweep: SpectrumSweep? {
+        if replayActive, let recording = controller.recording,
+            let sweep = recording.sweep(at: Int(replayIndex.rounded()))
+        {
+            return sweep
+        }
+        return controller.latestSweep
+    }
+
+    private func toggleRecording() {
+        replayActive = false
+        isReplaying = false
+        if controller.isRecording {
+            let recording = controller.stopRecording()
+            recordingError = nil
+            replayIndex = Double(max((recording?.frameCount ?? 1) - 1, 0))
+            replayActive = recording?.isEmpty == false
+        } else {
+            controller.startRecording()
+        }
+    }
+
+    private func advanceReplay(to now: Date) {
+        guard isReplaying, let recording = controller.recording else { return }
+        let elapsed = max(now.timeIntervalSince(replayClock), 0)
+        replayClock = now
+        let last = Double(max(recording.frameCount - 1, 0))
+        let next = replayIndex + elapsed / max(recording.cadence, 0.05)
+        if next >= last {
+            replayIndex = last
+            isReplaying = false
+        } else {
+            replayIndex = next
+        }
+    }
+
+    private func replayBar(_ recording: SpectrumRecording) -> some View {
+        let last = Double(max(recording.frameCount - 1, 0))
+        let index = Int(replayIndex.rounded())
+        let offset = recording.frame(at: index)?.offset ?? 0
+        return HStack(spacing: 10) {
+            Button {
+                if isReplaying {
+                    isReplaying = false
+                } else {
+                    if replayIndex >= last { replayIndex = 0 }
+                    replayClock = Date()
+                    isReplaying = true
+                }
+            } label: {
+                Image(systemName: isReplaying ? "pause.fill" : "play.fill")
+            }
+            .buttonStyle(.borderless)
+            .help(isReplaying ? "Pause replay" : "Replay at the recorded cadence")
+
+            Slider(
+                value: Binding(
+                    get: { replayIndex },
+                    set: { value in
+                        replayIndex = value
+                        isReplaying = false
+                    }
+                ),
+                in: 0...max(last, 1),
+                step: 1
+            )
+            .frame(maxWidth: 320)
+
+            Text(String(format: "%.1f s", offset))
+                .font(.caption.monospacedDigit())
+                .foregroundColor(.secondary)
+            Text("\(index + 1)/\(recording.frameCount) · \(String(format: "%.2f s", recording.duration))")
+                .font(.caption2.monospacedDigit())
+                .foregroundColor(.secondary)
+            if let recordingError {
+                Text(recordingError).font(.caption2).foregroundColor(.red)
+            }
+            Spacer()
+            Button("Live") {
+                isReplaying = false
+                replayActive = false
+            }
+            .controlSize(.small)
+        }
+        .padding(.horizontal, DesignToken.Spacing.compact)
+        .padding(.vertical, 6)
+        .background(Material.bar)
+    }
+
+    private func saveRecording() {
+        guard let recording = controller.recording, !recording.isEmpty else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "lanfispectrum") ?? .json]
+        panel.nameFieldStringValue = SpectrumRecordingStore.defaultName(for: recording) + ".lanfispectrum"
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                try recording.data().write(to: url, options: .atomic)
+                recordingError = nil
+            } catch {
+                recordingError = "Could not write the recording: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func openRecording() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "lanfispectrum") ?? .json, .json]
+        panel.allowsMultipleSelection = false
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                let recording = try SpectrumRecordingStore.load(url)
+                controller.loadRecording(recording)
+                replayIndex = 0
+                isReplaying = false
+                replayActive = true
+                recordingError = nil
+            } catch {
+                recordingError =
+                    (error as? LocalizedError)?.errorDescription
+                    ?? "Could not read the recording: \(error.localizedDescription)"
+            }
+        }
     }
 
     private var emptyState: some View {
@@ -395,7 +544,7 @@ struct HardwareSpectrumView: View {
     }
 
     private func exportCSV() {
-        guard let sweep = controller.latestSweep else { return }
+        guard let sweep = displayedSweep else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.nameFieldStringValue = "LanFi spectrum \(Int(sweep.startMHz))-\(Int(sweep.endMHz)) MHz.csv"

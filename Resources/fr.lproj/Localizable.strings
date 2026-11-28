@@ -2781,3 +2781,27 @@
 "Free-space radius %.1f m at %d dBm target." = "Rayon en espace libre %.1f m pour %d dBm.";
 
 "Walls, floors and furniture reduce coverage; add walls to refine." = "Murs, planchers et meubles réduisent la couverture ; ajoutez des murs pour affiner.";
+
+"Stop Recording" = "Arrêter l'enregistrement";
+
+"Save Recording…" = "Enregistrer la capture…";
+
+"Open Recording…" = "Ouvrir une capture…";
+
+"Live" = "Direct";
+
+"Pause replay" = "Mettre la lecture en pause";
+
+"Replay at the recorded cadence" = "Rejouer au rythme enregistré";
+
+"Could not write the recording: %@" = "Impossible d'écrire la capture : %@";
+
+"Could not read the recording: %@" = "Impossible de lire la capture : %@";
+
+"The recording file is empty." = "Le fichier de capture est vide.";
+
+"The recording is truncated or not a LanFi spectrum recording." = "La capture est tronquée ou n'est pas une capture de spectre LanFi.";
+
+"The recording was written by a newer version (format %lld)." = "La capture provient d'une version plus récente (format %lld).";
+
+"The recording contains a frame that cannot be replayed." = "La capture contient une image impossible à rejouer.";

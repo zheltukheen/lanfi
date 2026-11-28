@@ -2782,3 +2782,27 @@
 "Free-space radius %.1f m at %d dBm target." = "Free-space radius %.1f m at %d dBm target.";
 
 "Walls, floors and furniture reduce coverage; add walls to refine." = "Walls, floors and furniture reduce coverage; add walls to refine.";
+
+"Stop Recording" = "Stop Recording";
+
+"Save Recording…" = "Save Recording…";
+
+"Open Recording…" = "Open Recording…";
+
+"Live" = "Live";
+
+"Pause replay" = "Pause replay";
+
+"Replay at the recorded cadence" = "Replay at the recorded cadence";
+
+"Could not write the recording: %@" = "Could not write the recording: %@";
+
+"Could not read the recording: %@" = "Could not read the recording: %@";
+
+"The recording file is empty." = "The recording file is empty.";
+
+"The recording is truncated or not a LanFi spectrum recording." = "The recording is truncated or not a LanFi spectrum recording.";
+
+"The recording was written by a newer version (format %lld)." = "The recording was written by a newer version (format %lld).";
+
+"The recording contains a frame that cannot be replayed." = "The recording contains a frame that cannot be replayed.";

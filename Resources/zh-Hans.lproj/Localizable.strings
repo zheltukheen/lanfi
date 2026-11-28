@@ -2781,3 +2781,27 @@
 "Free-space radius %.1f m at %d dBm target." = "自由空间半径 %.1f 米，目标 %d dBm。";
 
 "Walls, floors and furniture reduce coverage; add walls to refine." = "墙体、楼板与家具会降低覆盖；添加墙体以提高精度。";
+
+"Stop Recording" = "停止录制";
+
+"Save Recording…" = "保存录制…";
+
+"Open Recording…" = "打开录制…";
+
+"Live" = "实时";
+
+"Pause replay" = "暂停回放";
+
+"Replay at the recorded cadence" = "按录制节奏回放";
+
+"Could not write the recording: %@" = "无法写入录制文件：%@";
+
+"Could not read the recording: %@" = "无法读取录制文件：%@";
+
+"The recording file is empty." = "录制文件为空。";
+
+"The recording is truncated or not a LanFi spectrum recording." = "该录制已截断，或不是 LanFi 频谱录制。";
+
+"The recording was written by a newer version (format %lld)." = "该录制由更新版本写入（格式 %lld）。";
+
+"The recording contains a frame that cannot be replayed." = "该录制包含无法回放的帧。";

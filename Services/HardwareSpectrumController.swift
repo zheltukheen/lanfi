@@ -14,6 +14,9 @@ final class HardwareSpectrumController: ObservableObject {
     @Published private(set) var latestSweep: SpectrumSweep?
     @Published private(set) var maxHoldSweep: SpectrumSweep?
     @Published var useMaxHold = true
+    /// A bounded sweep recording while the analyzer streams (G11).
+    @Published private(set) var recording: SpectrumRecording?
+    @Published private(set) var isRecording = false
 
     private let port = SerialPortConnection()
     private let parser = RFExplorerProtocol.StreamParser()
@@ -69,6 +72,7 @@ final class HardwareSpectrumController: ObservableObject {
                     if self.useMaxHold {
                         self.maxHoldSweep = self.maxHoldSweep?.maxHold(with: sweep) ?? sweep
                     }
+                    self.appendToRecording(sweep)
                 }
                 if let config = self.config ?? configs.last {
                     self.state = .connected(info: Self.infoString(config: config))
@@ -99,6 +103,44 @@ final class HardwareSpectrumController: ObservableObject {
 
     func resetMaxHold() {
         maxHoldSweep = nil
+    }
+
+    // MARK: - Recording
+
+    /// Starts a fresh recording. The previous one is discarded, so Stop must
+    /// be followed by Save before starting another sweep if it matters.
+    func startRecording() {
+        recording = SpectrumRecording(
+            source: deviceInfo.isEmpty ? "Hardware spectrum" : deviceInfo,
+            startedAt: Date()
+        )
+        isRecording = true
+    }
+
+    @discardableResult
+    func stopRecording() -> SpectrumRecording? {
+        isRecording = false
+        return recording
+    }
+
+    func discardRecording() {
+        isRecording = false
+        recording = nil
+    }
+
+    /// Hands a decoded or saved recording back to the window for replay.
+    func loadRecording(_ recording: SpectrumRecording) {
+        isRecording = false
+        self.recording = recording
+    }
+
+    private func appendToRecording(_ sweep: SpectrumSweep) {
+        guard isRecording, var recording else { return }
+        recording.append(sweep, at: Date())
+        self.recording = recording
+        // Both limits are hard stops: a forgotten recording cannot grow
+        // past the frame or duration ceiling.
+        if recording.isFull { isRecording = false }
     }
 
     /// Loads a sweep from an imported CSV trace (Chanalyzer export, RF
