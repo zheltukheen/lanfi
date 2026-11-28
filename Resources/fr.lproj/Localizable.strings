@@ -2869,3 +2869,11 @@
 "Tokens: %N network, %C channel, %W width, %B band, %S signal, %Q quality, %T throughput, %L latency, %R route latency. %% for a literal percent. Leave empty to use the metric above." = "Variables : %N réseau, %C canal, %W largeur, %B bande, %S signal, %Q qualité, %T débit, %L latence, %R latence de route. %% pour un pourcent littéral. Laisser vide pour utiliser la métrique ci-dessus.";
 
 "Unknown token(s): " = "Variable(s) inconnue(s) : ";
+
+"Export waterfall…" = "Exporter la cascade…";
+
+"Save the whole recording as one PNG, newest sweep at the top" = "Enregistrer tout l'enregistrement en un PNG, le balayage le plus récent en haut.";
+
+"The recording has no frames to draw." = "L'enregistrement ne contient aucune trame.";
+
+"The waterfall image could not be created." = "L'image de cascade n'a pas pu être créée.";

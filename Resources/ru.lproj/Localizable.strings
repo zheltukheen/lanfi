@@ -2906,3 +2906,11 @@
 "Tokens: %N network, %C channel, %W width, %B band, %S signal, %Q quality, %T throughput, %L latency, %R route latency. %% for a literal percent. Leave empty to use the metric above." = "Токены: %N сеть, %C канал, %W ширина, %B диапазон, %S сигнал, %Q качество, %T скорость, %L задержка, %R задержка маршрута. %% — знак процента. Пусто — использовать метрику выше.";
 
 "Unknown token(s): " = "Неизвестные токены: ";
+
+"Export waterfall…" = "Экспорт водопада…";
+
+"Save the whole recording as one PNG, newest sweep at the top" = "Сохранить всю запись одним PNG, свежий свип сверху.";
+
+"The recording has no frames to draw." = "В записи нет кадров для отрисовки.";
+
+"The waterfall image could not be created." = "Не удалось создать изображение водопада.";

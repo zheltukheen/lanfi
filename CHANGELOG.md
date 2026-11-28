@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- **A spectrum recording exports as a waterfall PNG (G11).** “Export waterfall…”
+  in the replay bar writes the whole recording as one image, newest sweep on top,
+  over its own frequency span and with the heat ramp scaled to the measured
+  values; long captures are sampled down to 600 rows.
+
 - **The menu bar takes a display pattern (G16).** A template such as
   `%N | Ch %C@%W MHz` can now drive the label using network, channel, width,
   band, signal, quality, throughput, latency and route latency, with `%%` for a

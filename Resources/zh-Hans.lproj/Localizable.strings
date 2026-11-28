@@ -2869,3 +2869,11 @@
 "Tokens: %N network, %C channel, %W width, %B band, %S signal, %Q quality, %T throughput, %L latency, %R route latency. %% for a literal percent. Leave empty to use the metric above." = "占位符：%N 网络、%C 信道、%W 带宽、%B 频段、%S 信号、%Q 质量、%T 吞吐量、%L 延迟、%R 路由延迟。%% 表示百分号。留空则使用上方的指标。";
 
 "Unknown token(s): " = "未知占位符：";
+
+"Export waterfall…" = "导出瀑布图…";
+
+"Save the whole recording as one PNG, newest sweep at the top" = "将整段录制保存为一张 PNG，最新扫描在上方。";
+
+"The recording has no frames to draw." = "录制中没有可绘制的帧。";
+
+"The waterfall image could not be created." = "无法创建瀑布图。";

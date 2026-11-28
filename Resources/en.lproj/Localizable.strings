@@ -2870,3 +2870,11 @@
 "Tokens: %N network, %C channel, %W width, %B band, %S signal, %Q quality, %T throughput, %L latency, %R route latency. %% for a literal percent. Leave empty to use the metric above." = "Tokens: %N network, %C channel, %W width, %B band, %S signal, %Q quality, %T throughput, %L latency, %R route latency. %% for a literal percent. Leave empty to use the metric above.";
 
 "Unknown token(s): " = "Unknown token(s): ";
+
+"Export waterfall…" = "Export waterfall…";
+
+"Save the whole recording as one PNG, newest sweep at the top" = "Save the whole recording as one PNG, newest sweep at the top";
+
+"The recording has no frames to draw." = "The recording has no frames to draw.";
+
+"The waterfall image could not be created." = "The waterfall image could not be created.";

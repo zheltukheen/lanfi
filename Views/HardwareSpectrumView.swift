@@ -206,6 +206,9 @@ struct HardwareSpectrumView: View {
                 Text(recordingError).font(.caption2).foregroundColor(.red)
             }
             Spacer()
+            Button("Export waterfall…") { exportWaterfall(recording) }
+                .controlSize(.small)
+                .help("Save the whole recording as one PNG, newest sweep at the top")
             Button("Live") {
                 isReplaying = false
                 replayActive = false
@@ -229,6 +232,25 @@ struct HardwareSpectrumView: View {
                 recordingError = nil
             } catch {
                 recordingError = "Could not write the recording: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func exportWaterfall(_ recording: SpectrumRecording) {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        panel.nameFieldStringValue =
+            SpectrumRecordingStore.defaultName(for: recording) + "-waterfall.png"
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                let data = try SpectrumWaterfallRenderer.pngData(for: recording)
+                try data.write(to: url, options: .atomic)
+                recordingError = nil
+            } catch {
+                recordingError =
+                    (error as? LocalizedError)?.errorDescription
+                    ?? "Could not write the waterfall: \(error.localizedDescription)"
             }
         }
     }
