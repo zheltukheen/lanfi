@@ -72,6 +72,36 @@ final class SurveyTests: XCTestCase {
         XCTAssertNotNil(decoded.measuredAt)
     }
 
+    func testPerBandFloorOverridesTheGeneralOne() {
+        var requirement = SurveyRequirement(
+            isEnabled: true, minRSSI: -70, minRSSIByBand: ["5GHz": -62])
+        let on5 = SurveySample(
+            id: UUID(), x: 0.1, y: 0.1, rssi: -65, ssid: "Lab",
+            bssid: "AA:00:00:00:00:01", recordedAt: Date(), band: .band5)
+        let on24 = SurveySample(
+            id: UUID(), x: 0.2, y: 0.1, rssi: -65, ssid: "Lab",
+            bssid: "AA:00:00:00:00:02", recordedAt: Date(), band: .band24)
+        let report = SurveyValidator.evaluate(
+            samples: [on5, on24], requirement: requirement)
+        XCTAssertEqual(report?.evaluated, 2)
+        XCTAssertEqual(report?.failures.count, 1)
+        XCTAssertEqual(report?.failures.first?.sampleID, on5.id)
+        XCTAssertTrue(requirement.summary.contains("5GHz ≥ -62 dBm"))
+
+        requirement.minRSSIByBand = nil
+        XCTAssertEqual(requirement.minimumRSSI(band: "5GHz"), -70)
+        XCTAssertEqual(requirement.minimumRSSI(band: nil), -70)
+    }
+
+    func testRequirementDecodesWithoutPerBandFloors() throws {
+        let json = #"{"id":"1B4E28BA-2FA1-11D2-883F-0016D3CCA427","isEnabled":true,"minRSSI":-68}"#
+        let requirement = try JSONDecoder().decode(
+            SurveyRequirement.self, from: Data(json.utf8))
+        XCTAssertEqual(requirement.minRSSI, -68)
+        XCTAssertNil(requirement.minRSSIByBand)
+        XCTAssertEqual(requirement.minimumRSSI(band: "6GHz"), -68)
+    }
+
     func testNewProjectStartsEmpty() {
         let project = SurveyProject.new()
         XCTAssertTrue(project.samples.isEmpty)

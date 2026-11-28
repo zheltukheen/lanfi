@@ -500,8 +500,14 @@ has a Pass/fail card with the thresholds and the verdict, and both the PDF page
 and the combined HTML report print the requirement and the verdict. Covered by
 `Tests/SurveyValidationTests`.
 
-Not delivered: per-band thresholds (a survey point stores no band) and
-noise/SNR criteria (they are not recorded per point, so judging them would mean
+**Per-band floors delivered 2026-11-28.** A survey point now records the band it
+was taken on (`SurveySample.band`, optional so older files decode), and
+`SurveyRequirement` carries optional `minRSSIByBand` floors that fall back to the
+general value, print in the requirement summary, and are edited per band in the
+Pass/fail card. `SurveyValidator` applies the floor for the point's band; a file
+without the new keys still decodes. Covered by `SurveyTests`.
+
+Not delivered: noise/SNR criteria (they are not recorded per point, so judging them would mean
 inventing numbers). The extra NetSpot-style layers (SIR, AP count, interference)
 remain open; this slice delivered the verdict, not 20 visualisations. The card
 and the red rings were not viewed in a GUI session here.

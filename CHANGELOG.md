@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- **Survey pass/fail can judge each band separately (G9).** Each point records
+  its band, and the requirement holds optional per-band RSSI floors (2.4, 5 and
+  6 GHz) that fall back to the general one, appear in the summary and are edited
+  in the Pass/fail card. Older surveys still decode without the new keys.
+
 - **Switch uplinks carry the far end's port ID and chassis (G15).** LLDP now
   decodes `lldpRemPortId`, `lldpRemChassisId` and `lldpRemSysDesc`, prefers the
   far end's own port name over its description, and shows the chassis and

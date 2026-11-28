@@ -400,6 +400,23 @@ struct SurveyView: View {
                         Text("Min RSSI \(requirement.minRSSI) dBm")
                             .font(.caption2.monospacedDigit())
                     }
+                    // G9: each band can hold a different floor; a band without
+                    // an override follows the general value above.
+                    ForEach([WiFiBand.band24, .band5, .band6], id: \.rawValue) { band in
+                        Stepper(
+                            value: Binding(
+                                get: { survey.requirement.minimumRSSI(band: band.label) },
+                                set: { value in
+                                    var updated = survey.requirement
+                                    updated.setMinimumRSSI(value, band: band.label)
+                                    survey.updateRequirement(updated)
+                                }),
+                            in: (-90)...(-40)
+                        ) {
+                            Text("\(band.label) ≥ \(survey.requirement.minimumRSSI(band: band.label)) dBm")
+                                .font(.caption2.monospacedDigit())
+                        }
+                    }
                     Toggle(
                         "Check throughput",
                         isOn: Binding(

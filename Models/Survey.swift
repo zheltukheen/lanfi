@@ -17,6 +17,9 @@ struct SurveySample: Codable, Identifiable, Equatable {
     var downloadMbps: Double? = nil
     var latencyMilliseconds: Double? = nil
     var measuredAt: Date? = nil
+    /// G9: the band the point was recorded on, so a per-band RSSI floor can
+    /// apply. Optional because older walks did not store it.
+    var band: WiFiBand? = nil
 }
 
 struct SurveyPoint: Codable, Equatable {

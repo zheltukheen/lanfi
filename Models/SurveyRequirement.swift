@@ -25,11 +25,11 @@ enum SurveyValidator {
 
         for sample in samples {
             var reasons: [String] = []
-            if sample.rssi < requirement.minRSSI {
+            let floor = requirement.minimumRSSI(band: sample.band?.label)
+            if sample.rssi < floor {
                 reasons.append(
                     String(
-                        format: String(localized: "RSSI %lld < %lld dBm"), sample.rssi,
-                        requirement.minRSSI))
+                        format: String(localized: "RSSI %lld < %lld dBm"), sample.rssi, floor))
             }
             if let minThroughput = requirement.minThroughputMbps {
                 if let download = sample.downloadMbps {

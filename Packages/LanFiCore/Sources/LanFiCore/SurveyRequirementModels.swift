@@ -14,16 +14,35 @@ public struct SurveyRequirement: Codable, Equatable, Identifiable, Sendable {
     /// counted as unmeasured, never as a failure.
     public var minThroughputMbps: Double?
     public var maxLatencyMilliseconds: Double?
+    /// G9: per-band RSSI floors keyed by a band label ("2.4GHz", "5GHz",
+    /// "6GHz"). Absent or missing keys fall back to `minRSSI`. Optional so survey
+    /// files written before this field still decode.
+    public var minRSSIByBand: [String: Int]?
 
     public init(
         id: UUID = UUID(), isEnabled: Bool = false, minRSSI: Int = -67,
-        minThroughputMbps: Double? = nil, maxLatencyMilliseconds: Double? = nil
+        minThroughputMbps: Double? = nil, maxLatencyMilliseconds: Double? = nil,
+        minRSSIByBand: [String: Int]? = nil
     ) {
         self.id = id
         self.isEnabled = isEnabled
         self.minRSSI = minRSSI
         self.minThroughputMbps = minThroughputMbps
         self.maxLatencyMilliseconds = maxLatencyMilliseconds
+        self.minRSSIByBand = minRSSIByBand
+    }
+
+    /// The floor that applies to a sample's band; a point with no band, or a
+    /// band without an override, uses the general `minRSSI`.
+    public func minimumRSSI(band: String?) -> Int {
+        guard let band, let value = minRSSIByBand?[band] else { return minRSSI }
+        return value
+    }
+
+    public mutating func setMinimumRSSI(_ value: Int, band: String) {
+        var values = minRSSIByBand ?? [:]
+        values[band] = value
+        minRSSIByBand = values
     }
 
     public static let off = SurveyRequirement()
@@ -34,6 +53,10 @@ public struct SurveyRequirement: Codable, Equatable, Identifiable, Sendable {
     /// "RSSI ≥ -67 dBm · ≥ 50 Mbps · ≤ 60 ms"
     public var summary: String {
         var parts = [String(format: "RSSI ≥ %lld dBm", minRSSI)]
+        for band in (minRSSIByBand ?? [:]).keys.sorted() {
+            guard let value = minRSSIByBand?[band] else { continue }
+            parts.append(String(format: "%@ ≥ %lld dBm", band, value))
+        }
         if let minThroughputMbps {
             parts.append(String(format: "≥ %.0f Mbps", minThroughputMbps))
         }

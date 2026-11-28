@@ -79,7 +79,8 @@ final class SurveyViewModel: ObservableObject {
             bssid: network.bssid,
             recordedAt: Date(),
             latitude: coordinate?.latitude,
-            longitude: coordinate?.longitude
+            longitude: coordinate?.longitude,
+            band: network.band == .unknown ? nil : network.band
         )
         project.samples.append(sample)
         project.updatedAt = Date()
