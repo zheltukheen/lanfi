@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Changed
+- **Security, monitor, survey, first-run and filter strings are translated.**
+  107 further strings — the 802.11 reason codes and Security Watch findings, the
+  monitor's alerts, histories and clear confirmation, survey planning, the
+  first-run welcome and location explanation, known-network QR copy, hardware
+  spectrum and the filter bar — now exist in all five languages. The
+  untranslated backlog is 316.
 - **Settings, snapshot comparison and menu commands are translated.** Another
   38 strings — vendor OUI overrides, the diagnostics bundle and crash-log
   actions, the scan snapshot screens, and the menu-bar commands and their help
