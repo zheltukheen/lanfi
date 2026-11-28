@@ -2865,3 +2865,7 @@
 "%lld ms" = "%lld ms";
 
 "The lookup failed." = "Die Abfrage ist fehlgeschlagen.";
+
+"Tokens: %N network, %C channel, %W width, %B band, %S signal, %Q quality, %T throughput, %L latency, %R route latency. %% for a literal percent. Leave empty to use the metric above." = "Platzhalter: %N Netzwerk, %C Kanal, %W Breite, %B Band, %S Signal, %Q Qualität, %T Durchsatz, %L Latenz, %R Routen-Latenz. %% für ein Prozentzeichen. Leer lassen, um die obige Metrik zu nutzen.";
+
+"Unknown token(s): " = "Unbekannte Platzhalter: ";

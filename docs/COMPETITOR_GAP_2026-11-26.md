@@ -690,9 +690,15 @@ sheet, its table and the trust actions were not opened in a GUI session.
 ### G16 — Menu-bar display template (P2, S)
 
 WiFi Signal exposes 18 metrics through a display-pattern string (`%N | Ch %C@%W
-MHz`). LanFi's menu-bar label offers five metric choices in fixed formats. A
-small template engine over the existing sampler would close this, but it is
-polish, not a workflow gap; take it only if the menu bar becomes a focus again.
+MHz`). LanFi's menu-bar label offered five metric choices in fixed formats.
+
+**Delivered 2026-11-28.** A template field in Menu bar settings accepts
+`%N` network, `%C` channel, `%W` width, `%B` band, `%S` signal, `%Q` quality,
+`%T` throughput, `%L` latency and `%R` route latency, with `%%` for a literal
+percent; an unknown token renders as `?` and is listed under the field. A
+non-empty template replaces the metric text while the icon and sparkline keep
+following the style picker. `MenuBarTemplateTests` covers substitution, escaping,
+unknown tokens and missing values. The field was not viewed in a GUI session.
 
 ## What this does not change
 

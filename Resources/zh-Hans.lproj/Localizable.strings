@@ -2865,3 +2865,7 @@
 "%lld ms" = "%lld 毫秒";
 
 "The lookup failed." = "查询失败。";
+
+"Tokens: %N network, %C channel, %W width, %B band, %S signal, %Q quality, %T throughput, %L latency, %R route latency. %% for a literal percent. Leave empty to use the metric above." = "占位符：%N 网络、%C 信道、%W 带宽、%B 频段、%S 信号、%Q 质量、%T 吞吐量、%L 延迟、%R 路由延迟。%% 表示百分号。留空则使用上方的指标。";
+
+"Unknown token(s): " = "未知占位符：";

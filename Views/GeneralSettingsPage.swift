@@ -18,6 +18,7 @@ struct GeneralSettingsPage: View {
     /// say why the Wi-Fi switches would be silent instead of just doing nothing.
     @State private var notificationDenied = false
     @AppStorage(AccessibilityPalette.colorBlindSafeKey) private var colorBlindSafe = false
+    @AppStorage(AppSettingsKey.menuBarTemplate.rawValue) private var menuBarTemplate = ""
     @StateObject private var hotKeyCenter = GlobalHotKeyCenter.shared
     @State private var isRecordingHotKey = false
     @State private var hotKeyMonitor: Any?
@@ -270,6 +271,25 @@ struct GeneralSettingsPage: View {
                 Text("Quality").tag(AppSettings.MenuBarMeterSettings.Metric.quality)
                 Text("Latency").tag(AppSettings.MenuBarMeterSettings.Metric.latency)
                 Text("Route").tag(AppSettings.MenuBarMeterSettings.Metric.route)
+            }
+            TextField(
+                "Template", text: $menuBarTemplate,
+                prompt: Text("%N | Ch %C")
+            )
+            .textFieldStyle(.roundedBorder)
+            Text(
+                "Tokens: %N network, %C channel, %W width, %B band, %S signal, %Q quality, %T throughput, %L latency, %R route latency. %% for a literal percent. Leave empty to use the metric above."
+            )
+            .font(.caption2)
+            .foregroundColor(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            if !MenuBarTemplate.unknownTokens(in: menuBarTemplate).isEmpty {
+                Text(
+                    "Unknown token(s): "
+                        + MenuBarTemplate.unknownTokens(in: menuBarTemplate).map { "%\($0)" }.joined(separator: " ")
+                )
+                .font(.caption2)
+                .foregroundColor(.orange)
             }
             Picker("Throughput unit", selection: menuBarBinding(\.unit)) {
                 Text("bit/s").tag(AppSettings.MenuBarMeterSettings.Unit.bits)

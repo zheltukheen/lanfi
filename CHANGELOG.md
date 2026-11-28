@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- **The menu bar takes a display pattern (G16).** A template such as
+  `%N | Ch %C@%W MHz` can now drive the label using network, channel, width,
+  band, signal, quality, throughput, latency and route latency, with `%%` for a
+  literal percent; unknown tokens show as `?` and are flagged in settings.
+
 - **A saved snapshot opens back in the table (G5).** The snapshot window's “Open
   in table” menu restores A or B through the normal session path, so a before/after
   pair can be inspected without a live scan. Only the metrics a snapshot stores

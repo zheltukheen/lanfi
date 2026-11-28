@@ -30,6 +30,8 @@ public enum AppSettingsKey: String, CaseIterable, Sendable {
     case menuBarMetric = "LanFi.menuBar.metric"
     case menuBarStyle = "LanFi.menuBar.style"
     case menuBarUnit = "LanFi.menuBar.unit"
+    /// G16: a display pattern such as `%N | Ch %C`; empty uses the metric.
+    case menuBarTemplate = "LanFi.menuBar.template"
     case graphChannel = "LanFi.graph.channel"
     case graphSecurity = "LanFi.graph.security"
     case graphOccupancy = "LanFi.graph.occupancy"

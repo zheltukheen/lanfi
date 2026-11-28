@@ -57,6 +57,7 @@ struct MenuBarLabel: View {
     @AppStorage(AppSettingsKey.menuBarUnit.rawValue) private var unitRaw = AppSettings.MenuBarMeterSettings.Unit.bits
         .rawValue
     @AppStorage(AppSettingsKey.signalUnit.rawValue) private var signalUnitRaw = SignalDisplayMode.dbm.rawValue
+    @AppStorage(AppSettingsKey.menuBarTemplate.rawValue) private var template = ""
 
     private var style: AppSettings.MenuBarMeterSettings.LabelStyle {
         AppSettings.MenuBarMeterSettings.LabelStyle(rawValue: styleRaw) ?? .iconAndGraph
@@ -118,6 +119,31 @@ struct MenuBarLabel: View {
         }
     }
 
+    /// G16: a non-empty template replaces the metric text; the icon and
+    /// sparkline still follow the style picker.
+    private var templateText: String? {
+        let trimmed = template.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let quality = connected.flatMap { viewModel.metrics(for: $0)?.qualityScore }
+        let latency = connectivity.latencyMilliseconds ?? diagnostics.publicLatencyMilliseconds
+        let routeLatency = route.samples.last?.destinationLatencyMilliseconds
+        return MenuBarTemplate.render(
+            trimmed,
+            values: [
+                "N": connected?.displaySSID ?? "—",
+                "C": connected.map { "\($0.channel)" } ?? "—",
+                "W": connected.map { "\($0.channelWidthMHz)" } ?? "—",
+                "B": connected?.band.label ?? "—",
+                "S": connected.map { NetworkColumnFormatter.formatSignal($0.signal, mode: signalMode) }
+                    ?? "—",
+                "Q": quality.map(String.init) ?? "—",
+                "T": ThroughputFormatter.compact(
+                    meter.primaryRate?.totalBytesPerSecond ?? 0, unit: unit),
+                "L": latency.map { "\($0)" } ?? "—",
+                "R": routeLatency.map { "\(Int($0.rounded()))" } ?? "—",
+            ])
+    }
+
     /// The menu-bar icon follows the watchdog verdict, so a dead WAN looks
     /// different from a healthy Wi-Fi link.
     private var statusSymbol: String {
@@ -130,6 +156,7 @@ struct MenuBarLabel: View {
     }
 
     private var accessibilityText: String {
+        if let templateText { return templateText }
         switch metric {
         case .throughput:
             return "Throughput " + ThroughputFormatter.rate(meter.primaryRate?.totalBytesPerSecond ?? 0, unit: unit)
@@ -154,7 +181,11 @@ struct MenuBarLabel: View {
                 MenuBarSparkline(values: graphValues, tint: .primary)
                     .frame(width: 34, height: 12)
             }
-            if showsNumber {
+            if let templateText {
+                Text(verbatim: templateText)
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+            } else if showsNumber {
                 Text(verbatim: metricText)
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .monospacedDigit()
