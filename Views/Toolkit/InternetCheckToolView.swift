@@ -52,7 +52,7 @@ struct InternetCheckToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    ToolkitSectionLabel(text: "Speed")
+                    SectionLabel("Speed")
                     Spacer()
                     Text(report.testedAt.formatted(date: .omitted, time: .shortened))
                         .font(.caption2)
@@ -114,7 +114,7 @@ struct InternetCheckToolView: View {
 
                     Spacer()
 
-                    ToolkitStatusPill(
+                    StatusPill(
                         text: diagnostics.report?.verdict.title
                             ?? String(localized: "Not run yet"),
                         tone: diagnostics.report.map { tone(for: $0.verdict) } ?? .neutral)
@@ -182,7 +182,7 @@ struct InternetCheckToolView: View {
         let nodes = pathNodes(report)
         return ToolkitCard {
             VStack(alignment: .leading, spacing: 12) {
-                ToolkitSectionLabel(text: "Path")
+                SectionLabel("Path")
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(Array(nodes.enumerated()), id: \.offset) { index, node in
                         nodeView(node)
@@ -201,7 +201,7 @@ struct InternetCheckToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    ToolkitSectionLabel(text: "Details")
+                    SectionLabel("Details")
                     Spacer()
                     Text(summary(report))
                         .font(.caption2)
@@ -359,11 +359,11 @@ struct InternetCheckToolView: View {
 
     // MARK: - Status mapping
 
-    private func tone(for verdict: DiagnosticVerdict) -> ToolkitTone {
+    private func tone(for verdict: DiagnosticVerdict) -> StatusTone {
         verdict.isProblem ? .bad : .good
     }
 
-    private func tone(for status: DiagnosticStatus) -> ToolkitTone {
+    private func tone(for status: DiagnosticStatus) -> StatusTone {
         switch status {
         case .pass: return .good
         case .warning: return .warning

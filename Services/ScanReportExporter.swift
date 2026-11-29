@@ -55,7 +55,7 @@ private final class ScanPDFView: NSView {
             .font: NSFont.boldSystemFont(ofSize: 16), .foregroundColor: NSColor.black,
         ]
         title.draw(at: NSPoint(x: margin, y: bounds.height - 34), withAttributes: titleAttributes)
-        let dateText = ISO8601DateFormatter().string(from: Date())
+        let dateText = ISOTime.string(from: Date())
         dateText.draw(
             at: NSPoint(x: margin, y: bounds.height - 52),
             withAttributes: [.font: NSFont.systemFont(ofSize: 8), .foregroundColor: NSColor.darkGray]

@@ -43,7 +43,7 @@ struct SubnetToolView: View {
                     .disabled(model.result == nil)
                 Spacer()
                 if let subnet = model.result {
-                    ToolkitStatusPill(
+                    StatusPill(
                         text: String(
                             format: String(localized: "%lld usable hosts"),
                             subnet.usableHosts),
@@ -87,7 +87,7 @@ struct SubnetToolView: View {
     private func details(_ subnet: SubnetInfo) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
-                ToolkitSectionLabel(text: "Details")
+                SectionLabel("Details")
                 detailRow("Total addresses", "\(subnet.totalAddresses)")
                 detailRow("Usable hosts", "\(subnet.usableHosts)")
                 detailRow("Prefix length", "/\(subnet.prefixLength)")

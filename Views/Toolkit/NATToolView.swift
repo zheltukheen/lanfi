@@ -58,9 +58,9 @@ struct NATToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    ToolkitSectionLabel(text: "Result")
+                    SectionLabel("Result")
                     Spacer()
-                    ToolkitStatusPill(text: report.verdict.title, tone: tone(for: report.verdict))
+                    StatusPill(text: report.verdict.title, tone: tone(for: report.verdict))
                 }
                 Text(report.verdict.detail)
                     .font(.caption)
@@ -83,7 +83,7 @@ struct NATToolView: View {
     private func probeTable(_ report: NATReport) -> some View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                ToolkitSectionLabel(text: "Probes")
+                SectionLabel("Probes")
                     .padding(.horizontal, DesignToken.Spacing.card)
                     .padding(.top, DesignToken.Spacing.medium)
                     .padding(.bottom, DesignToken.Spacing.tight)
@@ -132,7 +132,7 @@ struct NATToolView: View {
         }
     }
 
-    private func tone(for verdict: NATVerdict) -> ToolkitTone {
+    private func tone(for verdict: NATVerdict) -> StatusTone {
         switch verdict {
         case .direct, .cone: return .good
         case .symmetric: return .warning

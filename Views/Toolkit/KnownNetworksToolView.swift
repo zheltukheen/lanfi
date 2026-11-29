@@ -221,7 +221,7 @@ struct KnownNetworksToolView: View {
                 .foregroundColor(.secondary)
             }
             Spacer()
-            ToolkitStatusPill(
+            StatusPill(
                 text: row.isInRange ? "In range" : "Not in range",
                 tone: row.isInRange ? .good : .neutral)
         }
@@ -258,7 +258,7 @@ struct KnownNetworksToolView: View {
         if let match = row.best {
             ToolkitCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    ToolkitSectionLabel(text: "Live radio")
+                    SectionLabel("Live radio")
                     LazyVGrid(
                         columns: [GridItem(.flexible()), GridItem(.flexible())],
                         alignment: .leading, spacing: 10
@@ -304,7 +304,7 @@ struct KnownNetworksToolView: View {
             if row.isInRange {
                 ToolkitCard {
                     VStack(alignment: .leading, spacing: 8) {
-                        ToolkitSectionLabel(text: "Access points")
+                        SectionLabel("Access points")
                         ForEach(row.accessPoints.sorted { $0.signal > $1.signal }) { accessPoint in
                             HStack(spacing: 8) {
                                 Text(accessPoint.bssid)
@@ -334,7 +334,7 @@ struct KnownNetworksToolView: View {
             ToolkitCard {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        ToolkitSectionLabel(text: "Visible, not saved")
+                        SectionLabel("Visible, not saved")
                         Spacer()
                         Text("\(unsaved.count)")
                             .font(.caption2.monospacedDigit())

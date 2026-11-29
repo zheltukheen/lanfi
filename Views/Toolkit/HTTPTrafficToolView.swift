@@ -255,7 +255,7 @@ struct HTTPTrafficToolView: View {
                     }
 
                     Divider()
-                    ToolkitSectionLabel(text: "Timings")
+                    SectionLabel("Timings")
                     if entry.timings.phases.isEmpty {
                         Text("No phase timings in this entry.")
                             .font(.caption)
@@ -269,7 +269,7 @@ struct HTTPTrafficToolView: View {
 
                     if !entry.request.query.isEmpty {
                         Divider()
-                        ToolkitSectionLabel(text: "Query")
+                        SectionLabel("Query")
                         let query =
                             model.redactExports
                             ? HARRedaction.query(entry.request.query) : entry.request.query
@@ -281,10 +281,10 @@ struct HTTPTrafficToolView: View {
                     }
 
                     Divider()
-                    ToolkitSectionLabel(text: "Request headers")
+                    SectionLabel("Request headers")
                     headerList(model.headers(for: entry.request.headers))
                     if let body = entry.request.postData?.text, !body.isEmpty {
-                        ToolkitSectionLabel(text: "Request body")
+                        SectionLabel("Request body")
                         Text(model.redactExports ? HARRedaction.body(body) : body)
                             .font(.caption2.monospaced())
                             .textSelection(.enabled)
@@ -292,7 +292,7 @@ struct HTTPTrafficToolView: View {
                     }
 
                     Divider()
-                    ToolkitSectionLabel(text: "Response headers")
+                    SectionLabel("Response headers")
                     headerList(model.headers(for: entry.response.headers))
                 }
             }
@@ -373,7 +373,7 @@ struct HTTPTrafficToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    ToolkitSectionLabel(text: "Top hosts")
+                    SectionLabel("Top hosts")
                     Spacer()
                     Text("\(insights.hosts.count) hosts")
                         .font(.caption2)

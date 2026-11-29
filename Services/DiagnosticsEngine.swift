@@ -144,10 +144,6 @@ enum DiagnosticsSystem {
 
 // MARK: - Transport
 
-struct PingResultSummary: Equatable {
-    let result: PingResult
-}
-
 protocol DiagnosticsTransport {
     func ping(host: String, count: Int) async -> PingResult?
     func resolve(host: String) async -> DNSResult?

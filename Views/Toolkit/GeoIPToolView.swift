@@ -68,7 +68,7 @@ struct GeoIPToolView: View {
                 AppButton("Clear", tone: .quiet) { model.clear() }
                     .disabled(model.report == nil)
                 Spacer()
-                ToolkitStatusPill(text: statusText, tone: statusTone)
+                StatusPill(text: statusText, tone: statusTone)
             }
         }
     }
@@ -79,7 +79,7 @@ struct GeoIPToolView: View {
         return report.countryCode.isEmpty ? report.ip : "\(report.countryCode) · \(report.ip)"
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isRunning { return .running }
         return model.report == nil ? .neutral : .good
     }
@@ -98,7 +98,7 @@ struct GeoIPToolView: View {
                 }
                 Spacer()
                 if report.query == "My IP" {
-                    ToolkitStatusPill(text: "This Mac", tone: .good)
+                    StatusPill(text: "This Mac", tone: .good)
                 }
             }
         }
@@ -107,7 +107,7 @@ struct GeoIPToolView: View {
     private func locationCard(_ report: GeoIPReport) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
-                ToolkitSectionLabel(text: "Location")
+                SectionLabel("Location")
                 detail("City", report.city)
                 detail("Region", report.region)
                 detail("Country", "\(report.country) (\(report.countryCode))")
@@ -120,7 +120,7 @@ struct GeoIPToolView: View {
     private func networkCard(_ report: GeoIPReport) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
-                ToolkitSectionLabel(text: "Network")
+                SectionLabel("Network")
                 detail("ASN", report.asn.map { "AS\($0)" } ?? "—")
                 detail("Organization", report.organization)
                 detail("ISP", report.isp)
@@ -134,7 +134,7 @@ struct GeoIPToolView: View {
         ToolkitCard {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    ToolkitSectionLabel(text: "Coordinates")
+                    SectionLabel("Coordinates")
                     Text(report.coordinateText)
                         .font(.callout.monospacedDigit())
                 }

@@ -114,35 +114,3 @@ enum SpectrumClassifier {
         return (.unknown, .low)
     }
 }
-
-/// The three hardware families the hub knows about, and what LanFi can
-/// actually do with each without shipping a vendor USB driver.
-enum SpectrumSourceKind: String, CaseIterable, Identifiable {
-    case rfExplorer
-    case wispy
-    case wlanPi
-    case netAlly
-    case csvImport
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .rfExplorer: return "RF Explorer"
-        case .wispy: return "Wi-Spy"
-        case .wlanPi: return "WLAN Pi (remote)"
-        case .netAlly: return "NetAlly NXT-2000"
-        case .csvImport: return "CSV trace"
-        }
-    }
-
-    var capability: String {
-        switch self {
-        case .rfExplorer: return "Live USB-serial sweep"
-        case .wispy: return "USB detection; import a Chanalyzer CSV"
-        case .wlanPi: return "Remote CSV/JSON sweep over HTTP"
-        case .netAlly: return "Import an AirCheck/NXT CSV export"
-        case .csvImport: return "Any frequency/dBm table"
-        }
-    }
-}

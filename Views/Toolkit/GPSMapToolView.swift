@@ -122,7 +122,7 @@ struct GPSMapToolView: View {
 
     private var pinsTable: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-            ToolkitSectionLabel(text: "Pinned networks")
+            SectionLabel("Pinned networks")
             let pins = recorder.displayedTrip?.pins ?? []
             if pins.isEmpty {
                 Text("Start a trip and walk the area; each network is pinned at its strongest position.")
@@ -181,7 +181,7 @@ struct GPSMapToolView: View {
     private var tripsCard: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
-                ToolkitSectionLabel(text: "Saved trips")
+                SectionLabel("Saved trips")
                 Spacer()
                 if let trip = recorder.displayedTrip {
                     Button(role: .destructive) {

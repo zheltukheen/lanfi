@@ -19,55 +19,7 @@ struct ToolkitCard<Content: View>: View {
     }
 }
 
-struct ToolkitSectionLabel: View {
-    let text: LocalizedStringKey
-
-    var body: some View {
-        Text(text)
-            .appSectionLabel()
-    }
-}
-
-// MARK: - Status
-
-enum ToolkitTone {
-    case neutral
-    case good
-    case warning
-    case bad
-    case running
-
-    var color: Color {
-        switch self {
-        case .neutral: return AppPalette.muted
-        case .good: return AppPalette.ok
-        case .warning: return AppPalette.warning
-        case .bad: return AppPalette.danger
-        case .running: return .accentColor
-        }
-    }
-}
-
-struct ToolkitStatusPill: View {
-    let text: String
-    let tone: ToolkitTone
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(tone.color)
-                .frame(width: 7, height: 7)
-            Text(text)
-                .font(.caption.weight(.medium))
-                .lineLimit(1)
-        }
-        .padding(.horizontal, DesignToken.Spacing.compact)
-        .padding(.vertical, DesignToken.Spacing.tight)
-        .background(tone.color.opacity(0.10), in: Capsule())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(text)
-    }
-}
+// MARK: - Port state
 
 struct ToolkitStateDot: View {
     let state: PortState

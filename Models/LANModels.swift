@@ -282,15 +282,6 @@ enum LANDeviceAssembler {
     }
 }
 
-enum LANGuard {
-    static func newDevices(in devices: [LANDevice], knownMACs: Set<String>) -> [LANDevice] {
-        devices.filter { device in
-            let key = device.mac ?? device.ip
-            return !knownMACs.contains(key)
-        }
-    }
-}
-
 struct LANScanResult: Equatable, Sendable {
     let interfaceName: String
     let subnet: String

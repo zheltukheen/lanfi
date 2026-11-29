@@ -61,7 +61,7 @@ struct DNSPropagationToolView: View {
                         .disabled(model.results.isEmpty)
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.results.isEmpty)
-                    ToolkitStatusPill(text: statusText, tone: statusTone)
+                    StatusPill(text: statusText, tone: statusTone)
                 }
                 Text("Six public resolvers · each answer comes from the resolver's nearest location.")
                     .font(.caption2)
@@ -84,7 +84,7 @@ struct DNSPropagationToolView: View {
             summary.successfulCount, model.results.count)
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isRunning { return .running }
         guard !model.results.isEmpty else { return .neutral }
         let summary = model.summary
@@ -120,7 +120,7 @@ struct DNSPropagationToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Resolvers")
+                    SectionLabel("Resolvers")
                     Spacer()
                     Text(model.host)
                         .font(.caption.monospaced())

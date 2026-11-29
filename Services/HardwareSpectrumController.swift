@@ -67,7 +67,7 @@ final class HardwareSpectrumController: ObservableObject {
             }
             DispatchQueue.main.async {
                 for config in configs { self.config = config }
-                for (sweep, config) in sweeps {
+                for (sweep, _) in sweeps {
                     self.latestSweep = sweep
                     if self.useMaxHold {
                         self.maxHoldSweep = self.maxHoldSweep?.maxHold(with: sweep) ?? sweep

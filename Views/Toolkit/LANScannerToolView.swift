@@ -145,7 +145,7 @@ struct LANScannerToolView: View {
                     .disabled(model.devices.isEmpty)
                 AppButton("Clear", tone: .quiet) { model.clear() }
                     .disabled(model.result == nil)
-                ToolkitStatusPill(text: statusText, tone: statusTone)
+                StatusPill(text: statusText, tone: statusTone)
             }
         }
     }
@@ -159,7 +159,7 @@ struct LANScannerToolView: View {
             result.devices.count, open)
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isScanning { return .running }
         guard let result = model.result else { return .neutral }
         return result.devices.isEmpty ? .warning : .good
@@ -282,7 +282,7 @@ struct LANScannerToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Devices")
+                    SectionLabel("Devices")
                     Spacer()
                     Text(result.subnet)
                         .font(.caption2.monospaced())
@@ -457,7 +457,7 @@ struct LANScannerToolView: View {
         let device = result.devices.first { $0.id == selectedID } ?? result.devices.first
         return ToolkitCard {
             VStack(alignment: .leading, spacing: 9) {
-                ToolkitSectionLabel(text: "Device")
+                SectionLabel("Device")
                 if let device {
                     Text(device.displayName)
                         .font(.headline)
@@ -522,11 +522,11 @@ struct LANScannerToolView: View {
                     }
                     if !device.serviceSummary.isEmpty {
                         Divider()
-                        ToolkitSectionLabel(text: "Advertised services")
+                        SectionLabel("Advertised services")
                         ToolkitChips(items: device.serviceSummary)
                     }
                     Divider()
-                    ToolkitSectionLabel(text: "Open ports")
+                    SectionLabel("Open ports")
                     if device.openPorts.isEmpty {
                         Text("None of the probed ports answered.")
                             .font(.caption2)
@@ -566,7 +566,7 @@ struct LANScannerToolView: View {
                 }
                 if let device, let inventory = model.switchInventory {
                     Divider()
-                    ToolkitSectionLabel(text: "Switch")
+                    SectionLabel("Switch")
                     if let entry = model.switchPort(for: device) {
                         inspectorRow("Port", entry.portLabel)
                         if let vlan = entry.vlan {

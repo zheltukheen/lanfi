@@ -81,7 +81,7 @@ struct SpeedTestToolView: View {
                     .disabled(model.isRunning)
                 AppButton("Clear", tone: .quiet) { model.clear() }
                     .disabled(model.report == nil)
-                ToolkitStatusPill(text: statusText, tone: statusTone)
+                StatusPill(text: statusText, tone: statusTone)
             }
         }
     }
@@ -92,7 +92,7 @@ struct SpeedTestToolView: View {
         return report.summary
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isRunning { return .running }
         return model.report == nil ? .neutral : .good
     }
@@ -308,7 +308,7 @@ struct SpeedTestToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "History")
+                    SectionLabel("History")
                     Spacer()
                     AppButton("Clear", tone: .quiet) { model.clearHistory() }
                         .font(.caption2)

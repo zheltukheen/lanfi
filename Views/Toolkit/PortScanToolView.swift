@@ -104,7 +104,7 @@ struct PortScanToolView: View {
                     } else {
                         AppButton("Scan", tone: .primary) { model.run() }
                     }
-                    ToolkitStatusPill(text: statusText, tone: statusTone)
+                    StatusPill(text: statusText, tone: statusTone)
                 }
                 if model.isRunning, model.totalPorts > 0 {
                     ProgressView(
@@ -168,7 +168,7 @@ struct PortScanToolView: View {
             max(model.results.count, 1))
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isRunning { return .running }
         guard !model.results.isEmpty else { return .neutral }
         return model.openCount > 0 ? .good : .warning
@@ -200,7 +200,7 @@ struct PortScanToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Ports")
+                    SectionLabel("Ports")
                     Spacer()
                     Text(model.portSpec)
                         .font(.caption2.monospaced())
@@ -226,7 +226,7 @@ struct PortScanToolView: View {
     private var inspector: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 9) {
-                ToolkitSectionLabel(text: "Open")
+                SectionLabel("Open")
                 if model.openCount == 0 {
                     Text("No open ports in this scan.")
                         .font(.caption)
@@ -271,7 +271,7 @@ struct PortScanToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "UDP")
+                    SectionLabel("UDP")
                     Spacer()
                     Text("Best-effort: no response = open|filtered")
                         .font(.caption2)

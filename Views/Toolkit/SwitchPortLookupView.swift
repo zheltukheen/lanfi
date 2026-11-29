@@ -158,7 +158,7 @@ struct SwitchPortLookupView: View {
                 HStack {
                     SectionLabel(text: "Forwarding table")
                     Spacer()
-                    ToolkitStatusPill(
+                    StatusPill(
                         text: String(
                             format: String(localized: "%lld ports · %lld VLANs"),
                             bridge.ports.count, bridge.vlanNames.count), tone: .good)

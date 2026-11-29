@@ -74,7 +74,7 @@ struct Iperf3ToolView: View {
                         .disabled(model.report == nil)
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.report == nil)
-                    ToolkitStatusPill(text: statusText, tone: statusTone)
+                    StatusPill(text: statusText, tone: statusTone)
                 }
                 HStack(spacing: 14) {
                     Picker("Direction", selection: $model.direction) {
@@ -164,7 +164,7 @@ struct Iperf3ToolView: View {
             ?? String(localized: "Done")
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isRunning { return .running }
         return model.report == nil ? .neutral : .good
     }
@@ -199,7 +199,7 @@ struct Iperf3ToolView: View {
     private func chart(_ report: Iperf3Report) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
-                ToolkitSectionLabel(text: "Throughput")
+                SectionLabel("Throughput")
                 if report.intervals.isEmpty {
                     Text("iperf3 returned no interval samples.")
                         .font(.caption)
@@ -228,7 +228,7 @@ struct Iperf3ToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "History")
+                    SectionLabel("History")
                     Spacer()
                     AppButton("Clear history", tone: .quiet) { model.clearHistory() }
                         .font(.caption2)

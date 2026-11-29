@@ -92,7 +92,7 @@ struct NetworkMonitorToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "Data usage")
+                    SectionLabel("Data usage")
                     Spacer()
                     AppButton("Export CSV…") { accounting.exportCSV() }
                     AppButton("Reset", tone: .quiet) { accounting.reset() }
@@ -193,7 +193,7 @@ struct NetworkMonitorToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Routing table")
+                    SectionLabel("Routing table")
                     Spacer()
                     Text("IPv4 · netstat -rn -f inet")
                         .font(.caption2.monospaced())

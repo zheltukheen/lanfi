@@ -345,7 +345,7 @@ struct SurveyView: View {
         let best = samples.map(\.rssi).max()
         return ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
-                ToolkitSectionLabel(text: "Coverage")
+                SectionLabel("Coverage")
                 HStack(spacing: 12) {
                     ToolkitMetric(title: "Points", value: "\(samples.count)")
                     ToolkitMetric(
@@ -378,7 +378,7 @@ struct SurveyView: View {
             samples: displayedSamples, requirement: requirement)
         return ToolkitCard {
             VStack(alignment: .leading, spacing: 6) {
-                ToolkitSectionLabel(text: "Pass/fail")
+                SectionLabel("Pass/fail")
                 Toggle(
                     "Validate against requirement",
                     isOn: Binding(
@@ -582,7 +582,7 @@ struct SurveyView: View {
     private var toolCard: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 6) {
-                ToolkitSectionLabel(text: "Plan tool")
+                SectionLabel("Plan tool")
                 // Every tool is one visible click: the toolbar only had three
                 // icon toggles and a menu, and the pattern of which click did
                 // what was impossible to guess.
@@ -647,7 +647,7 @@ struct SurveyView: View {
     private var networkCard: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 6) {
-                ToolkitSectionLabel(text: "Capture")
+                SectionLabel("Capture")
                 if let network = captureNetwork {
                     Text(network.displaySSID)
                         .font(.caption.weight(.semibold))
@@ -683,7 +683,7 @@ struct SurveyView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    ToolkitSectionLabel(text: "Points")
+                    SectionLabel("Points")
                     Spacer()
                     Button(survey.isMeasuringPoint ? "Measuring…" : "Measure") {
                         survey.measureLastSample()
@@ -748,7 +748,7 @@ struct SurveyView: View {
     private var tipsCard: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 6) {
-                ToolkitSectionLabel(text: "How to survey")
+                SectionLabel("How to survey")
                 tipRow("1", "Import a floor plan or create a blank metre grid.")
                 tipRow("2", "Walk the area and click to record RSSI.")
                 tipRow("3", "Add walls and rooms for realistic attenuation.")

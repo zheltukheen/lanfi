@@ -42,7 +42,3 @@ struct LiveThreatSnapshot: Equatable {
         )
     }
 }
-
-enum LiveThreatPresentation {
-    static func counter(_ value: Int) -> String { "\(value)" }
-}

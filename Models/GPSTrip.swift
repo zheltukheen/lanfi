@@ -98,7 +98,7 @@ enum GPSTripExport {
                     "security": pin.isOpen ? "open" : "secured",
                     "band": pin.band,
                     "channel": pin.channel,
-                    "seenAt": ISO8601DateFormatter().string(from: pin.seenAt),
+                    "seenAt": ISOTime.string(from: pin.seenAt),
                 ],
             ])
         }
@@ -135,7 +135,7 @@ enum GPSTripExport {
                 String(format: "%.6f", pin.longitude),
                 "\(pin.rssi)", pin.isOpen ? "open" : "secured",
                 escape(pin.band), "\(pin.channel)",
-                ISO8601DateFormatter().string(from: pin.seenAt),
+                ISOTime.string(from: pin.seenAt),
             ].joined(separator: ",")
         }
         return ([header] + rows).joined(separator: "\n") + "\n"

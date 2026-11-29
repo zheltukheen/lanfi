@@ -133,7 +133,7 @@ struct UptimeToolView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 6) {
-                    ToolkitStatusPill(
+                    StatusPill(
                         text: state.isUp.map { $0 ? String(localized: "Up") : String(localized: "Down") }
                             ?? String(localized: "No checks"),
                         tone: tone(for: state.isUp))
@@ -186,7 +186,7 @@ struct UptimeToolView: View {
         return ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    ToolkitSectionLabel(text: "Latency")
+                    SectionLabel("Latency")
                     Spacer()
                     Picker("Period", selection: $period) {
                         ForEach(UptimePeriod.allCases) { period in
@@ -251,7 +251,7 @@ struct UptimeToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Recent checks")
+                    SectionLabel("Recent checks")
                     Spacer()
                     Button(role: .destructive) {
                         monitor.remove(state.target)
@@ -328,7 +328,7 @@ struct UptimeToolView: View {
         }
     }
 
-    private func tone(for isUp: Bool?) -> ToolkitTone {
+    private func tone(for isUp: Bool?) -> StatusTone {
         guard let isUp else { return .neutral }
         return isUp ? .good : .bad
     }

@@ -234,7 +234,7 @@ struct DeviceShelfView: View {
         ToolkitCard(padding: 0) {
             VStack(spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Devices")
+                    SectionLabel("Devices")
                     Spacer()
                     Text(String(format: String(localized: "%lld shown"), model.filteredDevices.count))
                         .font(.caption2)
@@ -469,12 +469,12 @@ struct DeviceShelfView: View {
                     }
 
                     HStack(spacing: 6) {
-                        ToolkitStatusPill(
+                        StatusPill(
                             text: device.isOnline
                                 ? String(localized: "Online") : String(localized: "Offline"),
                             tone: device.isOnline ? .good : .neutral)
                         if let availability = device.availabilityPercent {
-                            ToolkitStatusPill(
+                            StatusPill(
                                 text: String(
                                     format: String(localized: "%.0f%% available"), availability),
                                 tone: availability >= 90 ? .good : (availability >= 50 ? .warning : .bad))
@@ -534,10 +534,10 @@ struct DeviceShelfView: View {
 
                     Divider()
                     HStack {
-                        ToolkitSectionLabel(text: "Asset")
+                        SectionLabel("Asset")
                         Spacer()
                         if device.warranty.needsAttention {
-                            ToolkitStatusPill(text: device.warranty.title, tone: .warning)
+                            StatusPill(text: device.warranty.title, tone: .warning)
                         }
                     }
                     inspectorRow("Asset tag", device.assetTag ?? "—")
@@ -607,12 +607,12 @@ struct DeviceShelfView: View {
                     }
 
                     if !device.serviceLabels.isEmpty {
-                        ToolkitSectionLabel(text: "Advertised services")
+                        SectionLabel("Advertised services")
                         ToolkitChips(items: device.serviceLabels)
                     }
 
                     if device.latencySamples.count > 1 {
-                        ToolkitSectionLabel(text: "Latency")
+                        SectionLabel("Latency")
                         LatencySparkline(samples: device.latencySamples)
                             .frame(height: 34)
                     }
@@ -620,7 +620,7 @@ struct DeviceShelfView: View {
                     let risks = DeviceRiskCatalog.findings(for: device.openPorts)
                     Divider()
                     HStack {
-                        ToolkitSectionLabel(text: "Risks")
+                        SectionLabel("Risks")
                         Spacer()
                         Text(
                             String(
@@ -659,7 +659,7 @@ struct DeviceShelfView: View {
                     }
 
                     Divider()
-                    ToolkitSectionLabel(text: "Open ports")
+                    SectionLabel("Open ports")
                     if device.openPorts.isEmpty {
                         Text("None of the probed ports answered.")
                             .font(.caption2)
@@ -669,7 +669,7 @@ struct DeviceShelfView: View {
                     }
 
                     Divider()
-                    ToolkitSectionLabel(text: "Notes")
+                    SectionLabel("Notes")
                     TextEditor(text: $notesDraft)
                         .font(.caption)
                         .frame(minHeight: 44, maxHeight: 64)
@@ -684,7 +684,7 @@ struct DeviceShelfView: View {
 
                     if !device.events.isEmpty {
                         Divider()
-                        ToolkitSectionLabel(text: "History")
+                        SectionLabel("History")
                         ForEach(device.events.suffix(5).reversed()) { event in
                             HStack(alignment: .top, spacing: 6) {
                                 Image(systemName: icon(for: event.kind))
@@ -936,29 +936,4 @@ struct LatencySparkline: View {
             DesignToken.Surface.subtleFill,
             in: RoundedRectangle(cornerRadius: DesignToken.Radius.badge))
     }
-}
-
-private enum ShelfSort {
-    static let columns: [SortColumn<ShelfDevice>] = [
-        SortColumn(id: "device", title: String(localized: "Device")) { .text($0.displayName) },
-        SortColumn(id: "type", title: String(localized: "Type")) { .text($0.category.title) },
-        SortColumn(id: "hostname", title: String(localized: "Hostname")) { .text($0.hostname) },
-        SortColumn(id: "ip", title: String(localized: "IP")) { .text($0.ip) },
-        SortColumn(id: "vendor", title: String(localized: "Vendor")) { .text($0.vendor) },
-        SortColumn(id: "ports", title: String(localized: "Ports")) { .number($0.openPorts.count) },
-        SortColumn(id: "rtt", title: String(localized: "RTT")) { .number($0.latencyMs) },
-        SortColumn(id: "availability", title: String(localized: "Availability")) {
-            .number($0.availabilityPercent)
-        },
-        SortColumn(id: "warranty", title: String(localized: "Warranty")) { device in
-            switch device.warranty {
-            case .unknown: return .none
-            case .active(let days), .expiring(let days): return .number(days)
-            case .expired: return .number(-1)
-            }
-        },
-        SortColumn(id: "lastSeen", title: String(localized: "Last seen")) {
-            .number($0.lastSeen.timeIntervalSince1970)
-        },
-    ]
 }

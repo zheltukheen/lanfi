@@ -192,7 +192,6 @@ final class DeviceShelfViewModel: ObservableObject {
 
     /// Appending one field at a time keeps this inside the type checker's budget.
     private func csvFields(for device: ShelfDevice) -> [String] {
-        let formatter = ISO8601DateFormatter()
         var fields: [String] = []
         fields.append(device.displayName)
         fields.append(device.ip)
@@ -207,8 +206,8 @@ final class DeviceShelfViewModel: ObservableObject {
         fields.append(device.isOnline ? "yes" : "no")
         fields.append(device.openPorts.map(String.init).joined(separator: " "))
         fields.append(device.availabilityPercent.map { String(format: "%.1f", $0) } ?? "")
-        fields.append(formatter.string(from: device.firstSeen))
-        fields.append(formatter.string(from: device.lastSeen))
+        fields.append(ISOTime.string(from: device.firstSeen))
+        fields.append(ISOTime.string(from: device.lastSeen))
         fields.append(device.isFavourite ? "yes" : "no")
         fields.append(device.notes ?? "")
         fields.append(device.assetTag ?? "")
@@ -252,8 +251,8 @@ final class DeviceShelfViewModel: ObservableObject {
             row["warrantyEnd"] = Self.day.string(from: end)
             row["warrantyStatus"] = device.warranty.title
         }
-        row["firstSeen"] = ISO8601DateFormatter().string(from: device.firstSeen)
-        row["lastSeen"] = ISO8601DateFormatter().string(from: device.lastSeen)
+        row["firstSeen"] = ISOTime.string(from: device.firstSeen)
+        row["lastSeen"] = ISOTime.string(from: device.lastSeen)
         return row
     }
 

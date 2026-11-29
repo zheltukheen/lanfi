@@ -41,7 +41,7 @@ extension MCPToolkit {
                 "latencyMs": report.latencyMilliseconds as Any,
                 "responsiveness": report.responsiveness as Any,
                 "grade": report.bufferbloatGrade as Any,
-                "testedAt": ISO8601DateFormatter().string(from: report.testedAt),
+                "testedAt": ISOTime.string(from: report.testedAt),
             ])
         } catch {
             return .error(error.localizedDescription)
@@ -66,7 +66,7 @@ extension MCPToolkit {
                         ? NSNull() : Double(up) / Double(checks.count) * 100,
                     "lastCheck": checks.last.map {
                         [
-                            "at": ISO8601DateFormatter().string(from: $0.at),
+                            "at": ISOTime.string(from: $0.at),
                             "up": $0.isUp,
                             "latencyMs": $0.latencyMilliseconds as Any,
                             "detail": $0.detail as Any,
@@ -83,7 +83,7 @@ extension MCPToolkit {
                 "No diagnostics report yet. Run Internet Check in LanFi once.")
         }
         return .json([
-            "startedAt": ISO8601DateFormatter().string(from: report.startedAt),
+            "startedAt": ISOTime.string(from: report.startedAt),
             "summary": report.summary,
             "overall": report.overall.rawValue,
             "healthScore": report.healthScore,
@@ -107,7 +107,7 @@ extension MCPToolkit {
             "liveSnapshot": url.path,
             "liveSnapshotExists": FileManager.default.fileExists(atPath: url.path),
             "liveSnapshotModified": modified.map {
-                ISO8601DateFormatter().string(from: $0) as Any
+                ISOTime.string(from: $0) as Any
             } ?? NSNull(),
             "note":
                 "Keep LanFi running to refresh the live snapshot. Pass `path` to any scan tool to analyse an exported scan JSON instead.",

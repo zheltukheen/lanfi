@@ -1,5 +1,6 @@
 import LanFiCore
 import AppKit
+import Combine
 import SwiftUI
 
 struct BandFilterChip: View {

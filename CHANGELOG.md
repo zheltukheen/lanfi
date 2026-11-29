@@ -18,6 +18,30 @@
   lone `file0` takes the named path, and the file-count picker is off while the
   interval rotates, because tcpdump ignores `-W`'s count then.
 
+### Changed
+- **One status pill and one section caption for the whole app.** The toolkit kept
+  its own pill, tone and caption next to the shared `StatusPill`/`SectionLabel`:
+  two shapes, two paddings and two dot sizes for the same idea. The 35 toolkit
+  pills and 96 captions now use the app-wide pair, and `StatusTone` gained the
+  `running` case the toolkit needed.
+- **Dates are formatted by a shared formatter.** Exporters, CSV writers, device
+  tables, the menu-bar sparkline and the inspector built a `DateFormatter` or
+  `ISO8601DateFormatter` per field, per row or per cell, which cost more than the
+  text it produced. `Utils/TimeFormatting.swift` now owns one ISO formatter and
+  the four locale recipes the UI asks for.
+
+### Removed
+- **Dead screens and helpers.** The unused `DiagnosticsView` (the internet check
+  ships as its own tool), the `ComingSoonToolView` and `WiFiRedirectToolView`
+  nobody routed to, the `PingOutputParser` and `LANGuard.newDevices` helpers that
+  only their tests called, and the unused `SpectrumSourceKind`,
+  `LiveThreatPresentation`, `PingResultSummary` and `ShelfSort` blocks. Two
+  compiler-flagged unused values and a redundant `??` went with them.
+
+### Fixed
+- **MCP `ping` honours its `timeout` argument.** It was parsed and then dropped,
+  so every probe used the 1.5 s default.
+
 ### Added
 - **A snapshot diff now says which changes somebody meant (G5).** Comparing two
   snapshots prints a verdict above the list: expected changes are a planner's

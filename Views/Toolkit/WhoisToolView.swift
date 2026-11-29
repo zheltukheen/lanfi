@@ -60,7 +60,7 @@ struct WhoisToolView: View {
                 AppButton("Clear", tone: .quiet) { model.clear() }
                     .disabled(model.report == nil)
                 Spacer()
-                ToolkitStatusPill(text: statusText, tone: statusTone)
+                StatusPill(text: statusText, tone: statusTone)
             }
         }
     }
@@ -72,7 +72,7 @@ struct WhoisToolView: View {
             format: String(localized: "%lld statuses"), report.statuses.count)
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isRunning { return .running }
         return model.report == nil ? .neutral : .good
     }
@@ -117,12 +117,12 @@ struct WhoisToolView: View {
     private func details(_ report: WhoisReport) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
-                ToolkitSectionLabel(text: "Dates")
+                SectionLabel("Dates")
                 detailRow("Registered", report.registrationDate)
                 detailRow("Expires", report.expirationDate)
                 detailRow("Last changed", report.lastChangedDate)
                 Divider()
-                ToolkitSectionLabel(text: "Nameservers")
+                SectionLabel("Nameservers")
                 if report.nameservers.isEmpty {
                     Text("None reported")
                         .font(.caption)
@@ -141,7 +141,7 @@ struct WhoisToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Events")
+                    SectionLabel("Events")
                     Spacer()
                 }
                 .padding(.horizontal, DesignToken.Spacing.card)

@@ -147,7 +147,7 @@ struct DNSToolView: View {
                         .disabled(!hasResult)
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(!hasResult)
-                    ToolkitStatusPill(text: statusText, tone: statusTone)
+                    StatusPill(text: statusText, tone: statusTone)
                 }
                 HStack(spacing: 12) {
                     if model.tab == .records {
@@ -174,7 +174,7 @@ struct DNSToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "Resolver benchmark")
+                    SectionLabel("Resolver benchmark")
                     Spacer()
                     if benchmark.isRunning {
                         ProgressView()
@@ -280,7 +280,7 @@ struct DNSToolView: View {
     private var switchControls: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack(spacing: DesignToken.Spacing.small) {
-                ToolkitSectionLabel(text: "System resolver")
+                SectionLabel("System resolver")
                 Spacer()
                 if resolverSwitch.isWorking { ProgressView().controlSize(.small) }
             }
@@ -434,7 +434,7 @@ struct DNSToolView: View {
         }
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isRunning { return .running }
         switch model.tab {
         case .records:
@@ -493,7 +493,7 @@ struct DNSToolView: View {
     private var notesCard: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
-                ToolkitSectionLabel(text: "Why this answer")
+                SectionLabel("Why this answer")
                 ForEach(model.notes) { note in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Image(
@@ -517,12 +517,12 @@ struct DNSToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    ToolkitSectionLabel(text: "Resolver comparison")
+                    SectionLabel("Resolver comparison")
                     Spacer()
                     Text("\(comparison.host) · \(comparison.type.label)")
                         .font(.caption.monospaced())
                         .foregroundColor(.secondary)
-                    ToolkitStatusPill(
+                    StatusPill(
                         text: comparison.summary,
                         tone: comparison.answersDisagree ? .warning : .good)
                 }
@@ -657,7 +657,7 @@ struct DNSToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Answers")
+                    SectionLabel("Answers")
                     Spacer()
                     Text(result.host)
                         .font(.caption.monospaced())
@@ -682,7 +682,7 @@ struct DNSToolView: View {
     private func summary(_ result: DNSLookupResult) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 10) {
-                ToolkitSectionLabel(text: "Result")
+                SectionLabel("Result")
                 summaryRow("Domain", result.host)
                 summaryRow("Resolver", result.resolver)
                 summaryRow("Query time", "\(result.milliseconds) ms")
@@ -750,7 +750,7 @@ struct DNSToolView: View {
     private func mxCard(_ report: DNSMailReport) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 7) {
-                ToolkitSectionLabel(text: "MX records")
+                SectionLabel("MX records")
                 if report.mx.isEmpty {
                     Text("None")
                         .font(.caption)
@@ -770,7 +770,7 @@ struct DNSToolView: View {
     private func authenticationCard(_ report: DNSMailReport) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 7) {
-                ToolkitSectionLabel(text: "Authentication")
+                SectionLabel("Authentication")
                 checkRow("SPF", report.hasSPF, report.spf)
                 checkRow(
                     "DMARC", report.hasDMARC,
@@ -804,7 +804,7 @@ struct DNSToolView: View {
     private func issuesCard(_ report: DNSMailReport) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 6) {
-                ToolkitSectionLabel(text: "Issues")
+                SectionLabel("Issues")
                 ForEach(report.issues, id: \.self) { issue in
                     Label(issue, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
@@ -862,7 +862,7 @@ struct DNSToolView: View {
     private func reportChecks(_ report: DNSMailReport) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
-                ToolkitSectionLabel(text: "Checks")
+                SectionLabel("Checks")
                 reportRow("MX", report.hasMX)
                 reportRow("SPF", report.hasSPF)
                 reportRow("DMARC", report.hasDMARC)

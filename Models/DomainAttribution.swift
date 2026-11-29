@@ -70,7 +70,7 @@ struct AppDomainAttribution: Codable, Equatable, Sendable {
         for app in apps.keys.sorted() {
             for (domain, observation) in (apps[app] ?? [:]).sorted(by: { $0.key < $1.key }) {
                 lines.append(
-                    "\(Self.escape(app)),\(Self.escape(domain)),\(observation.hits),\(ISO8601DateFormatter().string(from: observation.lastSeen))"
+                    "\(Self.escape(app)),\(Self.escape(domain)),\(observation.hits),\(ISOTime.string(from: observation.lastSeen))"
                 )
             }
         }

@@ -48,7 +48,7 @@ struct VisualTracerouteToolView: View {
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.hops.isEmpty)
                     Spacer()
-                    ToolkitStatusPill(text: statusText, tone: statusTone)
+                    StatusPill(text: statusText, tone: statusTone)
                 }
                 // The classic Traceroute screen's controls live here now, so the
                 // merged view can probe as often and as long as it used to.
@@ -75,7 +75,7 @@ struct VisualTracerouteToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "Hops")
+                    SectionLabel("Hops")
                     Spacer()
                     Text(model.host)
                         .font(.caption2.monospaced())
@@ -166,7 +166,7 @@ struct VisualTracerouteToolView: View {
         }
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         switch model.phase {
         case .idle: return model.hops.isEmpty ? .neutral : .good
         case .tracing, .retrying: return .running

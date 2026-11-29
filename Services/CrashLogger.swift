@@ -14,7 +14,7 @@ enum CrashLogger {
 
     fileprivate static func capture(_ exception: NSException) {
         let payload: [String: Any] = [
-            "date": ISO8601DateFormatter().string(from: Date()),
+            "date": ISOTime.string(from: Date()),
             "name": exception.name.rawValue,
             "reason": exception.reason ?? "",
             "stack": exception.callStackSymbols,
@@ -51,7 +51,7 @@ enum CrashLogger {
 
     private static func write(_ payload: [String: Any], prefix: String) {
         let directory = logDirectoryURL()
-        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let stamp = ISOTime.string(from: Date()).replacingOccurrences(of: ":", with: "-")
         let url = directory.appendingPathComponent("\(prefix)-\(stamp)-\(UUID().uuidString.prefix(6)).json")
         if let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys]) {
             try? data.write(to: url, options: .atomic)

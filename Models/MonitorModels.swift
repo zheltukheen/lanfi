@@ -463,7 +463,6 @@ struct MonitorComparison: Equatable {
 enum MonitorCSV {
     static func make(peers: [MonitorPeer]) -> String {
         var lines = ["bssid,ssid,band,channel,security,samples,rssi_min,rssi_max,rssi_avg,last_seen"]
-        let formatter = ISO8601DateFormatter()
         for peer in peers {
             lines.append(
                 [
@@ -476,7 +475,7 @@ enum MonitorCSV {
                     String(peer.rssiMin),
                     String(peer.rssiMax),
                     String(peer.averageRSSI),
-                    formatter.string(from: peer.lastSeen),
+                    ISOTime.string(from: peer.lastSeen),
                 ].joined(separator: ",")
             )
         }
@@ -485,11 +484,10 @@ enum MonitorCSV {
 
     static func make(samples: [MonitorSample]) -> String {
         var lines = ["timestamp,bssid,ssid,rssi,snr,channel,band,utilization,security"]
-        let formatter = ISO8601DateFormatter()
         for sample in samples {
             lines.append(
                 [
-                    formatter.string(from: sample.at),
+                    ISOTime.string(from: sample.at),
                     escape(sample.bssid),
                     escape(sample.ssid),
                     String(sample.rssi),

@@ -92,7 +92,7 @@ struct WhoisGeoIPToolView: View {
                 }
                 .disabled(isRunning)
                 Spacer()
-                ToolkitStatusPill(text: statusText, tone: statusTone)
+                StatusPill(text: statusText, tone: statusTone)
             }
         }
     }
@@ -106,7 +106,7 @@ struct WhoisGeoIPToolView: View {
         return target.isEmpty ? String(localized: "Ready") : target
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if isRunning { return .running }
         return whois.report == nil && geo.report == nil ? .neutral : .good
     }

@@ -302,9 +302,7 @@ struct LanFiCommands: Commands {
     }
 
     private static func dateStamp() -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: Date())
+        TimeFormat.day.string(from: Date())
     }
 
     /// Bottom panels live inside the Wi-Fi analyzer workspace, so opening one

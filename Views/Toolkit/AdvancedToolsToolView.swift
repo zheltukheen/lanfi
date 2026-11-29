@@ -48,7 +48,7 @@ struct AdvancedToolsToolView: View {
     private var externalLinks: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
-                ToolkitSectionLabel(text: "External tools")
+                SectionLabel("External tools")
                 HStack(spacing: 14) {
                     AppButton(
                         "LinkLiar — MAC address spoofer…", systemImage: "link", tone: .quiet

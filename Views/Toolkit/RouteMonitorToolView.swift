@@ -49,7 +49,7 @@ struct RouteMonitorToolView: View {
                     }
                     AppButton("Clear", tone: .quiet) { monitor.clear() }
                         .disabled(monitor.samples.isEmpty && monitor.routeChanges.isEmpty)
-                    ToolkitStatusPill(text: statusText, tone: statusTone)
+                    StatusPill(text: statusText, tone: statusTone)
                     Spacer()
                 }
                 Text(
@@ -99,7 +99,7 @@ struct RouteMonitorToolView: View {
         return String(localized: "Not monitoring")
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if monitor.isRunning { return .running }
         return monitor.samples.isEmpty ? .neutral : .good
     }
@@ -133,7 +133,7 @@ struct RouteMonitorToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "Per-hop heatmap")
+                    SectionLabel("Per-hop heatmap")
                     Spacer()
                     legend(color: AppPalette.ok, text: "Fast")
                     legend(color: AppPalette.warning, text: "Slow")
@@ -165,7 +165,7 @@ struct RouteMonitorToolView: View {
     private var settingsCard: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                ToolkitSectionLabel(text: "Route thresholds")
+                SectionLabel("Route thresholds")
                 LabeledContent("Latency threshold") {
                     HStack(spacing: DesignToken.Spacing.small) {
                         Slider(
@@ -213,7 +213,7 @@ struct RouteMonitorToolView: View {
         if !changes.isEmpty || !crossings.isEmpty {
             ToolkitCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "Route events")
+                    SectionLabel("Route events")
                     ForEach(changes) { change in
                         eventRow(
                             icon: "arrow.triangle.branch",
@@ -363,16 +363,14 @@ private struct RouteHeatmapChart: View {
 
             // First and last sample time along the bottom.
             if let first = samples.first?.at, let last = samples.last?.at {
-                let formatter = DateFormatter()
-                formatter.dateFormat = "HH:mm:ss"
                 context.draw(
-                    Text(formatter.string(from: first))
+                    Text(TimeFormat.clock.string(from: first))
                         .font(ChartStyle.axisLabelFont)
                         .foregroundColor(ChartStyle.axisLabelColor),
                     at: CGPoint(x: plot.minX, y: plot.maxY + 9), anchor: .leading)
                 if samples.count > 1 {
                     context.draw(
-                        Text(formatter.string(from: last))
+                        Text(TimeFormat.clock.string(from: last))
                             .font(ChartStyle.axisLabelFont)
                             .foregroundColor(ChartStyle.axisLabelColor),
                         at: CGPoint(x: plot.maxX, y: plot.maxY + 9), anchor: .trailing)

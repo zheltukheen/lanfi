@@ -305,8 +305,8 @@ extension MCPToolkit {
                 "openPorts": device.openPorts.map(Int.init),
                 "riskScore": DeviceRiskCatalog.score(for: findings),
                 "checks": device.checks,
-                "firstSeen": ISO8601DateFormatter().string(from: device.firstSeen),
-                "lastSeen": ISO8601DateFormatter().string(from: device.lastSeen),
+                "firstSeen": ISOTime.string(from: device.firstSeen),
+                "lastSeen": ISOTime.string(from: device.lastSeen),
             ]
             row["availabilityPercent"] = device.availabilityPercent.map { ($0 * 10).rounded() / 10 }
             if let mac = device.mac { row["mac"] = mac }

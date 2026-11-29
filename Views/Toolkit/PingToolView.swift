@@ -93,7 +93,7 @@ struct PingToolView: View {
                     }
                     .fixedSize()
                     Spacer()
-                    ToolkitStatusPill(text: statusText, tone: statusTone)
+                    StatusPill(text: statusText, tone: statusTone)
                 }
             }
         }
@@ -107,7 +107,7 @@ struct PingToolView: View {
             stats.received, stats.transmitted, Int(stats.packetLossPercent))
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isRunning { return .running }
         guard let stats = model.statistics else { return .neutral }
         if stats.received == 0 { return .bad }
@@ -137,7 +137,7 @@ struct PingToolView: View {
     private func chart(_ stats: PingStatistics) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 6) {
-                ToolkitSectionLabel(text: "Round trip")
+                SectionLabel("Round trip")
                 Chart {
                     ForEach(stats.samples) { sample in
                         if let rtt = sample.rttMilliseconds {
@@ -176,7 +176,7 @@ struct PingToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Probes")
+                    SectionLabel("Probes")
                     Spacer()
                     Text("\(stats.samples.count)")
                         .font(.caption2)

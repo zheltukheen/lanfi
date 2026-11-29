@@ -314,10 +314,9 @@ struct MonitorView: View {
     }
 
     private func problemRange(_ problem: ReliabilityProblem) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle =
-            Calendar.current.isDate(problem.firstAt, inSameDayAs: problem.lastAt) ? .none : .short
-        formatter.timeStyle = .short
+        let formatter =
+            Calendar.current.isDate(problem.firstAt, inSameDayAs: problem.lastAt)
+            ? TimeFormat.time : TimeFormat.shortDateTime
         return "\(formatter.string(from: problem.firstAt)) – \(formatter.string(from: problem.lastAt))"
     }
 

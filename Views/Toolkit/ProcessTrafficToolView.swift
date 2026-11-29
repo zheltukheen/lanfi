@@ -296,7 +296,7 @@ struct ProcessTrafficToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "Contacted domains")
+                    SectionLabel("Contacted domains")
                     if domainAttribution.isSampling { ProgressView().controlSize(.mini) }
                     Spacer()
                     AppButton("Refresh") {
@@ -346,7 +346,7 @@ struct ProcessTrafficToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "App history")
+                    SectionLabel("App history")
                     if appHistory.isSampling { ProgressView().controlSize(.mini) }
                     Spacer()
                     AppButton("Export CSV…", systemImage: "square.and.arrow.up") {

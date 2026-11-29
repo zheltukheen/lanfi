@@ -60,7 +60,7 @@ extension MCPLiveActionService {
             .appendingPathComponent("captures", isDirectory: true)
         try? FileManager.default.createDirectory(
             at: folder, withIntermediateDirectories: true)
-        let stamp = ISO8601DateFormatter().string(from: Date())
+        let stamp = ISOTime.string(from: Date())
             .replacingOccurrences(of: ":", with: "-")
         let output = folder.appendingPathComponent("mcp-\(stamp).pcap")
         let options = LiveCaptureOptions(

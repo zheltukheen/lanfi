@@ -51,7 +51,7 @@ struct OverviewDashboardView: View {
         let title: String
         let detail: String
         let icon: String
-        let tone: ToolkitTone
+        let tone: StatusTone
         let destination: Destination
     }
 
@@ -143,7 +143,7 @@ struct OverviewDashboardView: View {
             ToolkitCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     HStack {
-                        ToolkitSectionLabel(text: "Worth a look")
+                        SectionLabel("Worth a look")
                         Spacer()
                         Text(verbatim: "\(issues.count)")
                             .font(.caption2.monospacedDigit())
@@ -187,7 +187,7 @@ struct OverviewDashboardView: View {
         }
     }
 
-    private func signalTone(_ rssi: Int) -> ToolkitTone {
+    private func signalTone(_ rssi: Int) -> StatusTone {
         switch rssi {
         case (-67)...: return .good
         case (-75)..<(-67): return .warning
@@ -215,10 +215,10 @@ struct OverviewDashboardView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    ToolkitSectionLabel(text: "Connection")
+                    SectionLabel("Connection")
                     Spacer()
                     if let network = connected {
-                        ToolkitStatusPill(text: network.band.label, tone: .neutral)
+                        StatusPill(text: network.band.label, tone: .neutral)
                     }
                 }
 
@@ -295,9 +295,9 @@ struct OverviewDashboardView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    ToolkitSectionLabel(text: "Internet")
+                    SectionLabel("Internet")
                     Spacer()
-                    ToolkitStatusPill(text: connectivity.verdict.title, tone: connectivityTone)
+                    StatusPill(text: connectivity.verdict.title, tone: connectivityTone)
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.tight) {
@@ -337,7 +337,7 @@ struct OverviewDashboardView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var connectivityTone: ToolkitTone {
+    private var connectivityTone: StatusTone {
         switch connectivity.verdict {
         case .online: return .good
         case .captivePortal: return .warning
@@ -386,7 +386,7 @@ struct OverviewDashboardView: View {
     }
 
     private func metricTile(
-        title: LocalizedStringKey, value: String, detail: String, icon: String, tone: ToolkitTone,
+        title: LocalizedStringKey, value: String, detail: String, icon: String, tone: StatusTone,
         action: @escaping () -> Void
     ) -> some View {
         ToolkitCard {
@@ -417,7 +417,7 @@ struct OverviewDashboardView: View {
         .dashboardLink(action)
     }
 
-    private var automationTone: ToolkitTone {
+    private var automationTone: StatusTone {
         guard automation.isEnabled else { return .neutral }
         return automation.isPaused ? .warning : .good
     }
@@ -430,7 +430,7 @@ struct OverviewDashboardView: View {
         }
     }
 
-    private var dnsTone: ToolkitTone {
+    private var dnsTone: StatusTone {
         switch gateway.resolverCheck.verdict {
         case .match: return .good
         case .mismatch: return .bad
@@ -481,7 +481,7 @@ struct OverviewDashboardView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    ToolkitSectionLabel(text: "Live throughput")
+                    SectionLabel("Live throughput")
                     Spacer()
                     if let rate = meter.primaryRate {
                         Text(verbatim: "\(TrafficByteFormat.string(UInt64(rate.totalBytesPerSecond)))/s")
@@ -536,7 +536,7 @@ struct OverviewDashboardView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    ToolkitSectionLabel(text: "Uptime")
+                    SectionLabel("Uptime")
                     Spacer()
                     AppButton("Open", tone: .quiet) {
                         toolkit.select(.uptimeMonitor)
@@ -570,7 +570,7 @@ struct OverviewDashboardView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func uptimeTone(_ state: UptimeTargetState) -> ToolkitTone {
+    private func uptimeTone(_ state: UptimeTargetState) -> StatusTone {
         switch state.isUp {
         case true?: return .good
         case false?: return .bad
@@ -600,7 +600,7 @@ struct OverviewDashboardView: View {
     private var bandCard: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                ToolkitSectionLabel(text: "Networks by band")
+                SectionLabel("Networks by band")
                 if bandCounts.isEmpty {
                     Text("No scan yet")
                         .font(.caption)
@@ -665,7 +665,7 @@ struct OverviewDashboardView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    ToolkitSectionLabel(text: "Busiest channels")
+                    SectionLabel("Busiest channels")
                     Spacer()
                     AppButton("Analyzer", tone: .quiet) {
                         toolkit.select(.wifiAnalyzer)
@@ -725,7 +725,7 @@ struct OverviewDashboardView: View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
             ToolkitCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "Quick actions")
+                    SectionLabel("Quick actions")
                     LazyVGrid(
                         columns: Array(
                             repeating: GridItem(.flexible(), spacing: DesignToken.Spacing.small),
@@ -758,9 +758,9 @@ struct OverviewDashboardView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    ToolkitSectionLabel(text: "Link automation")
+                    SectionLabel("Link automation")
                     Spacer()
-                    ToolkitStatusPill(
+                    StatusPill(
                         text: automation.isEnabled
                             ? (automation.isPaused
                                 ? String(localized: "Paused") : String(localized: "On"))
@@ -810,7 +810,7 @@ struct OverviewDashboardView: View {
 
     // MARK: - Small pieces
 
-    private func chip(title: String, value: String, tone: ToolkitTone) -> some View {
+    private func chip(title: String, value: String, tone: StatusTone) -> some View {
         HStack(spacing: 4) {
             Text(title)
                 .font(.caption2)
@@ -842,7 +842,7 @@ struct OverviewDashboardView: View {
     }
 
     private func fact(
-        title: LocalizedStringKey, value: String, detail: String?, tone: ToolkitTone = .neutral
+        title: LocalizedStringKey, value: String, detail: String?, tone: StatusTone = .neutral
     ) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title)

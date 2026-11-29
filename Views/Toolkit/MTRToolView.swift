@@ -60,7 +60,7 @@ struct MTRToolView: View {
                         .disabled(model.report == nil)
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.report == nil)
-                    ToolkitStatusPill(text: statusText, tone: statusTone)
+                    StatusPill(text: statusText, tone: statusTone)
                 }
                 Text("One traceroute probe per hop per round; loss and jitter are aggregated across rounds.")
                     .font(.caption2)
@@ -101,7 +101,7 @@ struct MTRToolView: View {
             report.rounds, report.hops.count)
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isRunning { return .running }
         guard let report = model.report else { return .neutral }
         return report.reachedTarget ? .good : .warning
@@ -131,7 +131,7 @@ struct MTRToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 10) {
-                    ToolkitSectionLabel(text: "Latency and loss by hop")
+                    SectionLabel("Latency and loss by hop")
                     Spacer()
                     chartLegendItem(color: .accentColor, text: "Avg latency")
                     chartLegendItem(color: .orange, text: "Loss")
@@ -162,7 +162,7 @@ struct MTRToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Hops")
+                    SectionLabel("Hops")
                     Spacer()
                     Text(report.startedAt.formatted(date: .omitted, time: .shortened))
                         .font(.caption2)

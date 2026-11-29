@@ -43,9 +43,9 @@ struct SecurityWatchToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    ToolkitSectionLabel(text: "Watch summary")
+                    SectionLabel("Watch summary")
                     Spacer()
-                    ToolkitStatusPill(
+                    StatusPill(
                         text: report.alerts.isEmpty ? "No alerts" : "\(report.alerts.count) alerts",
                         tone: report.alerts.isEmpty ? .good : .bad)
                 }
@@ -79,7 +79,7 @@ struct SecurityWatchToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "New since baseline")
+                    SectionLabel("New since baseline")
                     Spacer()
                     Text(baseline.isSeeded ? "Watching" : "Waiting for the first scan")
                         .font(.caption2)
@@ -143,7 +143,7 @@ struct SecurityWatchToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "Gateway and DNS integrity")
+                    SectionLabel("Gateway and DNS integrity")
                     if gatewayGuard.isSampling { ProgressView().controlSize(.mini) }
                     Spacer()
                     if let at = gatewayGuard.lastCheckedAt {
@@ -181,7 +181,7 @@ struct SecurityWatchToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    ToolkitSectionLabel(text: "VPN and leaks")
+                    SectionLabel("VPN and leaks")
                     if vpnGuard.isSampling { ProgressView().controlSize(.mini) }
                     Spacer()
                     AppButton(
@@ -326,7 +326,7 @@ struct SecurityWatchToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Live deauth")
+                    SectionLabel("Live deauth")
                     Spacer()
                     Text("\(deauthEvents.count) in 15 min")
                         .font(.caption2.monospacedDigit())
@@ -381,7 +381,7 @@ struct SecurityWatchToolView: View {
     private var methodology: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 5) {
-                ToolkitSectionLabel(text: "What this checks")
+                SectionLabel("What this checks")
                 Text(
                     "Evil twin: the same SSID is advertised with a lower security class (open or WEP) than another BSSID of that SSID, and the weaker radio is not an inferred co-located radio of the stronger one. Downgrade: the same pattern with WPA/WPA2. Randomized BSSID: a locally administered address next to registered hardware addresses for one SSID. Deauth: a captured burst from the Wi-Fi Monitor."
                 )

@@ -10,7 +10,7 @@ struct ScanJSONExporter {
         [
             "generator": "LanFi",
             "version": version,
-            "exportedAt": ISO8601DateFormatter().string(from: Date()),
+            "exportedAt": ISOTime.string(from: Date()),
             "summary": [
                 "networks": networks.count,
                 "averageQuality": analysis.averageQuality,
@@ -53,8 +53,8 @@ struct ScanJSONExporter {
             "countryCode": network.countryCode.map { $0 as Any } ?? NSNull(),
             "wpsEnabled": network.wpsEnabled.map { $0 as Any } ?? NSNull(),
             "pmfRequired": network.pmfRequired.map { $0 as Any } ?? NSNull(),
-            "firstSeen": network.firstSeen.map { ISO8601DateFormatter().string(from: $0) as Any } ?? NSNull(),
-            "lastSeen": network.lastSeen.map { ISO8601DateFormatter().string(from: $0) as Any } ?? NSNull(),
+            "firstSeen": network.firstSeen.map { ISOTime.string(from: $0) as Any } ?? NSNull(),
+            "lastSeen": network.lastSeen.map { ISOTime.string(from: $0) as Any } ?? NSNull(),
             "informationElements": network.informationElements.map { element in
                 [
                     "id": element.elementId,

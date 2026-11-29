@@ -408,9 +408,7 @@ struct SignalHistoryView: View {
         if seconds < 0 { return "Future" }
         if seconds < 5 { return "Now" }
         let date = Date().addingTimeInterval(TimeInterval(-seconds))
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm:ss"
-        return formatter.string(from: date)
+        return TimeFormat.clock.string(from: date)
     }
 }
 

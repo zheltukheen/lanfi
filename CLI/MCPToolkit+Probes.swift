@@ -14,7 +14,9 @@ extension MCPToolkit {
                 useTCP ? TCPPingProbe(port: port) : ICMPPingProbe()
             let service = PingService(probe: probe)
             var samples: [PingSample] = []
-            for await sample in service.stream(host: host, count: count, interval: 0.25) {
+            for await sample in service.stream(
+                host: host, count: count, interval: 0.25, timeout: timeout)
+            {
                 samples.append(sample)
             }
             guard !samples.isEmpty else { return .error("No probes were sent.") }
@@ -240,7 +242,7 @@ extension MCPToolkit {
                     [
                         "action": $0.action,
                         "date": $0.date.map {
-                            ISO8601DateFormatter().string(from: $0) as Any
+                            ISOTime.string(from: $0) as Any
                         } ?? NSNull(),
                     ] as [String: Any]
                 },
@@ -291,10 +293,10 @@ extension MCPToolkit {
                         "subject": $0.subject,
                         "issuer": $0.issuer,
                         "notBefore": $0.notBefore.map {
-                            ISO8601DateFormatter().string(from: $0) as Any
+                            ISOTime.string(from: $0) as Any
                         } ?? NSNull(),
                         "notAfter": $0.notAfter.map {
-                            ISO8601DateFormatter().string(from: $0) as Any
+                            ISOTime.string(from: $0) as Any
                         } ?? NSNull(),
                     ] as [String: Any]
                 },
@@ -326,7 +328,7 @@ extension MCPToolkit {
     static func interfaces() -> MCPToolOutcome {
         let report = SystemInterfaceScanner.scan()
         return .json([
-            "generatedAt": ISO8601DateFormatter().string(from: report.generatedAt),
+            "generatedAt": ISOTime.string(from: report.generatedAt),
             "primaryInterface": report.primaryInterface as Any,
             "router": report.router as Any,
             "dnsServers": report.dnsServers,

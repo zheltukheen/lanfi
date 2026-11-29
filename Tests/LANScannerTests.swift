@@ -78,7 +78,6 @@ final class LANScannerTests: XCTestCase {
             vendorFor: { _ in "Test Vendor" }
         )
         XCTAssertEqual(new.filter(\.isNew).count, 1)
-        XCTAssertEqual(LANGuard.newDevices(in: new, knownMACs: ["AA:BB:CC:DD:EE:01"]).count, 1)
     }
 
     func testGuardStoreRoundTrip() {

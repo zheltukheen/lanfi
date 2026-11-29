@@ -104,7 +104,7 @@
                 [
                     network.ssid, network.bssid, network.bandLabel, String(network.channel),
                     String(network.channelWidthMHz), String(network.signal), network.security,
-                    network.vendor ?? "",
+                    network.vendor,
                 ].map(Self.csvField).joined(separator: ",")
             }
             let csv = ([header] + rows).joined(separator: "\r\n") + "\r\n"

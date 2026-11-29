@@ -42,7 +42,7 @@ struct SSLToolView: View {
                     .disabled(model.report == nil)
                 AppButton("Clear", tone: .quiet) { model.clear() }
                     .disabled(model.report == nil)
-                ToolkitStatusPill(text: statusText, tone: statusTone)
+                StatusPill(text: statusText, tone: statusTone)
             }
         }
     }
@@ -54,7 +54,7 @@ struct SSLToolView: View {
         return report.trusted ? "Trusted" : "Untrusted"
     }
 
-    private var statusTone: ToolkitTone {
+    private var statusTone: StatusTone {
         if model.isRunning { return .running }
         guard let report = model.report else { return .neutral }
         if report.expired { return .bad }
@@ -90,7 +90,7 @@ struct SSLToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Chain")
+                    SectionLabel("Chain")
                     Spacer()
                     Text("Checked \(report.checkedAt.formatted(date: .omitted, time: .standard))")
                         .font(.caption2)

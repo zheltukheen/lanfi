@@ -27,7 +27,7 @@ in each of `en`, `de`, `fr`, `ru` and `zh-Hans`, with no missing or extra keys.
 `python3 scripts/localization_audit.py` is the parity and coverage check: it
 compares key sets across locales and lists UI string literals in `*.swift` that
 have no catalogue entry. Use `--list` for the full list and `--strict` in CI-like
-runs. Current backlog: **175 literals**, mostly in views not yet swept.
+runs. Current backlog: **196 literals**, mostly in views not yet swept.
 
 ### Deliberate exceptions
 

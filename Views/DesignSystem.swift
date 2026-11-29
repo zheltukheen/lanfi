@@ -33,12 +33,26 @@ struct AppCard<Content: View>: View {
     }
 }
 
+/// The one section caption. A call site passes either an already resolved
+/// string (`text:`) or a localizable key, so screens and toolkit tools share a
+/// single label instead of keeping a second type for each spelling.
 struct SectionLabel: View {
-    let text: String
+    private let content: Text
+
+    init(text: String) {
+        content = Text(verbatim: text)
+    }
+
+    init(_ key: LocalizedStringKey) {
+        content = Text(key)
+    }
+
+    init(text key: LocalizedStringKey) {
+        content = Text(key)
+    }
 
     var body: some View {
-        Text(verbatim: text)
-            .appSectionLabel()
+        content.appSectionLabel()
     }
 }
 
@@ -50,6 +64,8 @@ enum StatusTone {
     case warning
     case bad
     case info
+    /// A probe or capture that is in flight right now.
+    case running
 
     var color: Color {
         switch self {
@@ -58,6 +74,7 @@ enum StatusTone {
         case .warning: return AppPalette.warning
         case .bad: return AppPalette.danger
         case .info: return AppPalette.info
+        case .running: return .accentColor
         }
     }
 }

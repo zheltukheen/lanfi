@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 import UniformTypeIdentifiers
 
 /// Live hardware-spectrum window: RF Explorer over USB-serial, Wi-Spy

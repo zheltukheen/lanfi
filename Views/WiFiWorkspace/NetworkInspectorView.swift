@@ -276,9 +276,6 @@ struct NetworkInspectorView: View {
 
     private func formatDate(_ date: Date?) -> String {
         guard let date = date else { return "-" }
-        let formatter = DateFormatter()
-        formatter.dateStyle = .short
-        formatter.timeStyle = .medium
-        return formatter.string(from: date)
+        return TimeFormat.dateTime.string(from: date)
     }
 }

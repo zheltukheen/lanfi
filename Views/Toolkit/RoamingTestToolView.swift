@@ -57,7 +57,7 @@ struct RoamingTestToolView: View {
     private var controls: some View {
         HStack(spacing: 10) {
             if let walkStart {
-                ToolkitStatusPill(
+                StatusPill(
                     text: "Walk test since \(walkStart.formatted(date: .omitted, time: .shortened))",
                     tone: .running)
             }
@@ -108,7 +108,7 @@ struct RoamingTestToolView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
-                    ToolkitStatusPill(
+                    StatusPill(
                         text: assessment.failureCount == 0
                             ? "No failed roams" : "\(assessment.failureCount) failed roams",
                         tone: assessment.failureCount == 0 ? .good : .bad)
@@ -126,9 +126,9 @@ struct RoamingTestToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    ToolkitSectionLabel(text: "Measured roam impact")
+                    SectionLabel("Measured roam impact")
                     Spacer()
-                    ToolkitStatusPill(
+                    StatusPill(
                         text: probe.isRunning ? "Probing \(probe.gateway ?? "gateway")" : "Probe off",
                         tone: probe.isRunning ? .running : .neutral)
                 }
@@ -181,9 +181,9 @@ struct RoamingTestToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    ToolkitSectionLabel(text: "Fast roaming")
+                    SectionLabel("Fast roaming")
                     Spacer()
-                    ToolkitStatusPill(
+                    StatusPill(
                         text: assessment.capabilities.summary,
                         tone: assessment.capabilities.supportedCount > 0 ? .good : .warning)
                 }
@@ -211,7 +211,7 @@ struct RoamingTestToolView: View {
     private func verdicts(_ assessment: RoamingAssessment) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: 8) {
-                ToolkitSectionLabel(text: "Verdicts")
+                SectionLabel("Verdicts")
                 if assessment.verdicts.isEmpty {
                     HStack(spacing: 6) {
                         Image(systemName: "checkmark.circle").foregroundColor(.green)
@@ -241,7 +241,7 @@ struct RoamingTestToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "BSSID transitions")
+                    SectionLabel("BSSID transitions")
                     Spacer()
                     Text("\(assessment.transitions.count)")
                         .font(.caption2.monospacedDigit())
@@ -325,7 +325,7 @@ struct RoamingTestToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ToolkitSectionLabel(text: "Monitor roam events")
+                    SectionLabel("Monitor roam events")
                     Spacer()
                     Text("\(roamEvents.count)")
                         .font(.caption2.monospacedDigit())

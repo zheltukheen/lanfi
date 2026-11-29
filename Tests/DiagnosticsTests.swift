@@ -2,33 +2,6 @@ import XCTest
 
 final class DiagnosticsTests: XCTestCase {
 
-    func testPingParserHandlesMacOSOutput() throws {
-        let output = """
-            PING 1.1.1.1 (1.1.1.1): 56 data bytes
-
-            --- 1.1.1.1 ping statistics ---
-            4 packets transmitted, 4 packets received, 0.0% packet loss
-            round-trip min/avg/max/stddev = 8.120/9.345/11.200/1.100 ms
-            """
-        let result = try XCTUnwrap(PingOutputParser.parse(output))
-        XCTAssertEqual(result.transmitted, 4)
-        XCTAssertEqual(result.received, 4)
-        XCTAssertEqual(result.packetLossPercent, 0, accuracy: 0.01)
-        XCTAssertEqual(try XCTUnwrap(result.averageMilliseconds), 9.345, accuracy: 0.001)
-        XCTAssertEqual(try XCTUnwrap(result.standardDeviationMilliseconds), 1.1, accuracy: 0.001)
-    }
-
-    func testPingParserHandlesLoss() throws {
-        let output = """
-            --- 8.8.8.8 ping statistics ---
-            4 packets transmitted, 3 packets received, 25.0% packet loss
-            round-trip min/avg/max/stddev = 20.0/30.0/40.0/8.0 ms
-            """
-        let result = try XCTUnwrap(PingOutputParser.parse(output))
-        XCTAssertEqual(result.received, 3)
-        XCTAssertEqual(result.packetLossPercent, 25, accuracy: 0.01)
-    }
-
     func testScoringThresholds() {
         XCTAssertEqual(DiagnosticScoring.signalStatus(rssi: -50), .pass)
         XCTAssertEqual(DiagnosticScoring.signalStatus(rssi: -70), .warning)
