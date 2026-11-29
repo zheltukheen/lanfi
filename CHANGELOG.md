@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- **Surveys simulate roaming over the placed APs (G13).** A virtual client walks
+  the recorded points in time order with a 5 dB roam margin; the Pass/fail card
+  and the report show predicted roams, sticky points and weak points, labelled
+  as a prediction rather than a device simulation.
+
 - **Survey pass/fail can judge SNR (G9).** Points now keep the noise floor they
   were taken at, and an optional SNR floor is checked against RSSI − noise;
   points without a noise floor are reported as unmeasured rather than failed.

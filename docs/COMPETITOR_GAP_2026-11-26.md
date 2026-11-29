@@ -636,13 +636,21 @@ narrow slice worth taking later is **roaming simulation on the plan** (reusing
 `RoamProbeAnalyzer`'s rules against predicted RSSI) and a **capacity estimate**
 (clients × demand vs. airtime per AP), both clearly labelled as estimates.
 
+**Roaming simulation delivered 2026-11-28.** `RoamingSimulator` walks the
+recorded points in time order, predicts every placed AP's level at each one, lets
+a virtual client roam only when the better AP wins by a 5 dB margin, and reports
+roams, sticky points (a weak AP kept while a strong one exists) and weak points.
+The Pass/fail card and the combined report print the line with a “prediction, not
+a device simulation” note. `RoamingSimulationTests` covers a one-roam walk, the
+no-placed-APs case and a weak point.
+
 **Capacity estimate delivered 2026-11-28.** Client Analytics gained a “Capacity
 estimate” card: per-AP PHY rate (per-stream table by generation and width ×
 streams) × 55 % airtime efficiency ÷ a target per client the user sets, ranked by
 signal and labelled an estimate that does not simulate contention.
 `CapacityEstimatorTests` covers the rate table, the division and the unknown
-generation. The optimiser, bill of materials and roaming simulation remain
-product-sized and unscheduled.
+generation. The AP optimiser and the bill of materials remain product-sized and
+unscheduled.
 
 ### G14 — 3D model and CAD import (not scheduled)
 

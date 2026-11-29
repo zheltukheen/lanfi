@@ -2895,3 +2895,11 @@
 "%lld points have no noise floor and are not judged on SNR." = "%lld Punkte haben keinen Rauschpegel und werden nicht nach SNR bewertet.";
 
 "SNR %lld < %lld dB" = "SNR %lld < %lld dB";
+
+"Roaming simulation: %lld roams · %lld sticky points · %lld weak points" = "Roaming-Simulation: %lld Wechsel · %lld Klebepunkte · %lld schwache Punkte";
+
+"%lld roams · %lld sticky points · %lld weak points" = "%lld Wechsel · %lld Klebepunkte · %lld schwache Punkte";
+
+"Roaming simulation: " = "Roaming-Simulation: ";
+
+"Predicted from the placed APs with a %lld dB roam margin; a warning, not a device simulation." = "Vorhergesagt aus den platzierten APs mit %lld dB Wechselmarge; ein Hinweis, keine Gerätesimulation.";

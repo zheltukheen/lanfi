@@ -28,6 +28,8 @@ struct CombinedReport: Equatable {
         var verdict: String? = nil
         /// G7: points recorded on an 802.11b-only BSSID, when any were.
         var legacySampleCount: Int = 0
+        /// G13: the planned-AP roaming simulation, when APs are placed.
+        var roamingSummary: String? = nil
     }
 
     /// One decoded field row, so the report carries the values that only the
@@ -190,7 +192,8 @@ enum CombinedReportBuilder {
                 strongestRSSI: values.max(),
                 requirementSummary: validation.map(\.requirement.summary),
                 verdict: validation?.reportLine,
-                legacySampleCount: project.samples.filter { $0.legacyOnly == true }.count
+                legacySampleCount: project.samples.filter { $0.legacyOnly == true }.count,
+                roamingSummary: RoamingSimulator.simulate(project: project)?.summary
             )
         }
 

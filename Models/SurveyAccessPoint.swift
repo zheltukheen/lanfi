@@ -188,16 +188,23 @@ enum SurveyPredictor {
     /// `planHeightMeters` keeps the distance honest when the plan is drawn
     /// stretched across a workspace whose aspect ratio differs from the plan's:
     /// a metre on X and a metre on Y are then a different number of points.
-    static func estimate(
+    /// One AP's predicted level at a point, for the roaming simulation and any
+    /// other caller that needs the runner-up rather than only the winner.
+    struct Prediction: Equatable {
+        let accessPoint: SurveyAccessPoint
+        let rssi: Int
+    }
+
+    static func predictions(
         x: Double, y: Double, accessPoints: [SurveyAccessPoint],
         walls: [SurveyWall], obstacles: [SurveyObstacle], planWidthMeters: Double = 30,
         planHeightMeters: Double? = nil, calibrationDb: Double = 0,
         cutouts: [SurveyCutout] = []
-    ) -> Int? {
-        guard !accessPoints.isEmpty else { return nil }
-        guard !cutouts.contains(where: { $0.contains(x: x, y: y) }) else { return nil }
+    ) -> [Prediction] {
+        guard !accessPoints.isEmpty else { return [] }
+        guard !cutouts.contains(where: { $0.contains(x: x, y: y) }) else { return [] }
         let heightMeters = planHeightMeters ?? planWidthMeters
-        var strongest: Int?
+        var predictions: [Prediction] = []
         for ap in accessPoints {
             let dx = (ap.x - x) * planWidthMeters
             let dy = (ap.y - y) * heightMeters
@@ -229,9 +236,22 @@ enum SurveyPredictor {
                 planHeightMeters: heightMeters)
             let rssi = Int(
                 (ap.txPowerDbm - fspl - attenuation - antennaLoss + calibrationDb).rounded())
-            strongest = max(strongest ?? rssi, rssi)
+            predictions.append(Prediction(accessPoint: ap, rssi: rssi))
         }
-        return strongest
+        return predictions
+    }
+
+    static func estimate(
+        x: Double, y: Double, accessPoints: [SurveyAccessPoint],
+        walls: [SurveyWall], obstacles: [SurveyObstacle], planWidthMeters: Double = 30,
+        planHeightMeters: Double? = nil, calibrationDb: Double = 0,
+        cutouts: [SurveyCutout] = []
+    ) -> Int? {
+        predictions(
+            x: x, y: y, accessPoints: accessPoints, walls: walls, obstacles: obstacles,
+            planWidthMeters: planWidthMeters, planHeightMeters: planHeightMeters,
+            calibrationDb: calibrationDb, cutouts: cutouts
+        ).map(\.rssi).max()
     }
 
     static func frequencyMHz(band: String, channel: Int) -> Double {

@@ -2895,3 +2895,11 @@
 "%lld points have no noise floor and are not judged on SNR." = "%lld 个点没有噪声底，不参与 SNR 判定。";
 
 "SNR %lld < %lld dB" = "SNR %lld < %lld dB";
+
+"Roaming simulation: %lld roams · %lld sticky points · %lld weak points" = "漫游模拟：%lld 次切换 · %lld 个粘滞点 · %lld 个弱点";
+
+"%lld roams · %lld sticky points · %lld weak points" = "%lld 次切换 · %lld 个粘滞点 · %lld 个弱点";
+
+"Roaming simulation: " = "漫游模拟：";
+
+"Predicted from the placed APs with a %lld dB roam margin; a warning, not a device simulation." = "根据已放置的 AP 与 %lld dB 切换余量预测；仅为提示，不是设备模拟。";

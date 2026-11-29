@@ -2932,3 +2932,11 @@
 "%lld points have no noise floor and are not judged on SNR." = "%lld точек без уровня шума — по SNR не оцениваются.";
 
 "SNR %lld < %lld dB" = "SNR %lld < %lld дБ";
+
+"Roaming simulation: %lld roams · %lld sticky points · %lld weak points" = "Симуляция роуминга: %lld переходов · %lld залипаний · %lld слабых точек";
+
+"%lld roams · %lld sticky points · %lld weak points" = "%lld переходов · %lld залипаний · %lld слабых точек";
+
+"Roaming simulation: " = "Симуляция роуминга: ";
+
+"Predicted from the placed APs with a %lld dB roam margin; a warning, not a device simulation." = "Спрогнозировано по размещённым AP с запасом %lld дБ; предупреждение, а не симуляция устройства.";

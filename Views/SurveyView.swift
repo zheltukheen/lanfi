@@ -499,6 +499,17 @@ struct SurveyView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let roaming = RoamingSimulator.simulate(project: survey.project) {
+                        Text("Roaming simulation: \(roaming.summary)")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                        Text(
+                            "Predicted from the placed APs with a \(Int(roaming.hysteresisDb)) dB roam margin; a warning, not a device simulation."
+                        )
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
                     Divider()
                     if let report {
                         Text(report.verdict)

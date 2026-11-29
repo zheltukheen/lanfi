@@ -2896,3 +2896,11 @@
 "%lld points have no noise floor and are not judged on SNR." = "%lld points have no noise floor and are not judged on SNR.";
 
 "SNR %lld < %lld dB" = "SNR %lld < %lld dB";
+
+"Roaming simulation: %lld roams · %lld sticky points · %lld weak points" = "Roaming simulation: %lld roams · %lld sticky points · %lld weak points";
+
+"%lld roams · %lld sticky points · %lld weak points" = "%lld roams · %lld sticky points · %lld weak points";
+
+"Roaming simulation: " = "Roaming simulation: ";
+
+"Predicted from the placed APs with a %lld dB roam margin; a warning, not a device simulation." = "Predicted from the placed APs with a %lld dB roam margin; a warning, not a device simulation.";

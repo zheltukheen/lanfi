@@ -119,10 +119,17 @@ enum CombinedReportExporter {
             """
             <p><strong>\(escape(survey.name))</strong> · \(survey.sampleCount) samples</p>
             \(legacyHTML(survey))
+            \(roamingHTML(survey))
             \(verdictHTML(survey))
             <table><thead><tr><th>Average</th><th>Strongest</th><th>Weakest</th></tr></thead>\
             <tbody><tr><td>\(average)</td><td>\(strongest)</td><td>\(weakest)</td></tr></tbody></table>
             """)
+    }
+
+    /// G13: the roaming simulation over the placed APs, labelled as a prediction.
+    private static func roamingHTML(_ survey: CombinedReport.SurveySummary) -> String {
+        guard let summary = survey.roamingSummary else { return "" }
+        return "<p>Roaming simulation: \(escape(summary)) (predicted from placed APs).</p>"
     }
 
     /// G7: a survey point taken on an 802.11b-only BSSID is a coverage problem
