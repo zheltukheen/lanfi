@@ -34,6 +34,20 @@ final class RemoteCaptureSupervisionTests: XCTestCase {
         }
     }
 
+    /// A sensor past its deadline cancels its task; the child must go with it
+    /// instead of running until its own limit.
+    func testCancellingTheTaskStopsTheChild() async {
+        let started = Date()
+        let task = Task {
+            try await RemoteCaptureService.run("/bin/sh", ["-c", "sleep 30"], limit: 60)
+        }
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        task.cancel()
+        _ = try? await task.value
+        let elapsed = Date().timeIntervalSince(started)
+        XCTAssertLessThan(elapsed, 8, "a cancelled capture must not wait for the limit, took \(elapsed)s")
+    }
+
     func testMissingExecutableFailsInsteadOfHanging() async {
         do {
             try await RemoteCaptureService.run("/nonexistent/lanfi-helper", [], limit: 5)

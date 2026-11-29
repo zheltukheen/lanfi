@@ -63,7 +63,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Capture file rotation, size cap, frame slicing | Airtool 2, LanFi | ✅ size cap, time rotation, ring, post-capture slicing | delivered |
 | Channel dwell control during capture, PSC-only 6 GHz | Airtool 2, LanFi | ✅ dwell hopping + PSC filter | delivered |
 | Live capture streamed into Wireshark | Airtool 2, LanFi | ✅ tails the file into Wireshark | delivered |
-| Multi-sensor / multi-adapter capture merged into one trace | Airtool 2, MetaGeek App, NetAlly | ✅ sequential capture across the saved sensors, merged into one pcapng with one interface per sensor | delivered (G3) |
+| Multi-sensor / multi-adapter capture merged into one trace | Airtool 2, MetaGeek App, NetAlly | ✅ simultaneous capture across the saved sensors, merged into one pcapng with one interface per sensor | delivered (G3) |
 | Remote capture from a WLAN Pi over SSH | Airtool 2, LanFi | ✅ | parity |
 | Automatic sensor discovery on the LAN | Airtool 2 | — (manual host) | **G3b** |
 | Cloud upload of captures | Airtool 2 (CloudShark, Packets) | — | non-goal (privacy stance) |
@@ -250,11 +250,26 @@ hand-written pcap/pcapng packet readers were replaced by the shared index, which
 was also adapted to 27 shared UI strings and a `scripts/localization_audit.py`
 report of the strings that still lack a catalogue entry.
 
-Not delivered: captures run sequentially, not in parallel (five simultaneous
-high-rate ssh captures still want the privileged helper, P4.1); a deauth burst
-is still counted per BSSID across the whole merged file, so the sensor column
-says who saw it but not which radio saw which individual frame; and the merged
-trace is not opened automatically after it is written. No real sensor was captured here — the broadcaster state machine and
+**Parallel capture delivered 2026-11-29.** Captures now run at the same time
+instead of one after another: `MultiSensorCaptureService` starts every sensor in
+its own task inside one task group, so a walk covers all radios in the time of a
+single capture. Each sensor has an overall deadline (its duration plus a 120 s
+handshake allowance unless the caller passes one); a sensor past it is
+cancelled, and `SupervisedCommand` now stops its child when its task is
+cancelled, so a stuck ssh does not outlive the deadline. The merge reads the
+results in configured sensor order, never in completion order, so interface ids
+and packet order stay deterministic, and a failed or timed-out sensor is
+reported next to the merged frames from the rest.
+`MultiSensorParallelCaptureTests` holds three 0.35 s fake captures under 0.9 s
+and checks the deadline path, the reversed-completion merge order, one failing
+sensor and the all-failed case; `RemoteCaptureSupervisionTests` covers a
+cancelled command stopping its child.
+
+Not delivered: five or more simultaneous high-rate ssh captures still want the
+privileged helper (P4.1); a deauth burst is still counted per BSSID across the
+whole merged file, so the sensor column says who saw it but not which radio saw
+which individual frame; and the merged trace is not opened automatically after
+it is written. No real sensor was captured here — the broadcaster state machine and
 the reader/writer are covered by `LanFiCoreTests.PcapMergeTests` and
 `Tests/MultiSensorMergeTests`, which merge two synthetic beacon captures and
 check that `PcapAnalyzer` reads every BSSID back.

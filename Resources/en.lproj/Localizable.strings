@@ -1947,12 +1947,10 @@
 "Capture on all sensors" = "Capture on all sensors";
 "Runs one tcpdump per sensor and merges the captures into a single pcapng with one interface per sensor, so Wireshark shows which radio saw each frame." = "Runs one tcpdump per sensor and merges the captures into a single pcapng with one interface per sensor, so Wireshark shows which radio saw each frame.";
 "Monitor mode / radiotap" = "Monitor mode / radiotap";
-"Captures run one sensor at a time; a failed sensor is skipped and reported instead of discarding the rest." = "Captures run one sensor at a time; a failed sensor is skipped and reported instead of discarding the rest.";
 "Sensors" = "Sensors";
 "Merged %lld frames from %lld sensors." = "Merged %lld frames from %lld sensors.";
 "No sensor produced a capture. See the failures below." = "No sensor produced a capture. See the failures below.";
 "Sensors that failed" = "Sensors that failed";
-"Capturing %lld of %lld · %@" = "Capturing %lld of %lld · %@";
 "Start capture" = "Start capture";
 "Capture on all…" = "Capture on all…";
 "Capture from every saved sensor and merge the files into one pcapng." = "Capture from every saved sensor and merge the files into one pcapng.";
@@ -2904,3 +2902,11 @@
 "Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run." = "Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run.";
 
 "A time-rotated capture keeps every part: tcpdump ignores the file count once the interval rotates." = "A time-rotated capture keeps every part: tcpdump ignores the file count once the interval rotates.";
+
+"All sensors capture at the same time; a sensor that fails or overruns its deadline is skipped and reported instead of discarding the rest." = "All sensors capture at the same time; a sensor that fails or overruns its deadline is skipped and reported instead of discarding the rest.";
+
+"Capturing on %lld sensors at once…" = "Capturing on %lld sensors at once…";
+
+"The capture did not finish within %lld s and was stopped." = "The capture did not finish within %lld s and was stopped.";
+
+"The sensor returned nothing." = "The sensor returned nothing.";

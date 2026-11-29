@@ -1946,12 +1946,10 @@
 "Capture on all sensors" = "Auf allen Sensoren erfassen";
 "Runs one tcpdump per sensor and merges the captures into a single pcapng with one interface per sensor, so Wireshark shows which radio saw each frame." = "Startet ein tcpdump pro Sensor und führt die Aufzeichnungen zu einer pcapng-Datei mit einer Schnittstelle pro Sensor zusammen, sodass Wireshark zeigt, welches Funkgerät jedes Frame gesehen hat.";
 "Monitor mode / radiotap" = "Monitor-Modus / Radiotap";
-"Captures run one sensor at a time; a failed sensor is skipped and reported instead of discarding the rest." = "Die Sensoren werden nacheinander erfasst; ein fehlgeschlagener Sensor wird übersprungen und gemeldet, statt den Rest zu verwerfen.";
 "Sensors" = "Sensoren";
 "Merged %lld frames from %lld sensors." = "%lld Frames von %lld Sensoren zusammengeführt.";
 "No sensor produced a capture. See the failures below." = "Kein Sensor hat Frames geliefert. Siehe Fehler unten.";
 "Sensors that failed" = "Fehlgeschlagene Sensoren";
-"Capturing %lld of %lld · %@" = "Erfasse %lld von %lld · %@";
 "Start capture" = "Erfassung starten";
 "Capture on all…" = "Auf allen erfassen…";
 "Capture from every saved sensor and merge the files into one pcapng." = "Von jedem gespeicherten Sensor erfassen und die Dateien zu einer pcapng zusammenführen.";
@@ -2903,3 +2901,11 @@
 "Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run." = "Startet in diesem Intervall ein neues Teil; LanFi führt die Teile wieder zu einer Aufnahme zusammen, damit die Zeitgrenze auch bei langen Läufen gilt.";
 
 "A time-rotated capture keeps every part: tcpdump ignores the file count once the interval rotates." = "Eine zeitgesteuerte Aufnahme behält alle Teile: Sobald das Intervall die Datei rotiert, ignoriert tcpdump die Dateianzahl.";
+
+"All sensors capture at the same time; a sensor that fails or overruns its deadline is skipped and reported instead of discarding the rest." = "Alle Sensoren zeichnen gleichzeitig auf; ein Sensor, der ausfällt oder seine Frist überschreitet, wird übersprungen und gemeldet, statt die übrigen zu verwerfen.";
+
+"Capturing on %lld sensors at once…" = "Aufzeichnung auf %lld Sensoren gleichzeitig…";
+
+"The capture did not finish within %lld s and was stopped." = "Die Aufzeichnung wurde nicht innerhalb von %lld s beendet und wurde gestoppt.";
+
+"The sensor returned nothing." = "Der Sensor hat nichts geliefert.";

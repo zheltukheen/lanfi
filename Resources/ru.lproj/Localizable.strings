@@ -1983,12 +1983,10 @@
 "Capture on all sensors" = "Захват на всех сенсорах";
 "Runs one tcpdump per sensor and merges the captures into a single pcapng with one interface per sensor, so Wireshark shows which radio saw each frame." = "Запускает tcpdump на каждом сенсоре и сливает записи в один pcapng с отдельным интерфейсом на сенсор, чтобы Wireshark показывал, какое радио видело каждый кадр.";
 "Monitor mode / radiotap" = "Режим монитора / radiotap";
-"Captures run one sensor at a time; a failed sensor is skipped and reported instead of discarding the rest." = "Сенсоры захватываются по очереди; упавший сенсор пропускается и попадает в отчёт, остальные не теряются.";
 "Sensors" = "Сенсоры";
 "Merged %lld frames from %lld sensors." = "Объединено %lld кадров с %lld сенсоров.";
 "No sensor produced a capture. See the failures below." = "Ни один сенсор не дал запись. Смотрите ошибки ниже.";
 "Sensors that failed" = "Сенсоры с ошибкой";
-"Capturing %lld of %lld · %@" = "Захват %lld из %lld · %@";
 "Start capture" = "Начать захват";
 "Capture on all…" = "Захват на всех…";
 "Capture from every saved sensor and merge the files into one pcapng." = "Захватить на всех сохранённых сенсорах и слить файлы в один pcapng.";
@@ -2940,3 +2938,11 @@
 "Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run." = "Начинает новую часть с этим интервалом; LanFi снова сливает части в один захват, поэтому граница работает и при долгом прогоне.";
 
 "A time-rotated capture keeps every part: tcpdump ignores the file count once the interval rotates." = "Захват с ротацией по времени сохраняет все части: как только ротацию задаёт интервал, tcpdump игнорирует число файлов.";
+
+"All sensors capture at the same time; a sensor that fails or overruns its deadline is skipped and reported instead of discarding the rest." = "Все сенсоры пишут одновременно; сенсор, который упал или не уложился в срок, пропускается и попадает в отчёт, остальные не теряются.";
+
+"Capturing on %lld sensors at once…" = "Запись на %lld сенсорах одновременно…";
+
+"The capture did not finish within %lld s and was stopped." = "Захват не завершился за %lld с и был остановлен.";
+
+"The sensor returned nothing." = "Сенсор ничего не вернул.";

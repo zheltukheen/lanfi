@@ -1,8 +1,21 @@
 import Foundation
 import LanFiCore
 
-struct MultiSensorCaptureResult {
-    struct Failure: Equatable {
+enum MultiSensorCaptureError: LocalizedError, Equatable {
+    case timedOut(TimeInterval)
+
+    var errorDescription: String? {
+        switch self {
+        case .timedOut(let seconds):
+            return String(
+                format: String(localized: "The capture did not finish within %lld s and was stopped."),
+                Int(seconds.rounded()))
+        }
+    }
+}
+
+struct MultiSensorCaptureResult: Equatable {
+    struct Failure: Equatable, Sendable {
         let sensor: String
         let message: String
     }
@@ -15,13 +28,22 @@ struct MultiSensorCaptureResult {
     let failures: [Failure]
 }
 
-/// G3: captures the same channel-window from several saved sensors and merges
-/// the results into one pcapng.
+/// What one sensor produced: its capture, or why it produced none.
+private enum SensorOutcome: Sendable {
+    case source(CaptureSource)
+    case failure(MultiSensorCaptureResult.Failure)
+}
+
+/// G3: captures the same channel-window from several saved sensors at once and
+/// merges the results into one pcapng.
 ///
-/// Captures run one after another rather than in parallel: a capture holds one
-/// ssh session per sensor for its whole duration, and sequential runs keep the
-/// remote hosts independent of each other. A sensor that fails is recorded and
-/// skipped, so one unreachable WLAN Pi does not throw away the others.
+/// Every sensor gets its own ssh session in its own task, so the walk of a
+/// building covers all its radios in the time of one capture instead of the sum
+/// of them. Each capture runs under an overall deadline; a sensor that is slow,
+/// unreachable or past its deadline is recorded and skipped, so it cannot hold
+/// the others. The merge always takes the sensors in the order they were
+/// configured, whatever order they finished in, so interface ids and packet
+/// order stay deterministic.
 enum MultiSensorCaptureService {
     struct Settings {
         var interfaceName = "en0"
@@ -32,6 +54,18 @@ enum MultiSensorCaptureService {
         static let `default` = Settings()
     }
 
+    /// One sensor's capture, resolved into `localURL`. Injected so the parallel
+    /// orchestration can be tested without ssh.
+    typealias SensorCapture = @Sendable (RemoteCaptureRequest, URL) async throws -> Void
+
+    /// Time on top of the capture duration for the ssh handshake, the transfer
+    /// and the remote cleanup.
+    static let handshakeAllowance: TimeInterval = 120
+
+    static func defaultTimeout(for settings: Settings) -> TimeInterval {
+        TimeInterval(max(5, settings.duration)) + handshakeAllowance
+    }
+
     static func request(for sensor: RemoteSensor, settings: Settings) -> RemoteCaptureRequest {
         RemoteCaptureRequest(
             sensor: sensor, interfaceName: settings.interfaceName, duration: settings.duration,
@@ -40,41 +74,57 @@ enum MultiSensorCaptureService {
 
     static func capture(
         sensors: [RemoteSensor], settings: Settings, mergedURL: URL,
-        progress: (@MainActor (Int, String) -> Void)? = nil
+        timeout: TimeInterval? = nil,
+        progress: (@MainActor (Int, String) -> Void)? = nil,
+        sensorCapture: @escaping SensorCapture = { request, url in
+            try await RemoteCaptureService.capture(request, localURL: url)
+        }
     ) async throws -> MultiSensorCaptureResult {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("lanfi-merge-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
+        let deadline = timeout ?? defaultTimeout(for: settings)
+        var outcomes: [Int: SensorOutcome] = [:]
+
+        await withTaskGroup(of: (Int, SensorOutcome).self) { group in
+            for (index, sensor) in sensors.enumerated() {
+                let url = directory.appendingPathComponent(
+                    "\(safeFileName(sensor.name))-\(index).pcap")
+                let request = request(for: sensor, settings: settings)
+                group.addTask {
+                    await progress?(index, sensor.name)
+                    do {
+                        try await withTimeout(deadline) {
+                            try await sensorCapture(request, url)
+                        }
+                        return (index, readOutcome(sensor: sensor, url: url))
+                    } catch {
+                        return (
+                            index,
+                            SensorOutcome.failure(
+                                .init(sensor: sensor.name, message: error.localizedDescription))
+                        )
+                    }
+                }
+            }
+            for await (index, outcome) in group { outcomes[index] = outcome }
+        }
+
+        // Configured sensor order, not completion order: the merge writes the
+        // interface blocks in this order and a test can rely on it.
         var sources: [CaptureSource] = []
         var failures: [MultiSensorCaptureResult.Failure] = []
-
-        for (index, sensor) in sensors.enumerated() {
-            await progress?(index, sensor.name)
-            let url = directory.appendingPathComponent("\(safeFileName(sensor.name))-\(index).pcap")
-            do {
-                try await RemoteCaptureService.capture(
-                    request(for: sensor, settings: settings), localURL: url)
-                let data = try Data(contentsOf: url)
-                let capture = try PcapFile.parse([UInt8](data))
-                guard capture.linkType == 105 || capture.linkType == 127 else {
-                    failures.append(
-                        .init(
-                            sensor: sensor.name,
-                            message: String(
-                                format: String(
-                                    localized:
-                                        "Captured link type %lld, not 802.11. Turn monitor mode on, or pick the monitor interface."
-                                ), capture.linkType)))
-                    continue
-                }
-                sources.append(
-                    CaptureSource(
-                        name: sensor.name, detail: "\(sensor.username)@\(sensor.host)",
-                        capture: capture))
-            } catch {
-                failures.append(.init(sensor: sensor.name, message: error.localizedDescription))
+        for index in sensors.indices {
+            switch outcomes[index] {
+            case .source(let source): sources.append(source)
+            case .failure(let failure): failures.append(failure)
+            case nil:
+                failures.append(
+                    .init(
+                        sensor: sensors[index].name,
+                        message: String(localized: "The sensor returned nothing.")))
             }
         }
 
@@ -88,6 +138,48 @@ enum MultiSensorCaptureService {
         return MultiSensorCaptureResult(
             mergedURL: mergedURL, packetCount: merged.packetCount,
             sensorNames: merged.sensorNames, failures: failures)
+    }
+
+    /// Runs one sensor's capture under an overall deadline. The remote call has
+    /// its own ssh and scp limits; this is the backstop that keeps one stuck
+    /// sensor from holding the group, and cancelling it cancels the child
+    /// process through `SupervisedCommand`.
+    static func withTimeout<T: Sendable>(
+        _ seconds: TimeInterval, _ work: @escaping @Sendable () async throws -> T
+    ) async throws -> T {
+        try await withThrowingTaskGroup(of: T.self) { group in
+            group.addTask { try await work() }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+                throw MultiSensorCaptureError.timedOut(seconds)
+            }
+            defer { group.cancelAll() }
+            guard let value = try await group.next() else { throw CancellationError() }
+            return value
+        }
+    }
+
+    private static func readOutcome(sensor: RemoteSensor, url: URL) -> SensorOutcome {
+        do {
+            let data = try Data(contentsOf: url)
+            let capture = try PcapFile.parse([UInt8](data))
+            guard capture.linkType == 105 || capture.linkType == 127 else {
+                return .failure(
+                    .init(
+                        sensor: sensor.name,
+                        message: String(
+                            format: String(
+                                localized:
+                                    "Captured link type %lld, not 802.11. Turn monitor mode on, or pick the monitor interface."
+                            ), capture.linkType)))
+            }
+            return .source(
+                CaptureSource(
+                    name: sensor.name, detail: "\(sensor.username)@\(sensor.host)",
+                    capture: capture))
+        } catch {
+            return .failure(.init(sensor: sensor.name, message: error.localizedDescription))
+        }
     }
 
     /// Sensor names are user-supplied, so they cannot be pasted into a path.

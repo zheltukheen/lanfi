@@ -49,7 +49,7 @@ struct MultiSensorCaptureSheet: View {
                     TextField("BPF filter", text: $filter)
                         .textFieldStyle(.roundedBorder)
                     Text(
-                        "Captures run one sensor at a time; a failed sensor is skipped and reported instead of discarding the rest."
+                        "All sensors capture at the same time; a sensor that fails or overruns its deadline is skipped and reported instead of discarding the rest."
                     )
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -164,15 +164,12 @@ struct MultiSensorCaptureSheet: View {
         let settings = MultiSensorCaptureService.Settings(
             interfaceName: interfaceName, duration: duration, monitorMode: monitorMode,
             filter: filter)
+        progressText = String(
+            format: String(localized: "Capturing on %lld sensors at once…"), sensors.count)
         Task {
             do {
                 let outcome = try await MultiSensorCaptureService.capture(
-                    sensors: sensors, settings: settings, mergedURL: url
-                ) { index, name in
-                    progressText = String(
-                        format: String(localized: "Capturing %lld of %lld · %@"),
-                        index + 1, sensors.count, name)
-                }
+                    sensors: sensors, settings: settings, mergedURL: url)
                 result = outcome
             } catch {
                 errorMessage = error.localizedDescription

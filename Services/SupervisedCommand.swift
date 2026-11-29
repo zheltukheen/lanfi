@@ -43,10 +43,18 @@ enum SupervisedCommand {
                 errorPipe: errors, outputPipe: out, readinessTimeout: readinessTimeout, runLimit: limit,
                 terminationGracePeriod: 3))
         let started = Date()
-        let status: Int32
+        var status: Int32 = 0
         do {
-            try await supervised.start()
-            status = await supervised.waitUntilExit()
+            // A cancelled caller (a sensor past its deadline, a closed sheet)
+            // must take the child with it; otherwise the process outlives the
+            // task that asked for it and the run limit becomes the only stop.
+            try await withTaskCancellationHandler {
+                try await supervised.start()
+                if Task.isCancelled { await supervised.stop() }
+                status = await supervised.waitUntilExit()
+            } onCancel: {
+                Task { await supervised.stop() }
+            }
         } catch SupervisedProcessError.exitedBeforeReady(let early) {
             // A one-shot command finishing during startup is an ordinary result.
             status = early

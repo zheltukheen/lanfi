@@ -1946,12 +1946,10 @@
 "Capture on all sensors" = "Capturer sur tous les capteurs";
 "Runs one tcpdump per sensor and merges the captures into a single pcapng with one interface per sensor, so Wireshark shows which radio saw each frame." = "Lance un tcpdump par capteur et fusionne les captures en un seul pcapng avec une interface par capteur, pour que Wireshark montre quel radio a vu chaque trame.";
 "Monitor mode / radiotap" = "Mode moniteur / radiotap";
-"Captures run one sensor at a time; a failed sensor is skipped and reported instead of discarding the rest." = "Les capteurs sont capturés l’un après l’autre ; un capteur en échec est ignoré et signalé au lieu de perdre le reste.";
 "Sensors" = "Capteurs";
 "Merged %lld frames from %lld sensors." = "%lld trames fusionnées depuis %lld capteurs.";
 "No sensor produced a capture. See the failures below." = "Aucun capteur n’a produit de capture. Voir les échecs ci-dessous.";
 "Sensors that failed" = "Capteurs en échec";
-"Capturing %lld of %lld · %@" = "Capture %lld sur %lld · %@";
 "Start capture" = "Démarrer la capture";
 "Capture on all…" = "Capturer sur tous…";
 "Capture from every saved sensor and merge the files into one pcapng." = "Capturer sur chaque capteur enregistré et fusionner les fichiers en un seul pcapng.";
@@ -2903,3 +2901,11 @@
 "Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run." = "Ouvre une nouvelle partie à cet intervalle ; LanFi fusionne les parties en une seule capture, pour que la limite tienne sur une longue session.";
 
 "A time-rotated capture keeps every part: tcpdump ignores the file count once the interval rotates." = "Une capture à rotation par intervalle conserve toutes les parties : dès que l'intervalle fait tourner le fichier, tcpdump ignore le nombre de fichiers.";
+
+"All sensors capture at the same time; a sensor that fails or overruns its deadline is skipped and reported instead of discarding the rest." = "Tous les capteurs capturent en même temps ; un capteur qui échoue ou dépasse son délai est ignoré et signalé au lieu de perdre les autres.";
+
+"Capturing on %lld sensors at once…" = "Capture sur %lld capteurs à la fois…";
+
+"The capture did not finish within %lld s and was stopped." = "La capture ne s'est pas terminée en %lld s et a été arrêtée.";
+
+"The sensor returned nothing." = "Le capteur n'a rien renvoyé.";

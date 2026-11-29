@@ -11,6 +11,12 @@
   interval rotates, because tcpdump ignores `-W`'s count then.
 
 ### Added
+- **Sensors capture at the same time, not one after another (G3).** “Capture on
+  all sensors” starts every saved sensor in its own task and merges the results
+  in configured order, so a walk covers all its radios in the time of one
+  capture. Each sensor has a deadline; one that misses it is stopped with its
+  ssh child and reported next to the frames the others delivered.
+
 - **Live captures can rotate on a time interval (G1).** A “Rotate every” picker
   (1/5/15 minutes) adds tcpdump's `-G` and keeps the indexed part names the merge
   already handles, so a long capture is still one file in the app. It is disabled
