@@ -77,6 +77,18 @@ struct NetworkColumnFormatter {
 
     // MARK: - Sorting
 
+    /// `compare` as a `ComparisonResult`, so a column and a decoded-field key
+    /// can share one sort path. A pair `compare` calls equal both ways has no
+    /// order, which the caller resolves by id.
+    func comparison(_ first: NetworkModel, _ second: NetworkModel, by column: ColumnId)
+        -> ComparisonResult
+    {
+        let forward = compare(first, second, by: column)
+        let backward = compare(second, first, by: column)
+        if !forward && !backward { return .orderedSame }
+        return forward ? .orderedAscending : .orderedDescending
+    }
+
     func compare(_ first: NetworkModel, _ second: NetworkModel, by column: ColumnId) -> Bool {
         switch column {
         case .apName:

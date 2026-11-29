@@ -320,6 +320,15 @@ class sort key: it appears in the sort menu, survives relaunch, and sorts
 numerically when the value starts with a number and alphabetically otherwise
 (`DecodedFieldOrdering`, covered by `DecodedFieldOrderingTests`).
 
+**Field sort unified 2026-11-29.** A `field:<key>` key now goes through
+`NetworkSorter`, the same path as a built-in column: one `ComparisonResult` per
+key (`NetworkColumnFormatter.comparison` for columns, `DecodedFieldOrdering` for
+fields), one direction flip and one id tie-break. Clicking the header, the sort
+menu and a restored sort key therefore behave identically for both kinds, and a
+key that no longer resolves leaves the table order alone. `NetworkSorterTests`
+covers numeric vs text fields, missing values at one end, id ties, a built-in
+column and an unknown key.
+
 Not delivered: field depth still grows only as fast as the decoder — this
 closes the mechanism, not WiFi Explorer's 850-field count.
 

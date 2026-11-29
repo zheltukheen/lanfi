@@ -113,27 +113,10 @@ extension AnalyzerViewModel {
 
         var filtered = baseFiltered
 
-        // 3. Sort
-        if let keyString = currentSortKey {
-            if keyString.hasPrefix("field:") {
-                let fieldKey = String(keyString.dropFirst("field:".count))
-                filtered.sort { p1, p2 in
-                    let order = DecodedFieldOrdering.compare(
-                        DecodedFieldCatalog.value(for: fieldKey, network: p1),
-                        DecodedFieldCatalog.value(for: fieldKey, network: p2))
-                    if order == .orderedSame { return p1.id < p2.id }
-                    return isSortAscending ? order == .orderedAscending : order == .orderedDescending
-                }
-            } else if let key = ColumnId(rawValue: keyString) {
-                filtered.sort { p1, p2 in
-                    let formatter = columnFormatter
-                    let forward = formatter.compare(p1, p2, by: key)
-                    let backward = formatter.compare(p2, p1, by: key)
-                    if !forward && !backward { return p1.id < p2.id }
-                    return isSortAscending ? forward : backward
-                }
-            }
-        }
+        // 3. Sort: a column id and a `field:<key>` key take the same path, so a
+        // promoted field column sorts (and ties on id) like a built-in one.
+        filtered = NetworkSorter(formatter: columnFormatter)
+            .sorted(filtered, by: currentSortKey, ascending: isSortAscending)
 
         self.networks = filtered
         self.tableRows = NetworkGrouper.rows(
