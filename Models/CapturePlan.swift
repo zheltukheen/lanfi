@@ -59,7 +59,7 @@ struct CaptureLimits: Codable, Equatable {
         // tcpdump ignores the count once both `-C` and `-G` rotate (its manual
         // says `-W` then only affects the name), so a time-rotated capture has no
         // ring and the size-capped one keeps it.
-        if rotates, !timeRotates, let maxFileCount, maxFileCount >= 2 {
+        if keepsARing, let maxFileCount {
             arguments.append(contentsOf: ["-W", "\(maxFileCount)"])
         }
         return arguments
@@ -77,7 +77,7 @@ struct CaptureLimits: Codable, Equatable {
     }
 
     var fileCountLabel: String {
-        guard canKeepARing, let maxFileCount, maxFileCount >= 2 else {
+        guard keepsARing, let maxFileCount else {
             return String(localized: "Keep every part")
         }
         return String(localized: "Ring of \(maxFileCount) files")

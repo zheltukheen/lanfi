@@ -163,7 +163,7 @@ enum MultiSensorCaptureService {
         do {
             let data = try Data(contentsOf: url)
             let capture = try PcapFile.parse([UInt8](data))
-            guard capture.linkType == 105 || capture.linkType == 127 else {
+            guard PcapLinkType.isRadio(capture.linkType) else {
                 return .failure(
                     .init(
                         sensor: sensor.name,

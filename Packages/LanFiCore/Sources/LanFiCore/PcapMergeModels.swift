@@ -14,6 +14,18 @@ public enum PcapMergeError: Error, Equatable, LocalizedError {
     }
 }
 
+/// The two link types a Wi-Fi monitor capture can have.
+public enum PcapLinkType {
+    /// Radiotap header followed by an 802.11 frame.
+    public static let radiotap: UInt32 = 127
+    /// Bare 802.11, with no radiotap header.
+    public static let ieee80211: UInt32 = 105
+
+    public static func isRadio(_ linkType: UInt32) -> Bool {
+        linkType == radiotap || linkType == ieee80211
+    }
+}
+
 public struct PcapPacket: Equatable, Sendable {
     /// Seconds since 1970, from the record header.
     public let timestamp: TimeInterval

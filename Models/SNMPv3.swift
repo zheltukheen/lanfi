@@ -55,16 +55,6 @@ enum SNMPAuthProtocol: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Octets the password-to-key hash produces, which is also the localized
-    /// key length (RFC 3414 §A.2, RFC 7860 §4).
-    var keyLength: Int {
-        switch self {
-        case .md5: return 16
-        case .sha1: return 20
-        case .sha256: return 32
-        case .sha512: return 64
-        }
-    }
 }
 
 enum SNMPPrivProtocol: String, CaseIterable, Identifiable, Sendable {

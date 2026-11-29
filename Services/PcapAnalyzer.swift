@@ -86,7 +86,7 @@ enum PcapAnalyzer {
     private static func parsePcap(_ data: Data, littleEndian: Bool, nanoseconds: Bool) throws -> [CapturedBeacon] {
         guard data.count >= 24 else { throw PcapAnalyzerError.unsupported("Truncated pcap header.") }
         let linkType = data.uint32(at: 20, littleEndian: littleEndian)
-        guard linkType == 127 || linkType == 105 else {
+        guard PcapLinkType.isRadio(linkType) else {
             throw PcapAnalyzerError.unsupported(
                 "This capture uses \(linkTypeName(linkType)), not 802.11 monitor/radiotap. "
                     + "Choose the Wi-Fi monitor interface, not utun/en0 raw IP."
@@ -192,7 +192,7 @@ enum PcapAnalyzer {
             }
             offset += length
         }
-        if beacons.isEmpty, !linkTypes.contains(where: { $0 == 127 || $0 == 105 }),
+        if beacons.isEmpty, !linkTypes.contains(where: PcapLinkType.isRadio),
             let first = linkTypes.first
         {
             throw PcapAnalyzerError.unsupported(
@@ -537,7 +537,7 @@ extension PcapAnalyzer {
             }
         }
         for (linkType, packet, _, _) in packets {
-            guard linkType == 127 || linkType == 105 else { continue }
+            guard PcapLinkType.isRadio(linkType) else { continue }
             var frame = packet
             var rate: Double?
             if linkType == 127 {
@@ -592,7 +592,7 @@ extension PcapAnalyzer {
         }
         var entries: [String: CapturedClient] = [:]
         for (linkType, packet, timestamp, sensor) in packets {
-            guard linkType == 127 || linkType == 105 else { continue }
+            guard PcapLinkType.isRadio(linkType) else { continue }
             var frame = packet
             var rssi: Int?
             if linkType == 127 {
@@ -687,7 +687,7 @@ extension PcapAnalyzer {
         var counters: [String: ManagementCounters] = [:]
         var deauthTimes: [String: [Date]] = [:]
         for (linkType, packet, timestamp, sensor) in packets {
-            guard linkType == 127 || linkType == 105 else { continue }
+            guard PcapLinkType.isRadio(linkType) else { continue }
             var frame = packet
             if linkType == 127 {
                 guard let info = parseRadiotap(packet), info.headerLength < packet.count else { continue }

@@ -69,26 +69,38 @@ enum SNMPClient {
     ) throws -> [(oid: String, value: SNMPValue)] {
         let (descriptor, destination) = try connection(host: host, community: community)
         defer { close(descriptor) }
+        return try walkRows(root: root, maxRows: maxRows) { cursor in
+            let request = SNMPBER.getNextRequest(community: community, oids: [cursor])
+            let bytes = try exchange(
+                descriptor: descriptor, destination: destination, request: request,
+                timeout: timeout)
+            return SNMPBER.parseVarBinds(bytes).first
+        }
+    }
 
+    /// One bounded GETNEXT walk, shared by v2c and v3 so the two cannot drift:
+    /// `next` answers the row after the cursor, or nil when there is no more.
+    /// Stops at the end of the subtree, at an `endOfMibView`, when the agent
+    /// stops advancing, or at `maxRows`.
+    private static func walkRows(
+        root: String, maxRows: Int,
+        next: (String) throws -> (oid: String, value: SNMPValue)?
+    ) throws -> [(oid: String, value: SNMPValue)] {
         var rows: [(oid: String, value: SNMPValue)] = []
         var cursor = root
         while rows.count < max(1, maxRows) {
-            let request = SNMPBER.getNextRequest(community: community, oids: [cursor])
-            let bytes: [UInt8]
+            let binding: (oid: String, value: SNMPValue)
             do {
-                bytes = try exchange(
-                    descriptor: descriptor, destination: destination, request: request,
-                    timeout: timeout)
+                guard let row = try next(cursor) else { break }
+                binding = row
             } catch {
                 if rows.isEmpty { throw error }
                 break
             }
-            guard let binding = SNMPBER.parseVarBinds(bytes).first else { break }
             if case .endOfMibView = binding.value { break }
             // The agent answered something outside the subtree, so the table
             // ended; another request would only repeat this answer.
-            guard binding.oid.hasPrefix(root + ".") else { break }
-            guard binding.oid != cursor else { break }
+            guard binding.oid.hasPrefix(root + "."), binding.oid != cursor else { break }
             rows.append(binding)
             cursor = binding.oid
         }
@@ -154,26 +166,12 @@ enum SNMPClient {
         let (descriptor, destination) = try connection(host: host)
         defer { close(descriptor) }
         var session = try discover(descriptor: descriptor, destination: destination, timeout: timeout)
-
-        var rows: [(oid: String, value: SNMPValue)] = []
-        var cursor = root
-        while rows.count < max(1, maxRows) {
-            let reply: (tag: UInt8, bindings: [(oid: String, value: SNMPValue)])
-            do {
-                reply = try request(
-                    descriptor: descriptor, destination: destination, credentials: credentials,
-                    session: &session, pduTag: 0xA1, oids: [cursor], timeout: timeout)
-            } catch {
-                if rows.isEmpty { throw error }
-                break
-            }
-            guard let binding = reply.bindings.first else { break }
-            if case .endOfMibView = binding.value { break }
-            guard binding.oid.hasPrefix(root + "."), binding.oid != cursor else { break }
-            rows.append(binding)
-            cursor = binding.oid
+        return try walkRows(root: root, maxRows: maxRows) { cursor in
+            let reply = try request(
+                descriptor: descriptor, destination: destination, credentials: credentials,
+                session: &session, pduTag: 0xA1, oids: [cursor], timeout: timeout)
+            return reply.bindings.first
         }
-        return rows
     }
 
     /// RFC 3414 §4: an empty engine id with `reportable` set makes the agent
@@ -244,38 +242,22 @@ enum SNMPClient {
                     descriptor: descriptor, destination: destination, timeout: timeout)
                 continue
             }
-            throw reportError(bindings)
+            // Every usmStats report means the same thing to the user: the user
+            // name, the password or the security level is not what the switch
+            // expects.
+            throw ClientError.invalidCredentials
         }
         throw ClientError.invalidCredentials
     }
 
-    /// Every usmStats report means the same thing to the user: the user name,
-    /// the password or the security level is not what the switch expects.
-    private static func reportError(_ bindings: [(oid: String, value: SNMPValue)]) -> ClientError {
-        .invalidCredentials
-    }
-
-    private static func connection(host: String) throws -> (Int32, sockaddr_in) {
-        let trimmed = host.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, let address = ipv4Address(for: trimmed) else {
-            throw ClientError.invalidHost
-        }
-        let descriptor = socket(AF_INET, SOCK_DGRAM, 0)
-        guard descriptor >= 0 else { throw ClientError.invalidHost }
-        var destination = sockaddr_in()
-        destination.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        destination.sin_family = sa_family_t(AF_INET)
-        destination.sin_port = UInt16(161).bigEndian
-        destination.sin_addr = address
-        return (descriptor, destination)
-    }
-
+    /// One UDP socket pointed at port 161. The community is validated for v2c;
+    /// SNMPv3 authenticates with USM instead and passes nil.
     private static func connection(
-        host: String, community: String
+        host: String, community: String? = nil
     ) throws -> (Int32, sockaddr_in) {
         let trimmedHost = host.trimmingCharacters(in: .whitespaces)
         guard !trimmedHost.isEmpty else { throw ClientError.invalidHost }
-        guard !community.isEmpty else { throw ClientError.invalidCommunity }
+        if let community, community.isEmpty { throw ClientError.invalidCommunity }
         guard let address = ipv4Address(for: trimmedHost) else {
             throw ClientError.invalidHost
         }

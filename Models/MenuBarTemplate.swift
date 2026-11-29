@@ -4,26 +4,8 @@ import Foundation
 /// Signal's `%N | Ch %C@%W MHz`. It only substitutes values; layout, escaping
 /// and validation stay testable here rather than in the view.
 enum MenuBarTemplate {
-    struct Token: Identifiable {
-        let symbol: Character
-        let name: String
-        var id: Character { symbol }
-        var placeholder: String { "%\(symbol)" }
-    }
-
-    static let tokens: [Token] = [
-        Token(symbol: "N", name: "Network name"),
-        Token(symbol: "C", name: "Channel"),
-        Token(symbol: "W", name: "Width in MHz"),
-        Token(symbol: "B", name: "Band"),
-        Token(symbol: "S", name: "Signal"),
-        Token(symbol: "Q", name: "Quality"),
-        Token(symbol: "T", name: "Throughput"),
-        Token(symbol: "L", name: "Latency"),
-        Token(symbol: "R", name: "Route latency"),
-    ]
-
-    static let knownSymbols = Set(tokens.map(\.symbol))
+    /// The symbols `render` can fill; the settings hint lists them by name.
+    static let knownSymbols: Set<Character> = ["N", "C", "W", "B", "S", "Q", "T", "L", "R"]
 
     private enum Segment {
         case text(Character)

@@ -6,12 +6,11 @@ import Foundation
 /// where that rule leaves the client stuck on a weak AP. It is not a
 /// device-specific simulation and says so.
 struct RoamingSimulation: Equatable {
+    /// Which AP the virtual client is on at one recorded point; the counts
+    /// below are the summary the card and the report print.
     struct Step: Equatable {
         let sampleID: UUID
         let servingAccessPointID: UUID?
-        let servingRSSI: Int?
-        let bestAccessPointID: UUID?
-        let bestRSSI: Int?
     }
 
     let steps: [Step]
@@ -19,9 +18,6 @@ struct RoamingSimulation: Equatable {
     let stickyPoints: Int
     let weakPoints: Int
     let hysteresisDb: Double
-    let weakThresholdDbm: Int
-
-    var hasData: Bool { !steps.isEmpty }
 
     var summary: String {
         String(
@@ -72,20 +68,15 @@ enum RoamingSimulator {
                     sticky += 1
                 }
             }
-            let servingRSSI = predictions.first { $0.accessPoint.id == serving?.accessPoint.id }?.rssi
             if let best, best.rssi < weakThresholdDbm {
                 weak += 1
             }
             steps.append(
                 RoamingSimulation.Step(
-                    sampleID: sample.id,
-                    servingAccessPointID: serving?.accessPoint.id,
-                    servingRSSI: servingRSSI,
-                    bestAccessPointID: best?.accessPoint.id,
-                    bestRSSI: best?.rssi))
+                    sampleID: sample.id, servingAccessPointID: serving?.accessPoint.id))
         }
         return RoamingSimulation(
             steps: steps, roams: roams, stickyPoints: sticky, weakPoints: weak,
-            hysteresisDb: hysteresisDb, weakThresholdDbm: weakThresholdDbm)
+            hysteresisDb: hysteresisDb)
     }
 }
