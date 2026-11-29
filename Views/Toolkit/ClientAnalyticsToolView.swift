@@ -140,7 +140,9 @@ struct ClientAnalyticsToolView: View {
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .appContentPadding()
-                    .appTableSurface()
+                    .background(
+                        DesignToken.Surface.subtleFill,
+                        in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
             } else {
                 AppTable(
                     columns: [
@@ -192,7 +194,6 @@ struct ClientAnalyticsToolView: View {
                     ascending: false
                 )
                 .frame(height: ToolkitTableHeight.rows(snapshot.busiestAccessPoints.count))
-                .appTableSurface()
             }
         }
     }
@@ -251,7 +252,6 @@ struct ClientAnalyticsToolView: View {
                 rows: snapshot.channelAirtime, initialKey: "airtime", ascending: false
             )
             .frame(height: ToolkitTableHeight.rows(snapshot.channelAirtime.count))
-            .appTableSurface()
         }
     }
 
@@ -328,7 +328,6 @@ struct ClientAnalyticsToolView: View {
                 selection: $selection
             )
             .frame(height: ToolkitTableHeight.rows(observations.count))
-            .appTableSurface()
             .onChange(of: selection) { id in
                 guard let id, let match = observations.first(where: { $0.id == id })
                 else { return }

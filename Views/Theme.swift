@@ -193,7 +193,7 @@ typealias AppPalette = Theme.Palette
 
 extension View {
     /// The one card surface: fill, rounded corners and a hairline border.
-    /// The one card surface. `tint` replaces the neutral fill and hairline with
+    /// `tint` replaces the neutral fill and hairline with
     /// the tint at panel strength, so a band- or status-coloured card is still
     /// the same object with the same radius and stroke width.
     func appCardSurface(

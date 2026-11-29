@@ -75,18 +75,23 @@ enum AppColumnWidth {
 }
 
 extension View {
-    /// Consistent table surface: rounded card, hairline border and the shared
-    /// row density. Height is supplied by the caller because tables differ.
-    func appTableSurface(cornerRadius: CGFloat = DesignToken.Radius.card) -> some View {
-        background(
-            Color(nsColor: .textBackgroundColor),
-            in: RoundedRectangle(cornerRadius: cornerRadius)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: cornerRadius)
-                .strokeBorder(
-                    DesignToken.Surface.cardStroke, lineWidth: DesignToken.Stroke.hairline)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+    /// Surface for a table that sits directly on a page: the shared fill and a
+    /// hairline border. Height is supplied by the caller because tables differ.
+    ///
+    /// A table inside an `AppCard` must not call this: the card already paints
+    /// the fill and the border, and `AppTable` bleeds to its padding, so the two
+    /// frames would nest. Either way the surface stays square. A table is the
+    /// content of its container, so its header and striped rows reach that
+    /// container's edges the way the AppKit analyzer's rows do; a rounded,
+    /// clipped frame cut the corners off the header and the outer rows.
+    /// Rounding belongs to the card or panel that wraps the table.
+    func appTableSurface() -> some View {
+        background(Color(nsColor: .textBackgroundColor))
+            .overlay(
+                Rectangle()
+                    .strokeBorder(
+                        DesignToken.Surface.cardStroke,
+                        lineWidth: DesignToken.Stroke.hairline)
+            )
     }
 }

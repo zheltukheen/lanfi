@@ -205,7 +205,6 @@ struct SwitchPortLookupView: View {
                     columns: columns(inventory), rows: rows, initialKey: "port"
                 )
                 .frame(height: ToolkitTableHeight.rows(rows.count, row: 26))
-                .appTableSurface(cornerRadius: DesignToken.Radius.card)
             }
         }
     }

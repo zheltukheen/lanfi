@@ -297,7 +297,6 @@ struct LANScannerToolView: View {
                     selection: $selectedID
                 )
                 .frame(height: ToolkitTableHeight.rows(result.devices.count, row: 26))
-                .appTableSurface(cornerRadius: DesignToken.Radius.card)
                 .contextMenu {
                     if let device = result.devices.first(where: { $0.id == selectedID }) {
                         Button("Copy name") { copyText(device.displayName) }

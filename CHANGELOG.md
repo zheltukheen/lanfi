@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Fixed
+- **Tables stop drawing a rounded frame of their own.** The shared table surface
+  clipped the header and the striped rows into a rounded card, and the tables in
+  Client Analytics, LAN Scanner and Switch Port Lookup wrapped it inside their
+  card, so those screens showed a second, inset frame whose corners cut the
+  header and the outer rows. A table now draws a square surface only when it
+  sits directly on a page (Connections, Process Traffic, Live Discovery); inside
+  a card it keeps just the card's fill and reaches its edges, the way the AppKit
+  analyzer's rows do. Rounding belongs to the card around a table.
 - **Rotated captures are found under the names tcpdump actually writes (G1).**
   With `-C -W` tcpdump numbers its first part `file0` (zero padded to the count's
   width), not `file`, so a size-capped ring wrote parts the merge and the
