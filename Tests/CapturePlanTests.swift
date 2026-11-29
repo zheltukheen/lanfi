@@ -94,10 +94,13 @@ final class CaptureTimeRotationTests: XCTestCase {
         XCTAssertEqual(limits.rotationLabel, "Every 5 min")
     }
 
-    func testTimeAndSizeRotationShareOneSizeArgument() {
+    /// tcpdump ignores `-W`'s count once `-C` and `-G` both rotate, so a
+    /// time-rotated capture is not offered a ring that would not exist.
+    func testTimeRotationDropsTheRingCount() {
         let limits = CaptureLimits(maxFileSizeMB: 100, maxFileCount: 4, rotationSeconds: 60)
-        XCTAssertEqual(
-            limits.tcpdumpArguments, ["-G", "60", "-C", "100", "-W", "4"])
+        XCTAssertEqual(limits.tcpdumpArguments, ["-G", "60", "-C", "100"])
+        XCTAssertFalse(limits.keepsARing)
+        XCTAssertFalse(limits.canKeepARing)
     }
 
     func testNoRotationKeepsTheSingleFileCommand() {

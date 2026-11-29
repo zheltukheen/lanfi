@@ -56,6 +56,69 @@ final class CaptureFileToolsTests: XCTestCase {
         XCTAssertEqual(CaptureFiles.partURLs(base: base).count, 1)
     }
 
+    /// `tcpdump -C -W` names its first part `file0`, not `file`, so a merge that
+    /// counted up from `file` found nothing at all.
+    func testZeroIndexedPartsAreMerged() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lanfi-zero-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let base = folder.appendingPathComponent("capture.pcap")
+        try Self.pcap(frames: [Self.beacon(ssid: "First")])
+            .write(to: URL(fileURLWithPath: base.path + "0"))
+        try Self.pcap(frames: [Self.beacon(ssid: "Second", bssidSuffix: 0x33)], startSecond: 1_700_000_001)
+            .write(to: URL(fileURLWithPath: base.path + "1"))
+
+        XCTAssertEqual(CaptureFiles.partURLs(base: base).count, 2)
+        try CaptureFiles.mergeParts(base: base)
+
+        XCTAssertEqual(CaptureFiles.partURLs(base: base).count, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: base.path))
+        let beacons = try PcapAnalyzer.parse(data: Data(contentsOf: base))
+        XCTAssertEqual(beacons.map(\.ssid), ["First", "Second"])
+    }
+
+    func testSingleZeroIndexedPartTakesTheNamedPath() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lanfi-zero-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let base = folder.appendingPathComponent("capture.pcap")
+        try Self.pcap(frames: [Self.beacon(ssid: "Only")])
+            .write(to: URL(fileURLWithPath: base.path + "0"))
+
+        XCTAssertEqual(CaptureFiles.partURLs(base: base).count, 1)
+        try CaptureFiles.mergeParts(base: base)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: base.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: base.path + "0"))
+        XCTAssertEqual(try PcapAnalyzer.parse(data: Data(contentsOf: base)).count, 1)
+    }
+
+    /// `-W 100` pads the index to two digits (`file00`), and a stray file that
+    /// merely starts with the same name is not a part.
+    func testPaddedPartsAreFoundAndForeignFilesIgnored() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lanfi-padded-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let base = folder.appendingPathComponent("capture.pcap")
+        try Self.pcap(frames: [Self.beacon(ssid: "A")])
+            .write(to: URL(fileURLWithPath: base.path + "00"))
+        try Self.pcap(frames: [Self.beacon(ssid: "B", bssidSuffix: 0x44)], startSecond: 1_700_000_001)
+            .write(to: URL(fileURLWithPath: base.path + "01"))
+        try Data("notes".utf8).write(to: URL(fileURLWithPath: base.path + "-notes"))
+
+        XCTAssertEqual(CaptureFiles.partURLs(base: base).count, 2)
+        try CaptureFiles.mergeParts(base: base)
+
+        XCTAssertEqual(try PcapAnalyzer.parse(data: Data(contentsOf: base)).count, 2)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: base.path + "-notes"))
+    }
+
     func testPartsWithDifferentLinkTypesAreRefused() throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("lanfi-merge-\(UUID().uuidString)", isDirectory: true)

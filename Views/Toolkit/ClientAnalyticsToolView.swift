@@ -16,7 +16,6 @@ struct ClientAnalyticsToolView: View {
     @State private var selectedInterface = "en0"
     @State private var selection: String?
     @State private var selectedClient: ClientObservation?
-    @State private var targetPerClient = CapacityEstimator.defaultTargetMbps
 
     private var snapshot: ClientAnalyticsSnapshot {
         ClientAnalyticsSnapshot.build(
@@ -30,7 +29,6 @@ struct ClientAnalyticsToolView: View {
                 summary
                 captureBar
                 apTable
-                capacityCard
                 if !channelAirtime.isEmpty {
                     channelAirtimeTable
                 }
@@ -125,62 +123,6 @@ struct ClientAnalyticsToolView: View {
                 if let captureError {
                     Text(captureError).font(.caption).foregroundColor(AppPalette.danger)
                 }
-            }
-        }
-    }
-
-    /// G13: a capacity estimate, not a simulation — sound enough to rank APs
-    /// and to say whether a room has one AP too few for its target.
-    private var capacityCard: some View {
-        let rows = analyzer.networks
-            .sorted { $0.signal > $1.signal }
-            .prefix(8)
-            .compactMap { network -> (NetworkModel, CapacityEstimator.Estimate)? in
-                guard
-                    let estimate = CapacityEstimator.estimate(
-                        for: network, targetMbps: targetPerClient)
-                else { return nil }
-                return (network, estimate)
-            }
-        return AppCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                HStack {
-                    SectionLabel(text: "Capacity estimate")
-                    Spacer()
-                    Text(String(format: "Target per client: %lld Mbps", Int(targetPerClient)))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundColor(.secondary)
-                }
-                Slider(value: $targetPerClient, in: 5...100, step: 5)
-                if rows.isEmpty {
-                    Text("No network in this scan advertises a rate a capacity can be estimated from.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                } else {
-                    ForEach(rows, id: \.0.id) { network, estimate in
-                        HStack(spacing: DesignToken.Spacing.small) {
-                            Text(network.displaySSID)
-                                .font(.caption)
-                                .lineLimit(1)
-                                .frame(maxWidth: 160, alignment: .leading)
-                            Text("\(network.band.label) · \(network.channelWidthMHz) MHz · \(network.generation.label)")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Text(String(format: "≈ %lld clients", estimate.clients))
-                                .font(.caption.monospacedDigit())
-                            Text("\(estimate.phyMbps) Mbit/s × \(estimate.streams)")
-                                .font(.caption2.monospacedDigit())
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                }
-                Text(
-                    "Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement."
-                )
-                .font(.caption2)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

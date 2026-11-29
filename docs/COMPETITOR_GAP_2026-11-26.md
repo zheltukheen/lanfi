@@ -60,7 +60,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Import another tool's scan (CSV/JSON) | WiFi Explorer Pro (AirPort Utility, Aruba Utilities, Analiti, Mobile Eye) | ✅ vendor aliases, units, frequency-only files, unmapped-column report | delivered (G4b) |
 | PCAP / PCAPNG export and offline analysis | WiFi Explorer Pro 3.10, inSSIDer | ✅ | parity |
 | Capture with profiles, BPF, trigger, auto-open Wireshark | Airtool 2, LanFi | ✅ (`CaptureProfile`, BSSID/delay trigger) | parity |
-| Capture file rotation, size cap, frame slicing | Airtool 2, LanFi | ✅ size cap + post-capture slicing | delivered |
+| Capture file rotation, size cap, frame slicing | Airtool 2, LanFi | ✅ size cap, time rotation, ring, post-capture slicing | delivered |
 | Channel dwell control during capture, PSC-only 6 GHz | Airtool 2, LanFi | ✅ dwell hopping + PSC filter | delivered |
 | Live capture streamed into Wireshark | Airtool 2, LanFi | ✅ tails the file into Wireshark | delivered |
 | Multi-sensor / multi-adapter capture merged into one trace | Airtool 2, MetaGeek App, NetAlly | ✅ sequential capture across the saved sensors, merged into one pcapng with one interface per sensor | delivered (G3) |
@@ -78,12 +78,12 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Network reliability score and problem history | WiFi Lens Pro | ✅ score, grade and ranked problems over the monitor window, also in the report | delivered (G10) |
 | Spectrum recording and replay | WiFi Lens Pro, Chanalyzer | ✅ bounded sweep recording, cadence replay with a scrubber, CSV export of the displayed frame | delivered (G11) |
 | Continuous observation while the app is closed | WiFi Lens Pro | — (menu-bar app must run) | **G12** (blocked) |
-| AP placement optimisation, capacity planning, BOM | Ekahau AI Pro, Hamina, iBwave | ◐ predictive placement, no optimiser/capacity/BOM | **G13** |
-| Client roaming simulation in a plan | Hamina | — (live roaming test ships) | **G13b** |
+| AP placement optimisation, capacity planning, BOM | Ekahau AI Pro, Hamina, iBwave | ◐ predictive placement, no optimiser/BOM; no capacity claim | **G13** |
+| Client roaming simulation in a plan | Hamina | ◐ predicted roaming over the walk (warning, not a device simulation) | partly delivered (G13) |
 | 3D building model from CAD, auto wall detection | Ekahau, iBwave, Hamina, Sidos | ◐ multi-floor, wall materials, antenna patterns | **G14** (scoped out) |
 | Wired+wireless discovery with names, VLAN, switch port path | NetAlly EtherScope nXG | ✅ bridge/VLAN/LLDP port path over SNMP (no wired-side discovery of its own) | delivered (G15) |
 | MCP / agent access to live data | 7SIGNAL, WiFi Lens, LanFi | ✅ MCP 2.0 with live actions | **ahead** |
-| Menu-bar display pattern over many metrics | WiFi Signal (18 metrics) | ◐ 5 metrics, fixed formats | **G16** |
+| Menu-bar display pattern over many metrics | WiFi Signal (18 metrics) | ✅ 9-metric pattern | delivered (G16) |
 | Interactive browser report with clickable APs | Hamina, Link-Live | ◐ self-contained HTML + PDF | minor |
 | Cloud collaboration and shared workspaces | Link-Live, Hamina, Ekahau Cloud | — | non-goal |
 | Notarized distribution | WiFi Explorer Pro, NetSpot, WiFi Signal | — | already P0.1 |
@@ -145,13 +145,23 @@ round-trips through capture profiles. `CapturePlanTests` covers the arguments an
 
 **Time rotation delivered 2026-11-28.** “Rotate every” (1/5/15 min) adds
 tcpdump `-G`; paired with the existing `-C` (an implicit 2 GB safety cap when the
-user set no size), tcpdump keeps the indexed `file`, `file1`, … names the merge
-already understands, so a time-rotated capture still ends as one file. The picker
+user set no size), so a time-rotated capture still ends as one file. The picker
 is disabled while Wireshark streams, exactly like the size cap.
 `CaptureTimeRotationTests` covers the arguments, the shared size flag and the
 no-rotation case. The real ring and the time rotation were not exercised here
 (admin prompt and a monitor-capable adapter); tests cover the command builder,
 ring ordering, part merging, slicing and the hop schedule.
+
+**Part naming corrected 2026-11-29.** tcpdump names rotated parts differently
+than the merge assumed: `-C` alone writes `file`, `file1`, … but `-C -W` writes
+`file0`, `file1`, … (zero padded to the count's width, so `-W 100` writes
+`file00`), read off tcpdump 4.99.1's `MakeFilename` and its manual on this Mac.
+The shipped ring therefore wrote parts the merge and the readiness check never
+saw. `CaptureFiles.partURLs` now scans the directory for the named file and its
+digit-suffixed siblings, so both schemes are found exactly once; a single `file0`
+is renamed to the named path; and `captureHasStarted` looks at every part. The
+file-count picker is off while the interval rotates, because tcpdump ignores
+`-W`'s count when `-C` and `-G` both rotate.
 
 ### G2 — Live capture streamed into Wireshark (P0, S/M)
 
@@ -648,12 +658,14 @@ The Pass/fail card and the combined report print the line with a “prediction, 
 a device simulation” note. `RoamingSimulationTests` covers a one-roam walk, the
 no-placed-APs case and a weak point.
 
-**Capacity estimate delivered 2026-11-28.** Client Analytics gained a “Capacity
-estimate” card: per-AP PHY rate (per-stream table by generation and width ×
-streams) × 55 % airtime efficiency ÷ a target per client the user sets, ranked by
-signal and labelled an estimate that does not simulate contention.
-`CapacityEstimatorTests` covers the rate table, the division and the unknown
-generation. The AP optimiser and the bill of materials remain product-sized and
+**Capacity estimate removed 2026-11-29.** A card that shipped for one day turned
+an advertised PHY table into “≈ N clients” through a 55 % airtime factor and a
+user-set target — two invented numbers under a result a planner would quote. The
+PHY rates themselves are standard, but the efficiency and the per-client target
+were not measurable from anything LanFi collects, so the card was deleted rather
+than dressed up. The roaming simulation stays because it only replays the
+survey's own propagation model and reports prediction counts. The AP optimiser,
+a real capacity model and the bill of materials remain product-sized and
 unscheduled.
 
 ### G14 — 3D model and CAD import (not scheduled)
@@ -764,11 +776,12 @@ G4 (field catalogue) and G7 (airtime attribution, legacy flag) shipped on
 same day, and G10 (a reliability score over stored monitor data) closed the
 hardware-free items on 2026-11-27, and G3 (multi-sensor capture merged into one
 trace) followed, and G11 (bounded spectrum recording with cadence replay)
-closed the last scheduled slice on 2026-11-28. Nothing in this document is now
-waiting on a hardware-free slice: the remaining items are G12 (blocked on the
-helper), G13 (roaming simulation and a capacity estimate, each a product-sized
-slice), G14 (not scheduled) and the “not delivered” notes under the shipped
-gaps, which are depth rather than parity.
+closed the last scheduled slice on 2026-11-28 and the part-naming fix on
+2026-11-29. Nothing in this document is now waiting on a hardware-free slice: the
+remaining items are G12 (blocked on the helper), G13 (roaming simulation
+delivered, optimiser and capacity model product-sized), G14 (not scheduled) and
+the “not delivered” notes under the shipped gaps, which are depth rather than
+parity.
 
 ## Research update, 28 November 2026
 

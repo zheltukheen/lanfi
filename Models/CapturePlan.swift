@@ -9,8 +9,9 @@ struct CaptureLimits: Codable, Equatable {
     /// the oldest part instead of filling the disk. Nil keeps every part.
     var maxFileCount: Int?
     /// G1: rotate every N seconds (tcpdump `-G`). Combined with `-C`, tcpdump
-    /// names parts `file`, `file1`, …, which is exactly what the merge already
-    /// understands, so the capture still ends as one file.
+    /// names parts `file`, `file1`, … (and `file0`, `file1`, … once `-W` is in
+    /// play), both of which the merge understands, so the capture still ends as
+    /// one file.
     var rotationSeconds: Int?
     /// Truncate each data frame to this many captured bytes, keeping every
     /// management and control frame whole. Nil keeps full frames.
@@ -33,11 +34,8 @@ struct CaptureLimits: Codable, Equatable {
         return sliceDataFrameBytes > 0
     }
 
-    /// `tcpdump` arguments for the size cap. Rotation is size-based on purpose:
-    /// time-based rotation needs a strftime name, which would break the single
-    /// output path the rest of the app (analysis, MCP, profiles) depends on.
     var keepsARing: Bool {
-        guard rotates, let maxFileCount else { return false }
+        guard canKeepARing, let maxFileCount else { return false }
         return maxFileCount >= 2
     }
 
@@ -58,11 +56,18 @@ struct CaptureLimits: Codable, Equatable {
             // indexed names LanFi merges. The cap is a safety net, not a target.
             arguments.append(contentsOf: ["-C", "2000"])
         }
-        if (timeRotates || (maxFileSizeMB ?? 0) > 0), let maxFileCount, maxFileCount >= 2 {
+        // tcpdump ignores the count once both `-C` and `-G` rotate (its manual
+        // says `-W` then only affects the name), so a time-rotated capture has no
+        // ring and the size-capped one keeps it.
+        if rotates, !timeRotates, let maxFileCount, maxFileCount >= 2 {
             arguments.append(contentsOf: ["-W", "\(maxFileCount)"])
         }
         return arguments
     }
+
+    /// A ring needs size-based rotation: `-W`'s count is ignored when `-G`
+    /// rotates too. The picker follows this.
+    var canKeepARing: Bool { rotates && !timeRotates }
 
     var sizeLabel: String {
         guard let maxFileSizeMB, maxFileSizeMB > 0 else {
@@ -72,7 +77,7 @@ struct CaptureLimits: Codable, Equatable {
     }
 
     var fileCountLabel: String {
-        guard rotates, let maxFileCount, maxFileCount >= 2 else {
+        guard canKeepARing, let maxFileCount, maxFileCount >= 2 else {
             return String(localized: "Keep every part")
         }
         return String(localized: "Ring of \(maxFileCount) files")

@@ -284,12 +284,12 @@ enum LiveCaptureService {
 
     /// True once tcpdump has written the pcap global header. That only happens
     /// after authorization succeeded and BPF opened the interface, so it is a
-    /// real readiness signal rather than "the process exists".
+    /// real readiness signal rather than "the process exists". A rotating
+    /// capture writes its header into the first part, which is `file0` when
+    /// `-W` sets the name, so every part is checked.
     static func captureHasStarted(at url: URL) -> Bool {
-        let size =
-            (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size]
-            as? NSNumber
-        return (size?.intValue ?? 0) >= CaptureFiles.globalHeaderLength
+        CaptureFiles.totalSize(of: CaptureFiles.partURLs(base: url))
+            >= CaptureFiles.globalHeaderLength
     }
 
     static func captureError(from text: String) -> LiveCaptureError {

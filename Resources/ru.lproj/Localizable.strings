@@ -2915,16 +2915,6 @@
 
 "The waterfall image could not be created." = "Не удалось создать изображение водопада.";
 
-"Capacity estimate" = "Оценка ёмкости";
-
-"Target per client: %lld Mbps" = "Цель на клиента: %lld Мбит/с";
-
-"≈ %lld clients" = "≈ %lld клиентов";
-
-"No network in this scan advertises a rate a capacity can be estimated from." = "Ни одна сеть в скане не сообщает скорость, по которой можно оценить ёмкость.";
-
-"Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement." = "Только оценка: PHY-скорость × 55 % эффективности airtime ÷ цель на клиента. Не моделирует конкуренцию и не является измерением.";
-
 "Check SNR" = "Проверить SNR";
 
 "Min SNR %lld dB" = "Мин. SNR %lld дБ";
@@ -2948,3 +2938,5 @@
 "Every %lld min" = "Каждые %lld мин";
 
 "Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run." = "Начинает новую часть с этим интервалом; LanFi снова сливает части в один захват, поэтому граница работает и при долгом прогоне.";
+
+"A time-rotated capture keeps every part: tcpdump ignores the file count once the interval rotates." = "Захват с ротацией по времени сохраняет все части: как только ротацию задаёт интервал, tcpdump игнорирует число файлов.";

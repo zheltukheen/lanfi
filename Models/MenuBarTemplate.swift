@@ -25,34 +25,47 @@ enum MenuBarTemplate {
 
     static let knownSymbols = Set(tokens.map(\.symbol))
 
-    /// `%X` becomes its value, `%%` a literal percent, and an unknown `%X`
-    /// renders as “?” so a typo is visible instead of silently disappearing.
-    static func render(_ template: String, values: [Character: String]) -> String {
-        var output = ""
+    private enum Segment {
+        case text(Character)
+        case token(Character)
+    }
+
+    /// One pass over the template: literal characters, plus `%X` tokens. `%%`
+    /// becomes a literal percent and a trailing lone `%` stays one.
+    private static func segments(of template: String) -> [Segment] {
+        var segments: [Segment] = []
         var index = template.startIndex
         while index < template.endIndex {
             let character = template[index]
-            guard character == "%" else {
-                output.append(character)
-                index = template.index(after: index)
+            let next = template.index(after: index)
+            guard character == "%", next < template.endIndex else {
+                segments.append(.text(character))
+                index = next
                 continue
             }
-            let next = template.index(after: index)
-            guard next < template.endIndex else {
-                output.append("%")
-                break
-            }
             let symbol = template[next]
-            if symbol == "%" {
-                output.append("%")
-            } else if let value = values[symbol], !value.isEmpty {
-                output.append(value)
-            } else if knownSymbols.contains(symbol) {
-                output.append("—")
-            } else {
-                output.append("?")
-            }
+            segments.append(symbol == "%" ? .text("%") : .token(symbol))
             index = template.index(after: next)
+        }
+        return segments
+    }
+
+    /// `%X` becomes its value, `%%` a literal percent, and an unknown `%X`
+    /// renders as “?” so a typo is visible instead of silently disappearing. A
+    /// known token the engine has no value for shows as “—”.
+    static func render(_ template: String, values: [Character: String]) -> String {
+        var output = ""
+        for segment in segments(of: template) {
+            switch segment {
+            case .text(let character):
+                output.append(character)
+            case .token(let symbol):
+                if let value = values[symbol], !value.isEmpty {
+                    output.append(value)
+                } else {
+                    output.append(knownSymbols.contains(symbol) ? "—" : "?")
+                }
+            }
         }
         return output.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -61,19 +74,9 @@ enum MenuBarTemplate {
     /// warning.
     static func unknownTokens(in template: String) -> [Character] {
         var unknown: [Character] = []
-        var index = template.startIndex
-        while index < template.endIndex {
-            let character = template[index]
-            let next = template.index(after: index)
-            if character == "%", next < template.endIndex {
-                let symbol = template[next]
-                if symbol != "%", !knownSymbols.contains(symbol), !unknown.contains(symbol) {
-                    unknown.append(symbol)
-                }
-                index = template.index(after: next)
-            } else {
-                index = next
-            }
+        for case .token(let symbol) in segments(of: template)
+        where !knownSymbols.contains(symbol) && !unknown.contains(symbol) {
+            unknown.append(symbol)
         }
         return unknown
     }

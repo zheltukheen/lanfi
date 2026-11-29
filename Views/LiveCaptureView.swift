@@ -223,9 +223,11 @@ struct LiveCaptureView: View {
                         }
                         .labelsHidden()
                         .frame(width: 220)
-                        .disabled(maxFileSizeMB == nil || streamToWireshark)
+                        .disabled(rotationSeconds != nil || maxFileSizeMB == nil || streamToWireshark)
                         Text(
-                            "With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge."
+                            rotationSeconds != nil
+                                ? "A time-rotated capture keeps every part: tcpdump ignores the file count once the interval rotates."
+                                : "With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge."
                         )
                         .font(.caption2)
                         .foregroundColor(.secondary)

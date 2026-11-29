@@ -2878,16 +2878,6 @@
 
 "The waterfall image could not be created." = "L'image de cascade n'a pas pu être créée.";
 
-"Capacity estimate" = "Estimation de capacité";
-
-"Target per client: %lld Mbps" = "Cible par client : %lld Mbps";
-
-"≈ %lld clients" = "≈ %lld clients";
-
-"No network in this scan advertises a rate a capacity can be estimated from." = "Aucun réseau de ce scan n'annonce un débit permettant d'estimer la capacité.";
-
-"Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement." = "Estimation seulement : débit PHY × 55 % d'efficacité d'airtime ÷ cible par client. Ne simule pas la contention et n'est pas une mesure.";
-
 "Check SNR" = "Vérifier le SNR";
 
 "Min SNR %lld dB" = "SNR min. %lld dB";
@@ -2911,3 +2901,5 @@
 "Every %lld min" = "Toutes les %lld min";
 
 "Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run." = "Ouvre une nouvelle partie à cet intervalle ; LanFi fusionne les parties en une seule capture, pour que la limite tienne sur une longue session.";
+
+"A time-rotated capture keeps every part: tcpdump ignores the file count once the interval rotates." = "Une capture à rotation par intervalle conserve toutes les parties : dès que l'intervalle fait tourner le fichier, tcpdump ignore le nombre de fichiers.";

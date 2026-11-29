@@ -14,23 +14,35 @@ enum CaptureFileError: LocalizedError {
     }
 }
 
-/// The pieces tcpdump writes when it rotates with `-C`: the named file, then
-/// `<name>1`, `<name>2`, … Those parts belong to one session and are merged
-/// back into the named file before anything reads them.
+/// The pieces tcpdump writes when it rotates: the named file and its numbered
+/// siblings. Those parts belong to one session and are merged back into the
+/// named file before anything reads them.
+///
+/// tcpdump names them differently depending on the flags, which is why the
+/// directory is scanned instead of counting up from 1:
+/// - `-C` alone: `file`, `file1`, `file2`, … (no number on the first part).
+/// - `-C -W`: `file0`, `file1`, … with the digits zero padded to the width of
+///   the count, so `-W 100` writes `file00`.
 enum CaptureFiles {
     static let globalHeaderLength = 24
-    static let maximumParts = 999
 
-    /// Existing parts of one capture, oldest first.
+    /// Existing parts of one capture. The unnumbered part sorts first (it is
+    /// tcpdump's part 0 without `-W`), then the numbered ones; each file is
+    /// returned once even when both naming schemes are present.
     static func partURLs(base: URL) -> [URL] {
-        var urls: [URL] = []
-        if FileManager.default.fileExists(atPath: base.path) { urls.append(base) }
-        for index in 1...maximumParts {
-            let candidate = URL(fileURLWithPath: base.path + "\(index)")
-            guard FileManager.default.fileExists(atPath: candidate.path) else { break }
-            urls.append(candidate)
+        let directory = base.deletingLastPathComponent()
+        let name = base.lastPathComponent
+        let entries = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        let parts = entries.compactMap { entry -> (index: Int, name: String)? in
+            guard entry.hasPrefix(name) else { return nil }
+            let suffix = entry.dropFirst(name.count)
+            if suffix.isEmpty { return (0, entry) }
+            guard suffix.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+            return ((Int(suffix) ?? 0) + 1, entry)
         }
-        return urls
+        return parts.sorted { lhs, rhs in
+            lhs.index != rhs.index ? lhs.index < rhs.index : lhs.name < rhs.name
+        }.map { directory.appendingPathComponent($0.name) }
     }
 
     static func totalSize(of urls: [URL]) -> Int {
@@ -66,7 +78,15 @@ enum CaptureFiles {
     @discardableResult
     static func mergeParts(base: URL) throws -> URL {
         let parts = orderedPartURLs(base: base)
-        guard parts.count > 1 else { return base }
+        guard parts.count > 1 else {
+            // A single part is a rotation that only produced `file0`; the app
+            // still expects the named file, so it takes that name.
+            if let only = parts.first, only != base {
+                try? FileManager.default.removeItem(at: base)
+                try FileManager.default.moveItem(at: only, to: base)
+            }
+            return base
+        }
 
         let globalHeader = try headerBytes(of: parts[0])
         for part in parts.dropFirst() where try headerBytes(of: part) != globalHeader {

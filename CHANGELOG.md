@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+- **Rotated captures are found under the names tcpdump actually writes (G1).**
+  With `-C -W` tcpdump numbers its first part `file0` (zero padded to the count's
+  width), not `file`, so a size-capped ring wrote parts the merge and the
+  readiness check never saw. Both naming schemes are now picked up once each, a
+  lone `file0` takes the named path, and the file-count picker is off while the
+  interval rotates, because tcpdump ignores `-W`'s count then.
+
 ### Added
 - **Live captures can rotate on a time interval (G1).** A “Rotate every” picker
   (1/5/15 minutes) adds tcpdump's `-G` and keeps the indexed part names the merge
@@ -16,11 +24,6 @@
 - **Survey pass/fail can judge SNR (G9).** Points now keep the noise floor they
   were taken at, and an optional SNR floor is checked against RSSI − noise;
   points without a noise floor are reported as unmeasured rather than failed.
-
-- **Client Analytics estimates per-AP capacity (G13).** A card ranks the
-  strongest APs by estimated clients at a target throughput, using the PHY rate
-  for the AP's band, width, generation and streams × 55% airtime efficiency. It
-  is labelled an estimate and does not simulate contention.
 
 - **A survey report flags points taken on an 802.11b-only BSSID (G7).** Each
   point records whether its BSSID advertised only legacy basic rates, and the

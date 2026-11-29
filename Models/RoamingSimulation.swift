@@ -59,20 +59,18 @@ enum RoamingSimulator {
             ).sorted { $0.rssi > $1.rssi }
             let best = predictions.first
             if serving == nil { serving = best }
-            if let candidate = best, let current = serving,
-                candidate.accessPoint.id != current.accessPoint.id,
-                candidate.rssi
-                    >= (predictions.first { $0.accessPoint.id == current.accessPoint.id }?.rssi ?? current.rssi)
-                    + Int(hysteresisDb.rounded())
-            {
-                serving = candidate
-                roams += 1
-            } else if let candidate = best, let current = serving,
-                candidate.accessPoint.id != current.accessPoint.id,
-                let currentRSSI = predictions.first(where: { $0.accessPoint.id == current.accessPoint.id })?.rssi,
-                currentRSSI < weakThresholdDbm, candidate.rssi >= currentRSSI + stickyMarginDb
-            {
-                sticky += 1
+            if let best, let current = serving, best.accessPoint.id != current.accessPoint.id {
+                let currentRSSI =
+                    predictions.first { $0.accessPoint.id == current.accessPoint.id }?.rssi
+                    ?? current.rssi
+                if best.rssi >= currentRSSI + Int(hysteresisDb.rounded()) {
+                    serving = best
+                    roams += 1
+                } else if currentRSSI < weakThresholdDbm,
+                    best.rssi >= currentRSSI + stickyMarginDb
+                {
+                    sticky += 1
+                }
             }
             let servingRSSI = predictions.first { $0.accessPoint.id == serving?.accessPoint.id }?.rssi
             if let best, best.rssi < weakThresholdDbm {
