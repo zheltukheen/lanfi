@@ -11,6 +11,13 @@
   interval rotates, because tcpdump ignores `-W`'s count then.
 
 ### Added
+- **Switch port lookup speaks SNMPv3 (G15).** The sheet now offers v2c or v3 with
+  a USM user, a security level, MD5/SHA-1/SHA-256/SHA-512 authentication and DES
+  or AES-128 privacy, walking the same bridge and LLDP tables. A read discovers
+  the engine id, boots and time first, re-discovers once on `notInTimeWindow`,
+  and reports a wrong user or password as rejected credentials; v2c behaviour is
+  unchanged.
+
 - **Sensors capture at the same time, not one after another (G3).** “Capture on
   all sensors” starts every saved sensor in its own task and merges the results
   in configured order, so a walk covers all its radios in the time of one

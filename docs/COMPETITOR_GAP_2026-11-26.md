@@ -81,7 +81,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | AP placement optimisation, capacity planning, BOM | Ekahau AI Pro, Hamina, iBwave | ◐ predictive placement, no optimiser/BOM; no capacity claim | **G13** |
 | Client roaming simulation in a plan | Hamina | ◐ predicted roaming over the walk (warning, not a device simulation) | partly delivered (G13) |
 | 3D building model from CAD, auto wall detection | Ekahau, iBwave, Hamina, Sidos | ◐ multi-floor, wall materials, antenna patterns | **G14** (scoped out) |
-| Wired+wireless discovery with names, VLAN, switch port path | NetAlly EtherScope nXG | ✅ bridge/VLAN/LLDP port path over SNMP (no wired-side discovery of its own) | delivered (G15) |
+| Wired+wireless discovery with names, VLAN, switch port path | NetAlly EtherScope nXG | ✅ bridge/VLAN/LLDP port path over SNMP v2c or v3/USM (no wired-side discovery of its own) | delivered (G15) |
 | MCP / agent access to live data | 7SIGNAL, WiFi Lens, LanFi | ✅ MCP 2.0 with live actions | **ahead** |
 | Menu-bar display pattern over many metrics | WiFi Signal (18 metrics) | ✅ 9-metric pattern | delivered (G16) |
 | Interactive browser report with clickable APs | Hamina, Link-Live | ◐ self-contained HTML + PDF | minor |
@@ -741,10 +741,32 @@ paraphrased description in the label, and the sheet shows chassis and advertised
 model under the uplink line. `BridgeMIBTests` covers the new bindings and the
 precedence rule.
 
+**SNMPv3 delivered 2026-11-29.** The switch lookup now speaks v3/USM as well as
+v2c: the sheet picks a version, a user, a security level, MD5/SHA-1/SHA-256/
+SHA-512 authentication and DES or AES-128 privacy, and `SwitchInventoryService`
+walks the same tables through `SNMPClient.walk(host:credentials:root:)`. The
+protocol side is a small USM implementation rather than a dependency:
+`SNMPBER.pdu` builds the PDU a scoped PDU carries, `SNMPv3Message` frames and
+parses the v3 envelope and its security parameters with byte offsets for the
+auth field, `USMCrypto` does password-to-key and key localization, and
+`USMPrivacy` encrypts with DES-CBC or AES-128-CFB. A read starts with the
+discovery probe (empty engine id, `reportable`), learns the engine id, boots and
+time from the Report, and re-discovers once if the switch answers
+`notInTimeWindow`; a Report that fails the digest is reported as rejected
+credentials. The v2c path is untouched: it still uses the same request builders
+and the same 1/2/3-field envelope, and its tests did not change.
+
+`SNMPv3Tests` checks the RFC 3414 A.3 password-to-key and localization vectors
+for MD5 and SHA-1, the digest over a whole message, a tampered digest and a
+wrong password failing verification, authNoPriv keeping the scoped PDU clear,
+authPriv decrypting back to it, DES padding trimmed by the BER length, the
+discovery probe's flags, scoped-PDU parsing and the eight-character password
+rule. No real switch was queried here, so the discovery exchange and the report
+handling are reasoned from RFC 3414/3826 rather than observed.
+
 Not delivered: a device behind a downstream switch still reports that switch's
-port rather than the edge port (that needs a walk of the next switch), and SNMPv3
-is not implemented. No real switch was queried here — the decoders and the walk wire
-format are covered by `LanFiCoreTests.BridgeMIBTests`,
+port rather than the edge port (that needs a walk of the next switch). No real
+switch was queried here — the decoders and the walk wire format are covered by `LanFiCoreTests.BridgeMIBTests`,
 `LanFiCoreTests.DeviceInventoryTests` and `Tests/SwitchInventoryTests`; the
 sheet, its table and the trust actions were not opened in a GUI session.
 

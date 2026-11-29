@@ -105,12 +105,21 @@ enum SNMPBER {
     private static func request(
         pduTag: UInt8, community: String, oids: [String], requestID: Int
     ) -> [UInt8] {
+        tlv(
+            0x30,
+            integer(1) + octetString(community)
+                + pdu(
+                    tag: pduTag, oids: oids, requestID: requestID))
+    }
+
+    /// One PDU (GetRequest, GetNextRequest, …) without the v2c envelope, which
+    /// is what an SNMPv3 scoped PDU carries.
+    static func pdu(tag: UInt8, oids: [String], requestID: Int) -> [UInt8] {
         let bindings = oids.compactMap { oid($0) }.map { tlv(0x30, $0 + null()) }
-        let pdu = tlv(
-            pduTag,
+        return tlv(
+            tag,
             integer(requestID) + integer(0) + integer(0)
                 + tlv(0x30, bindings.flatMap { $0 }))
-        return tlv(0x30, integer(1) + octetString(community) + pdu)
     }
 
     struct TLV {
@@ -185,10 +194,16 @@ enum SNMPBER {
             listOffset = next
         }
         guard let last = pduFields.last, last.tag == 0x30 else { return [] }
+        return bindings(in: last)
+    }
+
+    /// The variable bindings of a PDU body, in the order the agent sent them.
+    /// Shared by the v2c reader and the SNMPv3 scoped PDU.
+    static func bindings(in list: TLV) -> [(oid: String, value: SNMPValue)] {
         var result: [(oid: String, value: SNMPValue)] = []
         var cursor = 0
-        while cursor < last.body.count,
-            let (binding, next) = parseTLV(last.body, at: cursor)
+        while cursor < list.body.count,
+            let (binding, next) = parseTLV(list.body, at: cursor)
         {
             cursor = next
             guard let (oidField, oidEnd) = parseTLV(binding.body, at: 0),
@@ -198,6 +213,21 @@ enum SNMPBER {
             result.append((decodeOID(oidField.body), value(valueField)))
         }
         return result
+    }
+
+    /// Variable bindings of a complete PDU (the bytes a v3 scoped PDU holds).
+    static func pduBindings(_ bytes: [UInt8]) -> [(oid: String, value: SNMPValue)] {
+        guard let (pdu, _) = parseTLV(bytes, at: 0), (0xA0...0xA8).contains(pdu.tag) else {
+            return []
+        }
+        var index = 0
+        var fields: [TLV] = []
+        while index < pdu.body.count, let (field, next) = parseTLV(pdu.body, at: index) {
+            fields.append(field)
+            index = next
+        }
+        guard let last = fields.last, last.tag == 0x30 else { return [] }
+        return bindings(in: last)
     }
 
     private static func value(_ field: TLV) -> SNMPValue {

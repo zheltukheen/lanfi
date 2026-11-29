@@ -1912,7 +1912,6 @@
 "No-coverage areas cleared." = "Зоны без покрытия очищены.";
 
 "Switch port lookup" = "Поиск порта на коммутаторе";
-"Map a MAC from this scan to the switch port and VLAN it was learned on. Read-only SNMP v2c; the community is used for this read and is never stored." = "Сопоставляет MAC из этого сканирования с портом коммутатора и VLAN, на котором она была изучена. SNMP v2c только для чтения; community используется только для этого запроса и не сохраняется.";
 "Switch address" = "Адрес коммутатора";
 "Read switch" = "Прочитать коммутатор";
 "Reads the BRIDGE-MIB and Q-BRIDGE forwarding tables plus LLDP neighbours. Nothing is written to the switch." = "Читает таблицы пересылки BRIDGE-MIB и Q-BRIDGE, а также соседей LLDP. На коммутатор ничего не записывается.";
@@ -1939,8 +1938,6 @@
 "Not in the forwarding table of %@. It may be behind another switch or silent right now." = "Нет в таблице пересылки %@. Возможно, за другим коммутатором или сейчас молчит.";
 "Copy switch port" = "Скопировать порт коммутатора";
 "Trust this device" = "Доверять этому устройству";
-"The switch did not answer SNMP. Check the address and the community." = "Коммутатор не ответил по SNMP. Проверьте адрес и community.";
-"The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the community may not be allowed to read it." = "Коммутатор ответил, но не отдал таблицу пересылки. Возможно, доступ к Bridge MIB отключён или community его не разрешает.";
 "MAC address" = "MAC-адрес";
 
 "Reliability" = "Надёжность";
@@ -2946,3 +2943,33 @@
 "The capture did not finish within %lld s and was stopped." = "Захват не завершился за %lld с и был остановлен.";
 
 "The sensor returned nothing." = "Сенсор ничего не вернул.";
+
+"Auth protocol" = "Протокол аутентификации";
+
+"Authentication and privacy" = "Аутентификация и шифрование";
+
+"Authentication only" = "Только аутентификация";
+
+"Enter the SNMPv3 user name." = "Введите имя пользователя SNMPv3.";
+
+"Map a MAC from this scan to the switch port and VLAN it was learned on. Read-only SNMP v2c or v3; the community and the SNMPv3 passwords are used for this read and are never stored." = "Сопоставляет MAC из этого скана с портом и VLAN коммутатора. SNMP v2c или v3 только на чтение; community и пароли SNMPv3 используются для этого чтения и не сохраняются.";
+
+"No auth, no privacy" = "Без аутентификации и шифрования";
+
+"Privacy protocol" = "Протокол шифрования";
+
+"Security level" = "Уровень безопасности";
+
+"The SNMPv3 message could not be encrypted." = "Не удалось зашифровать сообщение SNMPv3.";
+
+"The authentication password needs at least 8 characters." = "Пароль аутентификации должен быть не короче 8 символов.";
+
+"The privacy password needs at least 8 characters." = "Пароль шифрования должен быть не короче 8 символов.";
+
+"USM stays in memory for this read, like the v2c community. Passwords need at least 8 characters." = "USM хранится в памяти только на время этого чтения, как и community в v2c. Пароли должны быть не короче 8 символов.";
+
+"User name" = "Имя пользователя";
+
+"The switch did not answer SNMP. Check the address and the credentials." = "Коммутатор не ответил по SNMP. Проверьте адрес и учётные данные.";
+
+"The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the credentials may not be allowed to read it." = "Коммутатор ответил, но не отдал таблицу пересылки. Возможно, доступ к Bridge MIB отключён или учётные данные его не разрешают.";

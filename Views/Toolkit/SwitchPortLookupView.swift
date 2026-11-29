@@ -3,7 +3,7 @@ import SwiftUI
 
 /// G15: asks a switch where a scanned MAC was learned. The sheet reads only —
 /// BRIDGE-MIB/Q-BRIDGE forwarding tables and LLDP neighbours — and keeps the
-/// community in memory for this one read.
+/// community or the SNMPv3 credentials in memory for this one read.
 struct SwitchPortLookupView: View {
     let device: LANDevice?
     let gateway: String?
@@ -12,6 +12,13 @@ struct SwitchPortLookupView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var host: String
     @State private var community = "public"
+    @State private var useV3 = false
+    @State private var v3User = ""
+    @State private var v3Level: SNMPSecurityLevel = .authPriv
+    @State private var v3Auth: SNMPAuthProtocol = .sha256
+    @State private var v3AuthPassword = ""
+    @State private var v3Privacy: SNMPPrivProtocol = .aes128
+    @State private var v3PrivacyPassword = ""
     @State private var isReading = false
     @State private var inventory: SwitchInventory?
     @State private var errorMessage: String?
@@ -34,7 +41,7 @@ struct SwitchPortLookupView: View {
                 icon: "switch.2",
                 title: "Switch port lookup",
                 subtitle:
-                    "Map a MAC from this scan to the switch port and VLAN it was learned on. Read-only SNMP v2c; the community is used for this read and is never stored."
+                    "Map a MAC from this scan to the switch port and VLAN it was learned on. Read-only SNMP v2c or v3; the community and the SNMPv3 passwords are used for this read and are never stored."
             ) {
                 Button("Close") { dismiss() }
             }
@@ -60,16 +67,65 @@ struct SwitchPortLookupView: View {
                 HStack(spacing: DesignToken.Spacing.small) {
                     TextField("Switch address", text: $host)
                         .textFieldStyle(.roundedBorder)
-                    SecureField("Community", text: $community)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 150)
+                    Picker("Version", selection: $useV3) {
+                        Text("v2c").tag(false)
+                        Text("v3").tag(true)
+                    }
+                    .labelsHidden()
+                    .frame(width: 100)
+                    if useV3 {
+                        TextField("User name", text: $v3User)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 150)
+                    } else {
+                        SecureField("Community", text: $community)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 150)
+                    }
                     AppButton(
                         "Read switch", systemImage: "arrow.down.doc", tone: .primary,
-                        isBusy: isReading,
-                        isEnabled: !isReading && !host.isEmpty && !community.isEmpty
+                        isBusy: isReading, isEnabled: canRead
                     ) {
                         read()
                     }
+                }
+                if useV3 {
+                    HStack(spacing: DesignToken.Spacing.small) {
+                        Picker("Security level", selection: $v3Level) {
+                            ForEach(SNMPSecurityLevel.allCases) { level in
+                                Text(level.title).tag(level)
+                            }
+                        }
+                        .frame(width: 260)
+                        Picker("Auth protocol", selection: $v3Auth) {
+                            ForEach(SNMPAuthProtocol.allCases) { proto in
+                                Text(proto.title).tag(proto)
+                            }
+                        }
+                        .frame(width: 200)
+                        .disabled(!v3Level.authenticates)
+                    }
+                    HStack(spacing: DesignToken.Spacing.small) {
+                        SecureField("Auth password", text: $v3AuthPassword)
+                            .textFieldStyle(.roundedBorder)
+                            .disabled(!v3Level.authenticates)
+                        Picker("Privacy protocol", selection: $v3Privacy) {
+                            ForEach(SNMPPrivProtocol.allCases) { proto in
+                                Text(proto.title).tag(proto)
+                            }
+                        }
+                        .frame(width: 200)
+                        .disabled(!v3Level.encrypts)
+                        SecureField("Privacy password", text: $v3PrivacyPassword)
+                            .textFieldStyle(.roundedBorder)
+                            .disabled(!v3Level.encrypts)
+                    }
+                    Text(
+                        "USM stays in memory for this read, like the v2c community. Passwords need at least 8 characters."
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(
                     "Reads the BRIDGE-MIB and Q-BRIDGE forwarding tables plus LLDP neighbours. Nothing is written to the switch."
@@ -212,16 +268,36 @@ struct SwitchPortLookupView: View {
         return parts.joined(separator: " · ")
     }
 
+    private var v3Credentials: SNMPv3Credentials {
+        SNMPv3Credentials(
+            userName: v3User, securityLevel: v3Level, authProtocol: v3Auth,
+            authPassword: v3AuthPassword, privacyProtocol: v3Privacy,
+            privacyPassword: v3PrivacyPassword)
+    }
+
+    private var canRead: Bool {
+        guard !isReading, !host.isEmpty else { return false }
+        return useV3 ? v3Credentials.isValid : !community.isEmpty
+    }
+
     private func read() {
         guard !isReading else { return }
-        isReading = true
         errorMessage = nil
         let address = host.trimmingCharacters(in: .whitespaces)
+        if useV3, let problem = v3Credentials.problem {
+            errorMessage = problem
+            return
+        }
+        isReading = true
+        let credentials = v3Credentials
         let community = community
         Task {
             do {
-                let read = try await SwitchInventoryService().read(
-                    host: address, community: community)
+                let service = SwitchInventoryService()
+                let read =
+                    try await useV3
+                    ? service.read(host: address, credentials: credentials)
+                    : service.read(host: address, community: community)
                 inventory = read
                 onResult(read, address)
             } catch {

@@ -8,10 +8,10 @@ enum SwitchInventoryError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .noAnswer:
-            return "The switch did not answer SNMP. Check the address and the community."
+            return "The switch did not answer SNMP. Check the address and the credentials."
         case .noForwardingTable:
             return
-                "The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the community may not be allowed to read it."
+                "The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the credentials may not be allowed to read it."
         }
     }
 }
@@ -20,20 +20,39 @@ enum SwitchInventoryError: LocalizedError, Equatable {
 /// neighbours, so a MAC from the LAN scan can be placed on a port and a VLAN.
 ///
 /// Read-only and bounded: every table is a GETNEXT walk capped at `maxRows`,
-/// the community is used for this read only, and nothing is written to the
-/// switch.
+/// the community or the SNMPv3 credentials are used for this read only, and
+/// nothing is written to the switch.
 struct SwitchInventoryService {
     var maxRows = 500
     var timeout: TimeInterval = 2
 
     func read(host: String, community: String) async throws -> SwitchInventory {
+        try await read { root in
+            try await SNMPClient.walk(
+                host: host, community: community, root: root, maxRows: maxRows, timeout: timeout)
+        }
+    }
+
+    /// The same tables over SNMPv3/USM: authenticated, and encrypted when the
+    /// security level asks for it.
+    func read(host: String, credentials: SNMPv3Credentials) async throws -> SwitchInventory {
+        try await read { root in
+            try await SNMPClient.walk(
+                host: host, credentials: credentials, root: root, maxRows: maxRows,
+                timeout: timeout)
+        }
+    }
+
+    /// One table walk per root, shared by both SNMP versions so the two paths
+    /// cannot drift apart.
+    private func read(
+        walk: (String) async throws -> [(oid: String, value: SNMPValue)]
+    ) async throws -> SwitchInventory {
         var varBinds: [SNMPVarBind] = []
         var answeredTables = 0
 
         for root in BridgeMIB.walkRoots + LLDP.walkRoots {
-            let rows = try? await SNMPClient.walk(
-                host: host, community: community, root: root, maxRows: maxRows,
-                timeout: timeout)
+            let rows = try? await walk(root)
             guard let rows, !rows.isEmpty else { continue }
             answeredTables += 1
             varBinds.append(

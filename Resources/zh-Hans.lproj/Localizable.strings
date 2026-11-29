@@ -1875,7 +1875,6 @@
 "No-coverage areas cleared." = "无覆盖区域已清除。";
 
 "Switch port lookup" = "交换机端口查找";
-"Map a MAC from this scan to the switch port and VLAN it was learned on. Read-only SNMP v2c; the community is used for this read and is never stored." = "将本次扫描到的 MAC 对应到交换机学习到它的端口和 VLAN。只读 SNMP v2c；community 仅用于本次读取，绝不保存。";
 "Switch address" = "交换机地址";
 "Read switch" = "读取交换机";
 "Reads the BRIDGE-MIB and Q-BRIDGE forwarding tables plus LLDP neighbours. Nothing is written to the switch." = "读取 BRIDGE-MIB 与 Q-BRIDGE 转发表及 LLDP 邻居。不会向交换机写入任何内容。";
@@ -1902,8 +1901,6 @@
 "Not in the forwarding table of %@. It may be behind another switch or silent right now." = "不在 %@ 的转发表中。它可能接在另一台交换机后，或当前静默。";
 "Copy switch port" = "复制交换机端口";
 "Trust this device" = "信任此设备";
-"The switch did not answer SNMP. Check the address and the community." = "交换机未响应 SNMP。请检查地址和 community。";
-"The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the community may not be allowed to read it." = "交换机已响应，但没有提供转发表。Bridge MIB 访问可能被禁用，或 community 无权读取。";
 "MAC address" = "MAC 地址";
 
 "Reliability" = "可靠性";
@@ -2909,3 +2906,33 @@
 "The capture did not finish within %lld s and was stopped." = "抓包未在 %lld 秒内完成，已停止。";
 
 "The sensor returned nothing." = "该传感器没有返回任何内容。";
+
+"Auth protocol" = "认证协议";
+
+"Authentication and privacy" = "认证与加密";
+
+"Authentication only" = "仅认证";
+
+"Enter the SNMPv3 user name." = "请输入 SNMPv3 用户名。";
+
+"Map a MAC from this scan to the switch port and VLAN it was learned on. Read-only SNMP v2c or v3; the community and the SNMPv3 passwords are used for this read and are never stored." = "将此扫描中的 MAC 映射到交换机的端口和 VLAN。只读 SNMP v2c 或 v3；community 与 SNMPv3 密码仅用于本次读取，不会保存。";
+
+"No auth, no privacy" = "无认证、无加密";
+
+"Privacy protocol" = "加密协议";
+
+"Security level" = "安全级别";
+
+"The SNMPv3 message could not be encrypted." = "无法加密 SNMPv3 报文。";
+
+"The authentication password needs at least 8 characters." = "认证密码至少需要 8 个字符。";
+
+"The privacy password needs at least 8 characters." = "加密密码至少需要 8 个字符。";
+
+"USM stays in memory for this read, like the v2c community. Passwords need at least 8 characters." = "USM 仅用于本次读取，保存在内存中，与 v2c community 一样。密码至少需要 8 个字符。";
+
+"User name" = "用户名";
+
+"The switch did not answer SNMP. Check the address and the credentials." = "交换机未响应 SNMP。请检查地址和凭据。";
+
+"The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the credentials may not be allowed to read it." = "交换机已响应，但没有提供转发表。Bridge MIB 访问可能被禁用，或凭据无权读取。";

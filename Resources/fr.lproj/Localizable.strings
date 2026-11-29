@@ -1875,7 +1875,6 @@
 "No-coverage areas cleared." = "Zones sans couverture effacées.";
 
 "Switch port lookup" = "Recherche de port de commutateur";
-"Map a MAC from this scan to the switch port and VLAN it was learned on. Read-only SNMP v2c; the community is used for this read and is never stored." = "Associe une adresse MAC de cette analyse au port du commutateur et au VLAN sur lequel elle a été apprise. SNMP v2c en lecture seule ; la communauté ne sert qu’à cette lecture et n’est jamais stockée.";
 "Switch address" = "Adresse du commutateur";
 "Read switch" = "Lire le commutateur";
 "Reads the BRIDGE-MIB and Q-BRIDGE forwarding tables plus LLDP neighbours. Nothing is written to the switch." = "Lit les tables de commutation BRIDGE-MIB et Q-BRIDGE ainsi que les voisins LLDP. Rien n’est écrit sur le commutateur.";
@@ -1902,8 +1901,6 @@
 "Not in the forwarding table of %@. It may be behind another switch or silent right now." = "Absente de la table de commutation de %@. Peut-être derrière un autre commutateur ou silencieuse.";
 "Copy switch port" = "Copier le port du commutateur";
 "Trust this device" = "Approuver cet appareil";
-"The switch did not answer SNMP. Check the address and the community." = "Le commutateur n’a pas répondu en SNMP. Vérifiez l’adresse et la communauté.";
-"The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the community may not be allowed to read it." = "Le commutateur a répondu mais n’expose aucune table de commutation. L’accès Bridge MIB est peut-être désactivé ou la communauté n’y est pas autorisée.";
 "MAC address" = "Adresse MAC";
 
 "Reliability" = "Fiabilité";
@@ -2909,3 +2906,33 @@
 "The capture did not finish within %lld s and was stopped." = "La capture ne s'est pas terminée en %lld s et a été arrêtée.";
 
 "The sensor returned nothing." = "Le capteur n'a rien renvoyé.";
+
+"Auth protocol" = "Protocole d'authentification";
+
+"Authentication and privacy" = "Authentification et confidentialité";
+
+"Authentication only" = "Authentification seule";
+
+"Enter the SNMPv3 user name." = "Saisissez le nom d'utilisateur SNMPv3.";
+
+"Map a MAC from this scan to the switch port and VLAN it was learned on. Read-only SNMP v2c or v3; the community and the SNMPv3 passwords are used for this read and are never stored." = "Associe une MAC de ce scan au port et au VLAN du commutateur. SNMP v2c ou v3 en lecture seule ; la communauté et les mots de passe SNMPv3 servent à cette lecture et ne sont jamais stockés.";
+
+"No auth, no privacy" = "Sans auth. ni confidentialité";
+
+"Privacy protocol" = "Protocole de confidentialité";
+
+"Security level" = "Niveau de sécurité";
+
+"The SNMPv3 message could not be encrypted." = "Le message SNMPv3 n'a pas pu être chiffré.";
+
+"The authentication password needs at least 8 characters." = "Le mot de passe d'authentification doit contenir au moins 8 caractères.";
+
+"The privacy password needs at least 8 characters." = "Le mot de passe de confidentialité doit contenir au moins 8 caractères.";
+
+"USM stays in memory for this read, like the v2c community. Passwords need at least 8 characters." = "L'USM reste en mémoire pour cette lecture, comme la communauté v2c. Les mots de passe doivent contenir au moins 8 caractères.";
+
+"User name" = "Nom d'utilisateur";
+
+"The switch did not answer SNMP. Check the address and the credentials." = "Le commutateur n'a pas répondu en SNMP. Vérifiez l'adresse et les identifiants.";
+
+"The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the credentials may not be allowed to read it." = "Le commutateur a répondu mais n'expose aucune table de commutation. L'accès Bridge MIB est peut-être désactivé, ou les identifiants ne l'autorisent pas.";
