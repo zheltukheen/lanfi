@@ -83,3 +83,26 @@ final class CapturePlanTests: XCTestCase {
         XCTAssertEqual(mixed, [5, 36])
     }
 }
+
+/// G1: time-based rotation uses tcpdump's indexed parts so the existing merge
+/// still ends the capture as one file.
+final class CaptureTimeRotationTests: XCTestCase {
+    func testTimeRotationAlsoAsksForIndexedNames() {
+        let limits = CaptureLimits(maxFileSizeMB: nil, rotationSeconds: 300)
+        XCTAssertTrue(limits.timeRotates)
+        XCTAssertEqual(limits.tcpdumpArguments, ["-G", "300", "-C", "2000"])
+        XCTAssertEqual(limits.rotationLabel, "Every 5 min")
+    }
+
+    func testTimeAndSizeRotationShareOneSizeArgument() {
+        let limits = CaptureLimits(maxFileSizeMB: 100, maxFileCount: 4, rotationSeconds: 60)
+        XCTAssertEqual(
+            limits.tcpdumpArguments, ["-G", "60", "-C", "100", "-W", "4"])
+    }
+
+    func testNoRotationKeepsTheSingleFileCommand() {
+        XCTAssertEqual(CaptureLimits.none.tcpdumpArguments, [])
+        XCTAssertFalse(CaptureLimits.none.timeRotates)
+        XCTAssertEqual(CaptureLimits.none.rotationLabel, "No time rotation")
+    }
+}

@@ -2903,3 +2903,11 @@
 "Roaming simulation: " = "漫游模拟：";
 
 "Predicted from the placed APs with a %lld dB roam margin; a warning, not a device simulation." = "根据已放置的 AP 与 %lld dB 切换余量预测；仅为提示，不是设备模拟。";
+
+"Rotate every" = "轮换间隔";
+
+"No time rotation" = "不按时间轮换";
+
+"Every %lld min" = "每 %lld 分钟";
+
+"Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run." = "按此间隔开始新的分片；LanFi 会把分片重新合并为一段捕获，因此长时间运行也能保持时间边界。";

@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- **Live captures can rotate on a time interval (G1).** A “Rotate every” picker
+  (1/5/15 minutes) adds tcpdump's `-G` and keeps the indexed part names the merge
+  already handles, so a long capture is still one file in the app. It is disabled
+  while Wireshark streams, like the size cap.
+
 - **Surveys simulate roaming over the placed APs (G13).** A virtual client walks
   the recorded points in time order with a 5 dB roam margin; the Pass/fail card
   and the report show predicted roams, sticky points and weak points, labelled

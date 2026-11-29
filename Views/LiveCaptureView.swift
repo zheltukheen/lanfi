@@ -28,6 +28,7 @@ struct LiveCaptureView: View {
         forKey: AppSettingsKey.captureAutoWireshark.rawValue)
     @State private var maxFileSizeMB: Int?
     @State private var maxFileCount: Int?
+    @State private var rotationSeconds: Int?
     @State private var sliceDataFrameBytes: Int?
     @State private var dwellMilliseconds = 150
     @State private var sixGHzPreferredOnly = false
@@ -179,6 +180,31 @@ struct LiveCaptureView: View {
                             streamToWireshark
                                 ? "A live stream reads one file, so the size cap is off while Wireshark is watching."
                                 : "tcpdump rotates the file at this size; LanFi merges the parts back into one capture."
+                        )
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .frame(width: 300, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                GridRow {
+                    Text("Rotate every").foregroundColor(.secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Picker("", selection: $rotationSeconds) {
+                            Text("No time rotation").tag(Int?.none)
+                            ForEach(CaptureLimits.rotationChoices, id: \.self) { seconds in
+                                Text(
+                                    seconds % 60 == 0
+                                        ? "Every \(seconds / 60) min" : "Every \(seconds) s"
+                                )
+                                .tag(Int?.some(seconds))
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 220)
+                        .disabled(streamToWireshark)
+                        Text(
+                            "Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run."
                         )
                         .font(.caption2)
                         .foregroundColor(.secondary)
@@ -457,6 +483,7 @@ struct LiveCaptureView: View {
         let limits = CaptureLimits(
             maxFileSizeMB: streamToWireshark ? nil : maxFileSizeMB,
             maxFileCount: streamToWireshark ? nil : maxFileCount,
+            rotationSeconds: streamToWireshark ? nil : rotationSeconds,
             sliceDataFrameBytes: sliceDataFrameBytes)
         let options = LiveCaptureOptions(
             interfaceName: selectedInterface,

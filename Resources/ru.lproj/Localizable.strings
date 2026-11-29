@@ -2940,3 +2940,11 @@
 "Roaming simulation: " = "Симуляция роуминга: ";
 
 "Predicted from the placed APs with a %lld dB roam margin; a warning, not a device simulation." = "Спрогнозировано по размещённым AP с запасом %lld дБ; предупреждение, а не симуляция устройства.";
+
+"Rotate every" = "Ротация каждые";
+
+"No time rotation" = "Без ротации по времени";
+
+"Every %lld min" = "Каждые %lld мин";
+
+"Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run." = "Начинает новую часть с этим интервалом; LanFi снова сливает части в один захват, поэтому граница работает и при долгом прогоне.";

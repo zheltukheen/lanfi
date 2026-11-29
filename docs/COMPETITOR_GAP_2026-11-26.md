@@ -143,11 +143,15 @@ screen has the “Ring of N files” picker next to the size cap, and the choice
 round-trips through capture profiles. `CapturePlanTests` covers the arguments and
 `CaptureFileToolsTests` a ring whose part 0 holds the newest records.
 
-Not delivered: time-based rotation, which tcpdump only offers through a strftime
-name pattern that would break the single-output contract. The real ring was not
-exercised here (it needs the admin prompt and a monitor-capable adapter); tests
-cover the command builder, ring ordering, part merging, slicing and the hop
-schedule.
+**Time rotation delivered 2026-11-28.** “Rotate every” (1/5/15 min) adds
+tcpdump `-G`; paired with the existing `-C` (an implicit 2 GB safety cap when the
+user set no size), tcpdump keeps the indexed `file`, `file1`, … names the merge
+already understands, so a time-rotated capture still ends as one file. The picker
+is disabled while Wireshark streams, exactly like the size cap.
+`CaptureTimeRotationTests` covers the arguments, the shared size flag and the
+no-rotation case. The real ring and the time rotation were not exercised here
+(admin prompt and a monitor-capable adapter); tests cover the command builder,
+ring ordering, part merging, slicing and the hop schedule.
 
 ### G2 — Live capture streamed into Wireshark (P0, S/M)
 

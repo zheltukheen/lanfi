@@ -2903,3 +2903,11 @@
 "Roaming simulation: " = "Roaming-Simulation: ";
 
 "Predicted from the placed APs with a %lld dB roam margin; a warning, not a device simulation." = "Vorhergesagt aus den platzierten APs mit %lld dB Wechselmarge; ein Hinweis, keine Gerätesimulation.";
+
+"Rotate every" = "Rotieren alle";
+
+"No time rotation" = "Keine Zeitrotation";
+
+"Every %lld min" = "Alle %lld Min.";
+
+"Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run." = "Startet in diesem Intervall ein neues Teil; LanFi führt die Teile wieder zu einer Aufnahme zusammen, damit die Zeitgrenze auch bei langen Läufen gilt.";

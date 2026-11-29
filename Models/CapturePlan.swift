@@ -8,6 +8,10 @@ struct CaptureLimits: Codable, Equatable {
     /// Keep at most this many rotated files (tcpdump `-W`): the ring overwrites
     /// the oldest part instead of filling the disk. Nil keeps every part.
     var maxFileCount: Int?
+    /// G1: rotate every N seconds (tcpdump `-G`). Combined with `-C`, tcpdump
+    /// names parts `file`, `file1`, …, which is exactly what the merge already
+    /// understands, so the capture still ends as one file.
+    var rotationSeconds: Int?
     /// Truncate each data frame to this many captured bytes, keeping every
     /// management and control frame whole. Nil keeps full frames.
     var sliceDataFrameBytes: Int?
@@ -17,6 +21,7 @@ struct CaptureLimits: Codable, Equatable {
     static let sizeChoices: [Int] = [50, 100, 250, 500]
     static let fileCountChoices: [Int] = [2, 4, 8]
     static let sliceChoices: [Int] = [128, 256, 512]
+    static let rotationChoices: [Int] = [60, 300, 900]
 
     var rotates: Bool {
         guard let maxFileSizeMB else { return false }
@@ -36,10 +41,24 @@ struct CaptureLimits: Codable, Equatable {
         return maxFileCount >= 2
     }
 
+    var timeRotates: Bool {
+        guard let rotationSeconds else { return false }
+        return rotationSeconds > 0
+    }
+
     var tcpdumpArguments: [String] {
-        guard let maxFileSizeMB, maxFileSizeMB > 0 else { return [] }
-        var arguments = ["-C", "\(maxFileSizeMB)"]
-        if let maxFileCount, maxFileCount >= 2 {
+        var arguments: [String] = []
+        if timeRotates, let rotationSeconds {
+            arguments.append(contentsOf: ["-G", "\(rotationSeconds)"])
+        }
+        if let maxFileSizeMB, maxFileSizeMB > 0 {
+            arguments.append(contentsOf: ["-C", "\(maxFileSizeMB)"])
+        } else if timeRotates {
+            // `-G` alone asks tcpdump for strftime names; `-C` makes it use the
+            // indexed names LanFi merges. The cap is a safety net, not a target.
+            arguments.append(contentsOf: ["-C", "2000"])
+        }
+        if (timeRotates || (maxFileSizeMB ?? 0) > 0), let maxFileCount, maxFileCount >= 2 {
             arguments.append(contentsOf: ["-W", "\(maxFileCount)"])
         }
         return arguments
@@ -57,6 +76,16 @@ struct CaptureLimits: Codable, Equatable {
             return String(localized: "Keep every part")
         }
         return String(localized: "Ring of \(maxFileCount) files")
+    }
+
+    var rotationLabel: String {
+        guard timeRotates, let rotationSeconds else {
+            return String(localized: "No time rotation")
+        }
+        if rotationSeconds % 60 == 0 {
+            return String(localized: "Every \(rotationSeconds / 60) min")
+        }
+        return String(localized: "Every \(rotationSeconds) s")
     }
 
     var sliceLabel: String {
