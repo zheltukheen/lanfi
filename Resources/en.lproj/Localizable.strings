@@ -2965,3 +2965,18 @@
 "Layer" = "Layer";
 "· from survey points" = "· from survey points";
 "· from placed APs" = "· from placed APs";
+
+/* G5 snapshot diff verdict. */
+"Verdict" = "Verdict";
+"%lld unexpected · %lld to check · %lld expected" = "%lld unexpected · %lld to check · %lld expected";
+"Security weakened" = "Security weakened";
+"Security strengthened" = "Security strengthened";
+"Bandwidth narrowed" = "Bandwidth narrowed";
+"Bandwidth widened" = "Bandwidth widened";
+"Band changed" = "Band changed";
+"Radio generation changed" = "Radio generation changed";
+"SSID renamed" = "SSID renamed";
+"Signal dropped" = "Signal dropped";
+"Signal improved" = "Signal improved";
+"New network appeared" = "New network appeared";
+"Network disappeared" = "Network disappeared";

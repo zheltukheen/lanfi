@@ -3001,3 +3001,18 @@
 "Layer" = "Слой";
 "· from survey points" = "· по точкам съёмки";
 "· from placed APs" = "· по размещённым точкам доступа";
+
+/* G5 snapshot diff verdict. */
+"Verdict" = "Вердикт";
+"%lld unexpected · %lld to check · %lld expected" = "%lld неожиданных · %lld проверить · %lld ожидаемых";
+"Security weakened" = "Защита ослаблена";
+"Security strengthened" = "Защита усилена";
+"Bandwidth narrowed" = "Полоса сужена";
+"Bandwidth widened" = "Полоса расширена";
+"Band changed" = "Диапазон изменён";
+"Radio generation changed" = "Сменилось поколение радио";
+"SSID renamed" = "SSID переименован";
+"Signal dropped" = "Сигнал упал";
+"Signal improved" = "Сигнал улучшился";
+"New network appeared" = "Появилась новая сеть";
+"Network disappeared" = "Сеть исчезла";

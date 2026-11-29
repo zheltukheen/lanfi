@@ -394,9 +394,24 @@ session path, filling only the metrics a snapshot stores (band, channel, width,
 security, signal, vendor, generation) and leaving undecoded fields empty.
 `ScanSnapshotRestoreTests` covers the mapping and the unknown-label fallback.
 
-Not delivered: a semantic “expected vs unexpected change” verdict. The window was
-not opened in a GUI session here; the diff, store and restore are covered by
-`Tests/ScanSnapshotDiffTests` and `ScanSnapshotRestoreTests`.
+**Diff verdict delivered 2026-11-29.** The diff no longer just lists rows:
+`ScanDiffVerdict` in `LanFiCore` classifies each change as expected, worth a
+look, or unexpected, and the snapshot window prints the verdict above the list
+with unexpected findings first. A planner's own edits are expected — a channel
+move, a wider channel, stronger security, a stronger signal. A bandwidth
+narrowing, a radio-generation swap, an SSID rename or a newly appeared radio is
+worth a look. Weaker security, an AP that stopped broadcasting and a signal that
+fell by the diff's own 10 dBm threshold are unexpected. Security strength is
+ranked WPA3 > WPA2 > WPA > WEP > open, and an unknown label counts as open so a
+rename can never look like a hardening. The rules carry no user-facing text, so
+`ScanDiffVerdictTests` asserts kinds and severities, not wording.
+
+Not delivered: the verdict is a rule set, not a baseline of what the network is
+supposed to look like; a change somebody expected but LanFi cannot know about
+(for example a planned AP replacement) still reads as a finding. The window was
+not opened in a GUI session here; the diff, verdict, store and restore are
+covered by `Tests/ScanSnapshotDiffTests`, `ScanDiffVerdictTests` and
+`ScanSnapshotRestoreTests`.
 
 ### G6 — Environment baseline and "new AP appeared" alert (P0, S)
 

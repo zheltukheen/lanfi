@@ -11,6 +11,15 @@
   interval rotates, because tcpdump ignores `-W`'s count then.
 
 ### Added
+- **A snapshot diff now says which changes somebody meant (G5).** Comparing two
+  snapshots prints a verdict above the list: expected changes are a planner's
+  own edits (a channel move, a wider channel, stronger security, a stronger
+  signal), “to check” ones are a narrower channel, a radio-generation swap, an
+  SSID rename or a new radio, and unexpected ones are weaker security, an AP
+  that stopped broadcasting and a signal that fell by more than 10 dBm. Security
+  is ranked WPA3 > WPA2 > WPA > WEP > open, so an unknown label never reads as a
+  hardening.
+
 - **The survey heatmap paints noise, SNR, AP count and interference, not just
   signal (G9).** A layer picker in the legend switches the plan between the
   signal it already showed, the noise floor and SNR recorded with the walk, and

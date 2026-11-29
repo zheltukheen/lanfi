@@ -102,6 +102,7 @@ struct SnapshotComparisonView: View {
             pickers
             if let diff {
                 summary(diff)
+                verdictSection(diff)
                 Divider()
                 diffList(diff)
             } else {
@@ -153,6 +154,95 @@ struct SnapshotComparisonView: View {
         }
         .padding(.horizontal, DesignToken.Spacing.card)
         .padding(.bottom, DesignToken.Spacing.small)
+    }
+
+    /// G5: the diff says what changed; the verdict says whether anybody would
+    /// have meant it. Unexpected findings come first, so the one thing to look
+    /// at is not buried under channel moves.
+    @ViewBuilder
+    private func verdictSection(_ diff: ScanSnapshotDiff) -> some View {
+        let verdict = diff.verdict()
+        if !verdict.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text("Verdict")
+                        .font(.caption.bold())
+                    Text(
+                        String(
+                            format: String(
+                                localized: "%lld unexpected · %lld to check · %lld expected"),
+                            verdict.unexpectedCount, verdict.attentionCount,
+                            verdict.expectedCount)
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    Spacer()
+                }
+                ForEach(verdict.findings) { finding in
+                    HStack(spacing: 8) {
+                        Image(systemName: severityIcon(finding.severity))
+                            .font(.caption2)
+                            .foregroundColor(severityTint(finding.severity))
+                            .frame(width: 14)
+                        Text(verdictTitle(finding.kind))
+                            .font(.caption)
+                            .frame(width: 150, alignment: .leading)
+                            .lineLimit(1)
+                        Text(finding.ssid.isEmpty ? "Hidden" : finding.ssid)
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .frame(width: 120, alignment: .leading)
+                            .lineLimit(1)
+                        Text(finding.bssid)
+                            .font(.caption2.monospaced())
+                            .foregroundColor(.secondary)
+                            .frame(width: 130, alignment: .leading)
+                        if !finding.from.isEmpty || !finding.to.isEmpty {
+                            Text("\(finding.from) → \(finding.to)")
+                                .font(.caption2)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                    }
+                }
+            }
+            .padding(.horizontal, DesignToken.Spacing.card)
+            .padding(.bottom, DesignToken.Spacing.small)
+        }
+    }
+
+    private func severityIcon(_ severity: ScanDiffVerdict.Severity) -> String {
+        switch severity {
+        case .unexpected: return "exclamationmark.triangle.fill"
+        case .attention: return "exclamationmark.circle.fill"
+        case .expected: return "checkmark.circle.fill"
+        }
+    }
+
+    private func severityTint(_ severity: ScanDiffVerdict.Severity) -> Color {
+        switch severity {
+        case .unexpected: return AppPalette.danger
+        case .attention: return AppPalette.warning
+        case .expected: return AppPalette.ok
+        }
+    }
+
+    private func verdictTitle(_ kind: ScanDiffVerdict.Kind) -> String {
+        switch kind {
+        case .securityWeakened: return String(localized: "Security weakened")
+        case .securityStrengthened: return String(localized: "Security strengthened")
+        case .securityChanged: return String(localized: "Security changed")
+        case .channelChanged: return String(localized: "Channel changed")
+        case .bandwidthNarrowed: return String(localized: "Bandwidth narrowed")
+        case .bandwidthWidened: return String(localized: "Bandwidth widened")
+        case .bandChanged: return String(localized: "Band changed")
+        case .generationChanged: return String(localized: "Radio generation changed")
+        case .ssidRenamed: return String(localized: "SSID renamed")
+        case .signalDropped: return String(localized: "Signal dropped")
+        case .signalImproved: return String(localized: "Signal improved")
+        case .appeared: return String(localized: "New network appeared")
+        case .disappeared: return String(localized: "Network disappeared")
+        }
     }
 
     private func metric(_ title: String, _ value: Int, _ tint: Color) -> some View {

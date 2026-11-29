@@ -8,6 +8,7 @@ import LanFiCore
 typealias ScanSnapshotNetwork = LanFiCore.ScanSnapshotNetwork
 typealias ScanSnapshot = LanFiCore.ScanSnapshot
 typealias ScanSnapshotDiff = LanFiCore.ScanSnapshotDiff
+typealias ScanDiffVerdict = LanFiCore.ScanDiffVerdict
 typealias ScanSnapshotStore = LanFiCore.ScanSnapshotStore
 
 // MARK: - Building a snapshot from a live scan

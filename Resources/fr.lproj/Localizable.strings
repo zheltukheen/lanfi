@@ -2964,3 +2964,18 @@
 "Layer" = "Couche";
 "· from survey points" = "· d'après les points relevés";
 "· from placed APs" = "· d'après les AP placés";
+
+/* G5 snapshot diff verdict. */
+"Verdict" = "Verdict";
+"%lld unexpected · %lld to check · %lld expected" = "%lld inattendus · %lld à vérifier · %lld attendus";
+"Security weakened" = "Sécurité affaiblie";
+"Security strengthened" = "Sécurité renforcée";
+"Bandwidth narrowed" = "Largeur réduite";
+"Bandwidth widened" = "Largeur augmentée";
+"Band changed" = "Bande modifiée";
+"Radio generation changed" = "Génération radio modifiée";
+"SSID renamed" = "SSID renommé";
+"Signal dropped" = "Signal en baisse";
+"Signal improved" = "Signal amélioré";
+"New network appeared" = "Nouveau réseau apparu";
+"Network disappeared" = "Réseau disparu";

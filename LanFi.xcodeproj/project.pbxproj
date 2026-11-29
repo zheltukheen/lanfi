@@ -794,6 +794,7 @@
 		AD182A1CAEE5D4C891A29519 /* PcapPacketIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 561EA964B51BE853357A4F6A /* PcapPacketIndex.swift */; };
 		AD62130D04DBCF6B89354155 /* VendorIconProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11965C1682B2CF5DCB38E8D6 /* VendorIconProvider.swift */; };
 		ADA9B55EC81AD8F311709DC3 /* SurveyHeatmap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30FFA0703F0A7F73955FD12C /* SurveyHeatmap.swift */; };
+		ADAC82BC7C20AC68E86B2A63 /* ScanDiffVerdictTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6DA7FCB60E79F126A451A2C /* ScanDiffVerdictTests.swift */; };
 		ADD60D71C9096B36CCCD1056 /* SecurityGuardSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6EC6791001BE7579E57B848 /* SecurityGuardSupport.swift */; };
 		AE63074E60A93D7CF851D661 /* Survey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 957F50461891605F6C31319B /* Survey.swift */; };
 		AECB4B2802B23477B7D4D9CF /* SurveyPlanning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C27FB6F55F1D6038983E716 /* SurveyPlanning.swift */; };
@@ -1612,6 +1613,7 @@
 		C53502F3D7E558BC5FFDEB95 /* ToolInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolInstaller.swift; sourceTree = "<group>"; };
 		C66EC3E7F3A1B7188437C5F5 /* WhoisToolModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhoisToolModel.swift; sourceTree = "<group>"; };
 		C6A4DB36EA958667955490A3 /* MLOGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MLOGroup.swift; sourceTree = "<group>"; };
+		C6DA7FCB60E79F126A451A2C /* ScanDiffVerdictTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanDiffVerdictTests.swift; sourceTree = "<group>"; };
 		C70F649DE5D78DFB69DC4F6B /* ColorRulesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorRulesSettingsView.swift; sourceTree = "<group>"; };
 		C73CE2BA5145B0D081F14B48 /* SubnetToolModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubnetToolModel.swift; sourceTree = "<group>"; };
 		C76248B0F388B144C54301AC /* DeepLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLink.swift; sourceTree = "<group>"; };
@@ -1942,6 +1944,7 @@
 				BC8D7F6B77914A4CD7DBA4D8 /* RouteTableParserTests.swift */,
 				68E7F71C297719996546139C /* RuleTargetsTests.swift */,
 				E233D5834D5C16B5281C508F /* ScanCadenceTests.swift */,
+				C6DA7FCB60E79F126A451A2C /* ScanDiffVerdictTests.swift */,
 				D4B453B5C6B3114CA9D48E79 /* ScanHealthTests.swift */,
 				838A94EE0E309470BD9A81F3 /* ScanMetricsTests.swift */,
 				4C5CCF943B6F98967573E1AE /* ScanModePlanTests.swift */,
@@ -3268,6 +3271,7 @@
 				C615DBE7A9C6752F28A84CA8 /* ScanCSVExporter.swift in Sources */,
 				0BA0532050FDCD18DF2E20BF /* ScanCadence.swift in Sources */,
 				DCBA93933DCCE5E908CACD9C /* ScanCadenceTests.swift in Sources */,
+				ADAC82BC7C20AC68E86B2A63 /* ScanDiffVerdictTests.swift in Sources */,
 				C78ABE9F1CF2797CE47AB1DD /* ScanExport.swift in Sources */,
 				A897ABC03A8B3AB8DBE3B06F /* ScanHardwareProbe.swift in Sources */,
 				3A7D043B98653C24A49CDB7A /* ScanHealth.swift in Sources */,

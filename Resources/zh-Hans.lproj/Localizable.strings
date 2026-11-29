@@ -2964,3 +2964,18 @@
 "Layer" = "图层";
 "· from survey points" = "· 来自测量点";
 "· from placed APs" = "· 来自已放置的 AP";
+
+/* G5 snapshot diff verdict. */
+"Verdict" = "结论";
+"%lld unexpected · %lld to check · %lld expected" = "%lld 项意外 · %lld 项待查 · %lld 项预期";
+"Security weakened" = "安全性降低";
+"Security strengthened" = "安全性提高";
+"Bandwidth narrowed" = "带宽收窄";
+"Bandwidth widened" = "带宽扩大";
+"Band changed" = "频段变更";
+"Radio generation changed" = "无线制式变更";
+"SSID renamed" = "SSID 已重命名";
+"Signal dropped" = "信号下降";
+"Signal improved" = "信号提升";
+"New network appeared" = "出现新网络";
+"Network disappeared" = "网络消失";

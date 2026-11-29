@@ -2964,3 +2964,18 @@
 "Layer" = "Ebene";
 "· from survey points" = "· aus Messpunkten";
 "· from placed APs" = "· aus platzierten APs";
+
+/* G5 snapshot diff verdict. */
+"Verdict" = "Befund";
+"%lld unexpected · %lld to check · %lld expected" = "%lld unerwartet · %lld prüfen · %lld erwartet";
+"Security weakened" = "Sicherheit geschwächt";
+"Security strengthened" = "Sicherheit verstärkt";
+"Bandwidth narrowed" = "Bandbreite verringert";
+"Bandwidth widened" = "Bandbreite erhöht";
+"Band changed" = "Frequenzband geändert";
+"Radio generation changed" = "Funkgeneration geändert";
+"SSID renamed" = "SSID umbenannt";
+"Signal dropped" = "Signal gefallen";
+"Signal improved" = "Signal verbessert";
+"New network appeared" = "Neues Netz erschienen";
+"Network disappeared" = "Netz verschwunden";
