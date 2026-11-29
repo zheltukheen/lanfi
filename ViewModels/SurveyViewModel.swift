@@ -225,10 +225,18 @@ final class SurveyViewModel: ObservableObject {
 
     /// Survey Planning 2.0 writes the suggested layout into the project.
     func applyPlannedAccessPoints(_ points: [SurveyPoint], band: String, channel: Int) {
-        project.accessPoints = points.map {
-            .new(
-                x: min(max($0.x, 0), 1), y: min(max($0.y, 0), 1), band: band, channel: channel)
-        }
+        applyPlacedAccessPoints(
+            points.map {
+                .new(
+                    x: min(max($0.x, 0), 1), y: min(max($0.y, 0), 1), band: band,
+                    channel: channel)
+            })
+    }
+
+    /// The G13 optimiser already knows every AP's band, channel and pattern, so
+    /// its layout is applied as-is instead of being rebuilt from bare points.
+    func applyPlacedAccessPoints(_ accessPoints: [SurveyAccessPoint]) {
+        project.accessPoints = accessPoints
         project.updatedAt = Date()
         save()
         statusMessage = String(

@@ -2973,3 +2973,23 @@
 "The switch did not answer SNMP. Check the address and the credentials." = "Коммутатор не ответил по SNMP. Проверьте адрес и учётные данные.";
 
 "The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the credentials may not be allowed to read it." = "Коммутатор ответил, но не отдал таблицу пересылки. Возможно, доступ к Bridge MIB отключён или учётные данные его не разрешают.";
+
+/* G13 placement optimiser, bill of materials and G3b sensor discovery. */
+"Optimise placement" = "Оптимизировать расстановку";
+"Worst cell" = "Худшая точка";
+"Bill of materials" = "Спецификация оборудования";
+"Total: %lld" = "Всего: %lld";
+"%@ ch %lld · %@ · %lld dBm" = "%@ кан. %lld · %@ · %lld dBm";
+"Placed %lld APs; the floor passes at %.0f%% of the target." = "Расставлено точек доступа: %lld; этаж проходит на %.0f%% цели.";
+"Reached the AP limit at %.0f%% coverage." = "Достигнут лимит точек доступа при покрытии %.0f%%.";
+"No candidate spot improves coverage further; add walls or lower the target." = "Ни одна точка не улучшает покрытие; добавьте стены или снизьте цель.";
+"Walls, cutouts and antenna patterns are modelled; furniture and interference are not." = "Учтены стены, вырезы и диаграммы антенн; мебель и помехи — нет.";
+"The floor has no measurable area outside its cutouts." = "У этажа нет измеримой площади вне вырезов.";
+"Sensors on the LAN" = "Сенсоры в локальной сети";
+"Find SSH-capable hosts and fill the editor; nothing is saved until you confirm." = "Найти хосты с SSH и заполнить редактор; ничего не сохраняется без подтверждения.";
+"Find sensors on the LAN" = "Найти сенсоры в локальной сети";
+"Place APs against the walls and cutouts already drawn on this floor." = "Разместить точки доступа с учётом уже нарисованных стен и вырезов этажа.";
+"Searching the local network…" = "Поиск в локальной сети…";
+"No SSH host answered. Check Local Network access, or add the sensor by hand." = "Ни один SSH-хост не ответил. Проверьте доступ к локальной сети или добавьте сенсор вручную.";
+"Search again" = "Искать снова";
+"SSH port 22 open" = "Открыт SSH-порт 22";

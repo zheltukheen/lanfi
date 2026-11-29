@@ -2936,3 +2936,23 @@
 "The switch did not answer SNMP. Check the address and the credentials." = "Le commutateur n'a pas répondu en SNMP. Vérifiez l'adresse et les identifiants.";
 
 "The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the credentials may not be allowed to read it." = "Le commutateur a répondu mais n'expose aucune table de commutation. L'accès Bridge MIB est peut-être désactivé, ou les identifiants ne l'autorisent pas.";
+
+/* G13 placement optimiser, bill of materials and G3b sensor discovery. */
+"Optimise placement" = "Optimiser le placement";
+"Worst cell" = "Cellule la plus faible";
+"Bill of materials" = "Nomenclature";
+"Total: %lld" = "Total : %lld";
+"%@ ch %lld · %@ · %lld dBm" = "%@ canal %lld · %@ · %lld dBm";
+"Placed %lld APs; the floor passes at %.0f%% of the target." = "%lld AP placés ; l'étage est conforme sur %.0f%% de l'objectif.";
+"Reached the AP limit at %.0f%% coverage." = "Limite d'AP atteinte à %.0f%% de couverture.";
+"No candidate spot improves coverage further; add walls or lower the target." = "Aucun emplacement candidat n'améliore la couverture ; ajoutez des murs ou baissez l'objectif.";
+"Walls, cutouts and antenna patterns are modelled; furniture and interference are not." = "Les murs, les découpes et les diagrammes d'antenne sont modélisés ; pas le mobilier ni les interférences.";
+"The floor has no measurable area outside its cutouts." = "L'étage n'a aucune surface mesurable hors de ses découpes.";
+"Sensors on the LAN" = "Capteurs sur le réseau local";
+"Find SSH-capable hosts and fill the editor; nothing is saved until you confirm." = "Trouver les hôtes compatibles SSH et remplir l'éditeur ; rien n'est enregistré avant confirmation.";
+"Find sensors on the LAN" = "Trouver les capteurs du réseau local";
+"Place APs against the walls and cutouts already drawn on this floor." = "Placer les AP en tenant compte des murs et découpes déjà dessinés sur cet étage.";
+"Searching the local network…" = "Recherche sur le réseau local…";
+"No SSH host answered. Check Local Network access, or add the sensor by hand." = "Aucun hôte SSH n'a répondu. Vérifiez l'accès au réseau local ou ajoutez le capteur à la main.";
+"Search again" = "Rechercher à nouveau";
+"SSH port 22 open" = "Port SSH 22 ouvert";

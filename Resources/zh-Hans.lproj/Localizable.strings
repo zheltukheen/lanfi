@@ -2936,3 +2936,23 @@
 "The switch did not answer SNMP. Check the address and the credentials." = "交换机未响应 SNMP。请检查地址和凭据。";
 
 "The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the credentials may not be allowed to read it." = "交换机已响应，但没有提供转发表。Bridge MIB 访问可能被禁用，或凭据无权读取。";
+
+/* G13 placement optimiser, bill of materials and G3b sensor discovery. */
+"Optimise placement" = "优化布点";
+"Worst cell" = "最差位置";
+"Bill of materials" = "物料清单";
+"Total: %lld" = "合计：%lld";
+"%@ ch %lld · %@ · %lld dBm" = "%@ 信道 %lld · %@ · %lld dBm";
+"Placed %lld APs; the floor passes at %.0f%% of the target." = "已放置 %lld 个 AP；该楼层有 %.0f%% 达到目标。";
+"Reached the AP limit at %.0f%% coverage." = "在 %.0f%% 覆盖率时达到 AP 上限。";
+"No candidate spot improves coverage further; add walls or lower the target." = "没有候选位置能进一步改善覆盖；请添加墙体或降低目标。";
+"Walls, cutouts and antenna patterns are modelled; furniture and interference are not." = "已建模墙体、挖空区域和天线方向图；未建模家具和干扰。";
+"The floor has no measurable area outside its cutouts." = "该楼层在挖空区域之外没有可测量的面积。";
+"Sensors on the LAN" = "局域网中的传感器";
+"Find SSH-capable hosts and fill the editor; nothing is saved until you confirm." = "查找支持 SSH 的主机并填写编辑器；未确认前不会保存。";
+"Find sensors on the LAN" = "在局域网中查找传感器";
+"Place APs against the walls and cutouts already drawn on this floor." = "结合该楼层已绘制的墙体和挖空区域放置 AP。";
+"Searching the local network…" = "正在搜索局域网…";
+"No SSH host answered. Check Local Network access, or add the sensor by hand." = "没有 SSH 主机响应。请检查本地网络访问权限，或手动添加传感器。";
+"Search again" = "重新搜索";
+"SSH port 22 open" = "SSH 端口 22 已开放";

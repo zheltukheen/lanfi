@@ -2937,3 +2937,23 @@
 "The switch did not answer SNMP. Check the address and the credentials." = "The switch did not answer SNMP. Check the address and the credentials.";
 
 "The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the credentials may not be allowed to read it." = "The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the credentials may not be allowed to read it.";
+
+/* G13 placement optimiser, bill of materials and G3b sensor discovery. */
+"Optimise placement" = "Optimise placement";
+"Worst cell" = "Worst cell";
+"Bill of materials" = "Bill of materials";
+"Total: %lld" = "Total: %lld";
+"%@ ch %lld · %@ · %lld dBm" = "%@ ch %lld · %@ · %lld dBm";
+"Placed %lld APs; the floor passes at %.0f%% of the target." = "Placed %lld APs; the floor passes at %.0f%% of the target.";
+"Reached the AP limit at %.0f%% coverage." = "Reached the AP limit at %.0f%% coverage.";
+"No candidate spot improves coverage further; add walls or lower the target." = "No candidate spot improves coverage further; add walls or lower the target.";
+"Walls, cutouts and antenna patterns are modelled; furniture and interference are not." = "Walls, cutouts and antenna patterns are modelled; furniture and interference are not.";
+"The floor has no measurable area outside its cutouts." = "The floor has no measurable area outside its cutouts.";
+"Sensors on the LAN" = "Sensors on the LAN";
+"Find SSH-capable hosts and fill the editor; nothing is saved until you confirm." = "Find SSH-capable hosts and fill the editor; nothing is saved until you confirm.";
+"Find sensors on the LAN" = "Find sensors on the LAN";
+"Place APs against the walls and cutouts already drawn on this floor." = "Place APs against the walls and cutouts already drawn on this floor.";
+"Searching the local network…" = "Searching the local network…";
+"No SSH host answered. Check Local Network access, or add the sensor by hand." = "No SSH host answered. Check Local Network access, or add the sensor by hand.";
+"Search again" = "Search again";
+"SSH port 22 open" = "SSH port 22 open";

@@ -13,6 +13,7 @@ struct SurveyPlanningView: View {
     @State private var band = "5GHz"
     @State private var channel = 36
     @State private var result: SurveyPlanResult?
+    @State private var placement: SurveyPlacementResult?
 
     private var request: SurveyPlanRequest {
         SurveyPlanRequest(
@@ -20,6 +21,33 @@ struct SurveyPlanningView: View {
             heightMeters: Double(heightText.replacingOccurrences(of: ",", with: ".")) ?? 12,
             targetRSSI: Int(targetRSSI), txPowerDbm: 20, band: band, channel: channel
         )
+    }
+
+    /// The optimiser sees the walls, obstacles and cutouts already drawn, so its
+    /// layout is the first one that reflects the floor rather than its area.
+    private var optimizerRequest: SurveyPlacementRequest {
+        SurveyPlacementRequest(
+            widthMeters: request.widthMeters,
+            heightMeters: request.heightMeters,
+            walls: survey.project.walls,
+            obstacles: survey.project.obstacles,
+            cutouts: survey.project.cutouts,
+            band: band,
+            channel: channel,
+            txPowerDbm: request.txPowerDbm,
+            targetRSSI: Int(targetRSSI)
+        )
+    }
+
+    private var billOfMaterials: [BillOfMaterialsLine] {
+        if let placement {
+            return SurveyBillOfMaterials.lines(for: placement.accessPoints)
+        }
+        guard let result else { return [] }
+        return SurveyBillOfMaterials.lines(
+            for: result.accessPoints.map {
+                SurveyAccessPoint.new(x: $0.x, y: $0.y, band: band, channel: channel)
+            })
     }
 
     private var progress: ActiveSurveyProgress {
@@ -124,6 +152,16 @@ struct SurveyPlanningView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
+                    Button {
+                        result = nil
+                        placement = SurveyPlacementOptimizer.optimise(optimizerRequest)
+                    } label: {
+                        Label("Optimise placement", systemImage: "wand.and.stars")
+                    }
+                    .buttonStyle(.bordered)
+                    .help(
+                        "Place APs against the walls and cutouts already drawn on this floor."
+                    )
                 }
             }
             .frame(width: 320)
@@ -159,6 +197,34 @@ struct SurveyPlanningView: View {
                                 systemImage: "square.and.arrow.down")
                         }
                         .buttonStyle(.bordered)
+                    } else if let placement {
+                        HStack(spacing: DesignToken.Spacing.large) {
+                            StatTile(
+                                value: "\(placement.accessPoints.count)", label: "Access points")
+                            StatTile(
+                                value: String(format: "%.0f%%", placement.coveragePercent),
+                                label: "Coverage",
+                                tint: placement.isTargetMet
+                                    ? AppPalette.ok : AppPalette.warning)
+                            StatTile(
+                                value: placement.worstRSSI.map { "\($0) dBm" } ?? "—",
+                                label: "Worst cell")
+                        }
+                        ForEach(Array(placement.notes.enumerated()), id: \.offset) { _, note in
+                            Text("• \(note)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Button {
+                            survey.applyPlacedAccessPoints(placement.accessPoints)
+                            dismiss()
+                        } label: {
+                            Label(
+                                "Place \(placement.accessPoints.count) APs on the plan",
+                                systemImage: "square.and.arrow.down")
+                        }
+                        .buttonStyle(.bordered)
                     } else {
                         Text(
                             "Run the planner to see the suggested number and positions of access points for this floor."
@@ -166,6 +232,27 @@ struct SurveyPlanningView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if !billOfMaterials.isEmpty {
+                        Divider()
+                        SectionLabel(text: "Bill of materials")
+                        ForEach(billOfMaterials) { line in
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text("\(line.quantity) ×")
+                                    .font(.caption.monospacedDigit())
+                                Text(line.title)
+                                    .font(.caption)
+                                Spacer()
+                            }
+                        }
+                        Text(
+                            String(
+                                format: String(localized: "Total: %lld"),
+                                SurveyBillOfMaterials.total(billOfMaterials))
+                        )
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                     }
                 }
             }

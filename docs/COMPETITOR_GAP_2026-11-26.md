@@ -65,7 +65,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Live capture streamed into Wireshark | Airtool 2, LanFi | ✅ tails the file into Wireshark | delivered |
 | Multi-sensor / multi-adapter capture merged into one trace | Airtool 2, MetaGeek App, NetAlly | ✅ simultaneous capture across the saved sensors, merged into one pcapng with one interface per sensor | delivered (G3) |
 | Remote capture from a WLAN Pi over SSH | Airtool 2, LanFi | ✅ | parity |
-| Automatic sensor discovery on the LAN | Airtool 2 | — (manual host) | **G3b** |
+| Automatic sensor discovery on the LAN | Airtool 2 | ✅ Bonjour and port-22 discovery pre-fills the sensor editor; manual entry stays | delivered (G3b) |
 | Cloud upload of captures | Airtool 2 (CloudShark, Packets) | — | non-goal (privacy stance) |
 | Named scan snapshots, diff between two scans | inSSIDer, NetSpot, WiFi Explorer, LanFi | ✅ named snapshots + diff + CSV | delivered |
 | "A new AP appeared" indicator / environment baseline | inSSIDer, NetAlly discovery diff, LanFi | ✅ baseline with one-time alert | delivered |
@@ -78,7 +78,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Network reliability score and problem history | WiFi Lens Pro | ✅ score, grade and ranked problems over the monitor window, also in the report | delivered (G10) |
 | Spectrum recording and replay | WiFi Lens Pro, Chanalyzer | ✅ bounded sweep recording, cadence replay with a scrubber, CSV export of the displayed frame | delivered (G11) |
 | Continuous observation while the app is closed | WiFi Lens Pro | — (menu-bar app must run) | **G12** (blocked) |
-| AP placement optimisation, capacity planning, BOM | Ekahau AI Pro, Hamina, iBwave | ◐ predictive placement, no optimiser/BOM; no capacity claim | **G13** |
+| AP placement optimisation, capacity planning, BOM | Ekahau AI Pro, Hamina, iBwave | ◐ wall-aware optimiser + bill of materials, no capacity claim | partly delivered (G13) |
 | Client roaming simulation in a plan | Hamina | ◐ predicted roaming over the walk (warning, not a device simulation) | partly delivered (G13) |
 | 3D building model from CAD, auto wall detection | Ekahau, iBwave, Hamina, Sidos | ◐ multi-floor, wall materials, antenna patterns | **G14** (scoped out) |
 | Wired+wireless discovery with names, VLAN, switch port path | NetAlly EtherScope nXG | ✅ bridge/VLAN/LLDP port path over SNMP v2c or v3/USM (no wired-side discovery of its own) | delivered (G15) |
@@ -264,6 +264,18 @@ reported next to the merged frames from the rest.
 and checks the deadline path, the reversed-completion merge order, one failing
 sensor and the all-failed case; `RemoteCaptureSupervisionTests` covers a
 cancelled command stopping its child.
+
+**G3b delivered 2026-11-29 — sensors are discovered, not typed.** The Remote
+Sensors sheet has a discovery button: `SensorDiscoveryService` runs the LAN
+scanner's ARP/ICMP/Bonjour passes with only port 22 probed, keeps the hosts that
+answer SSH or advertise `_ssh._tcp`, and orders them by address, using the name
+Bonjour or reverse DNS published. Picking one opens the existing editor
+pre-filled with name, host and port — and the `wlanpi` account when the device
+names itself so — so the user confirms the sensor rather than retyping its
+address. Nothing is saved from the list, and the plus button still adds a sensor
+by hand for a host that never answers discovery. `SensorDiscoveryTests` covers
+the SSH filter, the Bonjour-only case, the WLAN Pi account hint, the exclusion
+of this Mac and the address order.
 
 Not delivered: five or more simultaneous high-rate ssh captures still want the
 privileged helper (P4.1); a deauth burst is still counted per BSSID across the
@@ -688,9 +700,23 @@ user-set target — two invented numbers under a result a planner would quote. T
 PHY rates themselves are standard, but the efficiency and the per-client target
 were not measurable from anything LanFi collects, so the card was deleted rather
 than dressed up. The roaming simulation stays because it only replays the
-survey's own propagation model and reports prediction counts. The AP optimiser,
-a real capacity model and the bill of materials remain product-sized and
-unscheduled.
+survey's own propagation model and reports prediction counts. A real capacity
+model remains product-sized and unscheduled.
+
+**AP optimiser and bill of materials delivered 2026-11-29.**
+`SurveyPlacementOptimizer` scores candidate mount points with the same 3D
+predictor the heatmap uses — walls, obstacles, cutouts, antenna patterns and
+transmit power — and greedily adds the spot that brings the most cells to the
+target until the floor passes or the AP budget is spent, then reports coverage,
+the worst cell and why it stopped. It never mounts an AP inside a cutout or on a
+wall: a prediction segment that starts on a wall reads as not crossing it, which
+would otherwise hand that AP free penetration. The Survey planning sheet offers
+“Optimise placement” next to the free-space grid and applies the layout with each
+AP's band, channel, pattern and power. `SurveyBillOfMaterials` turns any layout
+into purchase lines grouped by band, channel, pattern and power with a total,
+printed under the prediction. `SurveyPlacementOptimizerTests` and
+`BillOfMaterialsTests` cover the open room, a 60 dB wall, a cutout, an
+impossible target, the AP budget and the grouping.
 
 ### G14 — 3D model and CAD import (not scheduled)
 
@@ -823,11 +849,11 @@ same day, and G10 (a reliability score over stored monitor data) closed the
 hardware-free items on 2026-11-27, and G3 (multi-sensor capture merged into one
 trace) followed, and G11 (bounded spectrum recording with cadence replay)
 closed the last scheduled slice on 2026-11-28 and the part-naming fix on
-2026-11-29. Nothing in this document is now waiting on a hardware-free slice: the
-remaining items are G12 (blocked on the helper), G13 (roaming simulation
-delivered, optimiser and capacity model product-sized), G14 (not scheduled) and
-the “not delivered” notes under the shipped gaps, which are depth rather than
-parity.
+2026-11-29; the AP optimiser, the bill of materials (G13) and sensor discovery
+(G3b) followed. Nothing in this document is now waiting on a hardware-free
+slice: the remaining items are G12 (blocked on the helper), G13's capacity model
+(product-sized, and deliberately not invented), G14 (not scheduled) and the “not
+delivered” notes under the shipped gaps, which are depth rather than parity.
 
 ## Research update, 28 November 2026
 

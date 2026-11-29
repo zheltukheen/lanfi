@@ -11,6 +11,20 @@
   interval rotates, because tcpdump ignores `-W`'s count then.
 
 ### Added
+- **AP placement is optimised against the floor, and the design lists what to buy
+  (G13).** The Survey planning sheet can place access points with the same 3D
+  predictor the heatmap uses, so walls, obstacles, cutouts, antenna patterns and
+  transmit power decide where they go instead of the room's area alone: each
+  round adds the spot that brings the most cells to the target, stops at the AP
+  budget, and reports coverage, the worst cell and why it stopped. A bill of
+  materials groups the layout into band/channel/pattern/power lines with a total.
+
+- **Sensors are found on the local network instead of typed in (G3b).** The
+  Remote Sensors sheet browses Bonjour and probes port 22, lists the SSH-capable
+  hosts with the name they publish, and opens the editor pre-filled — the
+  `wlanpi` account is offered when the device names itself so. Nothing is saved
+  without confirming, and manual entry is unchanged.
+
 - **Switch port lookup speaks SNMPv3 (G15).** The sheet now offers v2c or v3 with
   a USM user, a security level, MD5/SHA-1/SHA-256/SHA-512 authentication and DES
   or AES-128 privacy, walking the same bridge and LLDP tables. A read discovers

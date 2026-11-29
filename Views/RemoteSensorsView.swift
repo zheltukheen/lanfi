@@ -12,6 +12,7 @@ struct RemoteSensorsView: View {
     @State private var autoRefresh = false
     @State private var showingRemoteCapture = false
     @State private var showingMultiCapture = false
+    @State private var showingDiscovery = false
 
     private let store = RemoteSensorStore()
     private let embedded: Bool
@@ -70,6 +71,14 @@ struct RemoteSensorsView: View {
         .sheet(isPresented: $showingMultiCapture) {
             MultiSensorCaptureSheet(sensors: sensors)
         }
+        .sheet(isPresented: $showingDiscovery) {
+            SensorDiscoverySheet { found in
+                editingSensor = RemoteSensor.new(
+                    name: found.name, host: found.host,
+                    username: found.suggestedUser ?? "", port: found.port)
+                showingEditor = true
+            }
+        }
         .sheet(isPresented: $showingEditor) {
             RemoteSensorEditor(sensor: editingSensor) { sensor in
                 if let index = sensors.firstIndex(where: { $0.id == sensor.id }) {
@@ -116,6 +125,13 @@ struct RemoteSensorsView: View {
             }
             Divider()
             HStack {
+                Button {
+                    showingDiscovery = true
+                } label: {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                }
+                .help("Find sensors on the LAN")
+                .accessibilityLabel("Find sensors on the LAN")
                 Button {
                     editingSensor = nil
                     showingEditor = true

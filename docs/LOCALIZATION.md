@@ -21,7 +21,7 @@ security or safety text without review.
 ## Current state
 
 Every locale lives in `Resources/<locale>.lproj/Localizable.strings` with the
-English string as the key. As of 28 November 2026 the catalogue holds 2477 keys
+English string as the key. As of 28 November 2026 the catalogue holds 2570 keys
 in each of `en`, `de`, `fr`, `ru` and `zh-Hans`, with no missing or extra keys.
 
 `python3 scripts/localization_audit.py` is the parity and coverage check: it
