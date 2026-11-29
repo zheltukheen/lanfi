@@ -24,6 +24,7 @@ struct SurveyView: View {
     @State private var showingMap = false
     @State private var heatGrid: HeatGridCache.Grid?
     @State private var heatScale = HeatPalette.Scale.standard
+    @State private var heatLayer: SurveyHeatLayer = .signal
     /// Pan and zoom of the plan view. The heat grid is still built for the
     /// fitted sheet; these only transform what is drawn, so sampling and the
     /// overlay geometry keep working in plan coordinates.
@@ -870,7 +871,8 @@ struct SurveyView: View {
                     planWidthMeters: planWidthMeters,
                     planHeightMeters: planHeightMeters,
                     calibrationDb: calibrationOffset,
-                    cutouts: survey.project.cutouts
+                    cutouts: survey.project.cutouts,
+                    layer: heatLayer
                 )
                 ZStack {
                     Color(nsColor: .underPageBackgroundColor)
@@ -897,7 +899,8 @@ struct SurveyView: View {
                                     y: sheet.minY + sample.y * sheet.height
                                 )
                                 drawSample(
-                                    context: context, at: point, rssi: sample.rssi,
+                                    context: context, at: point,
+                                    rssi: SurveyHeatLayer.measuredValue(sample, layer: heatLayer),
                                     scale: heatScale)
                             }
                             if survey.requirement.isEnabled,
@@ -928,7 +931,11 @@ struct SurveyView: View {
                             }.value
                             guard !Task.isCancelled else { return }
                             heatGrid = built
-                            heatScale = HeatPalette.measured(built.cells.compactMap { $0 })
+                            heatScale =
+                                heatLayer.fixedScale
+                                ?? HeatPalette.measured(
+                                    built.cells.compactMap { $0 },
+                                    clampToDbm: heatLayer.clampsToDbmRange)
                         }
                         .accessibilityLabel(String(localized: "Floor plan heatmap"))
                         .accessibilityValue(
@@ -1388,14 +1395,31 @@ struct SurveyView: View {
 
     private var legend: some View {
         HStack(spacing: 6) {
+            Picker("Layer", selection: $heatLayer) {
+                ForEach(SurveyHeatLayer.allCases) { layer in
+                    Text(layer.title).tag(layer)
+                }
+            }
+            .labelsHidden()
+            .controlSize(.small)
+            .frame(width: 124)
             Text("\(Int(heatScale.lower))").font(.caption2).foregroundColor(.secondary)
             LinearGradient(colors: [.red, .orange, .yellow, .green], startPoint: .leading, endPoint: .trailing)
                 .frame(width: 110, height: 7)
                 .clipShape(Capsule())
-            Text("\(Int(heatScale.upper)) dBm").font(.caption2).foregroundColor(.secondary)
+            Text(
+                heatLayer.unit.isEmpty
+                    ? "\(Int(heatScale.upper))"
+                    : "\(Int(heatScale.upper)) \(heatLayer.unit)"
+            )
+            .font(.caption2)
+            .foregroundColor(.secondary)
             if heatScale.isMeasured {
                 Text("· measured scale").font(.caption2).foregroundColor(.secondary)
             }
+            Text(heatLayer.isMeasured ? "· from survey points" : "· from placed APs")
+                .font(.caption2)
+                .foregroundColor(.secondary)
             Text("· walls/rooms -8 dB").font(.caption2).foregroundColor(.secondary)
             if mode == .predictive { Text("· predictive").font(.caption2).foregroundColor(.purple) }
             if survey.requirement.isEnabled {
@@ -1477,11 +1501,13 @@ struct SurveyView: View {
         }
     }
 
+    /// Nil means the point has no reading for the painted layer, so the dot
+    /// marks where a sample is without claiming a colour for it.
     private func drawSample(
-        context: GraphicsContext, at point: CGPoint, rssi: Int,
+        context: GraphicsContext, at point: CGPoint, rssi: Int?,
         scale: HeatPalette.Scale = .standard
     ) {
-        let color = heatColor(rssi, scale: scale)
+        let color = rssi.map { heatColor($0, scale: scale) } ?? Color.secondary.opacity(0.7)
         context.fill(
             Path(ellipseIn: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)),
             with: .color(color)

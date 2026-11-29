@@ -11,6 +11,24 @@ enum SurveyInterpolator {
         obstacles: [SurveyObstacle] = [],
         power: Double = 2.0
     ) -> Int? {
+        estimate(
+            x: x, y: y, samples: samples, walls: walls, obstacles: obstacles, power: power,
+            value: { $0.rssi })
+    }
+
+    /// Interpolates any per-sample reading (noise floor, SNR, …). `appliesWallLoss`
+    /// is false for readings that are not received power: a noise floor does not
+    /// drop by 8 dB because a wall stands between two points.
+    static func estimate(
+        x: Double,
+        y: Double,
+        samples: [SurveySample],
+        walls: [SurveyWall],
+        obstacles: [SurveyObstacle] = [],
+        power: Double = 2.0,
+        value: (SurveySample) -> Int,
+        appliesWallLoss: Bool = true
+    ) -> Int? {
         guard !samples.isEmpty else { return nil }
         var weighted = 0.0
         var totalWeight = 0.0
@@ -33,10 +51,10 @@ enum SurveyInterpolator {
                 else { return total }
                 return total + (boundary ? obstacle.attenuationDb : 0)
             }
-            let attenuation = wallAttenuation + obstacleAttenuation
-            let value = Double(sample.rssi) - attenuation
+            let attenuation = appliesWallLoss ? wallAttenuation + obstacleAttenuation : 0
+            let reading = Double(value(sample)) - attenuation
             let weight = 1.0 / pow(distance, power)
-            weighted += value * weight
+            weighted += reading * weight
             totalWeight += weight
         }
         guard totalWeight > 0 else { return nil }

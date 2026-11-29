@@ -2993,3 +2993,11 @@
 "No SSH host answered. Check Local Network access, or add the sensor by hand." = "Ни один SSH-хост не ответил. Проверьте доступ к локальной сети или добавьте сенсор вручную.";
 "Search again" = "Искать снова";
 "SSH port 22 open" = "Открыт SSH-порт 22";
+
+/* G9 survey heatmap layers. */
+"Noise floor" = "Уровень шума";
+"AP count" = "Число точек доступа";
+"Interference" = "Интерференция";
+"Layer" = "Слой";
+"· from survey points" = "· по точкам съёмки";
+"· from placed APs" = "· по размещённым точкам доступа";

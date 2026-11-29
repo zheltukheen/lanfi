@@ -23,7 +23,9 @@ enum HeatPalette {
     /// Builds a scale from survey values: the outer tenth on each side is
     /// dropped so one outlier cannot flatten the whole map, a too-narrow span
     /// is widened, and the result stays inside a readable dBm window.
-    static func measured(_ values: [Int], minimumSpan: Double = 10) -> Scale {
+    static func measured(
+        _ values: [Int], minimumSpan: Double = 10, clampToDbm: Bool = true
+    ) -> Scale {
         guard values.count >= 4 else { return .standard }
         let sorted = values.sorted()
         let lastIndex = sorted.count - 1
@@ -33,13 +35,17 @@ enum HeatPalette {
         span = min(span, 60)
         var lower = (low + high) / 2 - span / 2
         var upper = lower + span
-        if lower < -100 {
-            upper += -100 - lower
-            lower = -100
-        }
-        if upper > -20 {
-            lower -= upper - (-20)
-            upper = -20
+        // Only a received-power window is clamped into the dBm range; an SNR
+        // value of 35 dB would otherwise be pushed off the top of the ramp.
+        if clampToDbm {
+            if lower < -100 {
+                upper += -100 - lower
+                lower = -100
+            }
+            if upper > -20 {
+                lower -= upper - (-20)
+                upper = -20
+            }
         }
         return Scale(lower: lower.rounded(), upper: upper.rounded())
     }

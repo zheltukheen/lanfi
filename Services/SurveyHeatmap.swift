@@ -23,6 +23,10 @@ struct SurveyHeatmapRequest: Sendable {
     /// free-space estimate.
     var calibrationDb: Double = 0
     var cutouts: [SurveyCutout] = []
+    /// G9: which reading the grid paints. Measured layers interpolate the walk,
+    /// predicted layers need the placed APs.
+    var layer: SurveyHeatLayer = .signal
+    var apCountThresholdDbm: Int = SurveyHeatLayer.apCountThresholdDbm
 
     var key: String {
         var parts = [
@@ -30,6 +34,7 @@ struct SurveyHeatmapRequest: Sendable {
             "pixel:\(pixelWidth)x\(pixelHeight)",
             "cell:\(cellSize)",
             predictiveMode ? "predictive" : "measured",
+            layer.rawValue,
         ]
         for sample in samples {
             parts.append("s:\(sample.id.uuidString):\(sample.x):\(sample.y):\(sample.rssi)")
@@ -107,15 +112,42 @@ struct SurveyHeatmapRequest: Sendable {
 
     private func estimate(nx: Double, ny: Double) -> Int? {
         guard !cutouts.contains(where: { $0.contains(x: nx, y: ny) }) else { return nil }
-        if predictiveMode && !accessPoints.isEmpty {
-            return SurveyPredictor.estimate(
+        switch layer {
+        case .signal:
+            if predictiveMode && !accessPoints.isEmpty {
+                return SurveyPredictor.estimate(
+                    x: nx, y: ny, accessPoints: accessPoints, walls: walls,
+                    obstacles: obstacles, planWidthMeters: planWidthMeters,
+                    planHeightMeters: planHeightMeters, calibrationDb: calibrationDb,
+                    cutouts: cutouts)
+            }
+            guard !samples.isEmpty else { return nil }
+            return SurveyInterpolator.estimate(
+                x: nx, y: ny, samples: samples, walls: walls, obstacles: obstacles)
+        case .noise, .snr:
+            // A point recorded one serving radio; noise and SNR exist only where
+            // the walk measured them.
+            guard !predictiveMode else { return nil }
+            let usable = samples.filter {
+                SurveyHeatLayer.measuredValue($0, layer: layer) != nil
+            }
+            guard !usable.isEmpty else { return nil }
+            return SurveyInterpolator.estimate(
+                x: nx, y: ny, samples: usable, walls: walls, obstacles: obstacles,
+                value: { SurveyHeatLayer.measuredValue($0, layer: layer) ?? $0.rssi },
+                appliesWallLoss: false)
+        case .apCount, .interference:
+            guard predictiveMode, !accessPoints.isEmpty else { return nil }
+            let predictions = SurveyPredictor.predictions(
                 x: nx, y: ny, accessPoints: accessPoints, walls: walls,
                 obstacles: obstacles, planWidthMeters: planWidthMeters,
                 planHeightMeters: planHeightMeters, calibrationDb: calibrationDb,
                 cutouts: cutouts)
+            if layer == .apCount {
+                return SurveyHeatMetrics.accessPointCount(
+                    predictions, thresholdDbm: apCountThresholdDbm)
+            }
+            return SurveyHeatMetrics.interferenceDb(predictions)
         }
-        guard !samples.isEmpty else { return nil }
-        return SurveyInterpolator.estimate(
-            x: nx, y: ny, samples: samples, walls: walls, obstacles: obstacles)
     }
 }

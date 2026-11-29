@@ -11,6 +11,14 @@
   interval rotates, because tcpdump ignores `-W`'s count then.
 
 ### Added
+- **The survey heatmap paints noise, SNR, AP count and interference, not just
+  signal (G9).** A layer picker in the legend switches the plan between the
+  signal it already showed, the noise floor and SNR recorded with the walk, and
+  two derived from the placed APs: how many radios reach a cell at −70 dBm or
+  better, and the serving-to-interference ratio. SNR gets its own palette window
+  instead of being clamped into the dBm range, and a point with no recorded
+  noise floor is drawn neutral rather than with an invented SNR.
+
 - **AP placement is optimised against the floor, and the design lists what to buy
   (G13).** The Survey planning sheet can place access points with the same 3D
   predictor the heatmap uses, so walls, obstacles, cutouts, antenna patterns and

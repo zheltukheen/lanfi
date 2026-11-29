@@ -2956,3 +2956,11 @@
 "No SSH host answered. Check Local Network access, or add the sensor by hand." = "Aucun hôte SSH n'a répondu. Vérifiez l'accès au réseau local ou ajoutez le capteur à la main.";
 "Search again" = "Rechercher à nouveau";
 "SSH port 22 open" = "Port SSH 22 ouvert";
+
+/* G9 survey heatmap layers. */
+"Noise floor" = "Plancher de bruit";
+"AP count" = "Nombre d'AP";
+"Interference" = "Interférences";
+"Layer" = "Couche";
+"· from survey points" = "· d'après les points relevés";
+"· from placed APs" = "· d'après les AP placés";

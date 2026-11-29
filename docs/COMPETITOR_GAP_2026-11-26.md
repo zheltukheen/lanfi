@@ -73,7 +73,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Legacy 802.11b presence on a channel | inSSIDer, Chanalyzer, LanFi | ✅ basic-rate flag, legacy data-rate count, column + inspector | delivered |
 | Client inventory with capabilities from monitor mode | Acrylic, MetaGeek App, NetAlly | ✅ captured clients + capability card from association IEs | delivered (G8) |
 | RSSI "radar" to physically locate one AP or client | WiFi Lens 1.6, Acrylic | ✅ smoothed RSSI locator on the captured BSSID, labelled signal guidance | delivered (G8b, not direction finding) |
-| 20+ heatmap visualisations (SNR, noise, SIR, AP count, band) | NetSpot, iBwave, NetAlly AirMapper | ◐ measured RSSI heatmap + pass/fail overlay; SNR/noise live in the scan, not per survey point | partly delivered (G9), layers open |
+| 20+ heatmap visualisations (SNR, noise, SIR, AP count, band) | NetSpot, iBwave, NetAlly AirMapper | ✅ signal, noise, SNR, AP count and SIR layers + pass/fail overlay; not the full 20-layer set | partly delivered (G9), band/throughput layers open |
 | User-defined pass/fail validation profiles | NetAlly AutoTest, Sidos, Ekahau, iBwave, LanFi | ✅ per-floor profile (RSSI, throughput, latency) with PDF/HTML verdict | delivered |
 | Network reliability score and problem history | WiFi Lens Pro | ✅ score, grade and ranked problems over the monitor window, also in the report | delivered (G10) |
 | Spectrum recording and replay | WiFi Lens Pro, Chanalyzer | ✅ bounded sweep recording, cadence replay with a scrubber, CSV export of the displayed frame | delivered (G11) |
@@ -571,9 +571,23 @@ taken at (`SurveySample.noiseDbm`), and `SurveyRequirement.minSNR` judges
 RSSI − noise; a point without a noise floor is counted as unmeasured instead of
 failing, and the card says how many those are. Covered by `SurveyTests`.
 
-Not delivered: the extra NetSpot-style layers (SIR, AP count, interference)
-remain open; this slice delivered the verdict, not 20 visualisations. The card
-and the red rings were not viewed in a GUI session here.
+**Extra layers delivered 2026-11-29.** The plan can now paint five readings
+instead of one (`SurveyHeatLayer`): signal, noise floor and SNR from the walk,
+and AP count and interference (SIR) from the placed APs. Noise and SNR
+interpolate the walking points only and deliberately skip wall loss — a noise
+floor does not drop behind a wall — and a point without a recorded floor has no
+SNR dot instead of an invented one. AP count counts radios at or above −70 dBm;
+interference is serving power over the sum of the others, capped at 40 dB, with
+one AP meaning a clean 40. The legend prints the layer's own unit, says whether
+the layer comes from survey points or placed APs, and builds a measured window
+without the dBm clamp for SNR. `SurveyHeatLayerTests` covers the measured
+values, the no-wall-loss interpolation, the count threshold, the interference
+maths and the grids; `HeatPaletteScaleTests` the unclamped window.
+
+Not delivered: band coverage, throughput, latency and issue layers are still
+open, and interference exists only as a prediction — a walk records the serving
+level, not the neighbours. The picker, the coloured dots and the legend were not
+viewed in a GUI session here.
 
 ### G10 — Reliability score and problem history (P2, S/M)
 

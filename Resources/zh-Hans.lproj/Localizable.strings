@@ -2956,3 +2956,11 @@
 "No SSH host answered. Check Local Network access, or add the sensor by hand." = "没有 SSH 主机响应。请检查本地网络访问权限，或手动添加传感器。";
 "Search again" = "重新搜索";
 "SSH port 22 open" = "SSH 端口 22 已开放";
+
+/* G9 survey heatmap layers. */
+"Noise floor" = "噪声底";
+"AP count" = "AP 数量";
+"Interference" = "干扰";
+"Layer" = "图层";
+"· from survey points" = "· 来自测量点";
+"· from placed APs" = "· 来自已放置的 AP";
