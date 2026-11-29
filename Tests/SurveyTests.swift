@@ -93,6 +93,26 @@ final class SurveyTests: XCTestCase {
         XCTAssertEqual(requirement.minimumRSSI(band: nil), -70)
     }
 
+    func testSNRFloorUsesThePointsNoiseAndSkipsUnknown() {
+        let requirement = SurveyRequirement(
+            isEnabled: true, minRSSI: -90, minSNR: 25)
+        let good = SurveySample(
+            id: UUID(), x: 0.1, y: 0.1, rssi: -55, ssid: "Lab",
+            bssid: "AA:00:00:00:00:01", recordedAt: Date(), noiseDbm: -92)
+        let noisy = SurveySample(
+            id: UUID(), x: 0.2, y: 0.1, rssi: -55, ssid: "Lab",
+            bssid: "AA:00:00:00:00:02", recordedAt: Date(), noiseDbm: -70)
+        let unknown = SurveySample(
+            id: UUID(), x: 0.3, y: 0.1, rssi: -55, ssid: "Lab",
+            bssid: "AA:00:00:00:00:03", recordedAt: Date())
+        let report = SurveyValidator.evaluate(
+            samples: [good, noisy, unknown], requirement: requirement)
+        XCTAssertEqual(report?.failures.count, 1)
+        XCTAssertEqual(report?.failures.first?.sampleID, noisy.id)
+        XCTAssertEqual(report?.unmeasuredSNR, 1)
+        XCTAssertTrue(requirement.summary.contains("SNR ≥ 25 dB"))
+    }
+
     func testRequirementDecodesWithoutPerBandFloors() throws {
         let json = #"{"id":"1B4E28BA-2FA1-11D2-883F-0016D3CCA427","isEnabled":true,"minRSSI":-68}"#
         let requirement = try JSONDecoder().decode(

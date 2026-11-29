@@ -2887,3 +2887,11 @@
 "No network in this scan advertises a rate a capacity can be estimated from." = "本次扫描中没有网络公布可用于估算容量的速率。";
 
 "Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement." = "仅为估算：PHY 速率 × 55% 空口效率 ÷ 每客户端目标。不模拟竞争，也不是实测。";
+
+"Check SNR" = "检查 SNR";
+
+"Min SNR %lld dB" = "最低 SNR %lld dB";
+
+"%lld points have no noise floor and are not judged on SNR." = "%lld 个点没有噪声底，不参与 SNR 判定。";
+
+"SNR %lld < %lld dB" = "SNR %lld < %lld dB";

@@ -2924,3 +2924,11 @@
 "No network in this scan advertises a rate a capacity can be estimated from." = "Ни одна сеть в скане не сообщает скорость, по которой можно оценить ёмкость.";
 
 "Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement." = "Только оценка: PHY-скорость × 55 % эффективности airtime ÷ цель на клиента. Не моделирует конкуренцию и не является измерением.";
+
+"Check SNR" = "Проверить SNR";
+
+"Min SNR %lld dB" = "Мин. SNR %lld дБ";
+
+"%lld points have no noise floor and are not judged on SNR." = "%lld точек без уровня шума — по SNR не оцениваются.";
+
+"SNR %lld < %lld dB" = "SNR %lld < %lld дБ";

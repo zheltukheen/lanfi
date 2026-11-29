@@ -23,6 +23,9 @@ struct SurveySample: Codable, Identifiable, Equatable {
     /// G7: the BSSID advertised only 802.11b basic rates when the point was
     /// taken. Optional so older walks decode and an unknown stays unknown.
     var legacyOnly: Bool? = nil
+    /// G9: the noise floor at capture time, so an SNR floor can be judged
+    /// without inventing a value for older points.
+    var noiseDbm: Int? = nil
 }
 
 struct SurveyPoint: Codable, Equatable {

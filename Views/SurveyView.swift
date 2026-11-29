@@ -469,6 +469,32 @@ struct SurveyView: View {
                                 .font(.caption2.monospacedDigit())
                         }
                     }
+                    Toggle(
+                        "Check SNR",
+                        isOn: Binding(
+                            get: { survey.requirement.judgesSNR },
+                            set: { enabled in
+                                var updated = survey.requirement
+                                updated.minSNR = enabled ? 25 : nil
+                                survey.updateRequirement(updated)
+                            })
+                    )
+                    .font(.caption2)
+                    if requirement.judgesSNR {
+                        Stepper(
+                            value: Binding(
+                                get: { survey.requirement.minSNR ?? 25 },
+                                set: { value in
+                                    var updated = survey.requirement
+                                    updated.minSNR = value
+                                    survey.updateRequirement(updated)
+                                }),
+                            in: 5...45, step: 5
+                        ) {
+                            Text("Min SNR \(survey.requirement.minSNR ?? 25) dB")
+                                .font(.caption2.monospacedDigit())
+                        }
+                    }
                     Text(requirement.summary)
                         .font(.caption2)
                         .foregroundColor(.secondary)
@@ -488,6 +514,14 @@ struct SurveyView: View {
                         if unmeasured > 0 {
                             Text(
                                 "\(unmeasured) points have no throughput/latency measurement and are not judged on it."
+                            )
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if report.unmeasuredSNR > 0 {
+                            Text(
+                                "\(report.unmeasuredSNR) points have no noise floor and are not judged on SNR."
                             )
                             .font(.caption2)
                             .foregroundColor(.secondary)

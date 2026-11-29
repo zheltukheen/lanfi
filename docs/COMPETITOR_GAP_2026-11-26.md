@@ -516,8 +516,12 @@ general value, print in the requirement summary, and are edited per band in the
 Pass/fail card. `SurveyValidator` applies the floor for the point's band; a file
 without the new keys still decodes. Covered by `SurveyTests`.
 
-Not delivered: noise/SNR criteria (they are not recorded per point, so judging them would mean
-inventing numbers). The extra NetSpot-style layers (SIR, AP count, interference)
+**SNR criterion delivered 2026-11-28.** A point records the noise floor it was
+taken at (`SurveySample.noiseDbm`), and `SurveyRequirement.minSNR` judges
+RSSI − noise; a point without a noise floor is counted as unmeasured instead of
+failing, and the card says how many those are. Covered by `SurveyTests`.
+
+Not delivered: the extra NetSpot-style layers (SIR, AP count, interference)
 remain open; this slice delivered the verdict, not 20 visualisations. The card
 and the red rings were not viewed in a GUI session here.
 

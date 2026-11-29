@@ -2887,3 +2887,11 @@
 "No network in this scan advertises a rate a capacity can be estimated from." = "Kein Netz in diesem Scan nennt eine Rate, aus der sich die Kapazität schätzen lässt.";
 
 "Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement." = "Nur eine Schätzung: PHY-Rate × 55 % Airtime-Effizienz ÷ Ziel pro Client. Keine Kontention-Simulation und keine Messung.";
+
+"Check SNR" = "SNR prüfen";
+
+"Min SNR %lld dB" = "Min. SNR %lld dB";
+
+"%lld points have no noise floor and are not judged on SNR." = "%lld Punkte haben keinen Rauschpegel und werden nicht nach SNR bewertet.";
+
+"SNR %lld < %lld dB" = "SNR %lld < %lld dB";

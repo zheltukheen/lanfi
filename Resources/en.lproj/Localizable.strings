@@ -2888,3 +2888,11 @@
 "No network in this scan advertises a rate a capacity can be estimated from." = "No network in this scan advertises a rate a capacity can be estimated from.";
 
 "Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement." = "Estimate only: PHY rate × 55% airtime efficiency ÷ target per client. It does not simulate contention and is not a measurement.";
+
+"Check SNR" = "Check SNR";
+
+"Min SNR %lld dB" = "Min SNR %lld dB";
+
+"%lld points have no noise floor and are not judged on SNR." = "%lld points have no noise floor and are not judged on SNR.";
+
+"SNR %lld < %lld dB" = "SNR %lld < %lld dB";

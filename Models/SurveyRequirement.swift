@@ -22,6 +22,7 @@ enum SurveyValidator {
         var failures: [SurveyValidationReport.Failure] = []
         var unmeasuredThroughput = 0
         var unmeasuredLatency = 0
+        var unmeasuredSNR = 0
 
         for sample in samples {
             var reasons: [String] = []
@@ -41,6 +42,18 @@ enum SurveyValidator {
                     }
                 } else {
                     unmeasuredThroughput += 1
+                }
+            }
+            if let minSNR = requirement.minSNR {
+                if let noise = sample.noiseDbm {
+                    let snr = sample.rssi - noise
+                    if snr < minSNR {
+                        reasons.append(
+                            String(
+                                format: String(localized: "SNR %lld < %lld dB"), snr, minSNR))
+                    }
+                } else {
+                    unmeasuredSNR += 1
                 }
             }
             if let maxLatency = requirement.maxLatencyMilliseconds {
@@ -67,7 +80,8 @@ enum SurveyValidator {
             failures: failures,
             unmeasuredThroughput: unmeasuredThroughput,
             unmeasuredLatency: unmeasuredLatency,
-            worstRegion: worstRegion(for: failures))
+            worstRegion: worstRegion(for: failures),
+            unmeasuredSNR: unmeasuredSNR)
     }
 
     /// Buckets failures into a 3×3 grid and names the fullest bucket, so the

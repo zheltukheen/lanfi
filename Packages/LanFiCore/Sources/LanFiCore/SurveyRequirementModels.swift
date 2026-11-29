@@ -18,11 +18,14 @@ public struct SurveyRequirement: Codable, Equatable, Identifiable, Sendable {
     /// "6GHz"). Absent or missing keys fall back to `minRSSI`. Optional so survey
     /// files written before this field still decode.
     public var minRSSIByBand: [String: Int]?
+    /// G9: an optional SNR floor. A point without a noise floor is counted as
+    /// unmeasured, never as a failure.
+    public var minSNR: Int?
 
     public init(
         id: UUID = UUID(), isEnabled: Bool = false, minRSSI: Int = -67,
         minThroughputMbps: Double? = nil, maxLatencyMilliseconds: Double? = nil,
-        minRSSIByBand: [String: Int]? = nil
+        minRSSIByBand: [String: Int]? = nil, minSNR: Int? = nil
     ) {
         self.id = id
         self.isEnabled = isEnabled
@@ -30,6 +33,7 @@ public struct SurveyRequirement: Codable, Equatable, Identifiable, Sendable {
         self.minThroughputMbps = minThroughputMbps
         self.maxLatencyMilliseconds = maxLatencyMilliseconds
         self.minRSSIByBand = minRSSIByBand
+        self.minSNR = minSNR
     }
 
     /// The floor that applies to a sample's band; a point with no band, or a
@@ -49,6 +53,7 @@ public struct SurveyRequirement: Codable, Equatable, Identifiable, Sendable {
 
     public var judgesThroughput: Bool { minThroughputMbps != nil }
     public var judgesLatency: Bool { maxLatencyMilliseconds != nil }
+    public var judgesSNR: Bool { minSNR != nil }
 
     /// "RSSI ≥ -67 dBm · ≥ 50 Mbps · ≤ 60 ms"
     public var summary: String {
@@ -62,6 +67,9 @@ public struct SurveyRequirement: Codable, Equatable, Identifiable, Sendable {
         }
         if let maxLatencyMilliseconds {
             parts.append(String(format: "≤ %.0f ms", maxLatencyMilliseconds))
+        }
+        if let minSNR {
+            parts.append(String(format: "SNR ≥ %lld dB", minSNR))
         }
         return parts.joined(separator: " · ")
     }
@@ -94,18 +102,22 @@ public struct SurveyValidationReport: Equatable, Sendable {
     /// from that criterion instead of being marked failed.
     public let unmeasuredThroughput: Int
     public let unmeasuredLatency: Int
+    /// Points without a noise floor, so the SNR criterion could not be judged.
+    public let unmeasuredSNR: Int
     /// The worst third of the plan, e.g. "south-east area".
     public let worstRegion: String?
 
     public init(
         requirement: SurveyRequirement, evaluated: Int, failures: [Failure],
-        unmeasuredThroughput: Int, unmeasuredLatency: Int, worstRegion: String?
+        unmeasuredThroughput: Int, unmeasuredLatency: Int, worstRegion: String?,
+        unmeasuredSNR: Int = 0
     ) {
         self.requirement = requirement
         self.evaluated = evaluated
         self.failures = failures
         self.unmeasuredThroughput = unmeasuredThroughput
         self.unmeasuredLatency = unmeasuredLatency
+        self.unmeasuredSNR = unmeasuredSNR
         self.worstRegion = worstRegion
     }
 

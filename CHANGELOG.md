@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- **Survey pass/fail can judge SNR (G9).** Points now keep the noise floor they
+  were taken at, and an optional SNR floor is checked against RSSI − noise;
+  points without a noise floor are reported as unmeasured rather than failed.
+
 - **Client Analytics estimates per-AP capacity (G13).** A card ranks the
   strongest APs by estimated clients at a target throughput, using the PHY rate
   for the AP's band, width, generation and streams × 55% airtime efficiency. It
