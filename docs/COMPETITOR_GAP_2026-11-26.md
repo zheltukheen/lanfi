@@ -828,9 +828,25 @@ discovery probe's flags, scoped-PDU parsing and the eight-character password
 rule. No real switch was queried here, so the discovery exchange and the report
 handling are reasoned from RFC 3414/3826 rather than observed.
 
-Not delivered: a device behind a downstream switch still reports that switch's
-port rather than the edge port (that needs a walk of the next switch). No real
-switch was queried here — the decoders and the walk wire format are covered by `LanFiCoreTests.BridgeMIBTests`,
+**Edge port across one downstream switch delivered 2026-11-30.** LLDP now decodes
+`lldpRemManAddrTable` (`1.0.8802.1.1.2.1.4.2.1.2`), so a neighbour carries the
+IPv4 address it advertises for management; an IPv6 or unknown address family
+stays nil instead of being guessed. `SwitchPathResolver` and `SwitchPath` turn
+one switch's answer into a step, mark the step as leading onward when a
+neighbour sits on that port, and chain the next switch's answer into one path
+(`core-sw · Gi1/0/24 · VLAN 20 · office → access-sw · Gi0/7`). The lookup sheet
+offers “Read next switch at <addr>” from the advertised address, reuses the same
+community or USM credentials for that one read, says plainly when no address was
+advertised, and leaves the path unresolved when the next switch never learned the
+MAC; the scanner inspector shows the result as a Path row. The twelve table walks
+of one read now run concurrently (each `SNMPClient.walk` opens its own socket),
+so a slow switch no longer costs one timeout per table.
+
+Not delivered: a path deeper than two switches still needs the operator to follow
+the second hop, and that read needs the next switch to answer SNMP with the same
+credentials. No real switch was queried here — the decoders and the walk wire
+format are covered by `LanFiCoreTests.BridgeMIBTests`,
+`LanFiCoreTests.SwitchPathTests`,
 `LanFiCoreTests.DeviceInventoryTests` and `Tests/SwitchInventoryTests`; the
 sheet, its table and the trust actions were not opened in a GUI session.
 

@@ -2979,3 +2979,5 @@
 "Signal improved" = "信号提升";
 "New network appeared" = "出现新网络";
 "Network disappeared" = "网络消失";
+"Read next switch at %@" = "读取下一个交换机（%@）";
+"This switch did not advertise a management address for its uplink. Enter the next switch's address above and read again." = "该交换机未通告其上行链路的管理地址。请在上方输入下一个交换机的地址后重新读取。";

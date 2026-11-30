@@ -2979,3 +2979,5 @@
 "Signal improved" = "Signal amélioré";
 "New network appeared" = "Nouveau réseau apparu";
 "Network disappeared" = "Réseau disparu";
+"Read next switch at %@" = "Lire le commutateur suivant sur %@";
+"This switch did not advertise a management address for its uplink. Enter the next switch's address above and read again." = "Ce commutateur n'annonce pas d'adresse de gestion pour son uplink. Saisissez l'adresse du commutateur suivant ci-dessus et relisez.";

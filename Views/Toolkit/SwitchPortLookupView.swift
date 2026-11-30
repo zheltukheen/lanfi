@@ -7,7 +7,7 @@ import SwiftUI
 struct SwitchPortLookupView: View {
     let device: LANDevice?
     let gateway: String?
-    let onResult: (SwitchInventory, String) -> Void
+    let onResult: (SwitchPath, SwitchInventory, String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var host: String
@@ -21,12 +21,13 @@ struct SwitchPortLookupView: View {
     @State private var v3PrivacyPassword = ""
     @State private var isReading = false
     @State private var inventory: SwitchInventory?
+    @State private var path: SwitchPath?
     @State private var errorMessage: String?
     @State private var onlyThisDevice: Bool
 
     init(
         device: LANDevice?, gateway: String?,
-        onResult: @escaping (SwitchInventory, String) -> Void
+        onResult: @escaping (SwitchPath, SwitchInventory, String) -> Void
     ) {
         self.device = device
         self.gateway = gateway
@@ -184,6 +185,7 @@ struct SwitchPortLookupView: View {
                                     .textSelection(.enabled)
                             }
                         }
+                        followUplinkRow
                     } else if device.mac != nil {
                         Text(
                             "Not in this switch's forwarding table. It may be behind another switch, on Wi-Fi, or silent right now."
@@ -205,6 +207,40 @@ struct SwitchPortLookupView: View {
                     columns: columns(inventory), rows: rows, initialKey: "port"
                 )
                 .frame(height: ToolkitTableHeight.rows(rows.count, row: 26))
+            }
+        }
+    }
+
+    /// The device sits on a port with another switch behind it, so the edge
+    /// port is on that switch. It is followed only when LLDP advertised an
+    /// address to read; otherwise the sheet says what to type instead of
+    /// guessing a name.
+    @ViewBuilder
+    private var followUplinkRow: some View {
+        if let hop = path?.pendingHop {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                if let path, path.steps.count > 1 {
+                    Text(path.text)
+                        .font(.caption)
+                        .textSelection(.enabled)
+                }
+                if let address = hop.managementAddress {
+                    AppButton(
+                        "Read next switch at \(address)",
+                        systemImage: "arrow.turn.down.right", tone: .quiet,
+                        isBusy: isReading, isEnabled: !isReading
+                    ) {
+                        host = address
+                        read(after: path)
+                    }
+                } else {
+                    Text(
+                        "This switch did not advertise a management address for its uplink. Enter the next switch's address above and read again."
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
@@ -279,7 +315,10 @@ struct SwitchPortLookupView: View {
         return useV3 ? v3Credentials.isValid : !community.isEmpty
     }
 
-    private func read() {
+    /// Reads the switch in the address field. `after` carries the path so far
+    /// when this read follows an uplink, so the answer is appended instead of
+    /// starting a new path.
+    private func read(after previous: SwitchPath? = nil) {
         guard !isReading else { return }
         errorMessage = nil
         let address = host.trimmingCharacters(in: .whitespaces)
@@ -298,7 +337,14 @@ struct SwitchPortLookupView: View {
                     ? service.read(host: address, credentials: credentials)
                     : service.read(host: address, community: community)
                 inventory = read
-                onResult(read, address)
+                var updated = previous ?? SwitchPath(mac: device?.mac ?? "")
+                if let mac = device?.mac,
+                    let step = SwitchPathResolver.step(mac: mac, in: read, host: address)
+                {
+                    updated = updated.appending(step)
+                }
+                path = updated
+                onResult(updated, read, address)
             } catch {
                 errorMessage = error.localizedDescription
             }

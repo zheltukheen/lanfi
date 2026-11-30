@@ -2980,3 +2980,5 @@
 "Signal improved" = "Signal improved";
 "New network appeared" = "New network appeared";
 "Network disappeared" = "Network disappeared";
+"Read next switch at %@" = "Read next switch at %@";
+"This switch did not advertise a management address for its uplink. Enter the next switch's address above and read again." = "This switch did not advertise a management address for its uplink. Enter the next switch's address above and read again.";

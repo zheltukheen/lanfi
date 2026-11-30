@@ -75,8 +75,8 @@ struct LANScannerToolView: View {
         .sheet(isPresented: $showingSwitchLookup) {
             SwitchPortLookupView(
                 device: selectedDevice, gateway: model.result?.gateway
-            ) { inventory, host in
-                model.applySwitchInventory(inventory, host: host)
+            ) { path, inventory, host in
+                model.applySwitchPath(path, inventory: inventory, host: host)
             }
         }
     }
@@ -574,6 +574,9 @@ struct LANScannerToolView: View {
                         }
                         if let uplink = inventory.uplinkDescription(for: entry) {
                             inspectorRow("Uplink", uplink)
+                        }
+                        if let path = model.switchPath, path.steps.count > 1 {
+                            inspectorRow("Path", path.text)
                         }
                     } else if let host = model.switchHost {
                         Text(

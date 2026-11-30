@@ -2979,3 +2979,5 @@
 "Signal improved" = "Signal verbessert";
 "New network appeared" = "Neues Netz erschienen";
 "Network disappeared" = "Netz verschwunden";
+"Read next switch at %@" = "Nächsten Switch unter %@ lesen";
+"This switch did not advertise a management address for its uplink. Enter the next switch's address above and read again." = "Dieser Switch hat für seinen Uplink keine Management-Adresse angekündigt. Geben Sie oben die Adresse des nächsten Switches ein und lesen Sie erneut.";

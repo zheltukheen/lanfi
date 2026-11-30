@@ -270,10 +270,15 @@ public struct LLDPNeighbour: Equatable, Sendable {
     public let chassisID: String?
     /// `lldpRemSysDesc`, the advertised model and software version.
     public let systemDescription: String?
+    /// `lldpRemManAddr` as an IPv4 dotted quad. This is the address the far end
+    /// says it can be managed on, which is what makes following an uplink to the
+    /// next switch possible without typing its name by hand.
+    public let managementAddress: String?
 
     public init(
         localPort: Int, systemName: String? = nil, portDescription: String? = nil,
-        portID: String? = nil, chassisID: String? = nil, systemDescription: String? = nil
+        portID: String? = nil, chassisID: String? = nil, systemDescription: String? = nil,
+        managementAddress: String? = nil
     ) {
         self.localPort = localPort
         self.systemName = systemName
@@ -281,6 +286,7 @@ public struct LLDPNeighbour: Equatable, Sendable {
         self.portID = portID
         self.chassisID = chassisID
         self.systemDescription = systemDescription
+        self.managementAddress = managementAddress
     }
 
     public var id: String { "\(localPort)" }
@@ -310,7 +316,12 @@ public enum LLDP {
     public static let remPortDesc = "1.0.8802.1.1.2.1.4.1.1.8"
     public static let remSystemName = "1.0.8802.1.1.2.1.4.1.1.9"
     public static let remSystemDesc = "1.0.8802.1.1.2.1.4.1.1.10"
-    public static let walkRoots = [remChassisId, remPortId, remPortDesc, remSystemName, remSystemDesc]
+    /// `lldpRemManAddrTable`: the far end's own management address, indexed by
+    /// `timeMark.localPortNum.remIndex.subtype.addr…`.
+    public static let remManAddr = "1.0.8802.1.1.2.1.4.2.1.2"
+    public static let walkRoots = [
+        remChassisId, remPortId, remPortDesc, remSystemName, remSystemDesc, remManAddr,
+    ]
 
     public static func decode(_ varBinds: [SNMPVarBind]) -> [LLDPNeighbour] {
         var names: [Int: String] = [:]
@@ -318,25 +329,47 @@ public enum LLDP {
         var portIDs: [Int: String] = [:]
         var chassis: [Int: String] = [:]
         var systemDescriptions: [Int: String] = [:]
+        var managementAddresses: [Int: String] = [:]
         for bind in varBinds {
             collect(bind, prefix: remSystemName, into: &names)
             collect(bind, prefix: remPortDesc, into: &descriptions)
             collect(bind, prefix: remPortId, into: &portIDs)
             collect(bind, prefix: remChassisId, into: &chassis)
             collect(bind, prefix: remSystemDesc, into: &systemDescriptions)
+            collectManagementAddress(bind, into: &managementAddresses)
         }
         let localPorts = Set(names.keys)
             .union(descriptions.keys)
             .union(portIDs.keys)
             .union(chassis.keys)
             .union(systemDescriptions.keys)
+            .union(managementAddresses.keys)
             .sorted()
         return localPorts.map {
             LLDPNeighbour(
                 localPort: $0, systemName: names[$0], portDescription: descriptions[$0],
                 portID: portIDs[$0], chassisID: chassis[$0],
-                systemDescription: systemDescriptions[$0])
+                systemDescription: systemDescriptions[$0],
+                managementAddress: managementAddresses[$0])
         }
+    }
+
+    /// `LldpManAddress` carries the address family in its first octet (1 IPv4,
+    /// 2 IPv6); only IPv4 is rendered, because a typed address is what the next
+    /// switch's SNMP read needs and IPv6 literals here would have to be
+    /// re-typed anyway. Anything else stays nil rather than guessing.
+    private static func collectManagementAddress(
+        _ bind: SNMPVarBind, into storage: inout [Int: String]
+    ) {
+        guard bind.oid.hasPrefix(remManAddr + "."),
+            let components = suffix(bind.oid, after: remManAddr), components.count >= 5,
+            storage[components[1]] == nil
+        else { return }
+        guard case .octets(let bytes) = bind.value, bytes.count >= 5, bytes[0] == 1 else {
+            return
+        }
+        let address = bytes[1...4].map(String.init).joined(separator: ".")
+        storage[components[1]] = address
     }
 
     /// LLDP table indices are `timeMark.localPortNum.remIndex`; the local port

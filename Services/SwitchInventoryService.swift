@@ -22,7 +22,7 @@ enum SwitchInventoryError: LocalizedError, Equatable {
 /// Read-only and bounded: every table is a GETNEXT walk capped at `maxRows`,
 /// the community or the SNMPv3 credentials are used for this read only, and
 /// nothing is written to the switch.
-struct SwitchInventoryService {
+struct SwitchInventoryService: Sendable {
     var maxRows = 500
     var timeout: TimeInterval = 2
 
@@ -46,17 +46,35 @@ struct SwitchInventoryService {
     /// One table walk per root, shared by both SNMP versions so the two paths
     /// cannot drift apart.
     private func read(
-        walk: (String) async throws -> [(oid: String, value: SNMPValue)]
+        walk: @escaping @Sendable (String) async throws -> [(oid: String, value: SNMPValue)]
     ) async throws -> SwitchInventory {
+        // Every table is an independent GETNEXT walk and each call opens its own
+        // socket, so they run together: a switch that answers slowly used to pay
+        // one timeout per table, twelve times over, before the sheet showed
+        // anything. Order is restored below because the decoder does not care.
+        let roots = BridgeMIB.walkRoots + LLDP.walkRoots
+        let walked = await withTaskGroup(
+            of: (index: Int, rows: [(oid: String, value: SNMPValue)]).self
+        ) { group in
+            for (index, root) in roots.enumerated() {
+                group.addTask {
+                    (index, (try? await walk(root)) ?? [])
+                }
+            }
+            var collected: [(index: Int, rows: [(oid: String, value: SNMPValue)])] = []
+            for await result in group { collected.append(result) }
+            return collected.sorted { $0.index < $1.index }
+        }
+
         var varBinds: [SNMPVarBind] = []
         var answeredTables = 0
 
-        for root in BridgeMIB.walkRoots + LLDP.walkRoots {
-            let rows = try? await walk(root)
-            guard let rows, !rows.isEmpty else { continue }
+        for result in walked where !result.rows.isEmpty {
             answeredTables += 1
             varBinds.append(
-                contentsOf: rows.map { SNMPVarBind(oid: $0.oid, value: Self.rawValue($0.value)) })
+                contentsOf: result.rows.map {
+                    SNMPVarBind(oid: $0.oid, value: Self.rawValue($0.value))
+                })
         }
 
         guard answeredTables > 0 else { throw SwitchInventoryError.noAnswer }
@@ -65,7 +83,7 @@ struct SwitchInventoryService {
         return SwitchInventory(bridge: bridge, neighbours: LLDP.decode(varBinds))
     }
 
-    static func rawValue(_ value: SNMPValue) -> SNMPRawValue {
+    nonisolated static func rawValue(_ value: SNMPValue) -> SNMPRawValue {
         switch value {
         case .integer(let value): return .integer(value)
         case .counter(let value): return .counter(value)

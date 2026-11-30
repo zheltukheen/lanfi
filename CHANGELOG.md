@@ -18,6 +18,16 @@
   lone `file0` takes the named path, and the file-count picker is off while the
   interval rotates, because tcpdump ignores `-W`'s count then.
 
+### Added
+- **The switch lookup follows one uplink to the edge port (G15).** A MAC learned
+  on a port with a switch behind it used to end at that uplink; LLDP now carries
+  the neighbour's advertised management address (`lldpRemManAddrTable`), so the
+  sheet offers “Read next switch at <addr>”, chains both answers into one path
+  (`core-sw · Gi1/0/24 · VLAN 20 · office → access-sw · Gi0/7`) and the scanner
+  inspector shows it as a Path row. When the neighbour advertises no IPv4
+  address the sheet says to type it instead of guessing, and a MAC the next
+  switch never learned leaves the path unresolved.
+
 ### Changed
 - **One status pill and one section caption for the whole app.** The toolkit kept
   its own pill, tone and caption next to the shared `StatusPill`/`SectionLabel`:

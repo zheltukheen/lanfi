@@ -17,6 +17,9 @@ final class LANScannerToolModel: ObservableObject {
     /// was learned after the lookup sheet closes.
     @Published private(set) var switchInventory: SwitchInventory?
     @Published private(set) var switchHost: String?
+    /// The switches that answered for the device, in read order. Two steps mean
+    /// the device was behind an uplink and the edge port is on the second one.
+    @Published private(set) var switchPath: SwitchPath?
     @Published var guardEnabled: Bool {
         didSet {
             defaults.set(guardEnabled, forKey: Self.guardKey)
@@ -152,14 +155,16 @@ final class LANScannerToolModel: ObservableObject {
 
     // MARK: - Switch
 
-    func applySwitchInventory(_ inventory: SwitchInventory, host: String) {
+    func applySwitchPath(_ path: SwitchPath, inventory: SwitchInventory, host: String) {
         switchInventory = inventory
         switchHost = host
+        switchPath = path
     }
 
     func clearSwitchInventory() {
         switchInventory = nil
         switchHost = nil
+        switchPath = nil
     }
 
     func switchPort(for device: LANDevice) -> SwitchPortEntry? {

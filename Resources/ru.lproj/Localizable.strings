@@ -3016,3 +3016,5 @@
 "Signal improved" = "Сигнал улучшился";
 "New network appeared" = "Появилась новая сеть";
 "Network disappeared" = "Сеть исчезла";
+"Read next switch at %@" = "Прочитать следующий коммутатор: %@";
+"This switch did not advertise a management address for its uplink. Enter the next switch's address above and read again." = "Этот коммутатор не объявил адрес управления для аплинка. Введите выше адрес следующего коммутатора и прочитайте снова.";
