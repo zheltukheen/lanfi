@@ -110,6 +110,7 @@ struct SubnetToolView: View {
             Spacer()
             Text(value)
                 .font(.caption.monospaced())
+                .textSelection(.enabled)
         }
     }
 
@@ -136,7 +137,6 @@ struct SubnetToolView: View {
             Usable: \(subnet.firstUsable?.description ?? "—") – \(subnet.lastUsable?.description ?? "—")
             Hosts: \(subnet.usableHosts)
             """
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        Clipboard.copy(text)
     }
 }

@@ -421,8 +421,7 @@ struct DeviceShelfView: View {
     }
 
     private func copyText(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        Clipboard.copy(text)
     }
 
     private func deviceDetails(_ device: ShelfDevice) -> String {
@@ -845,8 +844,7 @@ struct DeviceShelfView: View {
     }
 
     private func copyLabelLink(_ tag: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(DeviceShelfAsset.deepLink(for: tag), forType: .string)
+        Clipboard.copy(DeviceShelfAsset.deepLink(for: tag))
     }
 
     private func saveLabelPNG(_ tag: String) {
@@ -904,8 +902,7 @@ struct DeviceShelfView: View {
     }
 
     private func copyToPasteboard() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(model.csv, forType: .string)
+        Clipboard.copy(model.csv)
     }
 }
 

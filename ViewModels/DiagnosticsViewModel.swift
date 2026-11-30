@@ -92,8 +92,7 @@ final class DiagnosticsViewModel: ObservableObject {
         for check in report.checks {
             lines.append("[\(check.status.label)] \(check.title): \(check.value) — \(check.detail)")
         }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        Clipboard.copy(lines: lines)
     }
 
     private func startMonitoring() {

@@ -247,10 +247,9 @@ struct GeneralSettingsPage: View {
                         URL(string: "https://github.com/zheltukheen/lanfi/releases/latest")!)
                 }
                 Button("Copy Homebrew Command") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(
-                        "brew tap zheltukheen/lanfi https://github.com/zheltukheen/lanfi && brew trust zheltukheen/lanfi && brew install --cask lanfi",
-                        forType: .string)
+                    Clipboard.copy(
+                        "brew tap zheltukheen/lanfi https://github.com/zheltukheen/lanfi && brew trust zheltukheen/lanfi && brew install --cask lanfi"
+                    )
                 }
             }
         }

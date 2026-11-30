@@ -176,8 +176,7 @@ extension AnalyzerViewModel {
 
     func copySelectedNetworks() {
         let lines = selectedNetworks.map { "\($0.displaySSID) · \($0.bssid)" }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        Clipboard.copy(lines: lines)
     }
 
     func exportSelectedCSV() {

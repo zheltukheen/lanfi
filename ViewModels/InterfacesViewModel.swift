@@ -41,7 +41,6 @@ final class InterfacesViewModel: ObservableObject {
                     + "RX \(interface.rxLabel) TX \(interface.txLabel)"
             )
         }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        Clipboard.copy(lines: lines)
     }
 }

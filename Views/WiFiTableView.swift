@@ -754,8 +754,7 @@ struct WiFiTableView: NSViewRepresentable {
 
         private func copyToPasteboard(_ string: String) {
             guard !string.isEmpty else { return }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(string, forType: .string)
+            Clipboard.copy(string)
         }
 
     }

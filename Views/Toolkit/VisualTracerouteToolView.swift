@@ -438,8 +438,7 @@ struct VisualTracerouteToolView: View {
     }
 
     private func copyRoute() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(model.copyText, forType: .string)
+        Clipboard.copy(model.copyText)
     }
 
     private func locationTitle(_ hop: VisualTracerouteHop) -> String {

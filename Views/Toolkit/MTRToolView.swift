@@ -269,8 +269,7 @@ struct MTRToolView: View {
                 "\(hop.hop)\t\(hop.address ?? "*")\tloss \(String(format: "%.0f", hop.lossPercent))%\tsent \(hop.sent)\tavg \(ToolkitFormat.milliseconds(hop.averageMilliseconds))\tjitter \(ToolkitFormat.milliseconds(hop.jitterMilliseconds))"
             )
         }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        Clipboard.copy(lines: lines)
     }
 }
 

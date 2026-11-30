@@ -70,7 +70,6 @@ enum TerminalLauncher {
 
     /// The "copy the command instead" path, for users with another terminal.
     static func copy(_ command: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(command, forType: .string)
+        Clipboard.copy(command)
     }
 }

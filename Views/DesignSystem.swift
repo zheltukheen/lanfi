@@ -117,6 +117,7 @@ struct StatTile: View {
             Text(verbatim: value)
                 .font(Theme.Typography.metric)
                 .foregroundColor(tint)
+                .textSelection(.enabled)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(verbatim: label)

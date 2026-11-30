@@ -182,7 +182,6 @@ struct GeoIPToolView: View {
             Coordinates: \(report.coordinateText)
             Timezone: \(report.timezone) \(report.utcOffset)
             """
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        Clipboard.copy(text)
     }
 }

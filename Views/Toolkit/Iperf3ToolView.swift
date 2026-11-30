@@ -141,9 +141,7 @@ struct Iperf3ToolView: View {
             }
             HStack(spacing: 8) {
                 AppButton("Copy brew command", tone: .quiet) {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(
-                        ToolInstaller.command(for: "iperf3"), forType: .string)
+                    Clipboard.copy(ToolInstaller.command(for: "iperf3"))
                 }
                 Text("Homebrew is required; a server must run on the target.")
                     .font(.caption2)
@@ -290,7 +288,6 @@ struct Iperf3ToolView: View {
             Sent: \(report.sentMegabitsPerSecond.map { String(format: "%.1f Mbps", $0) } ?? "—")
             Received: \(report.receivedMegabitsPerSecond.map { String(format: "%.1f Mbps", $0) } ?? "—")
             """
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        Clipboard.copy(text)
     }
 }

@@ -58,7 +58,6 @@ final class NATToolModel: ObservableObject {
         for probe in report.probes {
             lines.append("\(probe.server.label)\t\(probe.answerText)")
         }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        Clipboard.copy(lines: lines)
     }
 }

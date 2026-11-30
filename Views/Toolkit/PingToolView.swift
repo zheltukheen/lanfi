@@ -241,7 +241,6 @@ struct PingToolView: View {
                 "\(sample.sequence)\t\(ToolkitFormat.milliseconds(sample.rttMilliseconds))\t\(sample.succeeded ? "reply" : (sample.error ?? "no reply"))"
             )
         }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        Clipboard.copy(lines: lines)
     }
 }

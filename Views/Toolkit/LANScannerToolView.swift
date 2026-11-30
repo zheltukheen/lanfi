@@ -294,7 +294,8 @@ struct LANScannerToolView: View {
 
                 AppTable(
                     columns: lanColumns, rows: result.devices, initialKey: "ip",
-                    selection: $selectedID
+                    selection: $selectedID,
+                    copyText: { scanDetails($0, subnet: result.subnet) }
                 )
                 .frame(height: ToolkitTableHeight.rows(result.devices.count, row: 26))
                 .contextMenu {
@@ -434,8 +435,7 @@ struct LANScannerToolView: View {
     }
 
     private func copyText(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        Clipboard.copy(text)
     }
 
     private func scanDetails(_ device: LANDevice, subnet: String) -> String {
@@ -659,8 +659,7 @@ struct LANScannerToolView: View {
                 "\(device.ip)\t\(device.mac ?? "-")\t\(device.hostname ?? "-")\t\(device.makeLabel)\t\(device.model ?? "-")\t\(device.versionLabel)\t\(device.kindLabel)\t\(device.serviceSummary.joined(separator: "|"))\t\(device.openPorts.map(String.init).joined(separator: ","))"
             )
         }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        Clipboard.copy(lines: lines)
     }
 }
 

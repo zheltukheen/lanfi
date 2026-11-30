@@ -183,6 +183,7 @@ struct WhoisToolView: View {
             Spacer()
             Text(date?.formatted(date: .abbreviated, time: .omitted) ?? "—")
                 .font(.caption.monospacedDigit())
+                .textSelection(.enabled)
         }
     }
 
@@ -197,7 +198,6 @@ struct WhoisToolView: View {
             Expires: \(report.expirationDate?.formatted() ?? "—")
             Nameservers: \(report.nameservers.joined(separator: ", "))
             """
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        Clipboard.copy(text)
     }
 }

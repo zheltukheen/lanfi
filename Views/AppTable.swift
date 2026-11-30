@@ -57,7 +57,13 @@ struct AppTable<Row: Identifiable>: View {
     private let rowMenu: ((Row) -> AnyView)?
     private let grouping: AppTableGrouping<Row>?
     private let onActivate: ((Row) -> Void)?
+    /// What ⌘C writes for the selected row. A table without it keeps the
+    /// system's own copy handling; a table with a selection supplies the text
+    /// the row means, so copying a row never depends on which cells happen to
+    /// be selectable.
+    private let copyText: ((Row) -> String)?
     @StateObject private var sorter: TableSorter<Row>
+    @FocusState private var isFocused: Bool
     @Environment(\.appTableDensity) private var density
     /// Widths the user dragged by hand, keyed by column id. Columns without an
     /// entry share whatever width is left over, so a table always fills its
@@ -72,17 +78,20 @@ struct AppTable<Row: Identifiable>: View {
     ) {
         self.init(
             columns: columns, rows: rows, initialKey: initialKey, ascending: ascending,
-            resolvedSelection: nil, resolvedRowMenu: nil, grouping: nil, onActivate: nil)
+            resolvedSelection: nil, resolvedRowMenu: nil, copyText: nil, grouping: nil,
+            onActivate: nil)
     }
 
     /// A table whose rows can be selected and opened with a context menu.
     init(
         columns: [AppTableColumn<Row>], rows: [Row], initialKey: String, ascending: Bool = true,
-        selection: Binding<Row.ID?>?
+        selection: Binding<Row.ID?>?,
+        copyText: ((Row) -> String)? = nil
     ) {
         self.init(
             columns: columns, rows: rows, initialKey: initialKey, ascending: ascending,
-            resolvedSelection: selection, resolvedRowMenu: nil, grouping: nil, onActivate: nil)
+            resolvedSelection: selection, resolvedRowMenu: nil, copyText: copyText, grouping: nil,
+            onActivate: nil)
     }
 
     init<Menu: View>(
@@ -93,7 +102,7 @@ struct AppTable<Row: Identifiable>: View {
         self.init(
             columns: columns, rows: rows, initialKey: initialKey, ascending: ascending,
             resolvedSelection: selection, resolvedRowMenu: { AnyView(rowMenu($0)) },
-            grouping: nil, onActivate: nil)
+            copyText: nil, grouping: nil, onActivate: nil)
     }
 
     /// A hierarchical table: a click can expand a group, a right-click opens
@@ -108,7 +117,7 @@ struct AppTable<Row: Identifiable>: View {
         self.init(
             columns: columns, rows: rows, initialKey: initialKey, ascending: ascending,
             resolvedSelection: selection, resolvedRowMenu: { AnyView(rowMenu($0)) },
-            grouping: grouping, onActivate: onActivate)
+            copyText: nil, grouping: grouping, onActivate: onActivate)
     }
 
     /// The designated initializer. Its labels are deliberately different from
@@ -119,12 +128,14 @@ struct AppTable<Row: Identifiable>: View {
     private init(
         columns: [AppTableColumn<Row>], rows: [Row], initialKey: String, ascending: Bool,
         resolvedSelection: Binding<Row.ID?>?, resolvedRowMenu: ((Row) -> AnyView)?,
-        grouping: AppTableGrouping<Row>?, onActivate: ((Row) -> Void)?
+        copyText: ((Row) -> String)?, grouping: AppTableGrouping<Row>?,
+        onActivate: ((Row) -> Void)?
     ) {
         self.columns = columns
         self.rows = rows
         self.selection = resolvedSelection
         self.rowMenu = resolvedRowMenu
+        self.copyText = copyText
         self.grouping = grouping
         self.onActivate = onActivate
         _sorter = StateObject(
@@ -157,8 +168,42 @@ struct AppTable<Row: Identifiable>: View {
         // A table inside a padded card reaches the card's side edges; the
         // cell inset still keeps text off the border.
         .padding(.horizontal, -cardContentPadding)
+        // ⌘C belongs to the table once the reader has clicked into it: a row is
+        // selected but its cells are plain views, so the system has no copy
+        // command of its own to offer.
+        .focusable()
+        .modifier(TableFocusRingHidden())
+        .focused($isFocused)
+        .onCopyCommand {
+            guard let text = selectedRowText else { return [] }
+            Clipboard.copy(text)
+            return []
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Sortable table")
+    }
+
+    /// The table takes keyboard focus when a row is clicked, and macOS draws a
+    /// ring around the whole table when it does. The frame around the rows is
+    /// already the focus cue a reader needs, so the ring is dropped where the
+    /// system offers the switch (macOS 14) and left alone on 13, where the app
+    /// still runs.
+    private struct TableFocusRingHidden: ViewModifier {
+        func body(content: Content) -> some View {
+            if #available(macOS 14.0, *) {
+                content.focusEffectDisabled()
+            } else {
+                content
+            }
+        }
+    }
+
+    /// The text ⌘C writes, or nil when the table has no selection to copy.
+    private var selectedRowText: String? {
+        guard let copyText, let id = selection?.wrappedValue,
+            let row = sortedRows.first(where: { $0.id == id })
+        else { return nil }
+        return copyText(row)
     }
 
     private func table(widths: [CGFloat]) -> some View {
@@ -330,6 +375,7 @@ struct AppTable<Row: Identifiable>: View {
             onActivate?(row)
             guard let selection else { return }
             selection.wrappedValue = row.id
+            isFocused = true
         }
         .contextMenu {
             if let rowMenu { rowMenu(row) }

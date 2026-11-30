@@ -300,6 +300,5 @@ private func copyAll(_ elements: [InformationElement]) {
         if !element.rawHex.isEmpty { lines.append("Raw: \(element.rawHex)") }
         return lines.joined(separator: "\n")
     }.joined(separator: "\n\n")
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.setString(text, forType: .string)
+    Clipboard.copy(text)
 }

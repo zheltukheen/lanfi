@@ -29,6 +29,16 @@
   switch never learned leaves the path unresolved.
 
 ### Changed
+- **One copy helper, and copy actions that leave the old contents behind are
+  gone.** Forty call sites paired `clearContents()` with `setString` by hand;
+  they now go through `Clipboard.copy(_:)`/`copy(lines:)`, so every report,
+  command and single value is copied the same way.
+- **Values can be selected where they are shown.** The shared tiles, chips and
+  type badges, and the Whois and subnet detail rows, now allow text selection,
+  so a reader can take a number or an address straight from the screen.
+- **⌘C copies the selected row of a SwiftUI table.** `AppTable` takes an
+  optional `copyText`, focuses on a row click and copies that row's text; the
+  LAN scanner's device table uses it to copy the full device summary.
 - **One status pill and one section caption for the whole app.** The toolkit kept
   its own pill, tone and caption next to the shared `StatusPill`/`SectionLabel`:
   two shapes, two paddings and two dot sizes for the same idea. The 35 toolkit

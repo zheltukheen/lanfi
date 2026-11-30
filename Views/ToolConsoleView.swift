@@ -47,8 +47,7 @@ struct ToolConsoleView: View {
                     .font(.caption.monospaced())
                 HStack {
                     Button("Copy output") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(output, forType: .string)
+                        Clipboard.copy(output)
                     }
                     .disabled(output.isEmpty)
                     Button("Save…") { save() }
@@ -124,9 +123,7 @@ struct ToolConsoleView: View {
                         .controlSize(.small)
                     }
                     Button("Copy command") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(
-                            ToolInstaller.command(for: package), forType: .string)
+                        Clipboard.copy(ToolInstaller.command(for: package))
                     }
                     .buttonStyle(.borderless)
                     .font(.caption2)

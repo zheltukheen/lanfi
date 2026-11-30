@@ -329,8 +329,7 @@ struct HTTPTrafficToolView: View {
     }
 
     private func copyText(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        Clipboard.copy(text)
     }
 
     private func timingRow(_ phase: (name: String, milliseconds: Double), maxMilliseconds: Double) -> some View {
@@ -450,7 +449,6 @@ struct HTTPTrafficToolView: View {
     }
 
     private func copyCurl(_ entry: HAREntry) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(model.curl(for: entry), forType: .string)
+        Clipboard.copy(model.curl(for: entry))
     }
 }

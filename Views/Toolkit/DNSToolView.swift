@@ -915,8 +915,7 @@ struct DNSToolView: View {
                     "\(record.type.label)\t\(record.name)\t\(record.ttl)\t\(record.priority.map(String.init) ?? "-")\t\(record.value)"
                 )
             }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+            Clipboard.copy(lines: lines)
         case .mail, .reports:
             guard let report = model.mailReport else { return }
             var lines = [
@@ -931,14 +930,12 @@ struct DNSToolView: View {
                 lines.append("")
                 lines.append(contentsOf: report.issues.map { "! \($0)" })
             }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+            Clipboard.copy(lines: lines)
         }
     }
 
     /// Copies the resolver comparison that is on screen.
     private func copyComparison(_ comparison: DNSComparison) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(comparison.exportText, forType: .string)
+        Clipboard.copy(comparison.exportText)
     }
 }

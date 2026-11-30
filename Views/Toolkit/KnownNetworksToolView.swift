@@ -139,8 +139,7 @@ struct KnownNetworksToolView: View {
                     .contextMenu {
                         Button("Create QR Code…") { shareTarget = KnownNetwork(ssid: row.ssid) }
                         Button("Copy SSID") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(row.ssid, forType: .string)
+                            Clipboard.copy(row.ssid)
                         }
                     }
             }
@@ -492,8 +491,7 @@ private struct KnownNetworkQRSheet: View {
                         didCopy ? "Copied" : "Copy payload",
                         isEnabled: security == .open || !password.isEmpty
                     ) {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(payload, forType: .string)
+                        Clipboard.copy(payload)
                         didCopy = true
                     }
                 }

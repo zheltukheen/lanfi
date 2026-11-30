@@ -156,7 +156,6 @@ struct SSLToolView: View {
                 "\(certificate.subject)\t\(certificate.issuer)\t\(ToolkitFormat.date(certificate.notBefore))\t\(ToolkitFormat.date(certificate.notAfter))"
             )
         }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        Clipboard.copy(lines: lines)
     }
 }

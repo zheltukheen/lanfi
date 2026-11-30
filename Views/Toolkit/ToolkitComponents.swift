@@ -54,6 +54,7 @@ struct ToolkitMetric: View {
             Text(value)
                 .font(.system(.callout, design: .rounded).weight(.semibold))
                 .foregroundColor(tint)
+                .textSelection(.enabled)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -119,6 +120,7 @@ struct ToolkitChips: View {
             ForEach(items, id: \.self) { item in
                 Text(item)
                     .font(.caption2)
+                    .textSelection(.enabled)
                     .padding(.horizontal, DesignToken.Spacing.small)
                     .padding(.vertical, 2)
                     .background(Color.accentColor.opacity(0.12), in: Capsule())
@@ -138,6 +140,7 @@ struct ToolkitTypeBadge: View {
     var body: some View {
         Text(text)
             .font(.system(size: 10, weight: .semibold, design: .rounded))
+            .textSelection(.enabled)
             .padding(.horizontal, DesignToken.Spacing.small)
             .padding(.vertical, 2)
             .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: DesignToken.Radius.badge))

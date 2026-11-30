@@ -731,8 +731,7 @@ struct OfflineCaptureView: View {
         let text = beacon.informationElements.map { element in
             "\(element.name) (\(element.elementId)): \(element.summary)\n\(element.detailLines.joined(separator: "\n"))"
         }.joined(separator: "\n\n")
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        Clipboard.copy(text)
     }
 
     private func exportCSV() {

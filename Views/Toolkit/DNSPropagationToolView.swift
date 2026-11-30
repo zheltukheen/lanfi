@@ -205,7 +205,6 @@ struct DNSPropagationToolView: View {
             let value = result.error ?? result.values.joined(separator: ", ")
             lines.append("\(result.resolver.name)\t\(result.resolver.address ?? "")\t\(value)")
         }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        Clipboard.copy(lines: lines)
     }
 }

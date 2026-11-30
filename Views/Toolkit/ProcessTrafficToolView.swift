@@ -547,8 +547,7 @@ struct ProcessTrafficToolView: View {
     }
 
     private func copyToPasteboard(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        Clipboard.copy(text)
     }
 
     // MARK: Row helpers
@@ -691,8 +690,7 @@ struct ProcessTrafficToolView: View {
         let text = filtered.map {
             "\($0.process)\t\($0.pid)\t\(ProcessTrafficFormat.bytes($0.receivedBytes))\t\(ProcessTrafficFormat.bytes($0.sentBytes))"
         }.joined(separator: "\n")
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        Clipboard.copy(text)
     }
 }
 
