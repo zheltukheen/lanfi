@@ -64,7 +64,7 @@ struct SwitchPortLookupView: View {
     private var form: some View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                SectionLabel(text: "Switch")
+                SectionLabel("Switch")
                 HStack(spacing: DesignToken.Spacing.small) {
                     TextField("Switch address", text: $host)
                         .textFieldStyle(.roundedBorder)
@@ -157,7 +157,7 @@ struct SwitchPortLookupView: View {
         return AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    SectionLabel(text: "Forwarding table")
+                    SectionLabel("Forwarding table")
                     Spacer()
                     StatusPill(
                         text: String(

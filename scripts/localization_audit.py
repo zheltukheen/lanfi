@@ -38,7 +38,21 @@ UI_LITERAL = [
     re.compile(r'localized:\s*\n?\s*"((?:[^"\\]|\\.)*)"'),
     re.compile(r'(?:\.help|accessibilityLabel)\(\s*"((?:[^"\\]|\\.)*)"'),
     re.compile(r'(?:title|message|subtitle|placeholder):\s*\n?\s*"((?:[^"\\]|\\.)*)"'),
+    # Project components that take a `LocalizedStringKey`. `SectionLabel` used
+    # to be called as `SectionLabel(text: "…")`, which resolved to the
+    # `String` initializer and rendered verbatim in every language, so those
+    # headers never showed up here either; the call sites now pass the key
+    # directly and this pattern keeps them covered.
+    re.compile(r'SectionLabel\(\s*"((?:[^"\\]|\\.)*)"'),
 ]
+# Source files that are not UI copy and must not count as debt:
+#   * test fixtures assert against literals, they never reach a screen;
+#   * `Views/HelpView.swift` carries its own two hand-written help sets
+#     (English for every non-Russian locale, Russian for `ru`) because the
+#     topics are long prose. That is a documented exception in
+#     docs/LOCALIZATION.md, so its literals are reported there, not here.
+SKIP_FILES = ("Views/HelpView.swift",)
+
 SKIP_PREFIXES = ("http://", "https://", "x-apple.")
 
 # Sample values and units that appear as literals in previews and fields
@@ -66,7 +80,10 @@ def source_literals() -> set[str]:
     files = [
         path
         for path in glob.glob("**/*.swift", recursive=True)
-        if "/.build/" not in path and not path.startswith("build/")
+        if "/.build/" not in path
+        and not path.startswith("build/")
+        and "Tests" not in path.split("/")
+        and not path.endswith(SKIP_FILES)
     ]
     literals: set[str] = set()
     for path in files:

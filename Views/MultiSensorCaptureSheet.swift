@@ -28,7 +28,7 @@ struct MultiSensorCaptureSheet: View {
 
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    SectionLabel(text: "Capture")
+                    SectionLabel("Capture")
                     HStack(spacing: DesignToken.Spacing.small) {
                         TextField("Interface", text: $interfaceName)
                             .textFieldStyle(.roundedBorder)
@@ -58,7 +58,7 @@ struct MultiSensorCaptureSheet: View {
             }
 
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                SectionLabel(text: "Sensors")
+                SectionLabel("Sensors")
                 ForEach(sensors) { sensor in
                     HStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: "antenna.radiowaves.left.and.right")
@@ -130,7 +130,7 @@ struct MultiSensorCaptureSheet: View {
                     .foregroundColor(.secondary)
             }
             if !result.failures.isEmpty {
-                SectionLabel(text: "Sensors that failed")
+                SectionLabel("Sensors that failed")
                 ForEach(result.failures, id: \.sensor) { failure in
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")

@@ -102,7 +102,7 @@ struct SurveyPlanningView: View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-                    SectionLabel(text: "Space")
+                    SectionLabel("Space")
                     Grid(
                         alignment: .leading, horizontalSpacing: DesignToken.Spacing.small,
                         verticalSpacing: DesignToken.Spacing.small
@@ -168,7 +168,7 @@ struct SurveyPlanningView: View {
 
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    SectionLabel(text: "Prediction")
+                    SectionLabel("Prediction")
                     if let result {
                         HStack(spacing: DesignToken.Spacing.large) {
                             StatTile(value: "\(result.accessPointCount)", label: "Access points")
@@ -236,7 +236,7 @@ struct SurveyPlanningView: View {
 
                     if !billOfMaterials.isEmpty {
                         Divider()
-                        SectionLabel(text: "Bill of materials")
+                        SectionLabel("Bill of materials")
                         ForEach(billOfMaterials) { line in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text("\(line.quantity) ×")
@@ -263,7 +263,7 @@ struct SurveyPlanningView: View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-                    SectionLabel(text: "Coverage of the walk-through")
+                    SectionLabel("Coverage of the walk-through")
                     HStack(spacing: DesignToken.Spacing.large) {
                         StatTile(
                             value: "\(progress.collectedSamples)",
@@ -302,7 +302,7 @@ struct SurveyPlanningView: View {
             }
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    SectionLabel(text: "Next target")
+                    SectionLabel("Next target")
                     if let target = progress.nextTarget {
                         let width = survey.project.planWidthMeters ?? 20
                         let height = survey.project.planHeightMeters ?? 12

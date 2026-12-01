@@ -184,7 +184,7 @@ struct SpeedTestToolView: View {
     private var networkPicker: some View {
         AppCard(padding: DesignToken.Spacing.medium) {
             HStack(spacing: DesignToken.Spacing.small) {
-                SectionLabel(text: "Network")
+                SectionLabel("Network")
                 Picker("Network", selection: $historyNetworkKey) {
                     Text("All networks").tag(String?.none)
                     ForEach(historyGroups) { group in

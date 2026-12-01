@@ -60,7 +60,7 @@ struct ClientAnalyticsToolView: View {
         HStack(spacing: DesignToken.Spacing.medium) {
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    SectionLabel(text: "Advertised clients")
+                    SectionLabel("Advertised clients")
                     HStack(spacing: DesignToken.Spacing.large) {
                         StatTile(
                             value: "\(snapshot.advertisedClients)", label: "Across APs")
@@ -75,7 +75,7 @@ struct ClientAnalyticsToolView: View {
             }
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    SectionLabel(text: "Captured frames")
+                    SectionLabel("Captured frames")
                     HStack(spacing: DesignToken.Spacing.large) {
                         StatTile(
                             value: "\(snapshot.capturedClients)", label: "Unique clients",
@@ -131,7 +131,7 @@ struct ClientAnalyticsToolView: View {
     private var apTable: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
-                SectionLabel(text: "Access point load")
+                SectionLabel("Access point load")
                 Spacer()
             }
             if snapshot.busiestAccessPoints.isEmpty {
@@ -203,7 +203,7 @@ struct ClientAnalyticsToolView: View {
     private var channelAirtimeTable: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
-                SectionLabel(text: "Channel airtime")
+                SectionLabel("Channel airtime")
                 Spacer()
                 if channelAirtime.contains(where: \.isLegacy) {
                     Text("Legacy 802.11b present")
@@ -258,7 +258,7 @@ struct ClientAnalyticsToolView: View {
     private var clientTable: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
-                SectionLabel(text: "Captured clients")
+                SectionLabel("Captured clients")
                 Spacer()
             }
             AppTable(
@@ -339,7 +339,7 @@ struct ClientAnalyticsToolView: View {
     private var insights: some View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                SectionLabel(text: "What this means")
+                SectionLabel("What this means")
                 ForEach(Array(snapshot.insights.enumerated()), id: \.offset) { _, insight in
                     HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                         Image(systemName: "info.circle")

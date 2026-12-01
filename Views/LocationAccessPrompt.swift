@@ -41,7 +41,7 @@ struct LocationAccessPrompt: View {
             }
 
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                SectionLabel(text: "Used by")
+                SectionLabel("Used by")
                 ForEach(services, id: \.icon) { service in
                     HStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: service.icon)

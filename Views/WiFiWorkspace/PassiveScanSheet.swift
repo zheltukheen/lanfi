@@ -87,7 +87,7 @@ struct PassiveScanSheet: View {
         if scan.mode != .active {
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    SectionLabel(text: "Dwell per channel")
+                    SectionLabel("Dwell per channel")
                     HStack(spacing: DesignToken.Spacing.large) {
                         Slider(
                             value: $scan.dwellMilliseconds,
@@ -116,7 +116,7 @@ struct PassiveScanSheet: View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 HStack(alignment: .firstTextBaseline) {
-                    SectionLabel(text: "Channel plan")
+                    SectionLabel("Channel plan")
                     Spacer()
                     Text(
                         "\(scan.plan.items.count) channels · \(scan.totalDurationLabel)"
@@ -218,7 +218,7 @@ struct PassiveScanSheet: View {
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     HStack {
-                        SectionLabel(text: "Progress")
+                        SectionLabel("Progress")
                         Spacer()
                         Text(progress.label)
                             .font(.caption2.monospacedDigit())

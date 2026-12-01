@@ -36,6 +36,19 @@
   switch never learned leaves the path unresolved.
 
 ### Changed
+- **Every UI literal now exists in all five catalogues.** The last 183 strings
+  that were written straight into views — uptime goals, socket rules, spectrum
+  import help, survey verdicts, diagnostic labels and their longer explanations —
+  were falling back to English in German, French, Russian and Simplified Chinese.
+  They are now keys with translations in `de`, `fr`, `ru` and `zh-Hans`; record
+  types, commands, token lists and MCP wire errors stay identical everywhere.
+  `scripts/localization_audit.py` reports zero gaps, and it no longer counts test
+  fixtures as translation debt.
+- **Help stays a two-language document by decision.** `Views/HelpView.swift`
+  keeps its hand-written English and Russian sets and is now a recorded
+  exception (`SKIP_FILES` in the audit, explained in `docs/LOCALIZATION.md`): six
+  topics of long prose are not worth shipping unreviewed in three more
+  languages. Help chrome that already reads from the catalogue is translated.
 - **One copy helper, and copy actions that leave the old contents behind are
   gone.** Forty call sites paired `clearContents()` with `setString` by hand;
   they now go through `Clipboard.copy(_:)`/`copy(lines:)`, so every report,

@@ -154,7 +154,7 @@ struct MenuBarView: View {
         AppCard(padding: DesignToken.Spacing.small) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    SectionLabel(text: "Throughput")
+                    SectionLabel("Throughput")
                     Spacer()
                     if let primary = meter.primaryRate {
                         Text(primary.interfaceName)
@@ -205,7 +205,7 @@ struct MenuBarView: View {
                             .foregroundColor(
                                 AppPalette.quality(
                                     viewModel.metrics(for: connected)?.qualityScore ?? 0))
-                        SectionLabel(text: "Quality")
+                        SectionLabel("Quality")
                     }
                 }
             }
@@ -226,7 +226,7 @@ struct MenuBarView: View {
                     Circle()
                         .fill(statusColor)
                         .frame(width: 7, height: 7)
-                    SectionLabel(text: "Diagnostics")
+                    SectionLabel("Diagnostics")
                     Spacer()
                     Text(diagnostics.overall.label)
                         .font(.caption2)
@@ -267,7 +267,7 @@ struct MenuBarView: View {
                     Circle()
                         .fill(connectivityColor)
                         .frame(width: 7, height: 7)
-                    SectionLabel(text: "Connectivity")
+                    SectionLabel("Connectivity")
                     Spacer()
                     if connectivity.isChecking {
                         ProgressView().controlSize(.mini)
@@ -308,7 +308,7 @@ struct MenuBarView: View {
                     Circle()
                         .fill(route.isRunning ? AppPalette.ok : AppPalette.muted)
                         .frame(width: 7, height: 7)
-                    SectionLabel(text: "Route")
+                    SectionLabel("Route")
                     Spacer()
                     if route.isRunning {
                         Text(route.target)

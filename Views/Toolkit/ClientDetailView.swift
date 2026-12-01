@@ -57,7 +57,7 @@ struct ClientDetailView: View {
     private var identityCard: some View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                SectionLabel(text: "Client")
+                SectionLabel("Client")
                 LazyVGrid(
                     columns: [GridItem(.flexible()), GridItem(.flexible())],
                     alignment: .leading, spacing: DesignToken.Spacing.small
@@ -90,7 +90,7 @@ struct ClientDetailView: View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    SectionLabel(text: "Capabilities")
+                    SectionLabel("Capabilities")
                     Spacer()
                     if let capabilities = observation.capabilities {
                         StatusPill(
@@ -150,7 +150,7 @@ struct ClientDetailView: View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    SectionLabel(text: "Signal locator")
+                    SectionLabel("Signal locator")
                     Spacer()
                     if canLocate {
                         AppButton(

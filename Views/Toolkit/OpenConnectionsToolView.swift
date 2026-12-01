@@ -489,7 +489,7 @@ struct OpenConnectionsToolView: View {
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     HStack(spacing: DesignToken.Spacing.small) {
-                        SectionLabel(text: "Listener watch")
+                        SectionLabel("Listener watch")
                         if watcher.isSampling { ProgressView().controlSize(.mini) }
                         Spacer()
                         if let at = watcher.lastSampleAt {

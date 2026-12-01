@@ -228,7 +228,7 @@ struct ProcessTrafficToolView: View {
     private var summary: some View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                SectionLabel(text: "Since the previous sample")
+                SectionLabel("Since the previous sample")
                 HStack(spacing: DesignToken.Spacing.large) {
                     StatTile(value: "\(rows.count)", label: "Processes")
                     StatTile(
