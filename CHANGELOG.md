@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 5.7.2 — 2026-12-01
 
 ### Fixed
 - **The opt-in test probes can actually be switched on.** The four tests that
