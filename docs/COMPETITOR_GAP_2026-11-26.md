@@ -79,7 +79,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Network reliability score and problem history | WiFi Lens Pro | ✅ score, grade and ranked problems over the monitor window, also in the report | delivered (G10) |
 | Spectrum recording and replay | WiFi Lens Pro, Chanalyzer | ✅ bounded sweep recording, cadence replay with a scrubber, CSV export of the displayed frame | delivered (G11) |
 | Continuous observation while the app is closed | WiFi Lens Pro | — (menu-bar app must run; see G12) | **not planned** (decision 2026-12-01) |
-| AP placement optimisation, capacity planning, BOM | Ekahau AI Pro, Hamina, iBwave | ◐ wall-aware optimiser + bill of materials, no capacity claim | partly delivered (G13) |
+| AP placement optimisation, capacity planning, BOM | Ekahau AI Pro, Hamina, iBwave | ◐ wall-aware optimiser + bill of materials; capacity scoped to measured throughput and channel headroom (G13 decision) | partly delivered (G13), no client-count claim |
 | Client roaming simulation in a plan | Hamina | ◐ predicted roaming over the walk (warning, not a device simulation) | partly delivered (G13) |
 | 3D building model from CAD, auto wall detection | Ekahau, iBwave, Hamina, Sidos | ◐ multi-floor, wall materials, antenna patterns | **G14** (scoped out) |
 | Wired+wireless discovery with names, VLAN, switch port path | NetAlly EtherScope nXG | ✅ bridge/VLAN/LLDP port path over SNMP v2c or v3/USM (no wired-side discovery of its own) | delivered (G15) |
@@ -744,8 +744,10 @@ throughput demand model, no BOM, no roaming simulation.
 **Why it is P2.** Each of these is a product of its own, and the current
 predictor is honest precisely because it does not pretend to model capacity. The
 narrow slice worth taking later is **roaming simulation on the plan** (reusing
-`RoamProbeAnalyzer`'s rules against predicted RSSI) and a **capacity estimate**
-(clients × demand vs. airtime per AP), both clearly labelled as estimates.
+`RoamProbeAnalyzer`'s rules against predicted RSSI), which shipped on 2026-11-28,
+and a **capacity model** restricted to what LanFi actually measures — see the
+decision below, which replaced the earlier “clients × demand vs. airtime per AP”
+idea.
 
 **Roaming simulation delivered 2026-11-28.** `RoamingSimulator` walks the
 recorded points in time order, predicts every placed AP's level at each one, lets
@@ -763,6 +765,43 @@ were not measurable from anything LanFi collects, so the card was deleted rather
 than dressed up. The roaming simulation stays because it only replays the
 survey's own propagation model and reports prediction counts. A real capacity
 model remains product-sized and unscheduled.
+
+**Capacity: which inputs we trust (decision 2026-12-01).** A capacity model is
+only worth shipping if every input is either measured here or explicitly marked
+as reported by someone else. Audited against the code, the inputs split three
+ways:
+
+| Input | Source | Verdict |
+| --- | --- | --- |
+| RSSI, SNR, noise floor, band per survey point | `SurveySample`, measured by CoreWLAN at a known spot | **measured** — usable inside the walk's own range |
+| Achieved download and latency per survey point | one `networkQuality` run attached to the point (`SurveyViewModel.measure`) | **measured** — the only throughput truth LanFi has |
+| Speed-test history per SSID | `SpeedTestHistory`, same transport | **measured**, but tied to one Mac's adapter and one WAN |
+| Airtime per BSSID and per client, retry counts | capture pass, Duration/ID and the Retry bit | **estimated** — already labelled an estimate; ranks correctly, is not time-on-air |
+| Beacon airtime / SSID overhead | beacon interval × rate (`NetworkModel.beaconAirtime`) | **estimated** — arithmetic on advertised values |
+| Station count and channel utilisation | BSS Load element, decoded (`InformationElementParser.parseBssLoad`) | **reported by the AP** — often absent, frequently stale, vendor-defined. Shown as a column, never used in arithmetic |
+| Advertised PHY rates, width, streams | beacons | **advertised** — a ceiling, not a rate anyone gets |
+| Per-client demand, SSID count per AP, clients per AP | nothing | **invented** — this is what the deleted 2026-11-29 card guessed at with a 55 % factor |
+
+So the model that can be defended is not “how many clients fit”, it is two
+measurements turned into a plan:
+
+- **Scope A — throughput coverage (recommended).** Build a measured curve of
+  achieved Mbps against RSSI per band from the user's own survey points and
+  speed tests; predict achievable throughput in every planned cell from the
+existing 3D predictor and grade it against the requirement that already exists
+  (`SurveyRequirement.minThroughputMbps`). Refusals are part of the feature: no
+  curve below 12 measured pairs or 25 dB of measured spread, no prediction
+  outside the measured RSSI range, and the report states the range, the band and
+  that the numbers come from one adapter on one network.
+- **Scope B — channel headroom (optional).** From a capture, report how much of
+  the channel is already consumed (per-BSSID airtime, retries, beacon overhead)
+  and what is left for more measured traffic — a statement about the channel,
+  not about a headcount.
+
+Not planned, whatever the marketing pressure: “≈ N clients per AP”, vendor
+capacity ratings without a cited source, and airtime-efficiency factors. A
+reviewer can check scope A against a walk they took themselves; nobody can check
+the other three.
 
 **AP optimiser and bill of materials delivered 2026-11-29.**
 `SurveyPlacementOptimizer` scores candidate mount points with the same 3D
