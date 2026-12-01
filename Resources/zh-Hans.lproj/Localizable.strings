@@ -3184,3 +3184,35 @@
 "Since the previous sample" = "自上次采样以来";
 "Space" = "空间";
 "What this means" = "含义";
+
+/* StatTile labels — 2026-12-01 */
+"Across APs" = "跨 AP 合计";
+"Avg RSSI" = "平均 RSSI";
+"Cells covered" = "已覆盖网格";
+"Processes" = "进程";
+"Radius" = "半径";
+"Reporting APs" = "上报 AP";
+"Samples of %lld" = "共 %lld 个采样";
+"Silent APs" = "静默 AP";
+"Tagged samples" = "含定位采样";
+"Track points" = "轨迹点";
+"Unique clients" = "独立客户端";
+"Weakest" = "最弱";
+"Process groups" = "进程组";
+
+/* Inspector rows and toolbar captions — 2026-12-01 */
+"Band / channel" = "频段 / 信道";
+"Channel congestion" = "信道拥塞";
+"Cipher" = "加密算法";
+"Fast Transition (802.11r)" = "快速切换 (802.11r)";
+"Listening" = "监听中";
+"Map" = "地图";
+"Open diagnostics" = "打开诊断";
+"Open location settings" = "打开定位设置";
+"Protocol" = "协议";
+"Rate" = "速率";
+"Refresh scan" = "重新扫描";
+"SSID overhead" = "SSID 开销";
+"Seen Ago" = "可见于";
+"Toggle inspector" = "检查器";
+"Walk length" = "路径长度";

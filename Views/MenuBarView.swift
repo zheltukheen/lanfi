@@ -339,10 +339,10 @@ struct MenuBarView: View {
                         StatTile(
                             value: ToolkitFormat.milliseconds(
                                 route.samples.last?.destinationLatencyMilliseconds),
-                            label: String(localized: "Latest latency"), tint: AppPalette.info)
+                            label: "Latest latency", tint: AppPalette.info)
                         StatTile(
                             value: "\(route.samples.count)",
-                            label: String(localized: "Samples"),
+                            label: "Samples",
                             tint: AppPalette.muted)
                     }
                 } else {

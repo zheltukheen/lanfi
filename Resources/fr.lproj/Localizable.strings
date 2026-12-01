@@ -3184,3 +3184,35 @@
 "Since the previous sample" = "Depuis l'échantillon précédent";
 "Space" = "Espace";
 "What this means" = "Ce que cela signifie";
+
+/* StatTile labels — 2026-12-01 */
+"Across APs" = "Sur tous les AP";
+"Avg RSSI" = "RSSI moyen";
+"Cells covered" = "Cellules couvertes";
+"Processes" = "Processus";
+"Radius" = "Rayon";
+"Reporting APs" = "AP signalants";
+"Samples of %lld" = "Relevés sur %lld";
+"Silent APs" = "AP silencieux";
+"Tagged samples" = "Avec position";
+"Track points" = "Points de trace";
+"Unique clients" = "Clients uniques";
+"Weakest" = "Le plus faible";
+"Process groups" = "Groupes de processus";
+
+/* Inspector rows and toolbar captions — 2026-12-01 */
+"Band / channel" = "Bande / canal";
+"Channel congestion" = "Encombrement du canal";
+"Cipher" = "Chiffrement";
+"Fast Transition (802.11r)" = "Transition rapide (802.11r)";
+"Listening" = "En écoute";
+"Map" = "Carte";
+"Open diagnostics" = "Ouvrir le diagnostic";
+"Open location settings" = "Ouvrir les réglages de localisation";
+"Protocol" = "Protocole";
+"Rate" = "Débit";
+"Refresh scan" = "Actualiser le scan";
+"SSID overhead" = "Surdébit SSID";
+"Seen Ago" = "Vu il y a";
+"Toggle inspector" = "Inspecteur";
+"Walk length" = "Longueur du parcours";

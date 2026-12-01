@@ -51,7 +51,20 @@ UI_LITERAL = [
 #     (English for every non-Russian locale, Russian for `ru`) because the
 #     topics are long prose. That is a documented exception in
 #     docs/LOCALIZATION.md, so its literals are reported there, not here.
-SKIP_FILES = ("Views/HelpView.swift",)
+# `label:` is how `StatTile`, `DetailRow` and the icon toolbar buttons take
+# their caption. Both components used to type it `String`, so their captions
+# rendered verbatim and were invisible here as well; the call sites now pass a
+# `LocalizedStringKey` and this pattern keeps them covered. Only view files are
+# scanned, because services use `label:` for Bonjour types and preference
+# suites, which are identifiers rather than copy.
+LABEL_LITERAL = re.compile(r'label:\s*\n?\s*"((?:[^"\\]|\\.)*)"')
+
+SKIP_FILES = (
+    "Views/HelpView.swift",
+    # The snapshot harness takes its own `label:`/argument pairs (`map`,
+    # `survey`, `settings page`); they name a scene, not a screen.
+    "Views/Toolkit/ToolkitSnapshot.swift",
+)
 
 SKIP_PREFIXES = ("http://", "https://", "x-apple.")
 
@@ -90,6 +103,8 @@ def source_literals() -> set[str]:
         text = io.open(path, encoding="utf-8").read()
         for pattern in UI_LITERAL:
             literals.update(pattern.findall(text))
+        if path.startswith("Views/"):
+            literals.update(LABEL_LITERAL.findall(text))
     return {
         value
         for value in literals

@@ -3185,3 +3185,35 @@
 "Since the previous sample" = "Since the previous sample";
 "Space" = "Space";
 "What this means" = "What this means";
+
+/* StatTile labels — 2026-12-01 */
+"Across APs" = "Across APs";
+"Avg RSSI" = "Avg RSSI";
+"Cells covered" = "Cells covered";
+"Processes" = "Processes";
+"Radius" = "Radius";
+"Reporting APs" = "Reporting APs";
+"Samples of %lld" = "Samples of %lld";
+"Silent APs" = "Silent APs";
+"Tagged samples" = "Tagged samples";
+"Track points" = "Track points";
+"Unique clients" = "Unique clients";
+"Weakest" = "Weakest";
+"Process groups" = "Process groups";
+
+/* Inspector rows and toolbar captions — 2026-12-01 */
+"Band / channel" = "Band / channel";
+"Channel congestion" = "Channel congestion";
+"Cipher" = "Cipher";
+"Fast Transition (802.11r)" = "Fast Transition (802.11r)";
+"Listening" = "Listening";
+"Map" = "Map";
+"Open diagnostics" = "Open diagnostics";
+"Open location settings" = "Open location settings";
+"Protocol" = "Protocol";
+"Rate" = "Rate";
+"Refresh scan" = "Refresh scan";
+"SSID overhead" = "SSID overhead";
+"Seen Ago" = "Seen Ago";
+"Toggle inspector" = "Toggle inspector";
+"Walk length" = "Walk length";

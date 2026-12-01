@@ -233,7 +233,8 @@ struct ProcessTrafficToolView: View {
                     StatTile(value: "\(rows.count)", label: "Processes")
                     StatTile(
                         value: "\(groups.count)",
-                        label: groupMode == .application ? "Apps" : "Process groups")
+                        label: LocalizedStringKey(
+                            groupMode == .application ? "Apps" : "Process groups"))
                     StatTile(
                         value: ProcessTrafficFormat.rate(totalReceived), label: "Download",
                         tint: AppPalette.info)

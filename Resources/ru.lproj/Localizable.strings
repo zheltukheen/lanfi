@@ -3221,3 +3221,35 @@
 "Since the previous sample" = "С последнего замера";
 "Space" = "Помещение";
 "What this means" = "Что это значит";
+
+/* StatTile labels — 2026-12-01 */
+"Across APs" = "По всем AP";
+"Avg RSSI" = "Средний RSSI";
+"Cells covered" = "Ячеек покрыто";
+"Processes" = "Процессы";
+"Radius" = "Радиус";
+"Reporting APs" = "Передающие AP";
+"Samples of %lld" = "Измерений из %lld";
+"Silent APs" = "Молчащие AP";
+"Tagged samples" = "С координатами";
+"Track points" = "Точек трека";
+"Unique clients" = "Уникальных клиентов";
+"Weakest" = "Худший";
+"Process groups" = "Группы процессов";
+
+/* Inspector rows and toolbar captions — 2026-12-01 */
+"Band / channel" = "Диапазон / канал";
+"Channel congestion" = "Загруженность канала";
+"Cipher" = "Шифр";
+"Fast Transition (802.11r)" = "Быстрый переход (802.11r)";
+"Listening" = "Слушают";
+"Map" = "Карта";
+"Open diagnostics" = "Открыть диагностику";
+"Open location settings" = "Открыть настройки геопозиции";
+"Protocol" = "Протокол";
+"Rate" = "Скорость";
+"Refresh scan" = "Обновить скан";
+"SSID overhead" = "Служебный трафик SSID";
+"Seen Ago" = "Замечен";
+"Toggle inspector" = "Инспектор";
+"Walk length" = "Длина обхода";

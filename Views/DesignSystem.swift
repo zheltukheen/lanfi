@@ -109,7 +109,7 @@ struct StatusPill: View {
 
 struct StatTile: View {
     let value: String
-    let label: String
+    let label: LocalizedStringKey
     var tint: Color = .primary
 
     var body: some View {
@@ -120,7 +120,7 @@ struct StatTile: View {
                 .textSelection(.enabled)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(verbatim: label)
+            Text(label)
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .lineLimit(1)

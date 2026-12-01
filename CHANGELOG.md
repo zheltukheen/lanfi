@@ -3,6 +3,16 @@
 ## Unreleased
 
 ### Fixed
+- **Stat tiles and inspector rows are translated in every language.** `StatTile`
+  and `DetailRow` typed their caption `String` and drew it with `Text(verbatim:)`,
+  so 28 captions stayed English in German, French, Russian and Simplified
+  Chinese — `Across APs`, `Walk length`, `Tagged samples`, `Toggle inspector`,
+  `Band / channel`, `Cipher`, `Rate`, `Seen Ago`, `SSID overhead` and the rest.
+  Both now take a `LocalizedStringKey`, the two call sites that had pre-resolved
+  `String(localized:)` pass the key instead, and every caption has a catalogue
+  entry. `scripts/localization_audit.py` reads `label:` in view files, so the
+  next one cannot slip back in; service files are excluded because they use the
+  same parameter name for Bonjour types and preference suites.
 - **The visual check writes screenshots again.** `scripts/visual-check.sh`
   started the built binary directly, and on current macOS that no longer
   realizes the SwiftUI window scene: the app came up in its menu-bar scene only,
@@ -36,6 +46,14 @@
   switch never learned leaves the path unresolved.
 
 ### Changed
+- **`StatTile` and `ToolkitMetric` stay two components, by decision.** They were
+  queued to be consolidated, but they are two looks rather than two spellings of
+  one: the survey card puts the value on top in the metric type scale, the
+  toolkit row puts a smaller caption above a rounded callout value. Merging them
+  would pick one of those looks for the other component's ~100 screens — a design
+  change wearing a refactor's clothes — while the defect that started the item
+  (captions that could not be translated) was a type annotation in `StatTile`
+  and is fixed. See `docs/LOCALIZATION.md`.
 - **Observation while the app is closed is dropped from the plan, by decision.**
   The last parity item (G12 in the competitor pass) would need a resident
   background agent and, for anything beyond a plain scan, the privileged helper

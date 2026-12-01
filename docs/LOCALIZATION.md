@@ -21,7 +21,7 @@ security or safety text without review.
 ## Current state
 
 Every locale lives in `Resources/<locale>.lproj/Localizable.strings` with the
-English string as the key. As of 1 December 2026 the catalogue holds 2774 keys
+English string as the key. As of 1 December 2026 the catalogue holds 2818 keys
 in each of `en`, `de`, `fr`, `ru` and `zh-Hans`, with no missing or extra keys.
 
 `python3 scripts/localization_audit.py` is the parity and coverage check: it
@@ -29,23 +29,43 @@ compares key sets across locales and lists UI string literals in `*.swift` that
 have no catalogue entry. Use `--list` for the full list and `--strict` in CI-like
 runs. Current backlog: **0 literals**. The sweep of 1 December 2026 added the
 last 183 keys (German, French, Russian and Simplified Chinese translations of
-every literal that had been falling back to English), and the audit now ignores
-two kinds of source it cannot judge: test fixtures under `Tests/` and
-`Views/HelpView.swift` (see the exception below).
+every literal that had been falling back to English), then a second pass added
+the 28 captions that the `String`-typed tile and detail rows rendered verbatim,
+and the audit now ignores two kinds of source it cannot judge: test fixtures
+under `Tests/` and `Views/HelpView.swift` (see the exception below).
 
 ### What the audit can and cannot see
 
 The check reads string literals that reach SwiftUI's own localized initializers
 (`Text`, `Button`, `Label`, `Link`, …), the `title:`/`message:`/`subtitle:`/
-`placeholder:` parameter labels, and `SectionLabel`, which takes a
-`LocalizedStringKey`. It cannot see literals passed to parameters that are typed
-`String`: those are rendered verbatim and no catalogue entry can reach them.
-Today that is the remaining gap in German, French and Simplified Chinese — about
-33 stat and action labels such as `Across APs`, `Walk length`, `Tagged samples`
-and `Toggle inspector`, because `StatTile.label` and a few menu titles are
-`String`. Closing it means changing those parameters to `LocalizedStringKey`
-(and `Text(verbatim:)` where a value really is data) and adding the keys; that
-is the next localization step, not a finished one.
+`placeholder:` parameter labels, `label:` in files under `Views/`, and
+`SectionLabel`, which takes a `LocalizedStringKey`.
+
+The `label:` pattern exists because `StatTile` and `DetailRow` typed their
+caption `String` and drew it with `Text(verbatim:)`/`Text(String)`, which renders
+verbatim: 28 captions — `Across APs`, `Walk length`, `Tagged samples`, `Toggle
+inspector`, `Cipher`, `Rate` — could never have been translated, and the audit
+could not see them either. Both components now take a `LocalizedStringKey`; a
+site that really has data in that position wraps it explicitly. `label:` is
+scanned only in view files because services pass Bonjour service types and
+preference-suite identifiers through the same parameter name.
+
+The general blind spot remains: a literal handed to a parameter typed `String`
+is invisible to both the catalogue and this check. When a new component takes
+copy, it takes a `LocalizedStringKey`, and `Text(verbatim:)` stays reserved for
+values and identifiers.
+
+### Why `StatTile` and `ToolkitMetric` stay two components
+
+They are not one component spelled twice. `StatTile` prints the value first, in
+the metric type scale, with the caption underneath; `ToolkitMetric` prints a
+smaller caption above a rounded callout value and is the toolkit's dense row.
+Merging them means choosing one of those two looks for 130-odd call sites, which
+is a visual decision about the app, not a cleanup: the merge would change every
+survey card or every toolkit header, and the localization problem it was
+supposed to solve is one type annotation, already made. If they ever converge,
+it will be because the two screens were redesigned to agree, and the call-site
+rewrite would come with that redesign.
 
 ### Deliberate exceptions
 
