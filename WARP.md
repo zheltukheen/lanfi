@@ -536,8 +536,9 @@ The app uses the same seam style: `WiFiScanning` is injected into
 - `scripts/release_artifacts.sh` builds a drag-to-install DMG: a read-write
   image is mounted, an AppleScript places `LanFi.app`, an Applications alias and
   the two bilingual read-me pages (`packaging/dmg/read-me-en.html`,
-  `read-me-ru.html`, Gatekeeper bypass steps), then it is converted to UDZO.
-  The read-mes are never embedded in the app bundle.
+  `  read-me-ru.html`, Gatekeeper bypass steps), then it is converted to UDZO.
+  The read-mes are never embedded in the app bundle. Its `release/` snapshot is
+  a git-ignored build output; a tagged release is what publishes the assets.
 - `scripts/autopush.sh` commits/pushes meaningful changes; `--install-hook`
   installs a `post-commit` hook. It refuses credentials/oversized files and
   rebases on non-fast-forward pushes.

@@ -98,6 +98,14 @@
   the four locale recipes the UI asks for.
 
 ### Removed
+- **The `release/` asset copies leave version control.** The directory held a
+  committed copy of the 5.0.2 DMG, ZIP, CLI archive, appcast, checksums and
+  notes while `project.yml` moved on to 5.7.x, so a repository audit read
+  artifacts seven releases old, and any `git commit -a` was one keystroke from
+  recording their removal by accident. Tagged releases publish the same files to
+  GitHub Releases through `release.yml`, so the local snapshot
+  `scripts/release_artifacts.sh` writes is now a git-ignored build output (its
+  `--commit` flag went with it).
 - **Dead screens and helpers.** The unused `DiagnosticsView` (the internet check
   ships as its own tool), the `ComingSoonToolView` and `WiFiRedirectToolView`
   nobody routed to, the `PingOutputParser` and `LANGuard.newDevices` helpers that

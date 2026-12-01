@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Build every release asset locally, sign the appcast and copy the files that
-# belong in the repository (release/) so a release can be audited offline.
+# Build every release asset locally, sign the appcast and leave a snapshot in
+# release/ so a build can be audited offline. release/ is a generated, git-ignored
+# directory: the published assets live in GitHub Releases, produced from a v* tag
+# by .github/workflows/release.yml.
 #
-# Usage: ./scripts/release_artifacts.sh [version] [--skip-build] [--commit]
+# Usage: ./scripts/release_artifacts.sh [version] [--skip-build]
 #
 # Environment:
 #   SPARKLE_ACCOUNT          Keychain account holding the EdDSA key
@@ -17,22 +19,21 @@ cd "$ROOT_DIR"
 
 VERSION=""
 SKIP_BUILD=0
-COMMIT=0
 
 usage() {
     cat >&2 <<'EOF'
-Usage: ./scripts/release_artifacts.sh [version] [--skip-build] [--commit]
+Usage: ./scripts/release_artifacts.sh [version] [--skip-build]
 
   <version>      SemVer without the leading "v" (default: project.yml)
   --skip-build   Reuse build/LanFi-Universal/LanFi.app from ./build.sh
-  --commit       Stage release/ and commit it with a release message
+
+Writes only into build/dist and the git-ignored release/ snapshot.
 EOF
 }
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --skip-build) SKIP_BUILD=1 ;;
-        --commit) COMMIT=1 ;;
         -h|--help) usage; exit 0 ;;
         -*) echo "Unknown option $1" >&2; usage; exit 1 ;;
         *)
@@ -208,11 +209,4 @@ echo "==> Artifacts"
 ls -lh "$RELEASE_DIR"
 cat "$RELEASE_DIR/LanFi.version"
 
-if [ "$COMMIT" = "1" ]; then
-    git add "$RELEASE_DIR"
-    if [ -f Casks/lanfi.rb ]; then
-        git add Casks/lanfi.rb
-    fi
-    git commit -m "release: artifacts for ${VERSION}"
-    echo "==> Committed $RELEASE_DIR and Casks/lanfi.rb"
-fi
+echo "==> $RELEASE_DIR/ is git-ignored; see .github/workflows/release.yml for the published assets"
