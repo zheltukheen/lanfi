@@ -3,6 +3,18 @@
 ## Unreleased
 
 ### Fixed
+- **The opt-in test probes can actually be switched on.** The four tests that
+  need the outside world (DoT, DoQ, GeoIP annotation, local Wi-Fi radio) skip
+  unless their gate is set, and their comments documented the gate as a plain
+  shell variable: `LANFI_LIVE_TESTS=1 xcodebuild test …`. That variable never
+  reaches the XCTest host — `xcodebuild` starts it in its own environment — so
+  every documented run reported `skipped` and the probes were dead code that
+  looked alive. `./scripts/live_tests.sh` now passes the gates the form that does
+  arrive (`TEST_RUNNER_LANFI_LIVE_TESTS=1`, `TEST_RUNNER_LANFI_HARDWARE_SMOKE=1`)
+  and runs the four of them; each skip message names it. Verified end to end on
+  Xcode 27.2: DoT answered `example.com` in 174 ms, DoQ in 2.8 s, the GeoIP
+  annotation returned AU/AS13335, and the hardware smoke saw one Wi-Fi interface
+  with 30 channels and a 4.5 s passive plan.
 - **A repeated localization key is now a failing check, and 21 such keys are
   gone.** Each of the five `.lproj` files defined `Check`, `Clear`, `Export`,
   `Filter`, `Gateway`, `Loss`, `MAC`, `Measuring…`, `Network`,
@@ -11,8 +23,8 @@
   accepts that and every reader keeps the last value, so the first copy was
   dead — and it was the one that read correctly. Russian `Clear` therefore said
   `Чисто` (a leak status) on twenty-odd buttons, and German `Walk` said `Weg`
-  on the survey mode chip. The duplicates are merged, and the two keys that really carried two
-  meanings are split: the leak badge is `No leak` (de `Sauber`, fr `Net`, ru
+  on the survey mode chip. The duplicates are merged, and the two keys that
+  really carried two meanings are split: the leak badge is `No leak` (de `Sauber`, fr `Net`, ru
   `Чисто`, zh `正常`) while the button keeps `Clear`, and the GPS trip tile is
   `Distance walked` while the survey chip keeps `Walk`.
   `scripts/localization_audit.py` now lists duplicated keys with their line

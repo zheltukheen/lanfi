@@ -97,12 +97,13 @@ final class DNSAddressAnnotationTests: XCTestCase {
 
     // MARK: - Live probe
 
-    /// Opt-in: `LANFI_LIVE_TESTS=1 xcodebuild test …`. Proves the GeoIP service
-    /// and the annotation formatting agree on a real address.
+    /// Opt-in: `./scripts/live_tests.sh`. Proves the GeoIP service and the
+    /// annotation formatting agree on a real address. The gate reaches the test
+    /// host only as `TEST_RUNNER_LANFI_LIVE_TESTS=1`, not as a shell variable.
     func testLiveAnnotationForAPublicAddress() async throws {
         try XCTSkipUnless(
             ProcessInfo.processInfo.environment["LANFI_LIVE_TESTS"] == "1",
-            "Set LANFI_LIVE_TESTS=1 to ask the GeoIP service.")
+            "Run ./scripts/live_tests.sh (the gate travels as TEST_RUNNER_LANFI_LIVE_TESTS).")
 
         let records = [DNSRecord(name: "example.com", type: .a, ttl: 60, value: "1.1.1.1")]
         let annotations = await DNSAddressEnricher().annotations(for: records)

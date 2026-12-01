@@ -145,13 +145,14 @@ final class ScanModePlanTests: XCTestCase {
 
     // MARK: - Hardware smoke test
 
-    /// Opt-in: `LANFI_HARDWARE_SMOKE=1 xcodebuild test …`. Probes the real
-    /// radio (no capture, no authorization) and prints the plan an operator
-    /// should see before a manual passive run.
+    /// Opt-in: `./scripts/live_tests.sh`. Probes the real radio (no capture, no
+    /// authorization) and prints the plan an operator should see before a manual
+    /// passive run. The gate reaches the test host only as
+    /// `TEST_RUNNER_LANFI_HARDWARE_SMOKE=1`, not as a shell variable.
     func testHardwareCapabilitySmoke() throws {
         try XCTSkipUnless(
             ProcessInfo.processInfo.environment["LANFI_HARDWARE_SMOKE"] == "1",
-            "Set LANFI_HARDWARE_SMOKE=1 to probe the local Wi-Fi hardware.")
+            "Run ./scripts/live_tests.sh (the gate travels as TEST_RUNNER_LANFI_HARDWARE_SMOKE).")
 
         let profile = ScanHardwareProbe.current()
         let capabilities = ScanModeCapabilities.evaluate(profile: profile)

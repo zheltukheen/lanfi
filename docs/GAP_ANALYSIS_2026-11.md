@@ -155,7 +155,7 @@ Tasks:
 - [x] UI: mode picker, unsupported-hardware explanation, progress
       (`Views/WiFiWorkspace/PassiveScanSheet.swift`).
 - [x] Tests for channel planning (`Tests/ScanModePlanTests.swift`); opt-in
-      hardware smoke test (`LANFI_HARDWARE_SMOKE=1`).
+      hardware smoke test (`./scripts/live_tests.sh`, ambient environment).
 
 Acceptance: on supported Macs, passive mode discovers a 6 GHz SP AP that the
 active scan omits; on N1 Macs the UI explains why it is unavailable instead of
@@ -1023,7 +1023,8 @@ DoQ, a network that blocks QUIC produces a failed row instead of a silently
 missing transport, and AdGuard and Google are built in while `quic://host:port`
 accepts a custom resolver. `Tests/DoQClientTests` pins resolver parsing, the
 shared framing and the rank; the live probe is opt-in behind
-`LANFI_LIVE_TESTS=1`.
+`./scripts/live_tests.sh` (`TEST_RUNNER_LANFI_LIVE_TESTS=1` underneath, because a
+plain shell variable never reaches the test host).
 
 ### P4.4 — NAT type and STUN reachability test
 

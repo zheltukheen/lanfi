@@ -554,6 +554,10 @@ The app uses the same seam style: `WiFiScanning` is injected into
   build. `scripts/ui_smoke.sh` runs `--ui-smoke`, which lays out every available
   tool screen and both menu-bar surfaces headlessly, then `--smoke-test`;
   screenshots are an opt-in local step (`LANFI_UI_SNAPSHOTS=1`);
+  `./scripts/live_tests.sh` runs the four probes that need the outside world
+  (DoT, DoQ, GeoIP, the local radio) and skips otherwise — it sets
+  `TEST_RUNNER_LANFI_LIVE_TESTS`/`_HARDWARE_SMOKE`, the only form xcodebuild
+  passes through to the test host;
   `Tests/PerformanceBudgetTests.swift` holds generous budgets for analysis,
   JSON export and the route window, so the same numbers hold locally and on a
   shared runner.

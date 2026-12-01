@@ -41,13 +41,16 @@ final class DoTClientTests: XCTestCase {
 
     // MARK: - Live probe
 
-    /// Opt-in: `LANFI_LIVE_TESTS=1 xcodebuild test …`. Talks to a real DoT
-    /// resolver so the TLS handshake, the length-prefixed framing and the wire
-    /// parser are exercised together, which a recorded frame cannot show.
+    /// Opt-in: `./scripts/live_tests.sh`. Talks to a real DoT resolver so the
+    /// TLS handshake, the length-prefixed framing and the wire parser are
+    /// exercised together, which a recorded frame cannot show. The gate reaches
+    /// the test host only as `TEST_RUNNER_LANFI_LIVE_TESTS=1`: xcodebuild strips
+    /// the prefix, and a plain shell variable never arrives here — so
+    /// `LANFI_LIVE_TESTS=1 xcodebuild test …` skips this test silently.
     func testLiveDoTLookup() async throws {
         try XCTSkipUnless(
             ProcessInfo.processInfo.environment["LANFI_LIVE_TESTS"] == "1",
-            "Set LANFI_LIVE_TESTS=1 to query a public DoT resolver.")
+            "Run ./scripts/live_tests.sh (the gate travels as TEST_RUNNER_LANFI_LIVE_TESTS).")
 
         let result = try await DoTDNSClient().lookup(
             host: "example.com", type: .a, resolver: .cloudflare, timeout: 8)
