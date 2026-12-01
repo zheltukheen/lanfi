@@ -19,6 +19,7 @@ xcodebuild build \
   CODE_SIGNING_ALLOWED=NO >/dev/null
 
 BIN=build/DerivedData/Build/Products/Debug/LanFi.app/Contents/MacOS/LanFi
+APP=build/DerivedData/Build/Products/Debug/LanFi.app
 test -x "$BIN" || { echo "Missing app binary: $BIN" >&2; exit 1; }
 
 # Hard limit: a view that never finishes layout must fail the step instead of
@@ -52,9 +53,16 @@ if [ "${LANFI_UI_SNAPSHOTS:-0}" != "1" ]; then
 fi
 
 BASE_ARGS=(-LanFi.hasCompletedFirstRun YES -AppleLanguages '(en)' -AppleLocale en_US --demo)
-run_with_timeout 90 "$BIN" "${BASE_ARGS[@]}" --appearance light --window-size 1180x760 \
+# Snapshots go through LaunchServices: on macOS 26+ the app started as a bare
+# executable never realizes its SwiftUI window scene and writes no PNG.
+run_snapshot() {
+  local seconds="$1"
+  shift
+  run_with_timeout "$seconds" open -g -W -n "$APP" --args "$@"
+}
+run_snapshot 90 "${BASE_ARGS[@]}" --appearance light --window-size 1180x760 \
   --snapshot-toolkit "$OUT/toolkit.png" --tool wifiAnalyzer --delay 3
-run_with_timeout 90 "$BIN" "${BASE_ARGS[@]}" --appearance light --window-size 1180x760 \
+run_snapshot 90 "${BASE_ARGS[@]}" --appearance light --window-size 1180x760 \
   --snapshot-toolkit "$OUT/route-monitor.png" --tool routeMonitor --delay 2
 
 for shot in toolkit route-monitor; do

@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Fixed
+- **The visual check writes screenshots again.** `scripts/visual-check.sh`
+  started the built binary directly, and on current macOS that no longer
+  realizes the SwiftUI window scene: the app came up in its menu-bar scene only,
+  the in-app harness never ran and each capture silently left the previous
+  month's PNG in place. Both scripts now launch the bundle through LaunchServices
+  (`open -g -W -n`), hand the app absolute paths (its working directory is `/`),
+  delete every target before capturing and fail loudly when no PNG appears.
 - **Tables stop drawing a rounded frame of their own.** The shared table surface
   clipped the header and the striped rows into a rounded card, and the tables in
   Client Analytics, LAN Scanner and Switch Port Lookup wrapped it inside their
