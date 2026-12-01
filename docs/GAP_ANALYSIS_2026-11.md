@@ -510,6 +510,18 @@ multi-channel/dwell plan and remote-sensor orchestration remain tied to that
 helper. New tests: `Tests/P2PlatformTests.swift` and
 `Tests/RouterPollingTests.swift`.
 
+Observation while the app is closed — the competitor pass's G12 — is **not
+planned** (decision 2026-12-01). It needs a resident agent and, for anything
+beyond a plain scan, this same privileged helper, which would contradict the
+“no root helper, no packet filter” statement the app makes; the distribution
+build is ad-hoc signed, and CI has no monitor-capable adapter to prove an agent
+captures anything. Menu-bar operation with the window closed, the login item and
+the gap-aware reliability verdict cover the practical need. The reasoning and
+the revisit trigger are in
+[`COMPETITOR_GAP_2026-11-26.md`](COMPETITOR_GAP_2026-11-26.md), under G12.
+The five open external items counted at the top are about P4.1 and the two
+distribution tasks, not about G12, which is no longer anybody's task.
+
 ## P3 — Menu-bar network utilities (On My Menubar, 2026-11-18)
 
 Source: [`ONMYMENUBAR_NETWORK_REVIEW_2026-11.md`](ONMYMENUBAR_NETWORK_REVIEW_2026-11.md).

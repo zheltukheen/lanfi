@@ -36,6 +36,15 @@
   switch never learned leaves the path unresolved.
 
 ### Changed
+- **Observation while the app is closed is dropped from the plan, by decision.**
+  The last parity item (G12 in the competitor pass) would need a resident
+  background agent and, for anything beyond a plain scan, the privileged helper
+  the app explicitly promises not to install; the distribution build is ad-hoc
+  signed and no adapter is available here to prove such an agent works. The
+  menu bar keeps observing while the window is closed, the login item starts it,
+  and the reliability verdict already reports the hours it did not see, so the
+  backlog now records G12 as *not planned* with a revisit trigger instead of a
+  permanent blocker.
 - **Every UI literal now exists in all five catalogues.** The last 183 strings
   that were written straight into views — uptime goals, socket rules, spectrum
   import help, survey verdicts, diagnostic labels and their longer explanations —

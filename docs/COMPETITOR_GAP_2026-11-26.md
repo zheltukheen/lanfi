@@ -3,7 +3,8 @@
 Status: **active backlog**. Baseline: LanFi 5.6.34 (build 117). G1, G2, G4, G4b,
 G5, G6, G7, G8, G9, G10, G15 and G3 shipped on 2026-11-26/27 and are marked
 below; the last scheduled slice, G11 (spectrum recording and replay), shipped on
-2026-11-28.
+2026-11-28. G12 was closed as **not planned** on 2026-12-01 (decision, not a
+blocker — see its section), so nothing here is waiting on a helper any more.
 
 This is the second pass. [`COMMERCIAL_GAP.md`](COMMERCIAL_GAP.md) asked *"can we
 sell this?"*; [`GAP_ANALYSIS_2026-11.md`](GAP_ANALYSIS_2026-11.md) asked *"what
@@ -77,7 +78,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | User-defined pass/fail validation profiles | NetAlly AutoTest, Sidos, Ekahau, iBwave, LanFi | ✅ per-floor profile (RSSI, throughput, latency) with PDF/HTML verdict | delivered |
 | Network reliability score and problem history | WiFi Lens Pro | ✅ score, grade and ranked problems over the monitor window, also in the report | delivered (G10) |
 | Spectrum recording and replay | WiFi Lens Pro, Chanalyzer | ✅ bounded sweep recording, cadence replay with a scrubber, CSV export of the displayed frame | delivered (G11) |
-| Continuous observation while the app is closed | WiFi Lens Pro | — (menu-bar app must run) | **G12** (blocked) |
+| Continuous observation while the app is closed | WiFi Lens Pro | — (menu-bar app must run; see G12) | **not planned** (decision 2026-12-01) |
 | AP placement optimisation, capacity planning, BOM | Ekahau AI Pro, Hamina, iBwave | ◐ wall-aware optimiser + bill of materials, no capacity claim | partly delivered (G13) |
 | Client roaming simulation in a plan | Hamina | ◐ predicted roaming over the walk (warning, not a device simulation) | partly delivered (G13) |
 | 3D building model from CAD, auto wall detection | Ekahau, iBwave, Hamina, Sidos | ◐ multi-floor, wall materials, antenna patterns | **G14** (scoped out) |
@@ -691,13 +692,44 @@ A/B of two recordings, and wifi networks are not overlaid on the replayed trace
 beyond the existing channel guides. The replay bar was not viewed in a GUI
 session here.
 
-### G12 — Observation while the app is closed (P2, blocked)
+### G12 — Observation while the app is closed (not planned — decision 2026-12-01)
 
-WiFi Lens Pro optionally keeps observing after the app quits. On macOS that
-needs a `LaunchAgent` or a `SMAppService` agent plus the same capture/scan
-permissions, which is the helper problem already recorded as blocked (P4.1).
-Not scheduled; the menu-bar app must stay running, and the UI should say so
-plainly rather than implying background collection.
+WiFi Lens Pro optionally keeps observing after the app quits. **LanFi will not do
+this.** It is closed as a decision, not left blocked on the helper, so the
+backlog stops implying that work remains.
+
+**Why not.**
+
+- **It needs the thing this app promises not to have.** Observations behind a
+  quit process must run outside the app: a `LaunchAgent`/`SMAppService` agent,
+  and for monitor-mode capture or any admin-level read, the privileged helper of
+  P4.1. LanFi tells users it ships no root helper and installs no packet filter
+  (`Views/Toolkit/ConnectionRulesView.swift`, already translated into five
+  languages). A root daemon that outlives the UI would make that sentence false.
+- **It cannot be shipped or tested from here.** The distribution build is ad-hoc
+  signed by default (`build.sh`); a privileged agent wants a Developer ID
+  identity, hardened runtime and notarization, and CI has neither the identity
+  nor a monitor-capable adapter to prove the agent captures anything.
+- **The value is small next to the risk.** LanFi is a menu-bar app: closing the
+  window keeps observing, the login item starts it at login, and the reliability
+  score already reports the holes it did not see (`coverage`,
+  "insufficient observation"). What G12 would add on top is only the case "the
+  user quit the app", at the cost of a permanently running root surface and a
+  security review the project cannot staff.
+- **The competitor's version is not free either.** WiFi Lens Pro's notes say its
+  observation pauses when the Mac sleeps, so even there it is an agent with the
+  same permission problem, not a magic background counter.
+
+**What covers the need today.** Menu-bar operation with the window closed, the
+“Launch LanFi at login” item, monitor retention (a week by default) and the
+gap-aware reliability verdict. Nothing in the UI promises observation after a
+quit, so no screen needs a retraction.
+
+**Revisit only if both are true:** LanFi ships notarized Developer ID builds
+(P0.1), and a paying use case needs evidence from hours when the app was quit.
+Even then the first version would be an *unprivileged* scan-only agent — no
+monitor-mode capture, no helper, no packet filter — so the privacy statement
+survives.
 
 ### G13 — Design depth: optimiser, capacity, BOM, roaming simulation (P2, L)
 
@@ -896,9 +928,10 @@ trace) followed, and G11 (bounded spectrum recording with cadence replay)
 closed the last scheduled slice on 2026-11-28 and the part-naming fix on
 2026-11-29; the AP optimiser, the bill of materials (G13) and sensor discovery
 (G3b) followed. Nothing in this document is now waiting on a hardware-free
-slice: the remaining items are G12 (blocked on the helper), G13's capacity model
-(product-sized, and deliberately not invented), G14 (not scheduled) and the “not
-delivered” notes under the shipped gaps, which are depth rather than parity.
+slice: the remaining items are G12 (closed as not planned on 2026-12-01 — see
+its section above), G13's capacity model (product-sized, and deliberately not
+invented), G14 (not scheduled) and the “not delivered” notes under the shipped
+gaps, which are depth rather than parity.
 
 ## Research update, 28 November 2026
 
@@ -912,7 +945,8 @@ G11 shipping. Sources are listed at the end of this section.
   the file-count ring remain the two open pieces of G1.
 - WiFi Lens Pro's “Continuous Observation” is exactly G12: it observes after the
   app closes. Their notes say it pauses when the Mac sleeps, which is the same
-  permission/agent problem already marked blocked.
+  permission/agent problem LanFi declines to take on (G12 closed as not planned
+  on 2026-12-01).
 - WiFi Explorer Pro 3 (3.10, June 2026) added PCAPNG/PCAP export of scan results
   and more remote-sensor work; its 3.6.9/Jun–Sep 2026 notes are decoder fixes for
   Wi-Fi 7 MLD parameters, AKM and cipher suites, and 802.11-2024 regulatory
@@ -954,8 +988,8 @@ G11 shipping. Sources are listed at the end of this section.
   G4b (`Channel Width (MHz)`, `Security Mode`, `Signal (dBm)`) were added on
   28 November 2026 together with a regression test.
 
-Nothing here changes the priority order: G12 stays blocked, and G13 remains the
-only product-sized slice left.
+Nothing here changes the priority order: G12 is closed as not planned, and G13
+remains the only product-sized slice left.
 
 ### Sources for this update
 
