@@ -107,7 +107,7 @@ struct GPSMapToolView: View {
                 value: "\(recorder.displayedTrip?.securedCount ?? 0)", label: "Secured")
             StatTile(
                 value: String(format: "%.0f m", GeoMath.spanMeters(recorder.displayedTrip?.track ?? [])),
-                label: "Walk")
+                label: "Distance walked")
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(location.statusDescription)

@@ -1274,15 +1274,12 @@
 "Connectivity" = "Konnektivität";
 "Connectivity watchdog" = "Konnektivitätswächter";
 "Watch connectivity" = "Konnektivität überwachen";
-"Check" = "Prüfen";
 "Check every" = "Prüfen alle";
 "Primary probe" = "Erste Abfrage";
 "Fallback probe" = "Ersatzabfrage";
 "Notify when offline" = "Bei Offline benachrichtigen";
 "Notify on a captive portal" = "Bei Captive Portal benachrichtigen";
 "Notify when the connection returns" = "Benachrichtigen, wenn die Verbindung zurückkehrt";
-"Online" = "Online";
-"Offline" = "Offline";
 "Captive portal" = "Captive Portal";
 "Not checked yet" = "Noch nicht geprüft";
 "Connectivity checks are off. Turn them on in Settings → General." = "Konnektivitätsprüfungen sind aus. In Einstellungen → Allgemein einschalten.";
@@ -1303,7 +1300,6 @@
 "Local only" = "Nur lokal";
 "All interfaces" = "Alle Schnittstellen";
 "LAN-reachable" = "Im LAN erreichbar";
-"Unknown" = "Unbekannt";
 "Bound to loopback; other devices cannot connect." = "An Loopback gebunden; andere Geräte können nicht verbinden.";
 "Answers on every interface, including the LAN." = "Antwortet auf allen Schnittstellen, auch im LAN.";
 "Bound to one address on this Mac." = "An eine Adresse dieses Macs gebunden.";
@@ -1318,7 +1314,6 @@
 "One notification per new or closed listener. Loopback sockets are labelled local; everything else is LAN-reachable, never \"public\", because LanFi cannot see your router's port forwarding." = "Eine Benachrichtigung pro neuem oder geschlossenem Listener. Loopback-Sockets heißen lokal, alles andere im LAN erreichbar – nie \"öffentlich\", weil LanFi das Port-Forwarding des Routers nicht sieht.";
 "Samples listening sockets every 30 s and notifies when one appears or closes." = "Prüft lauschende Sockets alle 30 s und meldet, wenn einer erscheint oder schließt.";
 "Adds UDP sockets, which answer clients without a TCP listener." = "Fügt UDP-Sockets hinzu, die ohne TCP-Listener antworten.";
-"Reachable" = "Erreichbar";
 
 /* SSH quick launch (P3.9) */
 "Open in Terminal" = "Im Terminal öffnen";
@@ -1332,7 +1327,6 @@
 "Open an SSH session in Terminal. No password is stored." = "Öffnet eine SSH-Sitzung im Terminal. Es wird kein Passwort gespeichert.";
 
 /* Service descriptions (P3.10) */
-"Service" = "Dienst";
 "Unknown service" = "Unbekannter Dienst";
 "Unclassified" = "Nicht klassifiziert";
 "On-device model" = "Lokales Modell";
@@ -1349,8 +1343,6 @@
 "Media" = "Medien";
 "Productivity" = "Produktivität";
 "Browsing" = "Browser";
-"Network" = "Netzwerk";
-"Local network" = "Lokales Netzwerk";
 "Apple service" = "Apple-Dienst";
 "Apple push notifications" = "Apple-Push-Mitteilungen";
 "Apple time synchronization" = "Apple-Zeitsynchronisierung";
@@ -1386,7 +1378,6 @@
 "Microsoft 365" = "Microsoft 365";
 "Mozilla services" = "Mozilla-Dienste";
 "Local network device (Bonjour)" = "Gerät im lokalen Netzwerk (Bonjour)";
-"This Mac" = "Dieser Mac";
 "Bonjour / mDNS discovery" = "Bonjour-/mDNS-Erkennung";
 "Safari web content" = "Safari-Webinhalte";
 "Web content hosted by an app" = "Webinhalte einer App";
@@ -1404,8 +1395,6 @@
 "DNS answer mismatch" = "DNS-Antwort weicht ab";
 "Gateway and DNS integrity" = "Gateway- und DNS-Integrität";
 "Check now" = "Jetzt prüfen";
-"Gateway" = "Gateway";
-"MAC" = "MAC";
 "Match" = "Übereinstimmung";
 "Mismatch" = "Abweichung";
 "Watch gateway and DNS integrity" = "Gateway- und DNS-Integrität überwachen";
@@ -1419,8 +1408,7 @@
 "Possible VPN leak" = "Mögliches VPN-Leck";
 "VPN and leaks" = "VPN und Lecks";
 "Tunnel" = "Tunnel";
-"Up" = "Aktiv";
-"Clear" = "Sauber";
+"No leak" = "Sauber";
 "Possible leak" = "Mögliches Leck";
 "No VPN tunnel detected." = "Kein VPN-Tunnel erkannt.";
 "The default route goes through %@." = "Die Standardroute läuft über %@.";
@@ -1740,16 +1728,12 @@
 "GPS network map" = "GPS-Netzkarte";
 "Trip name" = "Tourname";
 "Start trip" = "Tour starten";
-"Stop" = "Stoppen";
 "Locate" = "Ortung";
-"Export" = "Exportieren";
 "Pinned networks" = "Markierte Netze";
 "Saved trips" = "Gespeicherte Touren";
 "No trips saved yet." = "Noch keine Touren gespeichert.";
-"Networks" = "Netze";
-"Open" = "Offen";
 "Secured" = "Gesichert";
-"Walk" = "Weg";
+"Distance walked" = "Weg";
 "You" = "Sie";
 "Recording" = "Aufzeichnung";
 "Start a trip and walk the area; each network is pinned at its strongest position." = "Starten Sie eine Tour und gehen Sie die Fläche ab; jedes Netz wird an seiner stärksten Position markiert.";
@@ -1823,7 +1807,6 @@
 "Visible, not saved" = "Sichtbar, nicht gespeichert";
 "Saved" = "Gespeichert";
 "Access points" = "Zugangspunkte";
-"Filter" = "Filter";
 "Sort" = "Sortierung";
 "The network is open; traffic is not encrypted over the air." = "Das Netz ist offen; der Verkehr wird nicht über die Luft verschlüsselt.";
 "WEP is cryptographically broken." = "WEP ist kryptografisch gebrochen.";
@@ -1844,13 +1827,10 @@
 "Stop Loss Probe" = "Verlustprobe stoppen";
 "Measured roam impact" = "Gemessene Roaming-Auswirkung";
 "Probe off" = "Probe aus";
-"Gateway" = "Gateway";
-"Loss" = "Verlust";
 "Reconnect" = "Neuverbindung";
 "Roams measured" = "Gemessene Roamings";
 "Start the loss probe before a walk. It pings the gateway once a second and attaches loss and reconnect time to each BSSID change in this window." = "Starten Sie die Verlustprobe vor dem Rundgang. Sie pingt das Gateway einmal pro Sekunde und ordnet jedem BSSID-Wechsel in diesem Fenster Verlust und Neuverbindungszeit zu.";
 "No default gateway was found, so a loss probe cannot run. Connect to a network with a router first." = "Kein Standard-Gateway gefunden, die Verlustprobe kann nicht laufen. Verbinden Sie sich zuerst mit einem Netzwerk mit Router.";
-"Measuring…" = "Messung…";
 "Measure" = "Messen";
 "Run a speed test at the newest point" = "Geschwindigkeitstest am neuesten Punkt starten";
 "Point measured · %@ · %@" = "Punkt gemessen · %@ · %@";

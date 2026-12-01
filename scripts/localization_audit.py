@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """Report localization coverage for LanFi.
 
-Two questions, two answers:
+Three questions, three answers:
 
 1. Does every locale have the same keys as `en`?  A key that exists only in
    `en` is a visible English string in that language.
 2. Which UI literals in the Swift sources never made it into `en` at all?  Those
    fall back to their English text in every language, so they are the real
    translation backlog.
+3. Does any locale define a key twice?  `.strings` parsing keeps the last
+   entry and drops the earlier ones silently, so a translator who edits the
+   first copy saves a change that is then overwritten at runtime.
 
 Usage:
     python3 scripts/localization_audit.py            # summary
     python3 scripts/localization_audit.py --list     # every missing key
-    python3 scripts/localization_audit.py --strict   # exit 1 when anything is missing
+    python3 scripts/localization_audit.py --strict   # exit 1 on any gap or duplicate
 """
 
 from __future__ import annotations
@@ -79,14 +82,21 @@ SKIP_SHAPES = (
 )
 
 
-def load(locale: str) -> dict[str, str]:
+def load(locale: str) -> tuple[dict[str, str], list[tuple[str, list[int]]]]:
+    """Return the locale's entries and the keys it defines more than once."""
     path = f"{ROOT}/{locale}.lproj/Localizable.strings"
     entries: dict[str, str] = {}
-    for line in io.open(path, encoding="utf-8"):
+    seen: dict[str, list[int]] = {}
+    for number, line in enumerate(io.open(path, encoding="utf-8"), 1):
         match = ENTRY.match(line.strip())
         if match:
-            entries[match.group(1)] = line
-    return entries
+            key = match.group(1)
+            entries[key] = line
+            seen.setdefault(key, []).append(number)
+    duplicates = sorted(
+        (key, numbers) for key, numbers in seen.items() if len(numbers) > 1
+    )
+    return entries, duplicates
 
 
 def source_literals() -> set[str]:
@@ -121,7 +131,8 @@ def main() -> int:
     parser.add_argument("--strict", action="store_true", help="exit 1 on any gap")
     args = parser.parse_args()
 
-    candidates = {locale: load(locale) for locale in LOCALES}
+    loaded = {locale: load(locale) for locale in LOCALES}
+    candidates = {locale: entries for locale, (entries, _) in loaded.items()}
     english = set(candidates["en"])
     literals = source_literals()
     untranslated = sorted(literals - english)
@@ -140,6 +151,21 @@ def main() -> int:
     if args.list:
         for key in untranslated:
             print(f"    - {key}")
+
+    # `plutil` accepts a repeated key and every reader keeps the last one, so a
+    # duplicate is not a parse error: it is a dead entry that still looks live
+    # to whoever edits it first.
+    print("\nDuplicate keys (the last entry wins; the earlier ones are dead):")
+    duplicated = 0
+    for locale in LOCALES:
+        duplicates = loaded[locale][1]
+        duplicated += len(duplicates)
+        print(f"{locale:8} {len(duplicates):6}")
+        if args.list:
+            for key, numbers in duplicates:
+                lines = ", ".join(str(number) for number in numbers)
+                print(f"    - {key}: lines {lines}")
+    problems += duplicated
 
     if args.strict and (problems or untranslated):
         return 1

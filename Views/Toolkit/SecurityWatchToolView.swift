@@ -227,7 +227,7 @@ struct SecurityWatchToolView: View {
 
     private func leakLabel(_ status: LeakStatus) -> String {
         switch status {
-        case .ok: return String(localized: "Clear")
+        case .ok: return String(localized: "No leak")
         case .leak: return String(localized: "Possible leak")
         case .unknown: return String(localized: "Not checked yet")
         }

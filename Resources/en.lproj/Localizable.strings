@@ -1275,15 +1275,12 @@
 "Connectivity" = "Connectivity";
 "Connectivity watchdog" = "Connectivity watchdog";
 "Watch connectivity" = "Watch connectivity";
-"Check" = "Check";
 "Check every" = "Check every";
 "Primary probe" = "Primary probe";
 "Fallback probe" = "Fallback probe";
 "Notify when offline" = "Notify when offline";
 "Notify on a captive portal" = "Notify on a captive portal";
 "Notify when the connection returns" = "Notify when the connection returns";
-"Online" = "Online";
-"Offline" = "Offline";
 "Captive portal" = "Captive portal";
 "Not checked yet" = "Not checked yet";
 "Connectivity checks are off. Turn them on in Settings → General." = "Connectivity checks are off. Turn them on in Settings → General.";
@@ -1304,7 +1301,6 @@
 "Local only" = "Local only";
 "All interfaces" = "All interfaces";
 "LAN-reachable" = "LAN-reachable";
-"Unknown" = "Unknown";
 "Bound to loopback; other devices cannot connect." = "Bound to loopback; other devices cannot connect.";
 "Answers on every interface, including the LAN." = "Answers on every interface, including the LAN.";
 "Bound to one address on this Mac." = "Bound to one address on this Mac.";
@@ -1319,7 +1315,6 @@
 "One notification per new or closed listener. Loopback sockets are labelled local; everything else is LAN-reachable, never \"public\", because LanFi cannot see your router's port forwarding." = "One notification per new or closed listener. Loopback sockets are labelled local; everything else is LAN-reachable, never \"public\", because LanFi cannot see your router's port forwarding.";
 "Samples listening sockets every 30 s and notifies when one appears or closes." = "Samples listening sockets every 30 s and notifies when one appears or closes.";
 "Adds UDP sockets, which answer clients without a TCP listener." = "Adds UDP sockets, which answer clients without a TCP listener.";
-"Reachable" = "Reachable";
 
 /* SSH quick launch (P3.9) */
 "Open in Terminal" = "Open in Terminal";
@@ -1333,7 +1328,6 @@
 "Open an SSH session in Terminal. No password is stored." = "Open an SSH session in Terminal. No password is stored.";
 
 /* Service descriptions (P3.10) */
-"Service" = "Service";
 "Unknown service" = "Unknown service";
 "Unclassified" = "Unclassified";
 "On-device model" = "On-device model";
@@ -1350,8 +1344,6 @@
 "Media" = "Media";
 "Productivity" = "Productivity";
 "Browsing" = "Browsing";
-"Network" = "Network";
-"Local network" = "Local network";
 "Apple service" = "Apple service";
 "Apple push notifications" = "Apple push notifications";
 "Apple time synchronization" = "Apple time synchronization";
@@ -1387,7 +1379,6 @@
 "Microsoft 365" = "Microsoft 365";
 "Mozilla services" = "Mozilla services";
 "Local network device (Bonjour)" = "Local network device (Bonjour)";
-"This Mac" = "This Mac";
 "Bonjour / mDNS discovery" = "Bonjour / mDNS discovery";
 "Safari web content" = "Safari web content";
 "Web content hosted by an app" = "Web content hosted by an app";
@@ -1405,8 +1396,6 @@
 "DNS answer mismatch" = "DNS answer mismatch";
 "Gateway and DNS integrity" = "Gateway and DNS integrity";
 "Check now" = "Check now";
-"Gateway" = "Gateway";
-"MAC" = "MAC";
 "Match" = "Match";
 "Mismatch" = "Mismatch";
 "Watch gateway and DNS integrity" = "Watch gateway and DNS integrity";
@@ -1420,8 +1409,7 @@
 "Possible VPN leak" = "Possible VPN leak";
 "VPN and leaks" = "VPN and leaks";
 "Tunnel" = "Tunnel";
-"Up" = "Up";
-"Clear" = "Clear";
+"No leak" = "No leak";
 "Possible leak" = "Possible leak";
 "No VPN tunnel detected." = "No VPN tunnel detected.";
 "The default route goes through %@." = "The default route goes through %@.";
@@ -1741,16 +1729,12 @@
 "GPS network map" = "GPS network map";
 "Trip name" = "Trip name";
 "Start trip" = "Start trip";
-"Stop" = "Stop";
 "Locate" = "Locate";
-"Export" = "Export";
 "Pinned networks" = "Pinned networks";
 "Saved trips" = "Saved trips";
 "No trips saved yet." = "No trips saved yet.";
-"Networks" = "Networks";
-"Open" = "Open";
 "Secured" = "Secured";
-"Walk" = "Walk";
+"Distance walked" = "Distance walked";
 "You" = "You";
 "Recording" = "Recording";
 "Start a trip and walk the area; each network is pinned at its strongest position." = "Start a trip and walk the area; each network is pinned at its strongest position.";
@@ -1824,7 +1808,6 @@
 "Visible, not saved" = "Visible, not saved";
 "Saved" = "Saved";
 "Access points" = "Access points";
-"Filter" = "Filter";
 "Sort" = "Sort";
 "The network is open; traffic is not encrypted over the air." = "The network is open; traffic is not encrypted over the air.";
 "WEP is cryptographically broken." = "WEP is cryptographically broken.";
@@ -1845,13 +1828,10 @@
 "Stop Loss Probe" = "Stop Loss Probe";
 "Measured roam impact" = "Measured roam impact";
 "Probe off" = "Probe off";
-"Gateway" = "Gateway";
-"Loss" = "Loss";
 "Reconnect" = "Reconnect";
 "Roams measured" = "Roams measured";
 "Start the loss probe before a walk. It pings the gateway once a second and attaches loss and reconnect time to each BSSID change in this window." = "Start the loss probe before a walk. It pings the gateway once a second and attaches loss and reconnect time to each BSSID change in this window.";
 "No default gateway was found, so a loss probe cannot run. Connect to a network with a router first." = "No default gateway was found, so a loss probe cannot run. Connect to a network with a router first.";
-"Measuring…" = "Measuring…";
 "Measure" = "Measure";
 "Run a speed test at the newest point" = "Run a speed test at the newest point";
 "Point measured · %@ · %@" = "Point measured · %@ · %@";

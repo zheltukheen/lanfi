@@ -43,6 +43,11 @@ jobs:
             $FORMAT lint --recursive --configuration .swift-format --no-color-diagnostics .
           fi
 
+      - name: Lint localizations
+        run: |
+          plutil -lint Resources/*.lproj/Localizable.strings
+          python3 scripts/localization_audit.py --strict
+
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

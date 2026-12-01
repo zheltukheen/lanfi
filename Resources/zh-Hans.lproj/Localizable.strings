@@ -1274,15 +1274,12 @@
 "Connectivity" = "连接状态";
 "Connectivity watchdog" = "连接监控";
 "Watch connectivity" = "监控连接";
-"Check" = "检查";
 "Check every" = "检查间隔";
 "Primary probe" = "主检测地址";
 "Fallback probe" = "备用检测地址";
 "Notify when offline" = "离线时通知";
 "Notify on a captive portal" = "强制门户时通知";
 "Notify when the connection returns" = "连接恢复时通知";
-"Online" = "在线";
-"Offline" = "离线";
 "Captive portal" = "强制门户";
 "Not checked yet" = "尚未检查";
 "Connectivity checks are off. Turn them on in Settings → General." = "连接检查已关闭。请在“设置 → 通用”中开启。";
@@ -1303,7 +1300,6 @@
 "Local only" = "仅本机";
 "All interfaces" = "所有接口";
 "LAN-reachable" = "局域网可达";
-"Unknown" = "未知";
 "Bound to loopback; other devices cannot connect." = "绑定到回环地址，其他设备无法连接。";
 "Answers on every interface, including the LAN." = "在所有接口上应答，包括局域网。";
 "Bound to one address on this Mac." = "绑定到这台 Mac 的一个地址。";
@@ -1318,7 +1314,6 @@
 "One notification per new or closed listener. Loopback sockets are labelled local; everything else is LAN-reachable, never \"public\", because LanFi cannot see your router's port forwarding." = "每个新开或关闭的监听端口各通知一次。回环套接字标记为本机，其余为局域网可达，而不是“公网”，因为 LanFi 无法看到路由器的端口映射。";
 "Samples listening sockets every 30 s and notifies when one appears or closes." = "每 30 秒采样监听套接字，出现或关闭时通知。";
 "Adds UDP sockets, which answer clients without a TCP listener." = "加入 UDP 套接字，它们无需 TCP 监听即可应答客户端。";
-"Reachable" = "可达";
 
 /* SSH quick launch (P3.9) */
 "Open in Terminal" = "在终端中打开";
@@ -1332,7 +1327,6 @@
 "Open an SSH session in Terminal. No password is stored." = "在终端中打开 SSH 会话，不会保存密码。";
 
 /* Service descriptions (P3.10) */
-"Service" = "服务";
 "Unknown service" = "未知服务";
 "Unclassified" = "未分类";
 "On-device model" = "本机模型";
@@ -1349,8 +1343,6 @@
 "Media" = "媒体";
 "Productivity" = "效率";
 "Browsing" = "浏览";
-"Network" = "网络";
-"Local network" = "局域网";
 "Apple service" = "Apple 服务";
 "Apple push notifications" = "Apple 推送通知";
 "Apple time synchronization" = "Apple 时间同步";
@@ -1386,7 +1378,6 @@
 "Microsoft 365" = "Microsoft 365";
 "Mozilla services" = "Mozilla 服务";
 "Local network device (Bonjour)" = "局域网设备（Bonjour）";
-"This Mac" = "本机";
 "Bonjour / mDNS discovery" = "Bonjour / mDNS 发现";
 "Safari web content" = "Safari 网页内容";
 "Web content hosted by an app" = "应用内的网页内容";
@@ -1404,8 +1395,6 @@
 "DNS answer mismatch" = "DNS 应答不一致";
 "Gateway and DNS integrity" = "网关与 DNS 完整性";
 "Check now" = "立即检查";
-"Gateway" = "网关";
-"MAC" = "MAC";
 "Match" = "一致";
 "Mismatch" = "不一致";
 "Watch gateway and DNS integrity" = "监控网关与 DNS 完整性";
@@ -1419,8 +1408,7 @@
 "Possible VPN leak" = "可能的 VPN 泄漏";
 "VPN and leaks" = "VPN 与泄漏";
 "Tunnel" = "隧道";
-"Up" = "已启用";
-"Clear" = "正常";
+"No leak" = "正常";
 "Possible leak" = "可能泄漏";
 "No VPN tunnel detected." = "未检测到 VPN 隧道。";
 "The default route goes through %@." = "默认路由经过 %@。";
@@ -1740,16 +1728,12 @@
 "GPS network map" = "GPS 网络地图";
 "Trip name" = "行程名称";
 "Start trip" = "开始行程";
-"Stop" = "停止";
 "Locate" = "定位";
-"Export" = "导出";
 "Pinned networks" = "已标注网络";
 "Saved trips" = "已保存行程";
 "No trips saved yet." = "尚未保存行程。";
-"Networks" = "网络";
-"Open" = "开放";
 "Secured" = "加密";
-"Walk" = "路程";
+"Distance walked" = "路程";
 "You" = "您";
 "Recording" = "记录中";
 "Start a trip and walk the area; each network is pinned at its strongest position." = "开始行程并走遍区域；每个网络会标注在信号最强的位置。";
@@ -1823,7 +1807,6 @@
 "Visible, not saved" = "可见但未保存";
 "Saved" = "已保存";
 "Access points" = "接入点";
-"Filter" = "筛选";
 "Sort" = "排序";
 "The network is open; traffic is not encrypted over the air." = "该网络开放；空口流量未加密。";
 "WEP is cryptographically broken." = "WEP 已被密码学攻破。";
@@ -1844,13 +1827,10 @@
 "Stop Loss Probe" = "停止丢包探测";
 "Measured roam impact" = "漫游影响实测";
 "Probe off" = "探测已关闭";
-"Gateway" = "网关";
-"Loss" = "丢包";
 "Reconnect" = "重连";
 "Roams measured" = "已测漫游";
 "Start the loss probe before a walk. It pings the gateway once a second and attaches loss and reconnect time to each BSSID change in this window." = "走动前启动丢包探测。它每秒 ping 一次网关，并把丢包和重连时间关联到该时间窗内的每次 BSSID 切换。";
 "No default gateway was found, so a loss probe cannot run. Connect to a network with a router first." = "未找到默认网关，无法运行丢包探测。请先连接到有路由器的网络。";
-"Measuring…" = "测量中…";
 "Measure" = "测量";
 "Run a speed test at the newest point" = "在最新点运行速度测试";
 "Point measured · %@ · %@" = "已测量点 · %@ · %@";

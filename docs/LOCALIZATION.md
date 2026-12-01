@@ -21,13 +21,28 @@ security or safety text without review.
 ## Current state
 
 Every locale lives in `Resources/<locale>.lproj/Localizable.strings` with the
-English string as the key. As of 1 December 2026 the catalogue holds 2818 keys
-in each of `en`, `de`, `fr`, `ru` and `zh-Hans`, with no missing or extra keys.
+English string as the key. As of 1 December 2026 the catalogue holds 2820 keys
+in each of `en`, `de`, `fr`, `ru` and `zh-Hans`, with no missing, extra or
+duplicated keys.
 
 `python3 scripts/localization_audit.py` is the parity and coverage check: it
-compares key sets across locales and lists UI string literals in `*.swift` that
-have no catalogue entry. Use `--list` for the full list and `--strict` in CI-like
-runs. Current backlog: **0 literals**. The sweep of 1 December 2026 added the
+compares key sets across locales, lists UI string literals in `*.swift` that
+have no catalogue entry, and fails on a key that a locale defines twice. Use
+`--list` for the full list and `--strict` in CI-like runs.
+
+A repeated key is not a syntax error — `plutil -lint` accepts it and every
+reader keeps the last entry — so the earlier copies are dead while still
+looking editable: whoever fixes the first `"Clear"` saves a change that is
+overwritten at load. The audit therefore reports duplicate keys per locale with
+their line numbers and counts them as a problem under `--strict`. Twenty-one
+keys had accumulated a second entry by 1 December 2026 (`Check`, `Clear`,
+`Export`, `Filter`, `Gateway`, `Loss`, `MAC`, `Measuring…`, `Network`,
+`Networks`, `Offline`, `Online`, `Open`, `Reachable`, `Service`, `Stop`,
+`This Mac`, `Unknown`, `Up`, `Walk`, `Local network`); the sweep kept the first
+entry in every locale. Two of them carried a second meaning and were split
+instead of merged: the VPN/DNS leak badge `Clear` became `No leak` (the
+button keeps `Clear`), and the GPS trip tile `Walk` (a distance in metres)
+became `Distance walked` (the survey mode chip keeps `Walk`). Current backlog: **0 literals**. The sweep of 1 December 2026 added the
 last 183 keys (German, French, Russian and Simplified Chinese translations of
 every literal that had been falling back to English), then a second pass added
 the 28 captions that the `String`-typed tile and detail rows rendered verbatim,
@@ -87,4 +102,5 @@ rewrite would come with that redesign.
   `%lld`, `%.1f`) is never translated; only the surrounding sentence is.
 
 Format specifiers must keep their order and type. `plutil -lint` and
-`localization_audit.py` run before every commit that touches resources.
+`localization_audit.py --strict` now run in the CI lint job as well, so a
+missing key, an untranslated literal or a repeated key fails the build.
