@@ -122,6 +122,60 @@ final class DiagnosticsTests: XCTestCase {
         XCTAssertEqual(checks.first { $0.id == "wifi-security" }?.detail, "WPA2 — acceptable, WPA3 preferred")
     }
 
+    func testWorkingHTTPSCountsAsInternetWhenICMPIsBlocked() {
+        var snapshot = makeSnapshot(rssi: -52, security: "WPA3 Personal")
+        snapshot = LinkSnapshot(
+            interfaceName: snapshot.interfaceName, ssid: snapshot.ssid, bssid: snapshot.bssid,
+            powerOn: snapshot.powerOn, serviceActive: snapshot.serviceActive,
+            rssi: snapshot.rssi, noise: snapshot.noise, snr: snapshot.snr,
+            transmitRateMbps: snapshot.transmitRateMbps, channel: snapshot.channel,
+            band: snapshot.band, widthMHz: snapshot.widthMHz, security: snapshot.security,
+            ipv4Addresses: snapshot.ipv4Addresses, ipv6Addresses: snapshot.ipv6Addresses,
+            router: snapshot.router, dnsServers: snapshot.dnsServers)
+        let lostPing = PingResult(
+            transmitted: 3, received: 0, packetLossPercent: 100, minMilliseconds: nil,
+            averageMilliseconds: nil, maxMilliseconds: nil,
+            standardDeviationMilliseconds: nil)
+        let checks = DiagnosticCheckBuilder.checks(
+            snapshot: snapshot, gateway: lostPing,
+            dns: DNSResult(host: "captive.apple.com", addresses: ["17.253.144.10"], milliseconds: 20),
+            http: HTTPResult(
+                statusCode: 200,
+                finalURL: URL(string: "https://captive.apple.com/hotspot-detect.html"),
+                bodyPrefix: "<HTML><BODY>Success</BODY></HTML>", milliseconds: 40),
+            latency: nil, elapsedMilliseconds: 60, publicHost: "1.1.1.1")
+
+        XCTAssertEqual(checks.first { $0.id == "gateway" }?.status, .pass)
+        XCTAssertEqual(checks.first { $0.id == "latency" }?.status, .pass)
+        XCTAssertEqual(checks.first { $0.id == "latency" }?.value, "40 ms HTTPS")
+        XCTAssertEqual(
+            checks.first { $0.id == "latency" }?.detail,
+            "1.1.1.1 did not answer ICMP · HTTPS completed in 40 ms")
+
+        let report = DiagnosticsReport(
+            id: UUID().uuidString, startedAt: Date(), finishedAt: Date(), snapshot: snapshot,
+            checks: checks)
+        XCTAssertEqual(report.verdict, .healthy)
+    }
+
+    func testICMPFailureWithoutAWorkingWebStillPointsAtTheRouter() {
+        let snapshot = makeSnapshot(rssi: -52, security: "WPA3 Personal")
+        let lostPing = PingResult(
+            transmitted: 3, received: 0, packetLossPercent: 100, minMilliseconds: nil,
+            averageMilliseconds: nil, maxMilliseconds: nil,
+            standardDeviationMilliseconds: nil)
+        let checks = DiagnosticCheckBuilder.checks(
+            snapshot: snapshot, gateway: lostPing, dns: nil, http: nil, latency: lostPing,
+            elapsedMilliseconds: 10, publicHost: "1.1.1.1")
+
+        XCTAssertEqual(checks.first { $0.id == "gateway" }?.status, .fail)
+        XCTAssertEqual(checks.first { $0.id == "latency" }?.status, .fail)
+        let report = DiagnosticsReport(
+            id: UUID().uuidString, startedAt: Date(), finishedAt: Date(), snapshot: snapshot,
+            checks: checks)
+        XCTAssertEqual(report.verdict, .router)
+    }
+
     // MARK: - Fixtures
 
     private func makeSnapshot(rssi: Int, security: String) -> LinkSnapshot {

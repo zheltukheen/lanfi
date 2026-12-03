@@ -15,6 +15,26 @@ enum DiagnosticCheckBuilder {
         publicHost: String
     ) -> [DiagnosticCheck] {
         let router = snapshot.router
+        // The captive-portal endpoint answering `Success` proves the whole
+        // path (gateway, WAN, DNS, TLS) works. ICMP is optional on many
+        // networks and VPNs, so an unanswered ping must not turn a working
+        // connection red.
+        let webVerified = http.map { $0.statusCode == 200 && $0.bodyPrefix.contains("Success") } ?? false
+
+        let gatewayStatus: DiagnosticStatus
+        if let gateway {
+            gatewayStatus = webVerified ? .pass : DiagnosticScoring.latencyStatus(gateway)
+        } else {
+            gatewayStatus = .warning
+        }
+
+        let latencyStatus: DiagnosticStatus
+        if let latency {
+            latencyStatus = webVerified ? .pass : DiagnosticScoring.latencyStatus(latency)
+        } else {
+            latencyStatus = webVerified ? .pass : .fail
+        }
+
         var checks: [DiagnosticCheck] = []
 
         checks.append(
@@ -126,9 +146,9 @@ enum DiagnosticCheckBuilder {
                 id: "gateway",
                 title: "Default gateway",
                 category: .network,
-                status: gateway == nil ? .warning : DiagnosticScoring.latencyStatus(gateway),
+                status: gatewayStatus,
                 value: router ?? "Not found",
-                detail: gatewayDetail(gateway, router: router),
+                detail: gatewayDetail(gateway, router: router, webVerified: webVerified),
                 recommendation: gateway == nil
                     ? "Check the default route and the router's LAN interface." : nil
             )
@@ -177,13 +197,17 @@ enum DiagnosticCheckBuilder {
                 id: "latency",
                 title: "Public latency",
                 category: .performance,
-                status: latency == nil ? .fail : DiagnosticScoring.latencyStatus(latency),
-                value: latency?.averageMilliseconds.map { String(format: "%.0f ms", $0) } ?? "Unreachable",
-                detail: latency.map {
-                    "loss \(String(format: "%.0f", $0.packetLossPercent))% · jitter \(String(format: "%.1f", $0.standardDeviationMilliseconds ?? 0)) ms"
-                } ?? "\(publicHost) did not respond",
-                recommendation: latency == nil || (latency?.packetLossPercent ?? 0) > 0
-                    ? "Check the WAN link, router load and Wi-Fi retries; packet loss is not normal." : nil
+                status: latencyStatus,
+                value: latency?.averageMilliseconds.map { String(format: "%.0f ms", $0) }
+                    ?? (webVerified ? "\(http?.milliseconds ?? 0) ms HTTPS" : "Unreachable"),
+                detail: latencyDetail(
+                    latency, publicHost: publicHost, webVerified: webVerified,
+                    httpMilliseconds: http?.milliseconds),
+                recommendation: webVerified
+                    ? nil
+                    : (latency == nil || (latency?.packetLossPercent ?? 0) > 0
+                        ? "Check the WAN link, router load and Wi-Fi retries; packet loss is not normal."
+                        : nil)
             )
         )
 
@@ -235,11 +259,39 @@ enum DiagnosticCheckBuilder {
         )
     }
 
-    private static func gatewayDetail(_ ping: PingResult?, router: String?) -> String {
+    private static func gatewayDetail(
+        _ ping: PingResult?, router: String?, webVerified: Bool
+    ) -> String {
         guard router != nil else { return "No default route" }
-        guard let ping else { return "Gateway did not answer ICMP" }
+        guard let ping, (ping.received > 0 || !webVerified) else {
+            return webVerified
+                ? "ICMP did not answer, but DNS and HTTPS reach the internet."
+                : "Gateway did not answer ICMP"
+        }
+        if ping.received == 0 {
+            return "Gateway did not answer ICMP"
+        }
         return
             "\(String(format: "%.0f", ping.averageMilliseconds ?? 0)) ms · loss \(String(format: "%.0f", ping.packetLossPercent))%"
+    }
+
+    private static func latencyDetail(
+        _ ping: PingResult?, publicHost: String, webVerified: Bool,
+        httpMilliseconds: Int?
+    ) -> String {
+        guard let ping, ping.received > 0 else {
+            if webVerified {
+                return
+                    "\(publicHost) did not answer ICMP · HTTPS completed in \(httpMilliseconds ?? 0) ms"
+            }
+            return ping.map {
+                "loss \(String(format: "%.0f", $0.packetLossPercent))% · ICMP did not answer"
+            } ?? "\(publicHost) did not respond"
+        }
+        let icmp =
+            "loss \(String(format: "%.0f", ping.packetLossPercent))% · jitter \(String(format: "%.1f", ping.standardDeviationMilliseconds ?? 0)) ms"
+        guard webVerified else { return icmp }
+        return "\(icmp) · HTTPS also works, so ICMP may be filtered"
     }
 
     private static func securityDetail(_ security: String?) -> String {

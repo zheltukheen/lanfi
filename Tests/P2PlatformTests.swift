@@ -15,6 +15,18 @@ final class NativePingTests: XCTestCase {
         XCTAssertEqual(Array(packet[4...7]), [0xBE, 0xEF, 0x01, 0x02])
     }
 
+    func testReplyParsingSkipsAnIPv4HeaderWhenTheKernelKeepsIt() {
+        // macOS 26 hands the IP header back on an unprivileged datagram ICMP
+        // socket. Before this, byte 0 was 0x45, the reply read as a request and
+        // every ping looked lost.
+        var datagram = [UInt8](repeating: 0, count: 20)
+        datagram[0] = 0x45
+        datagram.append(contentsOf: [0, 0, 0, 0, 0x12, 0x34, 0x00, 0x09])
+        XCTAssertEqual(
+            ICMPEcho.parseReply(datagram),
+            ICMPEcho.Reply(type: 0, identifier: 0x1234, sequence: 9))
+    }
+
     func testReplyParsingIgnoresRequestsAndShortDatagrams() {
         var reply = [UInt8](repeating: 0, count: 8)
         reply[0] = 0

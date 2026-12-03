@@ -81,8 +81,12 @@ enum NativePing {
             guard ready > 0 else { return nil }
             let received = recv(descriptor, &buffer, buffer.count, 0)
             guard received > 0 else { continue }
+            // Each attempt uses its own socket, so the kernel hands this
+            // descriptor only its own replies. Match the sequence and accept
+            // any identifier: some kernels replace the echo id with the
+            // socket's own port, which used to turn every answer into a loss.
             guard let reply = ICMPEcho.parseReply(Array(buffer.prefix(received))),
-                reply.identifier == identifier, reply.sequence == sequence
+                reply.sequence == sequence
             else { continue }
             return monotonicMilliseconds() - started
         }

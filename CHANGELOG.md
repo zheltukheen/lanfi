@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.9.1 — 2026-12-03
+
+### Fixed
+- **A working connection no longer reads as a red Internet Check.** On current
+  macOS an unprivileged datagram ICMP socket returns the IPv4 header, while the
+  parser expected the kernel to strip it: byte 0 was `0x45`, every reply was
+  read as a request and all pings counted as 100% loss. The router and public
+  latency checks therefore failed while DNS and HTTPS worked, and the verdict
+  stopped at "router" or "provider". `ICMPEcho.parseReply` now skips an IPv4
+  header when present, and replies are matched by sequence on their own socket
+  because some kernels rewrite the echo identifier.
+- **ICMP is evidence, not the only evidence.** Even when a router or VPN filters
+  ping, a successful captive-portal request proves the whole path works. The
+  gateway and latency checks now pass with a note that ICMP was blocked and use
+  the HTTPS time for the Internet node, instead of painting a healthy connection
+  red and recommending a WAN fix. Without a working web request the old
+  router/provider attribution stays.
+
 ## 5.9.0 — 2026-12-03
 
 ### Added

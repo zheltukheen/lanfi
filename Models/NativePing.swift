@@ -44,14 +44,25 @@ enum ICMPEcho {
         let sequence: UInt16
     }
 
-    /// Reads the ICMP header of a received datagram. The kernel strips the IP
-    /// header for datagram ICMP sockets, so byte 0 is the ICMP type.
+    /// Reads the ICMP header of a received datagram.
+    ///
+    /// Some macOS releases return the IPv4 header on an unprivileged datagram
+    /// ICMP socket instead of stripping it, so the reply used to look like a
+    /// request (`0x45` in byte 0) and every ping was counted as lost. Skip the
+    /// IP header when it is present and handle both shapes.
     static func parseReply(_ bytes: [UInt8]) -> Reply? {
-        guard bytes.count >= 8, bytes[0] == echoReplyType else { return nil }
+        guard bytes.count >= 8 else { return nil }
+        var offset = 0
+        if bytes[0] >> 4 == 4 {
+            let headerLength = Int(bytes[0] & 0x0F) * 4
+            guard headerLength >= 20, bytes.count >= headerLength + 8 else { return nil }
+            offset = headerLength
+        }
+        guard bytes[offset] == echoReplyType else { return nil }
         return Reply(
-            type: bytes[0],
-            identifier: UInt16(bytes[4]) << 8 | UInt16(bytes[5]),
-            sequence: UInt16(bytes[6]) << 8 | UInt16(bytes[7])
+            type: bytes[offset],
+            identifier: UInt16(bytes[offset + 4]) << 8 | UInt16(bytes[offset + 5]),
+            sequence: UInt16(bytes[offset + 6]) << 8 | UInt16(bytes[offset + 7])
         )
     }
 
