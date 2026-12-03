@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 struct MLOLinkInfo: Identifiable, Equatable {
     var id: Int { linkID }

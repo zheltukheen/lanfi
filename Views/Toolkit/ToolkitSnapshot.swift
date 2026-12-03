@@ -68,6 +68,22 @@
                 return
             }
 
+            if let path = argument("--snapshot-spectrum", in: arguments) {
+                capture(
+                    HardwareSpectrumView(embedded: true),
+                    size: NSSize(width: 1100, height: 560), to: path, delay: 3,
+                    label: "hardware spectrum")
+                return
+            }
+
+            if let path = argument("--snapshot-spectrum-hub", in: arguments) {
+                capture(
+                    SpectrumHubView(onConnect: { _ in }, onImportCSV: {}, onRemoteSource: {}),
+                    size: NSSize(width: 640, height: 560), to: path, delay: 1,
+                    label: "spectrum hub")
+                return
+            }
+
             guard let path = argument("--snapshot-toolkit", in: arguments) else { return }
             let requestedTool = argument("--tool", in: arguments).flatMap(ToolboxTool.init(rawValue:))
 

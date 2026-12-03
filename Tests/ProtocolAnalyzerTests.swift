@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class ProtocolAnalyzerTests: XCTestCase {
 
@@ -38,6 +39,35 @@ final class ProtocolAnalyzerTests: XCTestCase {
         let radio = profile.blocks.first { $0.id == "radio" }
         XCTAssertEqual(radio?.facts.first?.value, "11be")
         XCTAssertTrue(radio?.facts.contains { $0.id == "band" && $0.value == "6GHz" } == true)
+    }
+
+    func testWPA3V4SafetyFacts() {
+        let network = makeNetwork(security: "WPA3 Enterprise", pmfRequired: true)
+        let profile = ProtocolAnalyzer.profile(for: network, metrics: nil)
+        let facts = profile.blocks.first { $0.id == "security" }?.facts ?? []
+        XCTAssertTrue(facts.contains { $0.id == "wpa3-spec" && $0.value.contains("v4.0") })
+        let pqc = facts.first { $0.id == "post-quantum" }
+        XCTAssertEqual(pqc?.value, "Not negotiated")
+        XCTAssertTrue(pqc?.detail?.contains("P802.11bt") == true)
+    }
+
+    func testMixedSecurityOnOneBSSIsAWarning() {
+        let network = makeNetwork(security: "WPA3 Mixed (PSK + SAE + 802.1X)")
+        let facts =
+            ProtocolAnalyzer.profile(for: network, metrics: nil)
+            .blocks.first { $0.id == "security" }?.facts ?? []
+        let mixed = facts.first { $0.id == "mixed-security" }
+        XCTAssertEqual(mixed?.status, .warning)
+        XCTAssertTrue(mixed?.detail?.contains("WPA3 v4.0") == true)
+    }
+
+    func testPerDeviceCredentialsAreNotClaimed() {
+        let network = makeNetwork(security: "WPA2 Personal")
+        let facts =
+            ProtocolAnalyzer.profile(for: network, metrics: nil)
+            .blocks.first { $0.id == "security" }?.facts ?? []
+        let credentials = facts.first { $0.id == "per-device-credentials" }
+        XCTAssertEqual(credentials?.value, "Not visible in a scan")
     }
 
     func testOpenAndWEPNetworksAreCritical() {

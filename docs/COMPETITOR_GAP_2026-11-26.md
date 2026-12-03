@@ -74,7 +74,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Legacy 802.11b presence on a channel | inSSIDer, Chanalyzer, LanFi | ✅ basic-rate flag, legacy data-rate count, column + inspector | delivered |
 | Client inventory with capabilities from monitor mode | Acrylic, MetaGeek App, NetAlly | ✅ captured clients + capability card from association IEs | delivered (G8) |
 | RSSI "radar" to physically locate one AP or client | WiFi Lens 1.6, Acrylic | ✅ smoothed RSSI locator on the captured BSSID, labelled signal guidance | delivered (G8b, not direction finding) |
-| 20+ heatmap visualisations (SNR, noise, SIR, AP count, band) | NetSpot, iBwave, NetAlly AirMapper | ✅ signal, noise, SNR, AP count and SIR layers + pass/fail overlay; not the full 20-layer set | partly delivered (G9), band/throughput layers open |
+| 20+ heatmap visualisations (SNR, noise, SIR, AP count, band) | NetSpot, iBwave, NetAlly AirMapper | ✅ signal, noise, SNR, AP count, SIR, band and throughput layers + pass/fail overlay; not the full 20-layer set | partly delivered (G9), latency and issue layers open |
 | User-defined pass/fail validation profiles | NetAlly AutoTest, Sidos, Ekahau, iBwave, LanFi | ✅ per-floor profile (RSSI, throughput, latency) with PDF/HTML verdict | delivered |
 | Network reliability score and problem history | WiFi Lens Pro | ✅ score, grade and ranked problems over the monitor window, also in the report | delivered (G10) |
 | Spectrum recording and replay | WiFi Lens Pro, Chanalyzer | ✅ bounded sweep recording, cadence replay with a scrubber, CSV export of the displayed frame | delivered (G11) |
@@ -85,7 +85,12 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Wired+wireless discovery with names, VLAN, switch port path | NetAlly EtherScope nXG | ✅ bridge/VLAN/LLDP port path over SNMP v2c or v3/USM (no wired-side discovery of its own) | delivered (G15) |
 | MCP / agent access to live data | 7SIGNAL, WiFi Lens, LanFi | ✅ MCP 2.0 with live actions | **ahead** |
 | Menu-bar display pattern over many metrics | WiFi Signal (18 metrics) | ✅ 9-metric pattern | delivered (G16) |
-| Interactive browser report with clickable APs | Hamina, Link-Live | ◐ self-contained HTML + PDF | minor |
+| Automatic heatmap range and grey-out of unmeasured area | NetSpot 6.1 | ✅ measured 10–90th percentile range, grey cells outside every sample's confidence radius | delivered (2026-12-02) |
+| AP clustering on the map when zoomed out | NetSpot 6.1 | ✅ nearby placed APs collapse into a count badge and split on zoom | delivered (2026-12-02) |
+| AP names in planning mode and in reports | NetSpot 6.1 | ✅ captured AP name/SSID or `AP n`, plus an Alias column in the HTML scan table | delivered (2026-12-02) |
+| Plain-language network insights (security, weak signal, overlap, busy channel) | WiFi Explorer Pro 3.11 | ✅ five insight cards per BSSID, busy channel proven from repeated BSS Load samples | delivered (2026-12-02) |
+| Per-link Wi-Fi 7 multi-link detail | WiFi Explorer Pro 3.11 | ✅ link IDs and BSSIDs, plus band/channel/signal when the link BSSID is in the scan | delivered (2026-12-02) |
+| Interactive browser report with clickable APs | Hamina, Link-Live | ✅ self-contained HTML + PDF; each placed AP opens on click (native `<details>`, no script) | delivered (2026-12-02) |
 | Cloud collaboration and shared workspaces | Link-Live, Hamina, Ekahau Cloud | — | non-goal |
 | Notarized distribution | WiFi Explorer Pro, NetSpot, WiFi Signal | — | already P0.1 |
 
@@ -600,9 +605,22 @@ without the dBm clamp for SNR. `SurveyHeatLayerTests` covers the measured
 values, the no-wall-loss interpolation, the count threshold, the interference
 maths and the grids; `HeatPaletteScaleTests` the unclamped window.
 
-Not delivered: band coverage, throughput, latency and issue layers are still
-open, and interference exists only as a prediction — a walk records the serving
-level, not the neighbours. The picker, the coloured dots and the legend were not
+**Band and throughput layers delivered 2026-12-02.** The picker now has seven
+readings. Band is categorical: its cells hold a `WiFiBand` raw value and paint
+one of four fixed colours (2.4 GHz blue, 5 GHz green, 6 GHz purple, unnamed
+grey) with a swatch legend in place of the ramp. Predictive mode paints the
+strongest placed AP's band; a measured walk paints the band recorded at the
+nearest survey point, picked in plan metres so a stretched plan does not bias
+the choice — bands are never interpolated into an invented 5.5 GHz. Throughput
+uses only points where the user ran a throughput test and interpolates
+`downloadMbps` without wall loss (a rate does not halve behind drywall); in
+predictive mode the layer is empty because LanFi does not derive a rate from a
+signal level. `SurveyHeatLayerTests` covers the categorical mapping, the
+strongest-AP and nearest-point grids and the measured-only throughput grid.
+
+Not delivered: latency and issue layers are still open, and interference
+exists only as a prediction — a walk records the serving level, not the
+neighbours. The picker, the coloured dots and the legend were not
 viewed in a GUI session here.
 
 ### G10 — Reliability score and problem history (P2, S/M)

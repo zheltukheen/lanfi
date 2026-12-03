@@ -67,7 +67,13 @@ struct NetworkInspectorView: View {
 
                         // Quality, issues, history and utilization
                         if let metrics = viewModel.metrics(for: network) {
-                            IssuesInspectorSection(network: network, metrics: metrics)
+                            NetworkInsightsSection(
+                                insights: NetworkInsightBuilder.build(
+                                    network: network,
+                                    metrics: metrics,
+                                    utilizationSamples: (viewModel.utilizationHistory[
+                                        network.id] ?? []).compactMap { $0 },
+                                    peers: viewModel.networks))
                             QualityInspectorSection(
                                 metrics: metrics,
                                 recommendation: viewModel.analysis.bestChannel(for: network.band)
@@ -79,7 +85,7 @@ struct NetworkInspectorView: View {
                             UtilizationInspectorSection(network: network, viewModel: viewModel)
                             ProximityBeaconInspectorSection(network: network)
                             ClientsInspectorSection(network: network)
-                            MLOInspectorSection(network: network)
+                            MLOInspectorSection(network: network, peers: viewModel.networks)
                             RegulatoryInspectorSection(network: network)
                             VisibilityInspectorSection(network: network)
                             CoLocatedRadiosInspectorSection(

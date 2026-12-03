@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
+import LanFiCore
 
 /// G11: turns a spectrum recording into one PNG waterfall, newest sweep at the
 /// top. The image keeps the recording's own frequency range and uses the same

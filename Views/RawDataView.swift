@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import LanFiCore
 
 struct RawDataView: View {
     @ObservedObject var viewModel: AnalyzerViewModel

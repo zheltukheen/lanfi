@@ -3,27 +3,27 @@ import Foundation
 /// Saves spectrum recordings next to the app's other local data
 /// (`~/Library/Application Support/LanFi/spectrum-recordings`). Like captures,
 /// a recording never leaves the Mac.
-enum SpectrumRecordingStore {
-    static var directory: URL {
+public enum SpectrumRecordingStore: Sendable {
+    public static var directory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("LanFi", isDirectory: true)
             .appendingPathComponent("spectrum-recordings", isDirectory: true)
     }
 
-    static func save(_ recording: SpectrumRecording, name: String) throws -> URL {
+    public static func save(_ recording: SpectrumRecording, name: String) throws -> URL {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent(fileName(for: name))
         try recording.data().write(to: url, options: .atomic)
         return url
     }
 
-    static func load(_ url: URL) throws -> SpectrumRecording {
+    public static func load(_ url: URL) throws -> SpectrumRecording {
         try SpectrumRecording.decode(Data(contentsOf: url))
     }
 
     /// Saved recordings, newest first. A file that fails to decode is left on
     /// disk rather than deleted; opening it reports why it cannot be replayed.
-    static func recordings() -> [URL] {
+    public static func recordings() -> [URL] {
         let contents =
             (try? FileManager.default.contentsOfDirectory(
                 at: directory, includingPropertiesForKeys: [.contentModificationDateKey]
@@ -42,7 +42,7 @@ enum SpectrumRecordingStore {
             }
     }
 
-    static func defaultName(for recording: SpectrumRecording) -> String {
+    public static func defaultName(for recording: SpectrumRecording) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
         return "Spectrum \(formatter.string(from: recording.startedAt))"

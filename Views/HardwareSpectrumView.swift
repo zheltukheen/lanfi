@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import Combine
 import UniformTypeIdentifiers
+import LanFiCore
 
 /// Live hardware-spectrum window: RF Explorer over USB-serial, Wi-Spy
 /// device status, and CSV trace import (Chanalyzer exports and generic
@@ -22,6 +23,7 @@ struct HardwareSpectrumView: View {
     @State private var replayActive = false
     @State private var replayClock = Date()
     @State private var recordingError: String?
+    @State private var showingHub = false
 
     private let replayTicker = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
 
@@ -51,12 +53,30 @@ struct HardwareSpectrumView: View {
         }
         .frame(minWidth: embedded ? 0 : 900, minHeight: embedded ? 0 : 520)
         .sheet(isPresented: $showingRemoteSource) { remoteSourceSheet }
+        .sheet(isPresented: $showingHub) {
+            SpectrumHubView(
+                onConnect: { port in
+                    selectedPort = port
+                    controller.connect(portPath: port)
+                },
+                onImportCSV: { importCSV() },
+                onRemoteSource: { showingRemoteSource = true })
+        }
     }
 
     // MARK: - Header
 
     private var header: some View {
         HStack(spacing: 12) {
+            Button {
+                showingHub = true
+            } label: {
+                Label("Spectrum Hub", systemImage: "waveform.path.ecg")
+                    .font(.caption)
+            }
+            .controlSize(.small)
+            .help("Every spectrum source LanFi can read, and what each one needs")
+
             Menu {
                 let ports = controller.availablePorts
                 if ports.isEmpty {
@@ -300,8 +320,11 @@ struct HardwareSpectrumView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .frame(maxWidth: 460)
-            Button("Import CSV Trace…") { importCSV() }
-                .buttonStyle(.borderedProminent)
+            HStack {
+                Button("Import CSV Trace…") { importCSV() }
+                Button("Spectrum Hub") { showingHub = true }
+            }
+            .buttonStyle(.borderedProminent)
             if let importError {
                 Text(importError).font(.caption).foregroundColor(.red)
             }

@@ -6,14 +6,14 @@ import Foundation
 /// beacon 1 bit, regulatory info 3 bits), CCFS0, CCFS1 and the minimum rate.
 /// Regulatory Info carries the AP's power mode; it is regulatory-domain
 /// dependent, so the labels here follow the US/FCC meaning used by Wireshark.
-struct SixGHzOperationInfo: Equatable {
-    enum PowerMode: String, Equatable {
+public struct SixGHzOperationInfo: Equatable, Sendable {
+    public enum PowerMode: String, Equatable, Sendable {
         case lowPowerIndoor
         case standardPower
         case veryLowPower
         case other
 
-        var shortLabel: String {
+        public var shortLabel: String {
             switch self {
             case .lowPowerIndoor: return "LPI"
             case .standardPower: return "SP"
@@ -22,7 +22,7 @@ struct SixGHzOperationInfo: Equatable {
             }
         }
 
-        var title: String {
+        public var title: String {
             switch self {
             case .lowPowerIndoor: return String(localized: "Low Power Indoor (LPI)")
             case .standardPower: return String(localized: "Standard Power (SP)")
@@ -32,15 +32,33 @@ struct SixGHzOperationInfo: Equatable {
         }
     }
 
-    let primaryChannel: Int
-    let widthMHz: Int
-    let duplicateBeacon: Bool
-    let regulatoryInfo: Int
-    let centerFrequency0: Int
-    let centerFrequency1: Int
-    let minimumRate: Int
+    public let primaryChannel: Int
+    public let widthMHz: Int
+    public let duplicateBeacon: Bool
+    public let regulatoryInfo: Int
+    public let centerFrequency0: Int
+    public let centerFrequency1: Int
+    public let minimumRate: Int
 
-    var powerMode: PowerMode {
+    public init(
+        primaryChannel: Int,
+        widthMHz: Int,
+        duplicateBeacon: Bool,
+        regulatoryInfo: Int,
+        centerFrequency0: Int,
+        centerFrequency1: Int,
+        minimumRate: Int
+    ) {
+        self.primaryChannel = primaryChannel
+        self.widthMHz = widthMHz
+        self.duplicateBeacon = duplicateBeacon
+        self.regulatoryInfo = regulatoryInfo
+        self.centerFrequency0 = centerFrequency0
+        self.centerFrequency1 = centerFrequency1
+        self.minimumRate = minimumRate
+    }
+
+    public var powerMode: PowerMode {
         switch regulatoryInfo {
         case 0: return .lowPowerIndoor
         case 1: return .standardPower
@@ -49,11 +67,11 @@ struct SixGHzOperationInfo: Equatable {
         }
     }
 
-    var summary: String {
+    public var summary: String {
         "6 GHz \(powerMode.shortLabel) · ch \(primaryChannel) · \(widthMHz) MHz"
     }
 
-    var detailLines: [String] {
+    public var detailLines: [String] {
         [
             "6 GHz power mode: \(powerMode.title) (Regulatory Info \(regulatoryInfo))",
             "6 GHz primary channel: \(primaryChannel), width \(widthMHz) MHz",
@@ -64,7 +82,7 @@ struct SixGHzOperationInfo: Equatable {
     }
 
     /// `data` is the HE Operation element payload **after** the extension ID.
-    static func parse(heOperationPayload data: Data) -> SixGHzOperationInfo? {
+    public static func parse(heOperationPayload data: Data) -> SixGHzOperationInfo? {
         guard data.count >= 6 else { return nil }
         let parameters =
             UInt32(data[0]) | (UInt32(data[1]) << 8) | (UInt32(data[2]) << 16)
@@ -102,7 +120,7 @@ struct SixGHzOperationInfo: Equatable {
 
     /// Convenience for the UI, where an element is stored as hex plus the
     /// extension ID byte (255+36).
-    static func parse(elementRawHex hex: String) -> SixGHzOperationInfo? {
+    public static func parse(elementRawHex hex: String) -> SixGHzOperationInfo? {
         guard let data = Data(elementHex: hex), data.first == 36 else { return nil }
         return parse(heOperationPayload: Data(data.dropFirst()))
     }

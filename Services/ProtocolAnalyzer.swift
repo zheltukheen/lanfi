@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Builds a block-oriented protocol profile from a scan result. The analyzer is
 /// deliberately independent of CoreWLAN and SwiftUI so every branch can be
@@ -297,6 +298,52 @@ enum ProtocolAnalyzer {
 
         if network.wpsEnabled == true, let wps = network.wps, !wps.isEmpty {
             facts.append(ProtocolFact(id: "wps-detail", label: "WPS details", value: wps, status: .warning))
+        }
+
+        // WPA3 Specification v4.0 (21 Oct 2026) formalises the combinations a
+        // beacon can already show: PSK/SAE and EAP on one BSS, and per-device
+        // credential provisioning. The audit names them instead of flattening
+        // everything to "Personal" or "Enterprise".
+        let isMixedSecurity = security.contains("mixed") || security.contains("transition")
+        if isMixedSecurity {
+            facts.append(
+                ProtocolFact(
+                    id: "mixed-security",
+                    label: "Mixed security on one BSS",
+                    value: network.security,
+                    detail:
+                        "WPA3 v4.0 (2026-10-21) allows PSK/SAE and 802.1X on the same BSS; a shared passphrase keeps the WPA2 downgrade path open.",
+                    status: .warning))
+        }
+        if security.contains("wpa3") || security.contains("sae") || security.contains("owe") {
+            facts.append(
+                ProtocolFact(
+                    id: "wpa3-spec",
+                    label: "WPA3 specification",
+                    value: "v4.0 (2026-10-21)",
+                    detail:
+                        "Adds UHR (Wi-Fi 8) security, PSK/SAE/EAP on one BSS and provisioning for per-device credentials.",
+                    status: .info))
+        }
+        if security.contains("personal") || security.contains("sae") || security.contains("wpa3") {
+            facts.append(
+                ProtocolFact(
+                    id: "per-device-credentials",
+                    label: "Per-device credentials",
+                    value: "Not visible in a scan",
+                    detail:
+                        "WPA3 v4.0 defines provisioning for per-device credentials; a beacon cannot say whether this BSS uses them, so LanFi does not claim it either way.",
+                    status: .info))
+        }
+        if security.contains("enterprise") || security.contains("802.1x") {
+            facts.append(
+                ProtocolFact(
+                    id: "post-quantum",
+                    label: "Post-quantum (P802.11bt)",
+                    value: "Not negotiated",
+                    detail:
+                        "P802.11bt (Draft 1.1 in ballot) adds PQC AKMs and hybrid key establishment. No beacon field reports PQC yet, so this is a readiness note, not a verdict on the network.",
+                    status: .info))
         }
 
         // Wi-Fi 7 compatibility mode: the RSNE carries the subset every client

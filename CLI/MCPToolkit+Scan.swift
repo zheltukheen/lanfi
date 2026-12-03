@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 extension MCPToolkit {
     // MARK: - Scan analysis

@@ -259,7 +259,8 @@ struct LanFiCommands: Commands {
             diagnostics: diagnostics.report,
             speedTests: ThroughputHistoryStore().load(),
             events: viewModel.monitor.events,
-            monitorSamples: viewModel.monitor.samples
+            monitorSamples: viewModel.monitor.samples,
+            annotations: viewModel.annotations
         )
     }
 

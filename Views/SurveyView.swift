@@ -1,6 +1,7 @@
 import LanFiCore
 import SwiftUI
 import AppKit
+import Charts
 
 struct SurveyView: View {
     @ObservedObject var analyzer: AnalyzerViewModel
@@ -298,6 +299,7 @@ struct SurveyView: View {
                 headerCard
                 metricsCard
                 validationCard
+                throughputCard
                 toolCard
                 networkCard
                 if survey.hasPlan {
@@ -553,6 +555,73 @@ struct SurveyView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
+        }
+    }
+
+    /// G13 Scope A: achieved Mbps against RSSI, from this walk's own measured
+    /// points. The curve is drawn only when it has enough pairs and spread; a
+    /// refusal names what is still missing instead of drawing a shape.
+    private var throughputCard: some View {
+        let curve = SurveyThroughputCurve.build(
+            from: displayedSamples, band: selectedNetwork?.band)
+        return ToolkitCard {
+            VStack(alignment: .leading, spacing: 6) {
+                SectionLabel("Throughput vs RSSI")
+                if curve.isUsable {
+                    Chart(curve.buckets, id: \.rssi) { bucket in
+                        LineMark(
+                            x: .value("RSSI", bucket.rssi),
+                            y: .value("Mbps", bucket.mbps)
+                        )
+                        .foregroundStyle(Color.accentColor)
+                        PointMark(
+                            x: .value("RSSI", bucket.rssi),
+                            y: .value("Mbps", bucket.mbps)
+                        )
+                        .foregroundStyle(Color.accentColor)
+                    }
+                    .chartYAxis { AxisMarks(position: .leading) }
+                    .frame(height: 90)
+                    Text(
+                        String(
+                            format: String(
+                                localized: "%lld points · %lld to %lld dBm · %lld dB spread"),
+                            curve.pairCount, curve.rssiRange?.lowerBound ?? 0,
+                            curve.rssiRange?.upperBound ?? 0, curve.spreadDb)
+                    )
+                    .font(.caption2.monospacedDigit())
+                    .foregroundColor(.secondary)
+                    Text(
+                        "Measured on this walk with one adapter and one network; LanFi predicts no rate outside the measured range."
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(throughputRefusalMessage(curve))
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private func throughputRefusalMessage(_ curve: SurveyThroughputCurve) -> String {
+        switch curve.refusal {
+        case .tooFewPairs(let have, let need):
+            return String(
+                format: String(
+                    localized: "Needs at least %lld measured points (%lld so far)."),
+                need, have)
+        case .narrowSpread(let haveDb, let needDb):
+            return String(
+                format: String(
+                    localized: "Needs at least %lld dB of signal spread (%lld dB so far)."),
+                needDb, haveDb)
+        case .noMeasurements, .none:
+            return String(
+                localized: "No measured throughput yet. Use Measure on a survey point.")
         }
     }
 
@@ -860,6 +929,8 @@ struct SurveyView: View {
                 let rows = max(1, Int(sheet.height / cell))
                 let planWidthMeters = survey.project.planWidthMeters ?? 12
                 let planHeightMeters = resolvedPlanHeightMeters
+                let throughputCurve = SurveyThroughputCurve.build(
+                    from: displayedSamples, band: selectedNetwork?.band)
                 let request = SurveyHeatmapRequest(
                     columns: columns, rows: rows, cellSize: Double(cell),
                     pixelWidth: Double(sheet.width), pixelHeight: Double(sheet.height),
@@ -872,7 +943,8 @@ struct SurveyView: View {
                     planHeightMeters: planHeightMeters,
                     calibrationDb: calibrationOffset,
                     cutouts: survey.project.cutouts,
-                    layer: heatLayer
+                    layer: heatLayer,
+                    throughputCurve: throughputCurve
                 )
                 ZStack {
                     Color(nsColor: .underPageBackgroundColor)
@@ -1137,7 +1209,8 @@ struct SurveyView: View {
                 x: x, y: y,
                 band: network?.band.label ?? "5GHz",
                 channel: network?.channel ?? 36,
-                pattern: antennaPattern, headingDegrees: antennaHeading
+                pattern: antennaPattern, headingDegrees: antennaHeading,
+                name: network.map { $0.apName ?? $0.displaySSID }
             )
             return
         }
@@ -1283,9 +1356,19 @@ struct SurveyView: View {
     ) {
         let predicted = mode == .predictive && !survey.accessPoints.isEmpty
         let baseOpacity = predicted ? 0.42 : 0.46
+        // NetSpot-style honesty: in a measured walk a cell with no reading is
+        // painted grey, not left looking like part of the floor plan.
+        let showUnmeasured = !predicted
         for row in 0..<grid.rows {
             for column in 0..<grid.columns {
-                guard let rssi = grid.cells[row * grid.columns + column] else { continue }
+                let cellRect = CGRect(
+                    x: rect.minX + CGFloat(column) * cell,
+                    y: rect.minY + CGFloat(row) * cell,
+                    width: cell + 0.5, height: cell + 0.5)
+                guard let rssi = grid.cells[row * grid.columns + column] else {
+                    if showUnmeasured { fillUnmeasured(context: context, cellRect: cellRect) }
+                    continue
+                }
                 let nx = (CGFloat(column) + 0.5) * cell / max(1, rect.width)
                 let ny = (CGFloat(row) + 0.5) * cell / max(1, rect.height)
                 // Interpolation has no range limit, so one sample used to paint
@@ -1293,18 +1376,22 @@ struct SurveyView: View {
                 // distance to the nearest real sample keeps the colour where it
                 // was measured and leaves the far corners honest and readable.
                 let confidence = predicted ? 1 : heatConfidence(x: Double(nx), y: Double(ny))
-                guard confidence > 0.06 else { continue }
+                guard confidence > 0.06 else {
+                    if showUnmeasured { fillUnmeasured(context: context, cellRect: cellRect) }
+                    continue
+                }
                 context.fill(
-                    Path(
-                        CGRect(
-                            x: rect.minX + CGFloat(column) * cell,
-                            y: rect.minY + CGFloat(row) * cell,
-                            width: cell + 0.5, height: cell + 0.5
-                        )),
+                    Path(cellRect),
                     with: .color(heatColor(rssi, scale: scale).opacity(baseOpacity * confidence))
                 )
             }
         }
+    }
+
+    /// The neutral grey of "no measurement here", distinct from every colour on
+    /// the dBm ramp.
+    private func fillUnmeasured(context: GraphicsContext, cellRect: CGRect) {
+        context.fill(Path(cellRect), with: .color(Color.gray.opacity(0.30)))
     }
 
     /// 1 next to a sample, falling smoothly to 0 around eight metres away.
@@ -1324,21 +1411,44 @@ struct SurveyView: View {
     }
 
     private func drawAccessPoints(context: GraphicsContext, rect: CGRect) {
-        for ap in survey.accessPoints {
-            let point = CGPoint(x: rect.minX + ap.x * rect.width, y: rect.minY + ap.y * rect.height)
-            context.fill(
-                Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12)),
-                with: .color(.purple)
-            )
-            context.stroke(
-                Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12)),
-                with: .color(.white.opacity(0.9)),
-                lineWidth: 1.5
-            )
-            context.draw(
-                Text("AP").font(.system(size: 8, weight: .bold)).foregroundColor(.white),
-                at: CGPoint(x: point.x, y: point.y - 14)
-            )
+        let width = survey.project.planWidthMeters ?? 12
+        let height = resolvedPlanHeightMeters
+        // At low zoom neighbouring APs collapse into one badge instead of a
+        // pile of identical dots; zooming in separates them again.
+        let separation = 26 / max(0.35, planZoom) / max(1, rect.width) * width
+        let clusters = SurveyAPClusterer.clusters(
+            survey.accessPoints, separationMeters: separation,
+            planWidthMeters: width, planHeightMeters: height)
+        for cluster in clusters {
+            let point = CGPoint(
+                x: rect.minX + cluster.x * rect.width,
+                y: rect.minY + cluster.y * rect.height)
+            let radius: CGFloat = cluster.count > 1 ? 9 : 6
+            let circle = Path(
+                ellipseIn: CGRect(
+                    x: point.x - radius, y: point.y - radius,
+                    width: radius * 2, height: radius * 2))
+            context.fill(circle, with: .color(.purple))
+            context.stroke(circle, with: .color(.white.opacity(0.9)), lineWidth: 1.5)
+            if cluster.count > 1 {
+                context.draw(
+                    Text("\(cluster.count)")
+                        .font(.system(size: 9, weight: .bold)).foregroundColor(.white),
+                    at: point)
+            }
+            // Planning mode names each AP (or the group) above its marker.
+            if mode == .predictive {
+                let label =
+                    cluster.count > 1
+                    ? String(format: String(localized: "%lld APs"), cluster.count)
+                    : (survey.accessPoints.firstIndex(of: cluster.accessPoints[0]).map {
+                        cluster.accessPoints[0].displayName(index: $0)
+                    } ?? "AP")
+                context.draw(
+                    Text(label).font(.system(size: 8, weight: .semibold))
+                        .foregroundColor(.primary),
+                    at: CGPoint(x: point.x, y: point.y - radius - 6))
+            }
         }
     }
 
@@ -1403,23 +1513,50 @@ struct SurveyView: View {
             .labelsHidden()
             .controlSize(.small)
             .frame(width: 124)
-            Text("\(Int(heatScale.lower))").font(.caption2).foregroundColor(.secondary)
-            LinearGradient(colors: [.red, .orange, .yellow, .green], startPoint: .leading, endPoint: .trailing)
+            if heatLayer.isCategorical {
+                ForEach(SurveyHeatLayer.categoricalBands, id: \.rawValue) { band in
+                    HStack(spacing: 3) {
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(bandColor(band.rawValue))
+                            .frame(width: 10, height: 7)
+                        Text(bandLegendTitle(band))
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+            } else {
+                Text("\(Int(heatScale.lower))")
+                    .font(.caption2).foregroundColor(.secondary)
+                LinearGradient(
+                    colors: [.red, .orange, .yellow, .green], startPoint: .leading,
+                    endPoint: .trailing
+                )
                 .frame(width: 110, height: 7)
                 .clipShape(Capsule())
+                Text(
+                    heatLayer.unit.isEmpty
+                        ? "\(Int(heatScale.upper))"
+                        : "\(Int(heatScale.upper)) \(heatLayer.unit)"
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                if heatScale.isMeasured {
+                    Text("· measured scale").font(.caption2).foregroundColor(.secondary)
+                }
+                if mode != .predictive {
+                    Text("· grey = no measurement").font(.caption2).foregroundColor(.secondary)
+                }
+            }
             Text(
-                heatLayer.unit.isEmpty
-                    ? "\(Int(heatScale.upper))"
-                    : "\(Int(heatScale.upper)) \(heatLayer.unit)"
+                heatLayer.isCategorical
+                    ? (mode == .predictive
+                        ? "· from placed APs" : "· from survey points")
+                    : (heatLayer == .throughput && mode == .predictive
+                        ? "· estimated from measured curve"
+                        : (heatLayer.isMeasured ? "· from survey points" : "· from placed APs"))
             )
             .font(.caption2)
             .foregroundColor(.secondary)
-            if heatScale.isMeasured {
-                Text("· measured scale").font(.caption2).foregroundColor(.secondary)
-            }
-            Text(heatLayer.isMeasured ? "· from survey points" : "· from placed APs")
-                .font(.caption2)
-                .foregroundColor(.secondary)
             Text("· walls/rooms -8 dB").font(.caption2).foregroundColor(.secondary)
             if mode == .predictive { Text("· predictive").font(.caption2).foregroundColor(.purple) }
             if survey.requirement.isEnabled {
@@ -1543,10 +1680,30 @@ struct SurveyView: View {
     }
 
     private func heatColor(
-        _ rssi: Int, scale: HeatPalette.Scale = .standard
+        _ value: Int, scale: HeatPalette.Scale = .standard
     ) -> Color {
-        let (r, g, b) = HeatPalette.rgb(Double(rssi), scale: scale)
+        // The band layer holds a category, so its cells take one of four fixed
+        // colours instead of a position on the dBm ramp.
+        if heatLayer.isCategorical {
+            let (r, g, b) = HeatPalette.bandRGB(value)
+            return Color(red: r, green: g, blue: b)
+        }
+        let (r, g, b) = HeatPalette.rgb(Double(value), scale: scale)
         return Color(red: r, green: g, blue: b)
+    }
+
+    private func bandColor(_ band: Int) -> Color {
+        let (r, g, b) = HeatPalette.bandRGB(band)
+        return Color(red: r, green: g, blue: b)
+    }
+
+    private func bandLegendTitle(_ band: WiFiBand) -> String {
+        switch band {
+        case .band24: return String(localized: "2.4 GHz")
+        case .band5: return String(localized: "5 GHz")
+        case .band6: return String(localized: "6 GHz")
+        case .unknown: return String(localized: "Other")
+        }
     }
 }
 

@@ -60,6 +60,17 @@ enum HeatPalette {
         return interpolate(t: t)
     }
 
+    /// One colour per band for the categorical layer: blue 2.4 GHz, green
+    /// 5 GHz, purple 6 GHz, grey for a radio whose band LanFi could not name.
+    static func bandRGB(_ band: Int) -> (r: Double, g: Double, b: Double) {
+        switch band {
+        case 1: return (0.20, 0.55, 0.95)
+        case 2: return (0.15, 0.75, 0.40)
+        case 3: return (0.62, 0.35, 0.90)
+        default: return (0.55, 0.55, 0.58)
+        }
+    }
+
     /// 0 → red (-90 dBm), 0.5 → yellow (-65 dBm), 1 → green (-40 dBm).
     static func interpolate(t rawT: Double) -> (r: Double, g: Double, b: Double) {
         let t = min(max(rawT, 0), 1)

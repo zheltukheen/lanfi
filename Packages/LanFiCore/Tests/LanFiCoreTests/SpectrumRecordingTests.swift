@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class SpectrumRecordingTests: XCTestCase {
     private func sweep(values: [Double] = [-90, -70, -50], start: Double = 2400) -> SpectrumSweep {

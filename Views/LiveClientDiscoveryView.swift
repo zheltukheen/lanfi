@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 struct LiveClientDiscoveryView: View {
     @Environment(\.dismiss) private var dismiss

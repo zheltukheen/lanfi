@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class EHTPuncturingTests: XCTestCase {
     private func element(summary: String, details: [String]) -> InformationElement {

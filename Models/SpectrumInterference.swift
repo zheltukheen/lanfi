@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// P2 — interferer classification for a sweep. The classifier works on any
 /// `SpectrumSweep` (RF Explorer live, Wi-Spy/Chanalyzer CSV, remote WLAN Pi or

@@ -46,7 +46,8 @@ extension AnalyzerViewModel {
                 survey: SurveyStore().latestProject(),
                 diagnostics: nil,
                 speedTests: ThroughputHistoryStore().load(),
-                events: monitor.events
+                events: monitor.events,
+                annotations: annotations
             )
             try? CombinedReportExporter.html(for: report)
                 .write(to: url, atomically: true, encoding: .utf8)

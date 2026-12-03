@@ -4,26 +4,46 @@ import Foundation
 ///
 /// RNR is how a 2.4/5 GHz beacon points a client at its 6 GHz BSS, so decoding
 /// it turns "this SSID has a hidden 6 GHz radio" into a channel hint.
-struct RNRNeighbor: Equatable, Identifiable {
-    let operatingClass: Int
-    let channel: Int
-    let tbttOffset: Int?
-    let bssid: String?
-    let shortSSID: UInt32?
-    let bssParameters: UInt8?
-    let psd20MHz: Int?
-    let mldParameters: String?
+public struct RNRNeighbor: Equatable, Identifiable, Sendable {
+    public let operatingClass: Int
+    public let channel: Int
+    public let tbttOffset: Int?
+    public let bssid: String?
+    public let shortSSID: UInt32?
+    public let bssParameters: UInt8?
+    public let psd20MHz: Int?
+    public let mldParameters: String?
 
-    var id: String {
+    public init(
+        operatingClass: Int,
+        channel: Int,
+        tbttOffset: Int?,
+        bssid: String?,
+        shortSSID: UInt32?,
+        bssParameters: UInt8?,
+        psd20MHz: Int?,
+        mldParameters: String?
+    ) {
+        self.operatingClass = operatingClass
+        self.channel = channel
+        self.tbttOffset = tbttOffset
+        self.bssid = bssid
+        self.shortSSID = shortSSID
+        self.bssParameters = bssParameters
+        self.psd20MHz = psd20MHz
+        self.mldParameters = mldParameters
+    }
+
+    public var id: String {
         "\(operatingClass)-\(channel)-\(bssid ?? "ssid:\(shortSSID ?? 0)")"
     }
 
     /// 6 GHz operating classes start at 131 (20/40/80/160 MHz from 5950 MHz).
-    var isSixGHz: Bool { (131...137).contains(operatingClass) }
+    public var isSixGHz: Bool { (131...137).contains(operatingClass) }
 
-    var bandLabel: String { isSixGHz ? "6 GHz" : "Other" }
+    public var bandLabel: String { isSixGHz ? "6 GHz" : "Other" }
 
-    var summary: String {
+    public var summary: String {
         var parts = ["Class \(operatingClass)", "ch \(channel)"]
         if let bssid { parts.append(bssid) }
         if let psd20MHz { parts.append("PSD \(psd20MHz) dBm/MHz") }
@@ -31,10 +51,10 @@ struct RNRNeighbor: Equatable, Identifiable {
     }
 }
 
-enum ReducedNeighborReport {
+public enum ReducedNeighborReport {
     /// Neighbor AP Information: TBTT header (2), operating class (1), channel
     /// (1), then `count` TBTT Information fields of `length` bytes each.
-    static func parse(_ data: Data) -> [RNRNeighbor] {
+    public static func parse(_ data: Data) -> [RNRNeighbor] {
         var neighbors: [RNRNeighbor] = []
         var index = 0
         while index + 4 <= data.count {

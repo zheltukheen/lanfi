@@ -130,7 +130,7 @@ struct HardwareSettingsView: View {
                     }
                 }
                 Text(
-                    "Zigbee is analysed as 2.4 GHz coexistence (quiet channels: \(ZigbeeCoexistence.quietChannels.map(String.init).joined(separator: ", "))); LanFi does not drive an 802.15.4 adapter."
+                    "Zigbee is analysed as 2.4 GHz coexistence (quiet channels: \(ZigbeeCoexistence.quietChannels.map(String.init).joined(separator: ", "))); the Spectrum Hub identifies a ZNP adapter and its stack version, and frame capture needs sniffer firmware."
                 )
                 .font(.caption2)
                 .foregroundColor(.secondary)

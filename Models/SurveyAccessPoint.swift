@@ -60,15 +60,26 @@ struct SurveyAccessPoint: Codable, Identifiable, Equatable {
     var pattern: SurveyAntennaPattern? = nil
     /// Compass-style heading in degrees: 0° points along +X (east).
     var headingDegrees: Double? = nil
+    /// Name shown on the plan in planning mode and in reports. Optional so
+    /// surveys written before names existed decode and fall back to a number.
+    var name: String? = nil
 
     static func new(
         x: Double, y: Double, band: String = "5GHz", channel: Int = 36,
         txPowerDbm: Double = 20, pattern: SurveyAntennaPattern = .omni,
-        headingDegrees: Double = 0
+        headingDegrees: Double = 0, name: String? = nil
     ) -> SurveyAccessPoint {
         SurveyAccessPoint(
             id: UUID(), x: x, y: y, band: band, channel: channel, txPowerDbm: txPowerDbm,
-            pattern: pattern, headingDegrees: headingDegrees)
+            pattern: pattern, headingDegrees: headingDegrees, name: name)
+    }
+
+    /// The placed name, or a stable numbered fallback for an unnamed AP.
+    func displayName(index: Int) -> String {
+        let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty
+            ? String(format: String(localized: "AP %lld"), index + 1)
+            : trimmed
     }
 
     var antennaPattern: SurveyAntennaPattern { pattern ?? .omni }

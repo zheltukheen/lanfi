@@ -30,6 +30,10 @@ enum CombinedReportExporter {
             body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; margin: 32px; color: #1c1c1e; }
             h1 { font-size: 22px; margin: 0 0 4px; }
             h2 { font-size: 15px; margin: 28px 0 8px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b6b70; }
+            h3 { font-size: 13px; margin: 16px 0 6px; }
+            details.ap { border-bottom: 1px solid #e5e5ea; padding: 5px 8px; font-size: 12px; }
+            details.ap summary { cursor: pointer; }
+            details.ap p { margin: 4px 0 2px 16px; color: #6b6b70; }
             .meta { color: #6b6b70; font-size: 12px; }
             table { border-collapse: collapse; width: 100%; font-size: 12px; }
             th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #e5e5ea; }
@@ -79,7 +83,8 @@ enum CombinedReportExporter {
         guard !rows.isEmpty else { return section("Scan", "<p>No networks in the current scan.</p>") }
         let body = rows.map { row in
             """
-            <tr><td>\(escape(row.ssid))</td><td>\(escape(row.bssid))</td><td>\(escape(row.band))</td>\
+            <tr><td>\(escape(row.ssid))</td><td>\(escape(row.alias ?? "—"))</td>\
+            <td>\(escape(row.bssid))</td><td>\(escape(row.band))</td>\
             <td>\(row.channel)</td><td>\(row.widthMHz) MHz</td><td>\(row.signal) dBm</td>\
             <td>\(row.quality.map(String.init) ?? "—")</td><td>\(escape(row.security))</td></tr>
             """
@@ -87,7 +92,7 @@ enum CombinedReportExporter {
         return section(
             "Scan",
             """
-            <table><thead><tr><th>SSID</th><th>BSSID</th><th>Band</th><th>Channel</th>\
+            <table><thead><tr><th>SSID</th><th>Alias</th><th>BSSID</th><th>Band</th><th>Channel</th>\
             <th>Width</th><th>Signal</th><th>Quality</th><th>Security</th></tr></thead>\
             <tbody>\(body)</tbody></table>
             """)
@@ -120,6 +125,7 @@ enum CombinedReportExporter {
             <p><strong>\(escape(survey.name))</strong> · \(survey.sampleCount) samples</p>
             \(legacyHTML(survey))
             \(roamingHTML(survey))
+            \(accessPointsHTML(survey))
             \(verdictHTML(survey))
             <table><thead><tr><th>Average</th><th>Strongest</th><th>Weakest</th></tr></thead>\
             <tbody><tr><td>\(average)</td><td>\(strongest)</td><td>\(weakest)</td></tr></tbody></table>
@@ -130,6 +136,26 @@ enum CombinedReportExporter {
     private static func roamingHTML(_ survey: CombinedReport.SurveySummary) -> String {
         guard let summary = survey.roamingSummary else { return "" }
         return "<p>Roaming simulation: \(escape(summary)) (predicted from placed APs).</p>"
+    }
+
+    /// The placed APs, one disclosure row each: clicking a row opens where it
+    /// sits on the plan and what radio it is. Native `<details>`, so the report
+    /// stays one self-contained file with no script.
+    private static func accessPointsHTML(_ survey: CombinedReport.SurveySummary) -> String {
+        guard !survey.accessPoints.isEmpty else { return "" }
+        let rows = survey.accessPoints.map { ap -> String in
+            let pattern =
+                ap.pattern == "omni"
+                ? "Omni"
+                : "\(ap.pattern.capitalized) \(Int(ap.beamwidthDegrees.rounded()))°"
+            return """
+                <details class="ap"><summary><strong>\(escape(ap.name))</strong> · \(escape(ap.band)) · \
+                ch \(ap.channel) · \(number(ap.txPowerDbm)) dBm</summary>
+                <p>Antenna: \(escape(pattern)) · heading \(Int(ap.headingDegrees.rounded()))° · \
+                placed at \(ap.xPercent)% across, \(ap.yPercent)% down the plan.</p></details>
+                """
+        }.joined(separator: "\n")
+        return "<h3>Access points</h3>\n\(rows)"
     }
 
     /// G7: a survey point taken on an 802.11b-only BSSID is a coverage problem
@@ -255,6 +281,11 @@ enum CombinedReportExporter {
             }
         }
         return result
+    }
+
+    private static func number(_ value: Double) -> String {
+        value == value.rounded()
+            ? String(Int(value)) : String(format: "%.1f", value)
     }
 
     private static func dateText(_ date: Date) -> String {

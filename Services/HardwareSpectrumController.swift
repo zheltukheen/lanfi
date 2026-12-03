@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Connects an RF Explorer spectrum analyzer over its USB-serial port,
 /// decodes live sweeps and publishes them to SwiftUI.

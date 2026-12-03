@@ -1,14 +1,21 @@
 import Foundation
 
-struct SecurityInfo: Equatable {
-    let label: String
-    let pmfRequired: Bool
-    let akmSuites: [UInt32]
+public struct SecurityInfo: Equatable, Sendable {
+    public let label: String
+    public let pmfRequired: Bool
+    public let akmSuites: [UInt32]
+
+    public var hasPSK: Bool { akmSuites.contains(2) }
+    public var hasSAE: Bool { akmSuites.contains { $0 == 8 || $0 == 9 || $0 == 24 } }
+    public var hasEnterprise: Bool { akmSuites.contains { [1, 3, 5, 12].contains($0) } }
+    /// WPA3 Specification v4.0 defines PSK/SAE and EAP on the same BSS; such a
+    /// network keeps a fallback for older clients, so it is audited as mixed.
+    public var isMixedMode: Bool { hasSAE && (hasPSK || hasEnterprise) }
 }
 
-enum SecurityParser {
+public enum SecurityParser: Sendable {
     /// Parses RSN (48) and WPA/vendor (221) information elements.
-    static func parse(_ data: Data?) -> SecurityInfo? {
+    public static func parse(_ data: Data?) -> SecurityInfo? {
         guard let data, !data.isEmpty else { return nil }
         var offset = 0
         var rsn: SecurityInfo?
@@ -56,17 +63,27 @@ enum SecurityParser {
         }
         let hasSAE = akms.contains { $0 == 8 || $0 == 9 || $0 == 24 }
         let hasPSK = akms.contains(2)
-        let hasEnterprise = akms.contains(1) || akms.contains(3) || akms.contains(5)
+        let hasEnterprise = akms.contains { [1, 3, 5, 12].contains($0) }
+        let hasSHA256Enterprise = akms.contains(5)
+        let has192Bit = akms.contains(12)
         let hasOWE = akms.contains(18)
         let label: String
         if hasOWE {
             label = "OWE"
+        } else if has192Bit {
+            label = "WPA3 Enterprise 192-bit"
+        } else if hasSAE && hasPSK && hasEnterprise {
+            label = "WPA3 Mixed (PSK + SAE + 802.1X)"
         } else if hasSAE && hasPSK {
             label = "WPA3 Transition"
+        } else if hasSAE && hasEnterprise {
+            label = "WPA3 Mixed (SAE + 802.1X)"
         } else if hasSAE {
             label = "WPA3 Personal"
-        } else if hasEnterprise && pmfRequired {
+        } else if hasSHA256Enterprise && pmfRequired {
             label = "WPA3 Enterprise"
+        } else if hasSHA256Enterprise {
+            label = "WPA3 Enterprise Transition"
         } else if hasEnterprise {
             label = "WPA2 Enterprise"
         } else if hasPSK {

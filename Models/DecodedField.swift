@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 enum DecodedFieldGroup: String, CaseIterable, Identifiable {
     case radio

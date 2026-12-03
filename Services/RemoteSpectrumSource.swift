@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Fetches one sweep from a remote spectrum source. The WLAN Pi and NetAlly
 /// workflows both end in a frequency/dBm table, so this accepts either a JSON

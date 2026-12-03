@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 /// The app's single design contract.
 ///
@@ -149,38 +150,61 @@ enum Theme {
         static let borderWidth = Stroke.hairline
     }
 
-    /// Semantic colour roles. System colours adapt to light/dark and to the
-    /// increased-contrast setting on their own, so no per-appearance branches.
+    /// Semantic colour roles.
+    ///
+    /// Every role resolves to a measured pair of steps rather than a system
+    /// accent: the hue carries the meaning, and both steps clear WCAG 4.5:1 on
+    /// the card surface they are read on (`ContrastAuditTests` measures them).
+    /// `NSColor`'s dynamic provider picks the step per appearance, so call
+    /// sites stay one line and high-contrast appearances resolve too.
     enum Palette {
-        static var ok: Color { color(.success) ?? .green }
-        static var warning: Color { color(.warning) ?? .orange }
-        static var danger: Color { color(.danger) ?? .red }
-        static let info: Color = .blue
-        static let muted: Color = .secondary
+        static var ok: Color { color(.success) ?? adaptive(AccessiblePalette.tone(.success)) }
+        static var warning: Color {
+            color(.warning) ?? adaptive(AccessiblePalette.tone(.warning))
+        }
+        static var danger: Color { color(.danger) ?? adaptive(AccessiblePalette.tone(.danger)) }
+        static var info: Color { color(.info) ?? adaptive(AccessiblePalette.tone(.info)) }
+        static var muted: Color { .secondary }
 
         static func band(_ band: WiFiBand) -> Color {
             switch band {
-            case .band24: return color(.band24) ?? .blue
-            case .band5: return color(.band5) ?? .purple
-            case .band6: return color(.band6) ?? .teal
+            case .band24: return color(.band24) ?? adaptive(AccessiblePalette.tone(.band24))
+            case .band5: return color(.band5) ?? adaptive(AccessiblePalette.tone(.band5))
+            case .band6: return color(.band6) ?? adaptive(AccessiblePalette.tone(.band6))
             case .unknown: return .gray
             }
         }
 
         static func quality(_ score: Int) -> Color {
             switch QualityGrade(score: score) {
-            case .excellent: return color(.excellent) ?? .green
-            case .good: return color(.good) ?? .mint
-            case .fair: return color(.fair) ?? .orange
-            case .poor: return color(.poor) ?? .red
+            case .excellent: return color(.excellent) ?? adaptive(AccessiblePalette.tone(.excellent))
+            case .good: return color(.good) ?? adaptive(AccessiblePalette.tone(.good))
+            case .fair: return color(.fair) ?? adaptive(AccessiblePalette.tone(.fair))
+            case .poor: return color(.poor) ?? adaptive(AccessiblePalette.tone(.poor))
             }
         }
 
         /// `nil` unless the user opted into the colour-blind-safe palette.
         private static func color(_ role: AccessibilityPalette.Role) -> Color? {
             guard AccessibilityPalette.isEnabled else { return nil }
-            let rgb = AccessibilityPalette.safeColor(for: role)
-            return Color(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue, opacity: 1)
+            return adaptive(AccessibilityPalette.tone(for: role))
+        }
+
+        /// One `Color` whose value follows the appearance it is drawn in.
+        private static func adaptive(_ tone: ContrastAudit.Tone) -> Color {
+            Color(
+                nsColor: NSColor(name: nil) { appearance in
+                    let resolved = appearance.bestMatch(from: [
+                        .darkAqua, .accessibilityHighContrastDarkAqua,
+                        .aqua, .accessibilityHighContrastAqua,
+                    ])
+                    let isDark =
+                        resolved == .darkAqua || resolved == .accessibilityHighContrastDarkAqua
+                    let rgb = tone.color(dark: isDark)
+                    return NSColor(
+                        srgbRed: rgb.red / 255, green: rgb.green / 255, blue: rgb.blue / 255,
+                        alpha: 1)
+                })
         }
     }
 }

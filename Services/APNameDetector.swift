@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Best-effort extraction of an access point name from vendor-specific
 /// information elements. Vendors expose names in different ways; we only

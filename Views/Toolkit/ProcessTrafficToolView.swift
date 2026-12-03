@@ -10,6 +10,7 @@ struct ProcessTrafficToolView: View {
     @ObservedObject var rules: ConnectionRulesModel
     @StateObject private var appHistory = AppTrafficHistoryModel.shared
     @StateObject private var domainAttribution = DomainAttributionModel.shared
+    @StateObject private var domainHistory = DomainTrafficHistoryModel.shared
 
     @AppStorage(AppSettingsKey.processTrafficEnabled.rawValue) private var enabled = false
     @State private var rows: [ProcessTrafficDelta] = []
@@ -120,6 +121,7 @@ struct ProcessTrafficToolView: View {
                         appHistoryCard
                         domainAttributionCard
                     }
+                    domainHistoryCard
                     table
                 } else {
                     consentCard
@@ -342,6 +344,54 @@ struct ProcessTrafficToolView: View {
         }
     }
 
+    /// P3.6: the week of hourly per-domain totals HAR archives feed.
+    private var domainHistoryCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Domain history")
+                    Spacer()
+                    AppButton("Export CSV…", systemImage: "square.and.arrow.up") {
+                        domainHistory.exportCSV()
+                    }
+                }
+                if domainHistory.topDomainsToday.isEmpty {
+                    Text(
+                        "No domain traffic recorded yet. Open a HAR on HTTP Traffic; only host names and the bytes each request transferred are kept."
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    HStack(spacing: 24) {
+                        ToolkitMetric(
+                            title: "Today",
+                            value: TrafficByteFormat.string(domainHistory.todayTotal.total))
+                        Spacer()
+                    }
+                    ForEach(domainHistory.topDomainsToday, id: \.domain) { entry in
+                        HStack(spacing: DesignToken.Spacing.small) {
+                            Text(entry.domain)
+                                .font(.caption2.monospaced())
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer(minLength: DesignToken.Spacing.small)
+                            Text(TrafficByteFormat.string(entry.volume.total))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    Text(
+                        "Seven days of hourly byte totals per host, folded from HAR archives opened in LanFi. Only host names and measured transfer sizes are stored; paths, query strings, cookies and payload are never read."
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
     /// P3.6: the week of hourly per-app totals this screen feeds.
     private var appHistoryCard: some View {
         ToolkitCard {
@@ -457,6 +507,7 @@ struct ProcessTrafficToolView: View {
                     }
                     .buttonStyle(.borderless)
                     .help("Terminate this process")
+                    .accessibilityLabel("Terminate this process")
                     blockMenu(row)
                 }
             },
@@ -658,6 +709,7 @@ struct ProcessTrafficToolView: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help("Create a block rule from this row")
+            .accessibilityLabel("Create a block rule from this row")
         }
     }
 

@@ -58,6 +58,9 @@ final class HTTPTrafficToolModel: ObservableObject {
                 // URL, path or payload is kept. The index lets reverse-DNS
                 // attribution name apps' connections that the HAR saw.
                 DomainAttributionModel.shared.recordHTTPCapture(parsed)
+                // Byte totals per host come from the archive's own transfer
+                // sizes; still only host names and byte counts are kept.
+                DomainTrafficHistoryModel.shared.recordHTTPCapture(parsed)
                 self.fileName = url.lastPathComponent
                 self.hostFilter = ""
                 self.selectedEntryID = parsed.entries.first?.id

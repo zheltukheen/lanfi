@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 struct ProximityBeaconInfo: Equatable {
     let uuid: String

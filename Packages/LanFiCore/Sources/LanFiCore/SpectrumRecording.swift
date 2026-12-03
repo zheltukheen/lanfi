@@ -2,26 +2,33 @@ import Foundation
 
 /// One sweep inside a recording, kept with its offset from the recording
 /// start so a replay can follow the recorded cadence instead of the clock.
-struct SpectrumRecordingFrame: Equatable, Codable {
-    var offset: TimeInterval
-    var startMHz: Double
-    var stepMHz: Double
-    var amplitudes: [Double]
+public struct SpectrumRecordingFrame: Equatable, Codable, Sendable {
+    public var offset: TimeInterval
+    public var startMHz: Double
+    public var stepMHz: Double
+    public var amplitudes: [Double]
 
-    var pointCount: Int { amplitudes.count }
+    public init(offset: TimeInterval, startMHz: Double, stepMHz: Double, amplitudes: [Double]) {
+        self.offset = offset
+        self.startMHz = startMHz
+        self.stepMHz = stepMHz
+        self.amplitudes = amplitudes
+    }
+
+    public var pointCount: Int { amplitudes.count }
 }
 
 /// A bounded recording of hardware spectrum sweeps (G11). Frames are appended
 /// while the analyzer streams, trimmed to the frame and duration limits, and
 /// persisted as one local JSON file — nothing leaves the Mac.
-struct SpectrumRecording: Equatable, Codable {
-    enum DecodingError: LocalizedError, Equatable {
+public struct SpectrumRecording: Equatable, Codable, Sendable {
+    public enum DecodingError: LocalizedError, Equatable, Sendable {
         case empty
         case truncated
         case unsupportedVersion(Int)
         case invalidFrame
 
-        var errorDescription: String? {
+        public var errorDescription: String? {
             switch self {
             case .empty:
                 return "The recording file is empty."
@@ -35,20 +42,20 @@ struct SpectrumRecording: Equatable, Codable {
         }
     }
 
-    static let formatVersion = 1
+    public static let formatVersion = 1
     /// Ten minutes at the six frames per second an RF Explorer streams.
-    static let defaultFrameLimit = 3600
+    public static let defaultFrameLimit = 3600
     /// A hard ceiling so a forgotten recording cannot grow without bound.
-    static let defaultDurationLimit: TimeInterval = 1200
+    public static let defaultDurationLimit: TimeInterval = 1200
 
-    private(set) var version: Int
-    let source: String
-    let startedAt: Date
-    private(set) var frames: [SpectrumRecordingFrame]
-    var frameLimit: Int
-    var durationLimit: TimeInterval
+    public private(set) var version: Int
+    public let source: String
+    public let startedAt: Date
+    public private(set) var frames: [SpectrumRecordingFrame]
+    public var frameLimit: Int
+    public var durationLimit: TimeInterval
 
-    init(
+    public init(
         source: String,
         startedAt: Date,
         frameLimit: Int = defaultFrameLimit,
@@ -63,19 +70,19 @@ struct SpectrumRecording: Equatable, Codable {
         self.durationLimit = max(durationLimit, 0)
     }
 
-    var isEmpty: Bool { frames.isEmpty }
-    var frameCount: Int { frames.count }
-    var duration: TimeInterval { frames.last?.offset ?? 0 }
-    var isFull: Bool { frames.count >= frameLimit || duration >= durationLimit }
+    public var isEmpty: Bool { frames.isEmpty }
+    public var frameCount: Int { frames.count }
+    public var duration: TimeInterval { frames.last?.offset ?? 0 }
+    public var isFull: Bool { frames.count >= frameLimit || duration >= durationLimit }
 
     /// Median gap between frames, which is what a replay should follow.
-    var cadence: TimeInterval {
+    public var cadence: TimeInterval {
         let gaps = zip(frames.dropFirst(), frames).map { $0.offset - $1.offset }.filter { $0 > 0 }.sorted()
         guard !gaps.isEmpty else { return 0.5 }
         return gaps[gaps.count / 2]
     }
 
-    mutating func append(_ sweep: SpectrumSweep, at date: Date) {
+    public mutating func append(_ sweep: SpectrumSweep, at date: Date) {
         guard sweep.pointCount > 1 else { return }
         let offset = max(0, date.timeIntervalSince(startedAt))
         frames.append(
@@ -91,7 +98,7 @@ struct SpectrumRecording: Equatable, Codable {
 
     /// Drops the oldest frames once either limit is exceeded, so a recording
     /// always describes a contiguous, bounded window of time.
-    mutating func trim() {
+    public mutating func trim() {
         if frames.count > frameLimit {
             frames.removeFirst(frames.count - frameLimit)
         }
@@ -101,19 +108,19 @@ struct SpectrumRecording: Equatable, Codable {
         }
     }
 
-    func frame(at index: Int) -> SpectrumRecordingFrame? {
+    public func frame(at index: Int) -> SpectrumRecordingFrame? {
         guard frames.indices.contains(index) else { return nil }
         return frames[index]
     }
 
-    func index(at offset: TimeInterval) -> Int? {
+    public func index(at offset: TimeInterval) -> Int? {
         guard !frames.isEmpty else { return nil }
         return frames.enumerated().min { lhs, rhs in
             abs(lhs.element.offset - offset) < abs(rhs.element.offset - offset)
         }?.offset
     }
 
-    func sweep(at index: Int) -> SpectrumSweep? {
+    public func sweep(at index: Int) -> SpectrumSweep? {
         guard let frame = frame(at: index) else { return nil }
         return SpectrumSweep(
             source: source,
@@ -124,19 +131,19 @@ struct SpectrumRecording: Equatable, Codable {
         )
     }
 
-    func sweep(at offset: TimeInterval) -> SpectrumSweep? {
+    public func sweep(at offset: TimeInterval) -> SpectrumSweep? {
         guard let index = index(at: offset) else { return nil }
         return sweep(at: index)
     }
 
-    func data() throws -> Data {
+    public func data() throws -> Data {
         try JSONEncoder().encode(self)
     }
 
     /// Decodes a saved recording and rejects anything a replay would have to
     /// guess at: an empty file, a newer format, unordered frames or frames
     /// with no frequency grid.
-    static func decode(_ data: Data) throws -> SpectrumRecording {
+    public static func decode(_ data: Data) throws -> SpectrumRecording {
         guard !data.isEmpty else { throw DecodingError.empty }
         let recording: SpectrumRecording
         do {

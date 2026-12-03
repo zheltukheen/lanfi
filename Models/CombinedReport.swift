@@ -8,6 +8,8 @@ import LanFiCore
 struct CombinedReport: Equatable {
     struct ScanRow: Equatable {
         let ssid: String
+        /// The user's alias for this BSSID, when one is set.
+        var alias: String? = nil
         let bssid: String
         let band: String
         let channel: Int
@@ -30,6 +32,24 @@ struct CombinedReport: Equatable {
         var legacySampleCount: Int = 0
         /// G13: the planned-AP roaming simulation, when APs are placed.
         var roamingSummary: String? = nil
+        /// The placed APs, so the HTML report lists each one and opens its
+        /// placement and radio details on click.
+        var accessPoints: [AccessPointRow] = []
+
+        struct AccessPointRow: Equatable {
+            let index: Int
+            /// The placed name, falling back to a numbered AP label.
+            let name: String
+            let band: String
+            let channel: Int
+            let txPowerDbm: Double
+            /// `SurveyAntennaPattern.rawValue`, so the exporter owns the copy.
+            let pattern: String
+            let beamwidthDegrees: Double
+            let headingDegrees: Double
+            let xPercent: Int
+            let yPercent: Int
+        }
     }
 
     /// One decoded field row, so the report carries the values that only the
@@ -160,6 +180,7 @@ enum CombinedReportBuilder {
         speedTests: [ThroughputMeasurement],
         events: [MonitorEvent],
         monitorSamples: [MonitorSample] = [],
+        annotations: [String: NetworkAnnotation] = [:],
         maximumEvents: Int = 40,
         maximumFieldRows: Int = 400
     ) -> CombinedReport {
@@ -169,6 +190,8 @@ enum CombinedReportBuilder {
             .map { network in
                 CombinedReport.ScanRow(
                     ssid: network.displaySSID,
+                    alias: annotations[network.id].map { $0.alias }
+                        .flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 },
                     bssid: network.bssid,
                     band: network.bandLabel,
                     channel: network.channel,
@@ -193,7 +216,20 @@ enum CombinedReportBuilder {
                 requirementSummary: validation.map(\.requirement.summary),
                 verdict: validation?.reportLine,
                 legacySampleCount: project.samples.filter { $0.legacyOnly == true }.count,
-                roamingSummary: RoamingSimulator.simulate(project: project)?.summary
+                roamingSummary: RoamingSimulator.simulate(project: project)?.summary,
+                accessPoints: project.accessPoints.enumerated().map { index, ap in
+                    CombinedReport.SurveySummary.AccessPointRow(
+                        index: index + 1,
+                        name: ap.displayName(index: index),
+                        band: ap.band,
+                        channel: ap.channel,
+                        txPowerDbm: ap.txPowerDbm,
+                        pattern: ap.antennaPattern.rawValue,
+                        beamwidthDegrees: ap.antennaPattern.beamwidthDegrees,
+                        headingDegrees: ap.antennaHeading,
+                        xPercent: Int((ap.x * 100).rounded()),
+                        yPercent: Int((ap.y * 100).rounded()))
+                }
             )
         }
 

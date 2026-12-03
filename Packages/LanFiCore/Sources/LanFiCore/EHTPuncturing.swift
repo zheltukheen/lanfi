@@ -4,16 +4,28 @@ import Foundation
 /// (802.11be). The Disabled Subchannel Bitmap marks 20 MHz subchannels the
 /// AP avoids because of interference; bit 0 is the lowest-frequency
 /// subchannel within the BSS bandwidth.
-struct EHTPuncturing: Equatable {
-    let widthCode: Int
-    let bitmapPresent: Bool
+public struct EHTPuncturing: Equatable, Sendable {
+    public let widthCode: Int
+    public let bitmapPresent: Bool
     /// Punctured subchannels, 1-based, counting up from the lowest frequency.
-    let puncturedSubchannels: [Int]
-    let validSubchannelCount: Int
+    public let puncturedSubchannels: [Int]
+    public let validSubchannelCount: Int
 
-    static let subchannelsPerWidth = [1, 2, 4, 8, 16]
+    public init(
+        widthCode: Int,
+        bitmapPresent: Bool,
+        puncturedSubchannels: [Int],
+        validSubchannelCount: Int
+    ) {
+        self.widthCode = widthCode
+        self.bitmapPresent = bitmapPresent
+        self.puncturedSubchannels = puncturedSubchannels
+        self.validSubchannelCount = validSubchannelCount
+    }
 
-    static func parse(elements: [InformationElement]) -> EHTPuncturing? {
+    public static let subchannelsPerWidth = [1, 2, 4, 8, 16]
+
+    public static func parse(elements: [InformationElement]) -> EHTPuncturing? {
         guard
             let element = elements.first(where: { $0.name.lowercased().contains("eht operation") })
         else { return nil }
@@ -62,7 +74,7 @@ struct EHTPuncturing: Equatable {
 
     /// Short cell text: punctured positions, "None" when the bitmap is
     /// present but empty, "-" when the element carries no bitmap.
-    var columnLabel: String {
+    public var columnLabel: String {
         guard bitmapPresent else { return "-" }
         return puncturedSubchannels.isEmpty ? "None" : puncturedSubchannels.map(String.init).joined(separator: ", ")
     }

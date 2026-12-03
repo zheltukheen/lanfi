@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 enum WiFiBand: Int, Codable, Hashable, CaseIterable {
     case unknown = 0
@@ -42,18 +43,6 @@ enum WiFiStandard: Int, Codable, Hashable, CaseIterable {
     }
 
     var sortOrder: Int { rawValue }
-}
-
-struct InformationElement: Identifiable, Equatable, Codable {
-    let id: String
-    let elementId: Int
-    let length: Int
-    let name: String
-    let summary: String
-    let detailLines: [String]
-    let rawHex: String
-
-    var displayId: String { "\(elementId)" }
 }
 
 struct NetworkModel: Identifiable, Equatable, Codable {

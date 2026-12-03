@@ -26,6 +26,8 @@ enum PassiveScanError: LocalizedError {
     case captureFailed(String)
     case emptyCapture
     case inProgress
+    /// The radio reported a different channel than the one the plan tuned to.
+    case channelHopIgnored(planned: String, actual: String)
 
     var errorDescription: String? {
         switch self {
@@ -46,6 +48,12 @@ enum PassiveScanError: LocalizedError {
             )
         case .inProgress:
             return String(localized: "A passive scan is already running.")
+        case .channelHopIgnored(let planned, let actual):
+            return String(
+                format: String(
+                    localized:
+                        "macOS accepted the channel change but the radio stayed on %@ instead of %@. Some Macs with the Apple N1 Wi-Fi chip (MacBook Pro M5 Pro/Max, MacBook Air M5) or A18 Pro (MacBook Neo) on macOS Tahoe do this, and the capture would describe the previous channel. LanFi stopped instead of showing a wrong scan; use an active scan or a Mac without those chips."
+                ), actual, planned)
         }
     }
 }
@@ -124,21 +132,45 @@ actor PassiveScanEngine {
 
         var visited: [ScanChannelPlanItem] = []
         var notes: [String] = []
+        var ignoredHop: PassiveScanError?
         for (index, item) in plan.items.enumerated() {
             if Task.isCancelled { break }
-            if !hop(interface: interface, to: item) {
+            switch hop(interface: interface, to: item) {
+            case .tuned:
+                break
+            case .channelUnsupported:
                 notes.append(
                     String(
                         localized:
                             "Could not tune \(resolvedName) to \(item.channelLabel); that channel may be missing."
                     ))
+            case .unreadable:
+                notes.append(
+                    String(
+                        format: String(
+                            localized:
+                                "Could not read the radio's channel back after tuning to %@; that channel's result is unverified."
+                        ), item.channelLabel))
+            case .didNotTake(let actualChannel, let actualBand):
+                // The capture from this point would describe the previous
+                // channel, so the run is abandoned rather than reported.
+                ignoredHop = .channelHopIgnored(
+                    planned: item.channelLabel,
+                    actual: "\(actualChannel) (\(actualBand.label))")
             }
+            if ignoredHop != nil { break }
             visited.append(item)
             progress(
                 PassiveScanProgress(
                     phase: .capturing, completed: index, total: plan.items.count,
                     channel: item))
             try? await Task.sleep(nanoseconds: UInt64(max(0.05, dwell) * 1_000_000_000))
+        }
+
+        if let ignoredHop {
+            process.terminate()
+            _ = await exitStatus
+            throw ignoredHop
         }
 
         let status = await exitStatus
@@ -186,19 +218,25 @@ actor PassiveScanEngine {
 
     // MARK: - Channel tuning
 
-    private func hop(interface: CWInterface, to item: ScanChannelPlanItem) -> Bool {
-        guard let channels = interface.supportedWLANChannels() else { return false }
+    private func hop(interface: CWInterface, to item: ScanChannelPlanItem) -> PassiveScanChannelVerdict {
+        guard let channels = interface.supportedWLANChannels() else { return .unreadable }
         let exact = channels.first {
             $0.channelNumber == item.channel && Self.band($0.channelBand) == item.band
         }
         guard let channel = exact ?? channels.first(where: { $0.channelNumber == item.channel })
-        else { return false }
+        else { return .channelUnsupported }
         do {
             try interface.setWLANChannel(channel)
-            return true
         } catch {
-            return false
+            return .channelUnsupported
         }
+        // Read the radio back: on the affected Macs the call above succeeds
+        // while the interface keeps listening on the previous channel.
+        let actual = interface.wlanChannel()
+        return PassiveScanChannelCheck.verdict(
+            plannedChannel: item.channel, plannedBand: item.band,
+            actualChannel: actual?.channelNumber,
+            actualBand: actual.map { Self.band($0.channelBand) } ?? .unknown)
     }
 
     private static func band(_ band: CWChannelBand?) -> WiFiBand {

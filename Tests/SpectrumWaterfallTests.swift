@@ -1,5 +1,6 @@
 import ImageIO
 import XCTest
+import LanFiCore
 
 /// G11: a recording becomes a PNG whose size follows the sweeps and whose rows
 /// stay bounded for a long capture.

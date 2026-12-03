@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 struct RegulatoryInspectorSection: View {
     let network: NetworkModel

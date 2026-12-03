@@ -27,6 +27,9 @@ struct SurveyHeatmapRequest: Sendable {
     /// predicted layers need the placed APs.
     var layer: SurveyHeatLayer = .signal
     var apCountThresholdDbm: Int = SurveyHeatLayer.apCountThresholdDbm
+    /// G13 Scope A: the measured Mbps-vs-RSSI curve the predicted throughput
+    /// layer reads. Nil (or a refused curve) leaves that layer empty.
+    var throughputCurve: SurveyThroughputCurve? = nil
 
     var key: String {
         var parts = [
@@ -53,6 +56,9 @@ struct SurveyHeatmapRequest: Sendable {
         }
         parts.append("plan:\(planWidthMeters)x\(planHeightMeters)")
         parts.append("cal:\(calibrationDb)")
+        if let throughputCurve {
+            parts.append("tp:\(throughputCurve.signature)")
+        }
         for cutout in cutouts {
             parts.append("c:\(cutout.id.uuidString)")
             for point in cutout.points { parts.append("\(point.x):\(point.y)") }
@@ -110,6 +116,20 @@ struct SurveyHeatmapRequest: Sendable {
         return HeatGridCache.Grid(columns: columns, rows: rows, cells: cells)
     }
 
+    /// Nearest survey point in plan metres, so a stretched plan does not bias
+    /// the pick towards one axis.
+    private func nearestSample(nx: Double, ny: Double) -> SurveySample? {
+        let width = max(planWidthMeters, 1)
+        let height = max(planHeightMeters, 1)
+        return samples.min { left, right in
+            let leftDistance =
+                pow((left.x - nx) * width, 2) + pow((left.y - ny) * height, 2)
+            let rightDistance =
+                pow((right.x - nx) * width, 2) + pow((right.y - ny) * height, 2)
+            return leftDistance < rightDistance
+        }
+    }
+
     private func estimate(nx: Double, ny: Double) -> Int? {
         guard !cutouts.contains(where: { $0.contains(x: nx, y: ny) }) else { return nil }
         switch layer {
@@ -135,6 +155,52 @@ struct SurveyHeatmapRequest: Sendable {
             return SurveyInterpolator.estimate(
                 x: nx, y: ny, samples: usable, walls: walls, obstacles: obstacles,
                 value: { SurveyHeatLayer.measuredValue($0, layer: layer) ?? $0.rssi },
+                appliesWallLoss: false)
+        case .band:
+            // A band is a category, not a number: interpolating between 5 and
+            // 6 GHz would invent a 5.5 GHz radio. Predictive mode paints the
+            // strongest placed AP's band; a measured walk paints the band of
+            // the nearest survey point.
+            if predictiveMode {
+                guard !accessPoints.isEmpty else { return nil }
+                let predictions = SurveyPredictor.predictions(
+                    x: nx, y: ny, accessPoints: accessPoints, walls: walls,
+                    obstacles: obstacles, planWidthMeters: planWidthMeters,
+                    planHeightMeters: planHeightMeters, calibrationDb: calibrationDb,
+                    cutouts: cutouts)
+                guard let strongest = predictions.max(by: { $0.rssi < $1.rssi }) else {
+                    return nil
+                }
+                return SurveyHeatLayer.bandIndex(
+                    forAccessPointBand: strongest.accessPoint.band)
+            }
+            guard let nearest = nearestSample(nx: nx, ny: ny) else { return nil }
+            return nearest.band?.rawValue
+        case .throughput:
+            if predictiveMode {
+                // G13 Scope A: a planned cell gets a rate only from the
+                // measured curve, and only when the strongest predicted radio's
+                // level falls inside the range the walk actually covered.
+                guard let curve = throughputCurve, curve.isUsable, !accessPoints.isEmpty
+                else { return nil }
+                let predictions = SurveyPredictor.predictions(
+                    x: nx, y: ny, accessPoints: accessPoints, walls: walls,
+                    obstacles: obstacles, planWidthMeters: planWidthMeters,
+                    planHeightMeters: planHeightMeters, calibrationDb: calibrationDb,
+                    cutouts: cutouts)
+                guard let strongest = predictions.max(by: { $0.rssi < $1.rssi }) else {
+                    return nil
+                }
+                return curve.throughput(forRssi: strongest.rssi).map { Int($0.rounded()) }
+            }
+            // Measured mode paints only points where the user ran a test.
+            let usable = samples.filter {
+                SurveyHeatLayer.measuredValue($0, layer: layer) != nil
+            }
+            guard !usable.isEmpty else { return nil }
+            return SurveyInterpolator.estimate(
+                x: nx, y: ny, samples: usable, walls: walls, obstacles: obstacles,
+                value: { SurveyHeatLayer.measuredValue($0, layer: layer) ?? 0 },
                 appliesWallLoss: false)
         case .apCount, .interference:
             guard predictiveMode, !accessPoints.isEmpty else { return nil }

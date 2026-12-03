@@ -1,5 +1,131 @@
 # Changelog
 
+## Unreleased
+
+## 5.8.0 — 2026-12-03
+
+### Added
+- **Spectrum Hub.** One sheet lists every spectrum source LanFi knows — RF
+  Explorer, Wi-Spy, a Zigbee adapter, a remote WLAN Pi/NetAlly URL and a CSV
+  trace — with the reason a source is unavailable, so finding hardware no
+  longer means hunting through the Source menu.
+- **Zigbee adapter identification.** LanFi probes the serial ports with the
+  Z-Stack Monitor and Test handshake (ping, stack version, IEEE address) and
+  names the adapter with its firmware version. It reads only those answers: an
+  802.15.4 frame capture needs sniffer firmware the app does not flash, and the
+  hub says so instead of showing invented Zigbee traffic.
+- **Domain history.** Opening a HAR on HTTP Traffic now folds each request's
+  host and measured transfer size into a week of hourly per-domain byte totals,
+  shown as a "Domain history" card on Process Traffic with today's total and
+  CSV export. The totals are the bytes the archive reported for that host, not
+  an app's traffic split by hit counts; only host names and byte counts are
+  stored, never paths, query strings, cookies or payload.
+- **Band and throughput survey heatmaps.** The survey layer picker gained a
+  categorical band layer — four fixed colours for 2.4, 5 and 6 GHz and an
+  unnamed radio, painted from the strongest placed AP or the nearest survey
+  point, never an invented in-between — and a throughput layer that paints only
+  points where a throughput test was run, since a signal level is not a rate.
+  The legend shows band swatches instead of a ramp for the categorical layer.
+- **Throughput vs RSSI.** The survey inspector gained a "Throughput vs RSSI"
+  card: the walk's own throughput tests become 5 dB buckets with a median rate
+  each, drawn as a line and listed with the point count, RSSI range and spread.
+  The curve predicts a rate only between 12 measured pairs and 25 dB of spread
+  and only inside the measured range; below that it names what is missing, and
+  the predicted throughput heatmap paints a cell only when the strongest
+  predicted AP falls inside that range. One adapter and one network, as stated
+  on the card.
+- **WPA3 v4.0 and PQC readiness in the security audit.** The RSN label now
+  distinguishes the combinations WPA3 v4.0 (21 Oct 2026) formalises: mixed
+  PSK+SAE+802.1X, SAE+802.1X, WPA3 Enterprise transition and 192-bit
+  enterprise. The protocol inspector adds facts for the WPA3 v4.0 revision,
+  mixed security on one BSS (with the downgrade caveat) and per-device
+  credentials, which a beacon cannot prove either way. For enterprise networks
+  it also records that post-quantum (P802.11bt, Draft 1.1 in ballot) is not
+  negotiated and that no beacon field reports PQC yet, so it stays a readiness
+  note rather than a verdict.
+- **802.11bn Draft 2.0 UHR elements.** The decoder stamp moved from D1.4 to
+  D2.0 and extension element IDs 151–159 are decoded: UHR Operation, UHR
+  Capabilities (NPCA, DSO, P-EDCA, DBE, Co-BF, Co-SR and MAPC enhanced
+  measurement), MAPC with its AP-ID flag and capability bitmap, SMD, BSS SMD
+  transition parameters, Channel Usage, UHR Mode Change, UHR Parameter Update
+  and TXPI. Every element is labelled as a D2.0 draft and keeps its raw bytes;
+  UHR Operation in particular shows those bytes instead of guessing the order
+  of NPCA/DBE/DSO subfields, so the next draft cannot quietly turn a guess into
+  a wrong fact.
+- **Unmeasured survey cells are grey.** Where a walk recorded no reading (and
+  outside the 5 m confidence radius of every sample) the heatmap now paints a
+  neutral grey instead of leaving the floor plan to read as covered, and the
+  legend says "grey = no measurement". The colour scale itself was already the
+  measured “smart range” built from the walk's 10th–90th percentile.
+- **Placed APs cluster and carry names.** At low zoom nearby placed APs collapse
+  into one badge with a count and split apart as the plan is zoomed in. Planning
+  mode labels each marker: the captured AP name or SSID when the AP was placed
+  from a scan, otherwise a stable `AP n`.
+- **Aliases in reports.** The combined HTML report's scan table gained an Alias
+  column beside the BSSID, and the placed-AP rows use their names instead of an
+  anonymous number.
+- **Network Insights.** The inspector's flat Issues list became five plain-language
+  cards: security (open, WEP, legacy WPA, WPS, missing PMF, or a clean method),
+  signal strength against the -67/-75 dBm thresholds with the live SNR, channel
+  overlap with the strongest overlapping neighbour named, busy primary channel
+  and the Wi-Fi 7 link set. “Consistently busy” needs at least five repeated
+  BSS Load samples with 60% of them at or above 60% utilization; a single scan,
+  or a BSSID that never advertises BSS Load, says so instead of guessing.
+- **Wi-Fi 7 multi-link detail.** Each link row now names its BSSID and, when
+  that BSSID is also visible in the current scan, its band, channel, signal and
+  generation; the card counts links with and without a BSSID and states whether
+  320 MHz is advertised. An EHT BSSID without a Multi-Link element explains the
+  Apple scan limit instead of showing an empty list.
+- **Clickable access points in the HTML report.** The survey section now lists
+  every placed AP as one row — band, channel and transmit power on the closed
+  row, antenna pattern, heading and plan position when opened. The disclosure
+  uses native `<details>`/`<summary>`, so the report stays a single
+  self-contained file with no script and still prints through the PDF path.
+
+### Accessibility
+- **Contrast audit.** The status, quality and band colours are now measured RGB
+  pairs with one step per appearance, and `Tests/ContrastAuditTests` holds every
+  step to WCAG AA (4.5:1) on the card surface and on the 12% tint a status card
+  paints under its text. The system accents failed as text: orange and mint sat
+  near 2:1, red near 3.9:1. The colour-blind palette had the same problem — the
+  published Okabe–Ito hues are made for fills — so each hue now has a darkened
+  light step and a lightened dark step and keeps its hue separation.
+- **VoiceOver.** Icon-only controls announced their SF Symbol name ("xmark
+  octagon", "shield", "chevron down") and are now labelled in words: the export
+  menus, the command palette's clear button, the ping port presets, the per-row
+  terminate and block-rule actions and the client detail button. In the Spectrum
+  Hub each source is one VoiceOver stop that reads its name, state and the
+  reason it is unavailable, with the decorative icon hidden and a
+  Ready/Unavailable value.
+
+### Fixed
+- **A passive scan no longer trusts a silent channel hop.** After every
+  `setChannel` the engine now reads the radio back and compares the channel and
+  band with the planned step. If the interface reports another channel — the
+  known Apple N1 (MacBook Pro M5 Pro/Max, MacBook Air M5) and A18 Pro
+  (MacBook Neo) failure on macOS Tahoe where the call succeeds but the radio
+  stays put — the run stops and says which Macs do this instead of returning a
+  plausible capture of the previous channel. A channel that cannot be read back
+  is marked unverified in the run's notes, and an unsupported channel stays a
+  note as before.
+- **A table is rounded at its own corners, its rows are not.** A bare table
+  that paints `appTableSurface()` now gets the same rounded fill and hairline
+  border as the cards around it, and `AppTable` no longer clips its rows: every
+  row stays a square band edge to edge, so no row picks up a radius of its own.
+
+### Changed
+- **More of the core moved into `LanFiCore`.** The spectrum sweep and
+  recording models with their store, the spectrum CSV importer, the security
+  parser, the ZNP codec and the contrast/palette models are now public
+  `Sendable` types in the SwiftPM package, and their seven test files moved
+  into the package's own `swift test` target. The 802.11 information-element
+  decoder came next, together with `InformationElement`, `OUIParser` (vendor
+  database, packed index and custom overrides), `ReducedNeighborReport`,
+  `EHTPuncturing` and `SixGHzOperationInfo`; their two test files moved too,
+  for 150 package tests. The Wi-Fi model layer, the scanner-aware analyzers and
+  the remaining stores stay in the app target until they have a Foundation-only
+  seam.
+
 ## 5.7.2 — 2026-12-01
 
 ### Fixed

@@ -4,11 +4,13 @@ import XCTest
 /// measured ones come from the walk, the derived ones from the placed APs.
 final class SurveyHeatLayerTests: XCTestCase {
     private func sample(
-        id: String = UUID().uuidString, x: Double, y: Double, rssi: Int, noise: Int? = nil
+        id: String = UUID().uuidString, x: Double, y: Double, rssi: Int, noise: Int? = nil,
+        band: WiFiBand? = nil, downloadMbps: Double? = nil
     ) -> SurveySample {
         SurveySample(
             id: UUID(), x: x, y: y, rssi: rssi, ssid: "Lab", bssid: "AA:00:00:00:00:01",
-            recordedAt: Date(timeIntervalSince1970: 1), noiseDbm: noise)
+            recordedAt: Date(timeIntervalSince1970: 1), downloadMbps: downloadMbps,
+            band: band, noiseDbm: noise)
     }
 
     func testMeasuredValuesComeFromThePoint() {
@@ -18,6 +20,29 @@ final class SurveyHeatLayerTests: XCTestCase {
         XCTAssertEqual(SurveyHeatLayer.measuredValue(point, layer: .snr), 30)
         XCTAssertNil(SurveyHeatLayer.measuredValue(point, layer: .apCount))
         XCTAssertNil(SurveyHeatLayer.measuredValue(point, layer: .interference))
+    }
+
+    func testBandAndThroughputComeFromThePoint() {
+        let point = sample(
+            x: 0.5, y: 0.5, rssi: -62, band: .band6, downloadMbps: 412.4)
+        XCTAssertEqual(
+            SurveyHeatLayer.measuredValue(point, layer: .band), WiFiBand.band6.rawValue)
+        XCTAssertEqual(SurveyHeatLayer.measuredValue(point, layer: .throughput), 412)
+
+        let unlabelled = sample(x: 0.5, y: 0.5, rssi: -62)
+        XCTAssertNil(SurveyHeatLayer.measuredValue(unlabelled, layer: .band))
+        XCTAssertNil(SurveyHeatLayer.measuredValue(unlabelled, layer: .throughput))
+    }
+
+    func testBandLayerIsCategoricalAndNamed() {
+        XCTAssertTrue(SurveyHeatLayer.band.isCategorical)
+        XCTAssertFalse(SurveyHeatLayer.throughput.isCategorical)
+        XCTAssertEqual(SurveyHeatLayer.band.unit, "")
+        XCTAssertEqual(SurveyHeatLayer.throughput.unit, "Mbps")
+        XCTAssertEqual(SurveyHeatLayer.bandIndex(forAccessPointBand: "2.4GHz"), 1)
+        XCTAssertEqual(SurveyHeatLayer.bandIndex(forAccessPointBand: "5GHz"), 2)
+        XCTAssertEqual(SurveyHeatLayer.bandIndex(forAccessPointBand: "6GHz"), 3)
+        XCTAssertEqual(SurveyHeatLayer.bandIndex(forAccessPointBand: "nonsense"), 0)
     }
 
     func testPointWithoutANoiseFloorHasNoSnr() {
@@ -122,6 +147,50 @@ final class SurveyHeatLayerTests: XCTestCase {
         ]
         let grid = request(layer: .noise, samples: samples).build()
         XCTAssertEqual(center(grid), -95)
+    }
+
+    func testBandLayerPaintsTheStrongestPlacedAP() {
+        let grid = request(
+            layer: .band,
+            accessPoints: [
+                SurveyAccessPoint.new(x: 0.3, y: 0.5, band: "2.4GHz", txPowerDbm: 5),
+                SurveyAccessPoint.new(x: 0.6, y: 0.5, band: "6GHz", txPowerDbm: 20),
+            ],
+            predictive: true
+        ).build()
+        XCTAssertEqual(center(grid), WiFiBand.band6.rawValue)
+    }
+
+    func testBandLayerPaintsTheNearestSurveyPoint() {
+        let samples = [
+            sample(x: 0.2, y: 0.5, rssi: -70, band: .band24),
+            sample(x: 0.8, y: 0.5, rssi: -55, band: .band5),
+        ]
+        let grid = request(layer: .band, samples: samples).build()
+        XCTAssertEqual(center(grid), WiFiBand.band5.rawValue)
+
+        let unlabelled = request(
+            layer: .band, samples: [sample(x: 0.5, y: 0.5, rssi: -60)]
+        ).build()
+        XCTAssertTrue(unlabelled.cells.allSatisfy { $0 == nil })
+    }
+
+    func testThroughputLayerInterpolatesMeasuredDownloadsOnly() {
+        let samples = [
+            sample(x: 0.2, y: 0.5, rssi: -60, downloadMbps: 200),
+            sample(x: 0.8, y: 0.5, rssi: -60, downloadMbps: 400),
+        ]
+        let grid = request(layer: .throughput, samples: samples).build()
+        // The middle cell centre is at x = 0.55, so it reads 330 Mbps: between
+        // the two measured points and closer to the faster one.
+        XCTAssertEqual(center(grid), 330)
+
+        // No predicted throughput: a signal level is not a rate.
+        let predicted = request(
+            layer: .throughput, samples: samples,
+            accessPoints: [SurveyAccessPoint.new(x: 0.5, y: 0.5)], predictive: true
+        ).build()
+        XCTAssertTrue(predicted.cells.allSatisfy { $0 == nil })
     }
 
     func testSnrLayerSitsBetweenRssiAndNoise() {

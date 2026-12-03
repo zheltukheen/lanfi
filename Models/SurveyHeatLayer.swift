@@ -10,6 +10,8 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     case snr
     case apCount
     case interference
+    case band
+    case throughput
 
     var id: String { rawValue }
 
@@ -20,15 +22,18 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
         case .snr: return String(localized: "SNR")
         case .apCount: return String(localized: "AP count")
         case .interference: return String(localized: "Interference")
+        case .band: return String(localized: "Band")
+        case .throughput: return String(localized: "Throughput")
         }
     }
 
-    /// Unit printed at the end of the legend; empty for a count.
+    /// Unit printed at the end of the legend; empty for a count or a category.
     var unit: String {
         switch self {
         case .signal, .noise: return "dBm"
         case .snr, .interference: return "dB"
-        case .apCount: return ""
+        case .apCount, .band: return ""
+        case .throughput: return "Mbps"
         }
     }
 
@@ -36,9 +41,11 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     /// survey's own readings decide it.
     var fixedScale: HeatPalette.Scale? {
         switch self {
-        case .signal, .noise, .snr: return nil
+        case .signal, .noise, .snr, .throughput: return nil
         case .apCount: return HeatPalette.Scale(lower: 0, upper: 4)
         case .interference: return HeatPalette.Scale(lower: 0, upper: 30)
+        // The categorical band cells hold a `WiFiBand` raw value.
+        case .band: return HeatPalette.Scale(lower: 1, upper: 3)
         }
     }
 
@@ -48,7 +55,27 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     }
 
     var isMeasured: Bool {
-        self == .signal || self == .noise || self == .snr
+        switch self {
+        case .signal, .noise, .snr, .throughput: return true
+        case .apCount, .interference, .band: return false
+        }
+    }
+
+    /// A categorical layer paints one colour per band instead of a ramp. Its
+    /// cell value is the `WiFiBand` raw value, not a measurement.
+    var isCategorical: Bool { self == .band }
+
+    static let categoricalBands: [WiFiBand] = [.band24, .band5, .band6]
+
+    /// Maps the band string a placed AP stores ("2.4GHz", "5GHz", "6GHz") to
+    /// its raw value; anything else paints as "other".
+    static func bandIndex(forAccessPointBand band: String) -> Int {
+        switch band {
+        case "2.4GHz": return WiFiBand.band24.rawValue
+        case "5GHz": return WiFiBand.band5.rawValue
+        case "6GHz": return WiFiBand.band6.rawValue
+        default: return WiFiBand.unknown.rawValue
+        }
     }
 
     /// APs at or above this level count as covering a cell.
@@ -61,6 +88,8 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
         case .signal: return sample.rssi
         case .noise: return sample.noiseDbm
         case .snr: return sample.noiseDbm.map { sample.rssi - $0 }
+        case .band: return sample.band?.rawValue
+        case .throughput: return sample.downloadMbps.map { Int($0.rounded()) }
         case .apCount, .interference: return nil
         }
     }

@@ -336,6 +336,7 @@ struct OpenConnectionsToolView: View {
                     }
                     .buttonStyle(.borderless)
                     .help("Terminate the process owning this row")
+                    .accessibilityLabel("Terminate the process owning this row")
                     blockMenu(row)
                 }
             },
@@ -685,6 +686,7 @@ struct OpenConnectionsToolView: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help("Create a block rule from this row")
+            .accessibilityLabel("Create a block rule from this row")
         }
     }
 

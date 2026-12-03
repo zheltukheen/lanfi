@@ -68,6 +68,7 @@ struct CommandPaletteView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Clear")
+                .accessibilityLabel("Clear search")
             }
             Text(verbatim: "↑↓ · return · esc")
                 .font(.caption2.monospaced())

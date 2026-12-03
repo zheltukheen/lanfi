@@ -1,9 +1,8 @@
-import LanFiCore
 import Foundation
 
-struct OUIParser {
+public struct OUIParser {
     // Minimal fallback used only if the bundled database is missing.
-    static let builtIn: [String: String] = [
+    public static let builtIn: [String: String] = [
         "000C29": "VMware, Inc.",
         "001B63": "Apple, Inc.",
         "001A2B": "Ayecom Technology Co., Ltd.",
@@ -26,20 +25,25 @@ struct OUIParser {
         "207693": "Lenovo (Beijing) Limited.",
     ]
 
-    struct OUIKey: Hashable {
-        let value: UInt64
-        let length: Int
+    public struct OUIKey: Hashable, Sendable {
+        public let value: UInt64
+        public let length: Int
+
+        public init(value: UInt64, length: Int) {
+            self.value = value
+            self.length = length
+        }
     }
 
     private static let cacheLock = NSLock()
-    private static var cached: [String: String]?
-    private static var cachedIndex: [OUIKey: String]?
-    private static var cachedOverrides: [String: String]?
+    private nonisolated(unsafe) static var cached: [String: String]?
+    private nonisolated(unsafe) static var cachedIndex: [OUIKey: String]?
+    private nonisolated(unsafe) static var cachedOverrides: [String: String]?
     private static let overrideKey = AppSettingsKey.customOUIOverrides.rawValue
 
     /// Returns the best vendor name for a MAC address. The database contains
     /// 24-, 28- and 36-bit prefixes; the longest matching prefix wins.
-    static func vendor(for bssid: String) -> String {
+    public static func vendor(for bssid: String) -> String {
         let key = normalizedMAC(bssid)
         guard key.count >= 6 else { return "-" }
 
@@ -51,7 +55,7 @@ struct OUIParser {
         return lookupPacked(mac: key, in: index()) ?? "-"
     }
 
-    static func customOverrides() -> [String: String] {
+    public static func customOverrides() -> [String: String] {
         cacheLock.lock()
         if let cachedOverrides {
             cacheLock.unlock()
@@ -69,7 +73,7 @@ struct OUIParser {
         return decoded
     }
 
-    static func setOverride(prefix: String, vendor: String) -> Bool {
+    public static func setOverride(prefix: String, vendor: String) -> Bool {
         let key = normalizedMAC(prefix)
         let value = vendor.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (6...9).contains(key.count), !value.isEmpty else { return false }
@@ -83,7 +87,7 @@ struct OUIParser {
         return true
     }
 
-    static func removeOverride(_ prefix: String) {
+    public static func removeOverride(_ prefix: String) {
         var overrides = customOverrides()
         overrides.removeValue(forKey: normalizedMAC(prefix))
         guard let data = try? JSONEncoder().encode(overrides) else { return }
@@ -95,13 +99,13 @@ struct OUIParser {
 
     /// Warms both caches on a background task at launch so the first scan does
     /// not pay for parsing the 1.7 MB database.
-    static func preload() {
+    public static func preload() {
         _ = customOverrides()
         _ = db()
         _ = index()
     }
 
-    static func reload() {
+    public static func reload() {
         cacheLock.lock()
         cached = nil
         cachedIndex = nil
@@ -110,7 +114,7 @@ struct OUIParser {
     }
 
     /// Longest-prefix lookup over a database of 6, 7, 8 or 9 hex characters.
-    static func lookup(mac: String, in database: [String: String]) -> String? {
+    public static func lookup(mac: String, in database: [String: String]) -> String? {
         let key = normalizedMAC(mac)
         guard key.count >= 6 else { return nil }
         for length in stride(from: min(9, key.count), through: 6, by: -1) {
@@ -124,7 +128,7 @@ struct OUIParser {
 
     /// Longest-prefix lookup over a packed database. Avoids four string
     /// allocations per BSSID on the hot scan path.
-    static func lookupPacked(mac: String, in index: [OUIKey: String]) -> String? {
+    public static func lookupPacked(mac: String, in index: [OUIKey: String]) -> String? {
         let key = normalizedMAC(mac)
         guard key.count >= 6, let value = UInt64(key.prefix(12), radix: 16) else { return nil }
         for length in stride(from: min(9, key.count), through: 6, by: -1) {
@@ -143,17 +147,17 @@ struct OUIParser {
     /// launch, which costs ~120 ms of parsing before the first scan can show a
     /// vendor. The index is therefore cached as a binary file next to the
     /// database and reused while its fingerprint still matches.
-    static var indexFileURL: URL {
+    public static var indexFileURL: URL {
         let support = FileManager.default.urls(
             for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return support.appendingPathComponent("LanFi/oui-index.bin")
     }
 
-    static let indexMagic = Data("LFOI1".utf8)
+    public static let indexMagic = Data("LFOI1".utf8)
 
     /// FNV-1a over the sorted database, so any change to a vendor name or a
     /// prefix invalidates the cached file.
-    static func fingerprint(of database: [String: String]) -> UInt64 {
+    public static func fingerprint(of database: [String: String]) -> UInt64 {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         let prime: UInt64 = 0x0000_0100_0000_01B3
         for key in database.keys.sorted() {
@@ -169,7 +173,7 @@ struct OUIParser {
         return hash
     }
 
-    static func encodeIndex(_ index: [OUIKey: String], fingerprint: UInt64) -> Data {
+    public static func encodeIndex(_ index: [OUIKey: String], fingerprint: UInt64) -> Data {
         var data = indexMagic
         appendBytes(fingerprint, count: 8, to: &data)
         appendBytes(UInt64(index.count), count: 4, to: &data)
@@ -183,7 +187,7 @@ struct OUIParser {
         return data
     }
 
-    static func decodeIndex(_ data: Data) -> (fingerprint: UInt64, index: [OUIKey: String])? {
+    public static func decodeIndex(_ data: Data) -> (fingerprint: UInt64, index: [OUIKey: String])? {
         var reader = ByteReader(data: data)
         guard reader.take(indexMagic.count) == indexMagic,
             let fingerprint = reader.uint(8),
@@ -262,7 +266,7 @@ struct OUIParser {
     }
 
     /// Builds the integer-key index used by `lookupPacked`.
-    static func packedIndex(from database: [String: String]) -> [OUIKey: String] {
+    public static func packedIndex(from database: [String: String]) -> [OUIKey: String] {
         var index: [OUIKey: String] = [:]
         index.reserveCapacity(database.count)
         for (prefix, vendor) in database {
@@ -276,7 +280,7 @@ struct OUIParser {
 
     /// Parses the tab-separated database format: `<hex prefix>\t<vendor>`.
     /// Lines with malformed or too-short keys are ignored.
-    static func parseDatabase(_ text: String) -> [String: String] {
+    public static func parseDatabase(_ text: String) -> [String: String] {
         var map: [String: String] = [:]
         for raw in text.split(whereSeparator: \.isNewline) {
             let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -345,7 +349,7 @@ struct OUIParser {
 
     /// Normalizes MAC/OUI input to uppercase hex without separators. It does
     /// not truncate, so 28- and 36-bit prefixes remain usable.
-    static func normalizedMAC(_ value: String) -> String {
+    public static func normalizedMAC(_ value: String) -> String {
         let stripped = value.uppercased()
             .replacingOccurrences(of: ":", with: "")
             .replacingOccurrences(of: "-", with: "")

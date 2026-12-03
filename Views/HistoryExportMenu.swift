@@ -18,6 +18,7 @@ struct HistoryExportMenu: View {
         .menuStyle(.borderlessButton)
         .fixedSize()
         .help("Export history")
+        .accessibilityLabel("Export history")
     }
 
     private func exportPNG() {

@@ -3,8 +3,8 @@ import Foundation
 /// Imports hardware-spectrum traces from CSV. Accepts the Wi-Spy
 /// Chanalyzer export layout (`Frequency (MHz),Amplitude (dBm)` rows after
 /// an optional header) and any plain two-column `frequency,dbm` table.
-enum SpectrumCSVImporter {
-    static func parse(_ text: String, source: String = "CSV import") -> SpectrumSweep? {
+public enum SpectrumCSVImporter: Sendable {
+    public static func parse(_ text: String, source: String = "CSV import") -> SpectrumSweep? {
         var frequencies: [Double] = []
         var amplitudes: [Double] = []
         for rawLine in text.split(whereSeparator: \.isNewline) {
@@ -39,10 +39,10 @@ enum SpectrumCSVImporter {
     }
 }
 
-enum SpectrumCSVExporter {
+public enum SpectrumCSVExporter: Sendable {
     /// One `frequency_mhz,dbm` pair per line, matching the importer so
     /// traces round-trip through LanFi.
-    static func csv(_ sweep: SpectrumSweep) -> String {
+    public static func csv(_ sweep: SpectrumSweep) -> String {
         var lines: [String] = ["Frequency (MHz),Amplitude (dBm)"]
         for (index, dbm) in sweep.amplitudes.enumerated() {
             lines.append(

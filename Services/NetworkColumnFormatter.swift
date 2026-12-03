@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Pure formatting and comparison for every table column. Keeping this out of
 /// the view model makes the full column catalog testable without CoreWLAN,

@@ -80,18 +80,19 @@ extension View {
     ///
     /// A table inside an `AppCard` must not call this: the card already paints
     /// the fill and the border, and `AppTable` bleeds to its padding, so the two
-    /// frames would nest. Either way the surface stays square. A table is the
-    /// content of its container, so its header and striped rows reach that
-    /// container's edges the way the AppKit analyzer's rows do; a rounded,
-    /// clipped frame cut the corners off the header and the outer rows.
-    /// Rounding belongs to the card or panel that wraps the table.
-    func appTableSurface() -> some View {
-        background(Color(nsColor: .textBackgroundColor))
-            .overlay(
-                Rectangle()
-                    .strokeBorder(
-                        DesignToken.Surface.cardStroke,
-                        lineWidth: DesignToken.Stroke.hairline)
-            )
+    /// frames would nest. The surface carries the table's rounded corners with
+    /// the same radius the cards use, so a bare table and a table on a card look
+    /// alike; the rows themselves stay square and are never clipped.
+    func appTableSurface(radius: CGFloat = Theme.Radius.control) -> some View {
+        background(
+            Color(nsColor: .textBackgroundColor),
+            in: RoundedRectangle(cornerRadius: radius)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: radius)
+                .strokeBorder(
+                    DesignToken.Surface.cardStroke,
+                    lineWidth: DesignToken.Stroke.hairline)
+        )
     }
 }

@@ -133,8 +133,9 @@ enum BLEBeaconParser {
     }
 }
 
-/// Zigbee shares 2.4 GHz with Wi-Fi. This is a coexistence map, not a Zigbee
-/// radio: no 802.15.4 adapter is driven by LanFi.
+/// Zigbee shares 2.4 GHz with Wi-Fi. This is a coexistence map, not captured
+/// Zigbee traffic: `ZigbeeAdapterProbe` only reads an adapter's stack version,
+/// so the map stays the one honest view of Zigbee channels LanFi can give.
 enum ZigbeeCoexistence {
     /// Zigbee channels 11…26, 5 MHz apart from 2405 MHz.
     static func frequencyMHz(channel: Int) -> Int? {

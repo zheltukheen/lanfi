@@ -196,12 +196,13 @@ final class SurveyViewModel: ObservableObject {
 
     func addAccessPoint(
         x: Double, y: Double, band: String, channel: Int,
-        pattern: SurveyAntennaPattern = .omni, headingDegrees: Double = 0
+        pattern: SurveyAntennaPattern = .omni, headingDegrees: Double = 0,
+        name: String? = nil
     ) {
         project.accessPoints.append(
             .new(
                 x: min(max(x, 0), 1), y: min(max(y, 0), 1), band: band, channel: channel,
-                pattern: pattern, headingDegrees: headingDegrees)
+                pattern: pattern, headingDegrees: headingDegrees, name: name)
         )
         project.updatedAt = Date()
         scheduleSave()

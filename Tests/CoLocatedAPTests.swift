@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class CoLocatedAPTests: XCTestCase {
     private func element(id: Int, name: String, length: Int, detail: String) -> InformationElement {

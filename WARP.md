@@ -518,6 +518,17 @@ language mode:
   `SurveyRequirementModels` — change detection values and their JSON stores,
   with the package's own tests. The app aliases them and keeps only the
   `NetworkModel`/`SurveySample`-aware evaluators.
+- `SpectrumSweep`, `SpectrumRecording`/`SpectrumRecordingFrame`,
+  `SpectrumRecordingStore`, `SpectrumCSVImporter`, `SecurityParser`,
+  `ZNPProtocol`, `ContrastAudit`, `AccessiblePalette` and
+  `AccessibilityPalette` — spectrum/recording models and stores, the CSV and
+  security parsers, the ZNP codec and the contrast/palette values, each with
+  package tests.
+- `InformationElement`, `InformationElementParser`, `OUIParser`,
+  `ReducedNeighborReport`/`RNRNeighbor`, `EHTPuncturing` and
+  `SixGHzOperationInfo` — the 802.11 information-element decoder, the OUI
+  vendor database (packed index and custom overrides) and the RNR/EHT/6 GHz
+  models, with package tests.
 - `AppSettings` — Codable sections (appearance, scan, alerts, monitor, capture,
   survey, reports, MCP, automation, display, interface, layout). New sections
 decode with defaults, so an older settings file still loads.

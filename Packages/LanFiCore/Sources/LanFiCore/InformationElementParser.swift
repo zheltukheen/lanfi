@@ -3,23 +3,23 @@ import Foundation
 /// Decodes 802.11 information elements from the raw beacon/probe-response
 /// payload exposed by CoreWLAN. Kept free of CoreWLAN and UI dependencies so it
 /// can be unit tested and reused.
-struct InformationElementParser {
+public struct InformationElementParser {
 
-    struct ParsedIEInfo {
-        let elements: [InformationElement]
-        let ieCount: Int?
-        let channelUtilization: Int?
-        let stations: Int?
-        let clients: Int?
-        let streams: Int?
-        let fastTransition: Bool?
-        let pmfRequired: Bool?
-        let pmfCapable: Bool?
-        let wpsEnabled: Bool?
-        let wpsSummary: String?
-        let protectionMode: String?
+    public struct ParsedIEInfo: Sendable {
+        public let elements: [InformationElement]
+        public let ieCount: Int?
+        public let channelUtilization: Int?
+        public let stations: Int?
+        public let clients: Int?
+        public let streams: Int?
+        public let fastTransition: Bool?
+        public let pmfRequired: Bool?
+        public let pmfCapable: Bool?
+        public let wpsEnabled: Bool?
+        public let wpsSummary: String?
+        public let protectionMode: String?
 
-        static let empty = ParsedIEInfo(
+        public static let empty = ParsedIEInfo(
             elements: [],
             ieCount: nil,
             channelUtilization: nil,
@@ -35,7 +35,7 @@ struct InformationElementParser {
         )
     }
 
-    static func parse(_ data: Data?) -> ParsedIEInfo {
+    public static func parse(_ data: Data?) -> ParsedIEInfo {
         guard let data, !data.isEmpty else { return .empty }
 
         var elements: [InformationElement] = []
@@ -604,8 +604,136 @@ struct InformationElementParser {
                 summary: "EHT Capabilities (\(payload.count) bytes)",
                 detailLines: ["EHT Capabilities: \(hexString(Data(payload)))"]
             )
+        case 151, 152, 153, 154, 155, 156, 157, 158, 159:
+            return decodeUHR(extId: extId, payload: Data(payload))
         default:
             return (name: "Extension", summary: "Raw: \(hexString(data))", detailLines: ["Raw: \(hexString(data))"])
+        }
+    }
+
+    /// 802.11bn D2.0 UHR elements, extension IDs 151–159 (UHR Operation and
+    /// Capabilities, MAPC, SMD, BSS SMD transition parameters, Channel Usage,
+    /// mode change, parameter update and TXPI). D2.0 is still a draft, so the
+    /// decoder spells out only the fields whose order is documented and always
+    /// keeps the raw bytes; nothing is invented for a subfield it cannot read.
+    private static func decodeUHR(
+        extId: UInt8, payload: Data
+    ) -> (name: String, summary: String, detailLines: [String]) {
+        let raw = hexString(payload)
+        let draft = "D2.0 draft"
+        switch extId {
+        case 151:
+            return (
+                name: "Extension: UHR Operation",
+                summary: "UHR Operation · \(draft) (\(payload.count) bytes)",
+                detailLines: [
+                    "UHR Operation parameters carried in this element: \(payload.count) bytes",
+                    "D2.0 places NPCA, DBE and DSO operation parameters here; LanFi keeps the raw bytes instead of guessing their order.",
+                    "Raw: \(raw)",
+                ]
+            )
+        case 152:
+            var details = ["UHR Capabilities · \(draft), \(payload.count) bytes"]
+            var supported: [String] = []
+            if payload.count >= 2 {
+                let start = payload.startIndex
+                let low =
+                    UInt16(payload[start]) | (UInt16(payload[start + 1]) << 8)
+                let masks: [(name: String, mask: UInt16)] = [
+                    ("NPCA", 1 << 3),
+                    ("DSO", 1 << 7),
+                    ("P-EDCA", 1 << 8),
+                    ("DBE", 1 << 9),
+                ]
+                for (name, mask) in masks where low & mask != 0 { supported.append(name) }
+                details.append(
+                    "UHR MAC capability bits 0–15: 0x\(String(format: "%04X", low))")
+                for (name, mask) in masks {
+                    details.append("\(name): \(low & mask != 0 ? "supported" : "not supported")")
+                }
+            }
+            if payload.count >= 5 {
+                let byte = payload[payload.startIndex + 4]
+                let features: [(name: String, mask: UInt8)] = [
+                    ("Co-BF", 0x20), ("Co-SR", 0x40), ("MAPC enhanced measurement", 0x80),
+                ]
+                for (name, mask) in features {
+                    let on = byte & mask != 0
+                    if on { supported.append(name) }
+                    details.append("\(name): \(on ? "supported" : "not supported")")
+                }
+            }
+            details.append(
+                "Field order follows 802.11bn D2.0; the raw bytes stay authoritative while the draft moves."
+            )
+            details.append("Raw: \(raw)")
+            let suffix = supported.isEmpty ? "" : " · " + supported.joined(separator: ", ")
+            return (
+                name: "Extension: UHR Capabilities",
+                summary: "UHR Capabilities · \(draft)\(suffix)",
+                detailLines: details
+            )
+        case 153:
+            var details = ["MAPC element · \(draft), \(payload.count) bytes"]
+            if let control = payload.first {
+                details.append(String(format: "MAPC control: 0x%02X", control))
+                details.append("AP ID present: \(control & 0x01 != 0 ? "yes" : "no")")
+            }
+            if payload.count >= 4 {
+                let start = payload.startIndex
+                let capabilities = UInt16(payload[start + 2]) | (UInt16(payload[start + 3]) << 8)
+                details.append(
+                    "MAPC capabilities bitmap: 0x\(String(format: "%04X", capabilities))")
+                details.append("MAPC common info length: \(payload[start + 1]) bytes")
+            }
+            details.append("Raw: \(raw)")
+            return (
+                name: "Extension: MAPC",
+                summary: "MAPC · \(draft) (\(payload.count) bytes)",
+                detailLines: details
+            )
+        case 154:
+            return (
+                name: "Extension: SMD",
+                summary: "Seamless Mobility Domain · \(draft) (\(payload.count) bytes)",
+                detailLines: ["SMD element · \(draft), \(payload.count) bytes", "Raw: \(raw)"]
+            )
+        case 155:
+            return (
+                name: "Extension: BSS SMD Transition Parameters",
+                summary: "BSS SMD transition parameters · \(draft) (\(payload.count) bytes)",
+                detailLines: [
+                    "BSS SMD transition parameters · \(draft), \(payload.count) bytes",
+                    "Raw: \(raw)",
+                ]
+            )
+        case 156:
+            return (
+                name: "Extension: Channel Usage",
+                summary: "Channel Usage · \(draft) (\(payload.count) bytes)",
+                detailLines: ["Channel Usage · \(draft), \(payload.count) bytes", "Raw: \(raw)"]
+            )
+        case 157:
+            return (
+                name: "Extension: UHR Mode Change",
+                summary: "UHR Mode Change · \(draft) (\(payload.count) bytes)",
+                detailLines: ["UHR Mode Change · \(draft), \(payload.count) bytes", "Raw: \(raw)"]
+            )
+        case 158:
+            return (
+                name: "Extension: UHR Parameter Update",
+                summary: "UHR Parameter Update · \(draft) (\(payload.count) bytes)",
+                detailLines: ["UHR Parameter Update · \(draft), \(payload.count) bytes", "Raw: \(raw)"]
+            )
+        default:
+            return (
+                name: "Extension: TXPI",
+                summary: "Transmit Power Information · \(draft) (\(payload.count) bytes)",
+                detailLines: [
+                    "Transmit Power Information · \(draft), \(payload.count) bytes",
+                    "Raw: \(raw)",
+                ]
+            )
         }
     }
 

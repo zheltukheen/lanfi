@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class RoamingAnalyzerTests: XCTestCase {
     private func sample(_ bssid: String, rssi: Int, at seconds: TimeInterval) -> MonitorSample {
@@ -198,6 +199,54 @@ final class CombinedReportTests: XCTestCase {
 
     func testEscapeHandlesAmpersandsAndQuotes() {
         XCTAssertEqual(CombinedReportExporter.escape("a&b <c> \"d\""), "a&amp;b &lt;c&gt; &quot;d&quot;")
+    }
+
+    func testReportListsPlacedAccessPointsAsClickableRows() {
+        var project = SurveyProject.new(name: "Office")
+        project.accessPoints = [
+            SurveyAccessPoint.new(
+                x: 0.25, y: 0.5, band: "5GHz", channel: 44, name: "Lobby"),
+            SurveyAccessPoint.new(
+                x: 0.75, y: 0.25, band: "6GHz", channel: 37, txPowerDbm: 18,
+                pattern: .panel, headingDegrees: 90),
+        ]
+        let report = CombinedReportBuilder.make(
+            networks: [], analysis: .empty, survey: project, diagnostics: nil,
+            speedTests: [], events: [])
+
+        XCTAssertEqual(report.survey?.accessPoints.count, 2)
+        XCTAssertEqual(report.survey?.accessPoints.last?.channel, 37)
+        XCTAssertEqual(report.survey?.accessPoints.last?.pattern, "panel")
+
+        let html = CombinedReportExporter.html(for: report)
+        XCTAssertTrue(html.contains("<details class=\"ap\">"))
+        XCTAssertTrue(html.contains("AP 2"))
+        XCTAssertTrue(html.contains("ch 37"))
+        XCTAssertTrue(html.contains("Panel 60°"))
+        XCTAssertTrue(html.contains("placed at 75% across, 25% down the plan"))
+        XCTAssertTrue(html.contains("<strong>Lobby</strong>"))
+
+        let empty = CombinedReportBuilder.make(
+            networks: [], analysis: .empty, survey: SurveyProject.new(name: "Empty"),
+            diagnostics: nil, speedTests: [], events: [])
+        XCTAssertFalse(CombinedReportExporter.html(for: empty).contains("Access points"))
+    }
+
+    func testReportCarriesAliasesAndBSSIDsInTheScanTable() {
+        let network = makeNetwork(
+            bssid: "AA:BB:CC:DD:EE:07", ssid: "Lab", signal: -50)
+        var annotation = NetworkAnnotation()
+        annotation.alias = "Office AP"
+        let report = CombinedReportBuilder.make(
+            networks: [network], analysis: .empty, survey: nil, diagnostics: nil,
+            speedTests: [], events: [], annotations: [network.id: annotation])
+
+        XCTAssertEqual(report.scan.first?.alias, "Office AP")
+        XCTAssertEqual(report.scan.first?.bssid, "AA:BB:CC:DD:EE:07")
+        let html = CombinedReportExporter.html(for: report)
+        XCTAssertTrue(html.contains("<th>Alias</th>"))
+        XCTAssertTrue(html.contains("Office AP"))
+        XCTAssertTrue(html.contains("AA:BB:CC:DD:EE:07"))
     }
 
     func testSpeedRowsKeepNewestLast() {

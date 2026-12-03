@@ -11,13 +11,21 @@ of this snapshot.
 
 - **Shortcuts** — live capture and widgets remain open; scan/connected/speed/
   connectivity/export intents ship.
-- **Spectrum hub** — live Wi-Spy and Zigbee remain open; remote WLAN Pi/NetAlly
-  import and classification ship.
+- **Spectrum hub** — remote WLAN Pi/NetAlly import, classification and live RF
+  Explorer sweeps ship, and the hub now names a Zigbee adapter that answers the
+  Z-Stack handshake; live Wi-Spy USB reading and 802.15.4 frame capture remain
+  open because both need a driver or firmware this project cannot validate.
 - **BLE** — beacon scanning ships; the Zigbee adapter does not.
-- **D7 accessibility** — full 4.5:1 contrast audit and a hands-on VoiceOver run
-  remain open; palette, reduce-motion, labels and scaling decisions ship.
-- **`LanFiCore` extraction** — settings/probes moved; models/parsers/stores
-  remain in the app target.
+- **D7 accessibility** — the measured 4.5:1 contrast audit ships and is
+  enforced by `ContrastAuditTests`; a hands-on VoiceOver run remains open
+  (labels are in place, but nobody has driven the app with VoiceOver in this
+  project).
+- **`LanFiCore` extraction** — settings/probes moved, and so did the spectrum
+  models and recording store, the spectrum CSV importer, the security parser,
+  the ZNP codec, the contrast/palette models, the 802.11 information-element
+  decoder with `InformationElement`, `OUIParser` and the RNR/EHT/6 GHz models;
+  the Wi-Fi model layer and the scanner-aware analyzers/stores remain in the
+  app target.
 
 A second, competitor-driven pass (2026-11-26) lives in
 [`COMPETITOR_GAP_2026-11-26.md`](COMPETITOR_GAP_2026-11-26.md): it compares the
@@ -51,7 +59,7 @@ because the delivered analysis depth is currently invisible in a screenshot.
 | Lines in those folders | ~42,000 |
 | Test methods | 385 app + 6 core |
 | Settings tabs | 11 |
-| SwiftPM modules | 1 (`LanFiCore`: settings, target parsing, probe models) |
+| SwiftPM modules | 1 (`LanFiCore`: settings, target parsing, probe models, spectrum/recording models, CSV import, security parser, ZNP codec, contrast models, IE decoder + OUI/RNR/EHT/6 GHz models) |
 | Distinct preference keys (one `AppSettingsKey` catalogue) | 73 |
 | Key literals outside the catalogue / error domains | 0 / 13 |
 | App targets | 1 app + CLI + tests |
@@ -356,6 +364,15 @@ same numbers, and the sampler costs no measurable battery on an idle Mac.
       areas (outside the building, shafts); the Cutout tool draws them, and
       measured interpolation, predictive heatmap, 3D view and PDF report leave
       those cells empty instead of painting invented signal.
+- [x] **Band and throughput heat layers** delivered 2026-12-02: the layer picker
+      gained `SurveyHeatLayer.band` and `.throughput`. Band is categorical —
+      four fixed colours (2.4/5/6 GHz and other) with a swatch legend instead of
+      a ramp — and paints the strongest placed AP's band in predictive mode or
+      the nearest survey point's recorded band in measured mode, never an
+      invented in-between. Throughput paints only points where the user ran a
+      throughput test (`SurveySample.downloadMbps`), interpolated without wall
+      loss, and stays empty in predictive mode because a signal level is not a
+      rate. Covered by `SurveyHeatLayerTests`.
 - [x] **Active Survey** — required samples, covered cells, gaps and the next
       target ship. Throughput/latency per point delivered 2026-11-22: “Measure”
       in the Points card runs one `networkQuality` pass and stores download and
@@ -378,6 +395,35 @@ same numbers, and the sampler costs no measurable battery on an idle Mac.
       “Combined HTML” format that writes the handover report (latest survey,
       scan, speed history and monitor events) on the existing timer while the
       app runs. Scan CSV/PDF snapshots remain available too.
+      Placed-AP interactivity delivered 2026-12-02: the survey section lists
+      every AP as a native `<details>` row (band, channel, power; antenna,
+      heading and plan position on open), so the self-contained report needs no
+      script to be explorable.
+- [x] **WPA3 v4.0 / PQC readiness** — RSN labels distinguish mixed
+  PSK+SAE+802.1X, SAE+802.1X, Enterprise transition and 192-bit; the security
+  block names the v4.0 revision, mixed-BSS downgrade risk, per-device
+  credentials (not visible in a beacon) and “post-quantum not negotiated” for
+  enterprise with the P802.11bt Draft 1.1 caveat; delivered 2026-12-02.
+- [x] **802.11bn Draft 2.0** — decoder stamp raised to D2.0; UHR Operation,
+  UHR Capabilities (NPCA/DSO/P-EDCA/DBE/Co-BF/Co-SR/MAPC), MAPC, SMD, BSS SMD
+  transition parameters, Channel Usage, mode change, parameter update and TXPI
+  (extension IDs 151–159) are decoded with a draft stamp and raw bytes;
+  delivered 2026-12-02.
+- [x] **Passive channel-hop validation** — every `setChannel` is read back and
+  compared by channel and band; a silent mismatch (Apple N1 / A18 Pro on macOS
+  Tahoe) aborts the passive scan with the affected-Mac explanation instead of
+  reporting the previous channel's networks, while an unreadable channel is
+  marked unverified. Delivered 2026-12-02.
+- [x] **Survey map polish** — measured cells with no reading are grey (legend
+      note included), placed APs cluster into a count badge when zoomed out and
+      are named in planning mode, and the report lists aliases beside BSSIDs;
+      delivered 2026-12-02.
+- [x] **Network Insights** — the inspector's flat Issues list became five
+      plain-language cards (security, signal, channel overlap with the strongest
+      neighbour named, busy primary channel, Wi-Fi 7 multi-link), delivered
+      2026-12-02. A channel counts as consistently busy only with at least five
+      repeated BSS Load samples, 60% of them at or above 60% utilization;
+      otherwise the card says what is missing.
 - [~] **Shortcuts/App Intents/widgets** — scan, connected network, speed test
       and connectivity-state intents with Shortcut phrases ship. CSV export
       delivered 2026-11-22 (`LanFiExportScanIntent` returns a dated scan file to
@@ -721,6 +767,9 @@ Tasks:
       payload; show the top domains per app.
 - [x] Exclude LanFi's own traffic, keep the privacy note and drop query strings
       from captured URLs.
+- [x] Fold the HAR's measured transfer sizes per host into a week of hourly
+      per-domain byte totals, shown next to the per-app history
+      (`DomainTrafficHistory`, "Domain history" card on Process Traffic).
 
 Delivered 2026-11-22: `Models/DomainAttribution.swift` (host normalization,
 `serverIPAddress` → host HAR index, endpoint parsing, per-app ranking and
@@ -732,6 +781,16 @@ history" note and a new "Contacted domains" card on Process Traffic show the
 top hosts per app and leave LanFi's own connections out. Covered by
 `Tests/DomainAttributionTests.swift` (8 tests), including a HAR fixture that
 proves a query string is not retained.
+
+Delivered 2026-12-02: `Models/DomainTrafficHistory.swift` and
+`Services/DomainTrafficHistoryService.swift` fold every HAR entry into an hourly
+bucket keyed by its normalized host, adding the response transfer size to
+received and the request body to sent; entries with no measured bytes (cache
+hits) and IP literals are skipped rather than recorded as zero. Seven days are
+kept in `domain-traffic-history.json`, and a "Domain history" card on Process
+Traffic shows today's total and top hosts with CSV export. Covered by
+`Tests/DomainTrafficHistoryTests.swift` (5 tests). The numbers are the bytes the
+archive reported per host, never an app total divided by hit counts.
 
 Acceptance: after one day the screen shows today's bytes per app and its top
 domains; no payload, cookies or full URLs are stored.
@@ -1141,8 +1200,8 @@ bespoke card recipes, and `Tests/DesignTokenLintTests` fails on a literal radius
 or role-named translucent fill anywhere in `Views/`. `ChartStyle` drives the
 history, occupancy, spectrum and toolkit charts, and `TableDensity` drives the
 AppKit row height and font. What the D-series still tracks is therefore not the
-token layer but the accessibility pass (D7): a hands-on VoiceOver run and a
-measured contrast audit.
+token layer but the accessibility pass (D7): a hands-on VoiceOver run, now that
+the contrast audit is measured and enforced.
 
 - [x] **D1 — Design tokens and shared components.** Closed 2026-11-22: every
       screen in `Views/` draws its cards, radii, strokes, fills and control
@@ -1277,10 +1336,10 @@ measured contrast audit.
             screenshot on purpose: shipping pictures of a real network would
             leak SSIDs and addresses.
 - [~] **D7 — Accessibility visual pass.** (partial: the colour-blind palette,
-      reduce motion, chart/help labels and the inspector/protocol VoiceOver
-      stops are done, and text scaling is resolved as a platform decision; a
-      hands-on VoiceOver run over the tool tables and help window, plus a
-      measured contrast audit, remain open)
+      reduce motion, chart/help labels, the inspector/protocol VoiceOver stops
+      and the measured contrast audit are done, and text scaling is resolved as
+      a platform decision; a hands-on VoiceOver run over the tool tables and
+      help window remains open)
       - [x] Colour-blind-safe palette option: Settings → Appearance toggles the
             Okabe–Ito blue/amber/magenta roles for status, quality and band.
             Semantic labels remain alongside colour. The flag is cached in
@@ -1288,7 +1347,17 @@ measured contrast audit.
             cell) and the toggle rebuilds the main window subtree, so the
             palette applies without a relaunch. `AccessibilityPaletteTests`
             covers the five hues, the defaults mirror and the live resolution.
-            Full 4.5:1 contrast audit remains open.
+      - [x] **Measured contrast audit.** Closed 2026-12-02. `ContrastAudit`
+            implements the WCAG 2.2 relative-luminance formula and
+            `AccessiblePalette` / `AccessibilityPalette` store a measured light
+            and dark step per role instead of a system accent. `Theme.Palette`
+            resolves them through `NSColor`'s dynamic provider, so call sites
+            did not change. `ContrastAuditTests` measures all 22 role ×
+            appearance combinations on the card surface and on the 12% tint a
+            status card paints under its text, and fails the build below
+            4.5:1. The audit found real failures: system orange and mint sat
+            near 2:1, red near 3.9:1, and the published Okabe–Ito hues (2.1–4.0
+            on white) missed as text in the colour-blind palette.
       - [x] Reduce motion: every explicit animation in `Views/` is behind
             `accessibilityReduceMotion` — the spectrum cross-fade, traceroute
             hop transitions, filter-bar expansion and the inspector slide
@@ -1364,6 +1433,19 @@ locales.
       (`ChangeDetectionCoreTests`). The app keeps thin type aliases plus the
       `NetworkModel`/`SurveySample`-aware evaluators, which cannot move until
       the Wi-Fi model layer does.
+      Delivered 2026-12-02: a vertical slice of the parsers and stores moved —
+      `SpectrumSweep`, `SpectrumRecording`/`SpectrumRecordingFrame`,
+      `SpectrumRecordingStore`, `SpectrumCSVImporter`, `SecurityParser`,
+      `ZNPProtocol`, `ContrastAudit`, `AccessiblePalette` and
+      `AccessibilityPalette` are public, `Sendable` `LanFiCore` types, and their
+      seven test files moved with them into the package target.
+      Delivered 2026-12-02 (second slice): the 802.11 information-element
+      decoder moved with `InformationElement` (extracted from `NetworkModel`),
+      and `ReducedNeighborReport`/`RNRNeighbor`, `EHTPuncturing` and
+      `SixGHzOperationInfo` followed it into the package as public `Sendable`
+      types; `InformationElementParserTests` and `OUIParserTests` moved into the
+      package target, which now runs 150 tests. What remains is the Wi-Fi model
+      layer, the scanner-aware analyzers and the remaining stores.
 - [x] Stop listing sources three times in `project.yml`; app, tests and CLI
       depend on packages instead. `targetTemplates.shared` lists `Models`,
       `Services` and `Utils` once, and the three targets inherit it. The only

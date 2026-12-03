@@ -1,66 +1,6 @@
 import Charts
 import SwiftUI
 
-struct IssuesInspectorSection: View {
-    let network: NetworkModel
-    let metrics: NetworkMetrics?
-
-    private var issues: [NetworkIssue] {
-        (metrics?.issues ?? []).sorted { $0.severity > $1.severity }
-    }
-
-    var body: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 7) {
-                if issues.isEmpty {
-                    Label("No issues detected", systemImage: "checkmark.circle.fill")
-                        .font(.caption)
-                        .foregroundColor(.green)
-                } else {
-                    ForEach(issues) { issue in
-                        HStack(alignment: .top, spacing: 7) {
-                            Image(systemName: icon(issue.severity))
-                                .foregroundColor(color(issue.severity))
-                                .frame(width: 14)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(issue.title)
-                                    .font(.caption.bold())
-                                Text(TechnicalLocalizer.localize(issue.detail))
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                }
-            }
-            .padding(DesignToken.Spacing.tight)
-        } label: {
-            HStack {
-                Label("Issues", systemImage: "exclamationmark.triangle")
-                Spacer()
-                Text("\(issues.count)").font(.caption2).foregroundColor(.secondary)
-            }
-        }
-    }
-
-    private func icon(_ severity: IssueSeverity) -> String {
-        switch severity {
-        case .critical: return "xmark.octagon.fill"
-        case .warning: return "exclamationmark.triangle.fill"
-        case .info: return "info.circle.fill"
-        }
-    }
-
-    private func color(_ severity: IssueSeverity) -> Color {
-        switch severity {
-        case .critical: return .red
-        case .warning: return .orange
-        case .info: return .blue
-        }
-    }
-}
-
 struct HistoryInspectorSection: View {
     let network: NetworkModel
     @ObservedObject var viewModel: AnalyzerViewModel

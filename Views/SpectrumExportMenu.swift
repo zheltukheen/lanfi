@@ -17,6 +17,7 @@ struct SpectrumExportMenu: View {
         .menuStyle(.borderlessButton)
         .fixedSize()
         .help("Export spectrum")
+        .accessibilityLabel("Export spectrum")
     }
 
     private func exportPNG() {

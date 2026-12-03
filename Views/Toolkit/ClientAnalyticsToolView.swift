@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import LanFiCore
 
 /// P1.3 Client analytics. Beacon client counts are always available; the
 /// frame-level table needs a short monitor capture, which macOS often denies on
@@ -322,6 +323,7 @@ struct ClientAnalyticsToolView: View {
                         }
                         .buttonStyle(.plain)
                         .help("Client card, capabilities and signal locator")
+                        .accessibilityLabel("Client card, capabilities and signal locator")
                     },
                 ],
                 rows: observations, initialKey: "frames", ascending: false,

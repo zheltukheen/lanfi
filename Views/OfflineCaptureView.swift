@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import LanFiCore
 
 struct OfflineCaptureView: View {
     @Environment(\.dismiss) private var dismiss

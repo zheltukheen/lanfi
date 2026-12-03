@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class MLOGroupTests: XCTestCase {
     private func multiLinkElement(apMLD: String, details: [String]) -> InformationElement {

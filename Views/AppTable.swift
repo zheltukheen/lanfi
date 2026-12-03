@@ -217,6 +217,11 @@ struct AppTable<Row: Identifiable>: View {
                 }
             }
         }
+        // Rows are never clipped to a radius: a row is a plain, square band
+        // edge to edge, so no row can look rounded. The table's rounded shape
+        // belongs to the surface that carries it — the card around a card
+        // table, or `appTableSurface()` behind a bare one — and that surface
+        // draws the corners, the border and the fill.
         .padding(.bottom, DesignToken.Spacing.tight)
     }
 

@@ -61,6 +61,7 @@ struct PingToolView: View {
                         .menuStyle(.borderlessButton)
                         .fixedSize()
                         .help("Port presets")
+                        .accessibilityLabel("Port presets")
                     }
                     Spacer()
                     if model.isRunning {
