@@ -89,6 +89,39 @@ final class DiagnosticsTests: XCTestCase {
         XCTAssertTrue(report.checks.contains { $0.id == "dns" && $0.status == .fail })
     }
 
+    func testCheckBuilderKeepsTheReportOrderAndWording() {
+        let snapshot = makeSnapshot(rssi: -52, security: "WPA3 Personal")
+        let checks = DiagnosticCheckBuilder.checks(
+            snapshot: snapshot, gateway: nil, dns: nil, http: nil, latency: nil,
+            elapsedMilliseconds: 42, publicHost: "1.1.1.1")
+        XCTAssertEqual(
+            checks.map(\.id),
+            [
+                "wifi-interface", "wifi-link", "wifi-signal", "wifi-snr", "ipv6",
+                "wifi-security", "ipv4", "gateway", "dns", "internet", "latency",
+                "duration",
+            ])
+        XCTAssertEqual(checks.first { $0.id == "wifi-security" }?.detail, "Modern security")
+        XCTAssertEqual(checks.first { $0.id == "duration" }?.value, "42 ms")
+    }
+
+    func testCheckBuilderWarnsWhenNoDNSServersAreConfigured() {
+        var snapshot = makeSnapshot(rssi: -70, security: "WPA2 Personal")
+        snapshot = LinkSnapshot(
+            interfaceName: snapshot.interfaceName, ssid: snapshot.ssid, bssid: snapshot.bssid,
+            powerOn: snapshot.powerOn, serviceActive: snapshot.serviceActive,
+            rssi: snapshot.rssi, noise: snapshot.noise, snr: snapshot.snr,
+            transmitRateMbps: snapshot.transmitRateMbps, channel: snapshot.channel,
+            band: snapshot.band, widthMHz: snapshot.widthMHz, security: snapshot.security,
+            ipv4Addresses: snapshot.ipv4Addresses, ipv6Addresses: snapshot.ipv6Addresses,
+            router: snapshot.router, dnsServers: [])
+        let checks = DiagnosticCheckBuilder.checks(
+            snapshot: snapshot, gateway: nil, dns: nil, http: nil, latency: nil,
+            elapsedMilliseconds: 10, publicHost: "1.1.1.1")
+        XCTAssertTrue(checks.contains { $0.id == "dns-servers" && $0.status == .warning })
+        XCTAssertEqual(checks.first { $0.id == "wifi-security" }?.detail, "WPA2 — acceptable, WPA3 preferred")
+    }
+
     // MARK: - Fixtures
 
     private func makeSnapshot(rssi: Int, security: String) -> LinkSnapshot {

@@ -297,34 +297,21 @@ struct LANScanResult: Equatable, Sendable {
 /// Persists the LAN device inventory: every device seen, when it was first and
 /// last seen, and whether the user trusts it.
 final class LANGuardStore {
-    private let fileURL: URL
-    private let encoder: JSONEncoder
-    private let decoder: JSONDecoder
+    private let file: LocalJSONFile<DeviceInventoryState>
 
     init(directory: URL? = nil) {
-        let support = FileManager.default.urls(
-            for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let base = directory ?? support.appendingPathComponent("LanFi", isDirectory: true)
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        fileURL = base.appendingPathComponent("lan-guard.json")
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        self.encoder = encoder
-        self.decoder = decoder
+        let base = directory ?? LanFiPaths.support()
+        file = LocalJSONFile(
+            url: base.appendingPathComponent("lan-guard.json"),
+            dates: .iso8601, pretty: true)
     }
 
     func loadState() -> DeviceInventoryState {
-        guard let data = try? Data(contentsOf: fileURL) else { return .empty }
-        if let state = try? decoder.decode(DeviceInventoryState.self, from: data) {
-            return state
-        }
+        if let state = file.load() { return state }
         // Before authorization existed the file was a plain array of keys.
         // Those devices were trusted by the old guard, so they stay trusted
         // instead of surfacing as unverified after an upgrade.
-        guard let keys = try? decoder.decode([String].self, from: data) else { return .empty }
+        guard let keys = file.decode([String].self) else { return .empty }
         let now = Date()
         var state = DeviceInventoryState(seededAt: now)
         for key in keys.map({ $0.uppercased() }) {
@@ -335,8 +322,7 @@ final class LANGuardStore {
     }
 
     func save(_ state: DeviceInventoryState) {
-        guard let data = try? encoder.encode(state) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+        file.save(state)
     }
 
     /// Key-only access for callers that predate the inventory.

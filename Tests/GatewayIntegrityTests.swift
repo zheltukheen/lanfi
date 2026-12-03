@@ -21,14 +21,14 @@ final class GatewayIntegrityTests: XCTestCase {
 
     func testRepeatedSampleIsQuiet() {
         var watch = GatewayARPWatch()
-        watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:01")])
+        _ = watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:01")])
         XCTAssertNil(watch.observe(gateway: gateway, entries: [entry(gateway, "aa:bb:cc:dd:ee:01")]))
         XCTAssertEqual(watch.changeCount, 0)
     }
 
     func testChangedMACIsSuspicious() {
         var watch = GatewayARPWatch()
-        watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:01")])
+        _ = watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:01")])
 
         let change = watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:02")])
         XCTAssertEqual(
@@ -40,7 +40,7 @@ final class GatewayIntegrityTests: XCTestCase {
 
     func testMissingARPEntryIsUnknownNotAChange() {
         var watch = GatewayARPWatch()
-        watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:01")])
+        _ = watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:01")])
         XCTAssertNil(watch.observe(gateway: gateway, entries: []))
         XCTAssertEqual(watch.gatewayMAC, "AA:BB:CC:DD:EE:01")
         XCTAssertEqual(watch.changeCount, 0)
@@ -48,7 +48,7 @@ final class GatewayIntegrityTests: XCTestCase {
 
     func testDifferentGatewayRelearns() {
         var watch = GatewayARPWatch()
-        watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:01")])
+        _ = watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:01")])
         XCTAssertNil(
             watch.observe(
                 gateway: "10.0.0.1", entries: [entry("10.0.0.1", "BB:BB:CC:DD:EE:09")]))
@@ -59,7 +59,7 @@ final class GatewayIntegrityTests: XCTestCase {
 
     func testLostGatewayIsCleared() {
         var watch = GatewayARPWatch()
-        watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:01")])
+        _ = watch.observe(gateway: gateway, entries: [entry(gateway, "AA:BB:CC:DD:EE:01")])
 
         XCTAssertEqual(watch.observe(gateway: nil, entries: []), .cleared(ip: gateway))
         XCTAssertNil(watch.gatewayIP)

@@ -287,7 +287,8 @@ struct MenuBarView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 } else if let latency = connectivity.latencyMilliseconds,
-                    connectivity.verdict.isOnline
+                    connectivity.verdict.isOnline,
+                    let checkedAtText
                 {
                     Text("\(latency) ms · checked \(checkedAtText)")
                         .font(.caption2.monospacedDigit())

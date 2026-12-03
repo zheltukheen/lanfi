@@ -258,7 +258,7 @@ enum SNMPClient {
         let trimmedHost = host.trimmingCharacters(in: .whitespaces)
         guard !trimmedHost.isEmpty else { throw ClientError.invalidHost }
         if let community, community.isEmpty { throw ClientError.invalidCommunity }
-        guard let address = ipv4Address(for: trimmedHost) else {
+        guard let address = IPv4Lookup.address(for: trimmedHost) else {
             throw ClientError.invalidHost
         }
 
@@ -296,18 +296,5 @@ enum SNMPClient {
         let received = recv(descriptor, &buffer, buffer.count, 0)
         guard received > 0 else { throw ClientError.timeout }
         return Array(buffer.prefix(received))
-    }
-
-    private static func ipv4Address(for host: String) -> in_addr? {
-        var hints = addrinfo()
-        hints.ai_family = AF_INET
-        hints.ai_socktype = SOCK_DGRAM
-        var result: UnsafeMutablePointer<addrinfo>?
-        guard getaddrinfo(host, nil, &hints, &result) == 0, let first = result else {
-            return nil
-        }
-        defer { freeaddrinfo(first) }
-        guard let address = first.pointee.ai_addr else { return nil }
-        return address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee.sin_addr }
     }
 }

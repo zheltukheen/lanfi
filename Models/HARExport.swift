@@ -24,29 +24,28 @@ enum HARExport {
     }
 
     static func csv(for entries: [HAREntry], redacted: Bool = true) -> String {
-        var lines = [
-            "started,method,status,host,path,mimeType,transferBytes,contentBytes,timeMs,cached,serverIP"
-        ]
-        for entry in entries {
-            let host = field(entry.host, redacted: false)
-            let path = field(entry.path, redacted: redacted)
-            lines.append(
+        CSVDocument(
+            header: [
+                "started", "method", "status", "host", "path", "mimeType",
+                "transferBytes", "contentBytes", "timeMs", "cached", "serverIP",
+            ],
+            rows: entries.map { entry in
                 [
                     entry.started.map { iso($0) } ?? "",
                     entry.request.method,
                     entry.response.status == 0 ? "failed" : "\(entry.response.status)",
-                    host,
-                    path,
+                    field(entry.host, redacted: false),
+                    field(entry.path, redacted: redacted),
                     field(entry.response.mimeType, redacted: false),
                     "\(entry.sizeBytes)",
                     "\(entry.response.content.size)",
                     String(format: "%.1f", entry.duration),
                     entry.isFromCache ? "yes" : "no",
                     entry.serverIP ?? "",
-                ].joined(separator: ",")
-            )
-        }
-        return lines.joined(separator: "\n")
+                ]
+            },
+            trailingNewline: false
+        ).text
     }
 
     /// Rows for the inspector table: started, method, status, duration, size.

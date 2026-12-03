@@ -1,6 +1,7 @@
 import CoreWLAN
 import Darwin
 import Foundation
+import os
 
 struct LiveCaptureOptions: Equatable {
     let interfaceName: String
@@ -48,7 +49,36 @@ enum LiveCaptureService {
     static let minimumDuration = 5
     static let maximumDuration = 600
 
-    private static let captureLock = NSLock()
+    /// The capture claim is held across `await` points, where `NSLock` is not
+    /// allowed (Swift 6 rejects `lock()`/`unlock()` in async contexts). The
+    /// state is a plain flag behind `os_unfair_lock`, which is a C lock and
+    /// carries no such restriction.
+    private final class CaptureClaim: @unchecked Sendable {
+        private var lock = os_unfair_lock_s()
+        private var busy = false
+
+        func tryAcquire() -> Bool {
+            os_unfair_lock_lock(&lock)
+            defer { os_unfair_lock_unlock(&lock) }
+            guard !busy else { return false }
+            busy = true
+            return true
+        }
+
+        func release() {
+            os_unfair_lock_lock(&lock)
+            defer { os_unfair_lock_unlock(&lock) }
+            busy = false
+        }
+
+        var isBusy: Bool {
+            os_unfair_lock_lock(&lock)
+            defer { os_unfair_lock_unlock(&lock) }
+            return busy
+        }
+    }
+
+    private static let captureClaim = CaptureClaim()
 
     static func clampedDuration(_ duration: Int) -> Int {
         min(max(duration, minimumDuration), maximumDuration)
@@ -129,8 +159,8 @@ enum LiveCaptureService {
                 : options.channel.map { CaptureChannelRef(band: nil, channel: $0) }
             if let pinned { tune(interfaceName: options.interfaceName, to: pinned) }
         }
-        guard captureLock.try() else { throw LiveCaptureError.captureInProgress }
-        defer { captureLock.unlock() }
+        guard captureClaim.tryAcquire() else { throw LiveCaptureError.captureInProgress }
+        defer { captureClaim.release() }
 
         let errorURL = URL(fileURLWithPath: options.outputURL.path + ".tcpdump.log")
         try? FileManager.default.removeItem(at: errorURL)
@@ -254,28 +284,15 @@ enum LiveCaptureService {
         else { return }
         let exact = supported.first { channel in
             channel.channelNumber == reference.channel
-                && (reference.band == nil || band(channel.channelBand) == reference.band)
+                && (reference.band == nil || WiFiBand(channelBand: channel.channelBand) == reference.band)
         }
         guard let channel = exact ?? supported.first(where: { $0.channelNumber == reference.channel })
         else { return }
         try? interface.setWLANChannel(channel)
     }
 
-    private static func band(_ band: CWChannelBand?) -> WiFiBand? {
-        switch band {
-        case .band2GHz: return .band24
-        case .band5GHz: return .band5
-        case .band6GHz: return .band6
-        default: return nil
-        }
-    }
-
     static func isCaptureLocked() -> Bool {
-        if captureLock.try() {
-            captureLock.unlock()
-            return false
-        }
-        return true
+        captureClaim.isBusy
     }
 
     /// Time the user has to approve the prompt and for tcpdump to write its

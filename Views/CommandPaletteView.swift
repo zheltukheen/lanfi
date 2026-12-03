@@ -85,7 +85,7 @@ struct CommandPaletteView: View {
         } else if results.isEmpty {
             VStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "questionmark.circle")
-                    .font(.system(size: 26))
+                    .font(Theme.Typography.emptyStateIconSmall)
                     .foregroundColor(.secondary.opacity(0.4))
                 Text("No matches")
                     .font(.headline)
@@ -127,7 +127,7 @@ struct CommandPaletteView: View {
     private var placeholder: some View {
         VStack(spacing: DesignToken.Spacing.small) {
             Image(systemName: "command")
-                .font(.system(size: 26))
+                .font(Theme.Typography.emptyStateIconSmall)
                 .foregroundColor(.secondary.opacity(0.4))
             Text("Type a tool, setting or panel name")
                 .font(.headline)

@@ -58,7 +58,7 @@ actor WiFiScanner {
         let ssid = network.ssid ?? ""
         let bssid = (network.bssid ?? "").uppercased()
         let channelNumber = network.wlanChannel?.channelNumber ?? 0
-        let band = mapBand(network.wlanChannel?.channelBand)
+        let band = WiFiBand(channelBand: network.wlanChannel?.channelBand) ?? .unknown
         let channelWidthMHz = mapChannelWidth(network.wlanChannel?.channelWidth)
         let generation = mapGeneration(network)
         let rawSecurity = securityDescription(for: network)
@@ -135,15 +135,6 @@ actor WiFiScanner {
         if !bssid.isEmpty { return bssid }
         let safeSSID = ssid.isEmpty ? "<Hidden>" : ssid
         return "\(safeSSID)|\(band.rawValue)|\(channel)|\(widthMHz)|\(security)"
-    }
-
-    private static func mapBand(_ band: CWChannelBand?) -> WiFiBand {
-        switch band {
-        case .band2GHz: return .band24
-        case .band5GHz: return .band5
-        case .band6GHz: return .band6
-        default: return .unknown
-        }
     }
 
     private static func wiFi7PHYMode() -> CWPHYMode? {

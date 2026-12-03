@@ -23,9 +23,7 @@ struct DNSResolverSwitchService {
     var backupURL: URL = DNSResolverSwitchService.defaultBackupURL
 
     static var defaultBackupURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LanFi", isDirectory: true)
-            .appendingPathComponent("dns-switch-backup.json")
+        LanFiPaths.support().appendingPathComponent("dns-switch-backup.json")
     }
 
     /// Enabled network services in the order `networksetup` lists them.

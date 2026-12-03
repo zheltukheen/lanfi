@@ -97,7 +97,7 @@ final class LANScannerTests: XCTestCase {
         let store = LANGuardStore(directory: directory)
 
         let now = Date(timeIntervalSince1970: 1_700_000_000)
-        let home = try DeviceInventoryEvaluator.evaluate(
+        let home = DeviceInventoryEvaluator.evaluate(
             state: .empty, observed: [LANDeviceRecord(key: "AA:BB:CC:DD:EE:01", name: "nas")],
             subnet: "192.168.1.0/24", interfaceName: "en0", now: now
         ).state

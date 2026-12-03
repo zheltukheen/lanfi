@@ -26,7 +26,7 @@ final class ConnectivityWatchdog: ObservableObject {
     private var monitorAlerts = MonitorAlertSettings.default
     private var isApplicationActive = true
     private var pathReachable: Bool?
-    private var timer: Timer?
+    private let poller = RepeatingTimer()
     private var pathMonitor: NWPathMonitor?
     private var checkTask: Task<Void, Never>?
     private var settingsObserver: NSObjectProtocol?
@@ -48,7 +48,6 @@ final class ConnectivityWatchdog: ObservableObject {
     }
 
     deinit {
-        timer?.invalidate()
         pathMonitor?.cancel()
         checkTask?.cancel()
         if let settingsObserver {
@@ -165,21 +164,16 @@ final class ConnectivityWatchdog: ObservableObject {
     }
 
     private func schedule() {
-        timer?.invalidate()
-        timer = nil
+        poller.stop()
         guard isEnabled else {
             checkTask?.cancel()
             checkTask = nil
             return
         }
 
-        let interval = checkInterval
-        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in await self?.checkNow() }
+        poller.start(interval: checkInterval) { [weak self] in
+            await self?.checkNow()
         }
-        timer.tolerance = interval * 0.2
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
     }
 }
 

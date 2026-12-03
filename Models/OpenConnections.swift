@@ -155,8 +155,6 @@ enum OpenConnectionsService {
         async throws -> [OpenConnection]
     {
         try await Task.detached(priority: .userInitiated) {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
             var arguments = ["-nP", "-iTCP"]
             if !includeListeners {
                 arguments.append("-sTCP:ESTABLISHED")
@@ -164,15 +162,8 @@ enum OpenConnectionsService {
             if includeUDP {
                 arguments.append("-iUDP")
             }
-            process.arguments = arguments
-            let pipe = Pipe()
-            process.standardOutput = pipe
-            process.standardError = FileHandle.nullDevice
-            try process.run()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            let output = String(decoding: data, as: UTF8.self)
-            return OpenConnectionsParser.parse(output)
+            let result = try ChildProcessIO.run("/usr/sbin/lsof", arguments)
+            return OpenConnectionsParser.parse(result.text)
         }.value
     }
 }

@@ -21,7 +21,7 @@ enum NativePing {
         host: String, count: Int, timeoutMilliseconds: Int, payloadSize: Int
     ) -> PingResult? {
         let attempts = min(max(count, 1), 20)
-        guard let address = ipv4Address(for: host) else { return nil }
+        guard let address = IPv4Lookup.address(for: host) else { return nil }
         let descriptor = socket(AF_INET, SOCK_DGRAM, IPPROTO_ICMP)
         guard descriptor >= 0 else { return nil }
         defer { close(descriptor) }
@@ -86,19 +86,6 @@ enum NativePing {
             else { continue }
             return monotonicMilliseconds() - started
         }
-    }
-
-    private static func ipv4Address(for host: String) -> in_addr? {
-        var hints = addrinfo()
-        hints.ai_family = AF_INET
-        hints.ai_socktype = SOCK_DGRAM
-        var result: UnsafeMutablePointer<addrinfo>?
-        guard getaddrinfo(host, nil, &hints, &result) == 0, let first = result else {
-            return nil
-        }
-        defer { freeaddrinfo(first) }
-        guard let address = first.pointee.ai_addr else { return nil }
-        return address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee.sin_addr }
     }
 
     private static func monotonicMilliseconds() -> Double {

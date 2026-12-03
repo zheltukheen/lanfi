@@ -167,8 +167,8 @@ struct CustomFiltersView: View {
         } else {
             VStack(spacing: 8) {
                 Image(systemName: "line.3.horizontal.decrease.circle")
-                    .font(.system(size: 38))
-                    .foregroundColor(.secondary.opacity(0.3))
+                    .font(Theme.Typography.emptyStateIcon)
+                    .foregroundColor(Theme.Surface.emptyStateGlyph)
                 Text("Select or create a filter").font(.headline)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -59,14 +59,7 @@ struct MCPLiveActionResponse: Codable, Equatable, Sendable {
 /// at a temporary folder; the app and CLI use `defaultDirectory`.
 enum MCPLiveActionStore {
     static var defaultDirectory: URL {
-        let support = FileManager.default.urls(
-            for: .applicationSupportDirectory, in: .userDomainMask
-        )[0]
-        return
-            support
-            .appendingPathComponent("LanFi", isDirectory: true)
-            .appendingPathComponent("mcp", isDirectory: true)
-            .appendingPathComponent("live", isDirectory: true)
+        LanFiPaths.support(subdirectory: "mcp").appendingPathComponent("live", isDirectory: true)
     }
 
     private static var inbox: (URL) -> URL {

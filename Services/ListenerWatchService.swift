@@ -12,17 +12,10 @@ enum ListenerWatchService {
     /// client. The same read-only `lsof` call, no shell, no privileges.
     static func fetchListeners() async throws -> [ListenerSummary] {
         try await Task.detached(priority: .utility) {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
-            process.arguments = ["-nP", "-iTCP", "-sTCP:LISTEN", "-iUDP"]
-            let pipe = Pipe()
-            process.standardOutput = pipe
-            process.standardError = FileHandle.nullDevice
-            try process.run()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            let output = String(decoding: data, as: UTF8.self)
-            return OpenConnectionsParser.parse(output).compactMap(ListenerSummary.init(connection:))
+            let result = try ChildProcessIO.run(
+                "/usr/sbin/lsof", ["-nP", "-iTCP", "-sTCP:LISTEN", "-iUDP"])
+            return OpenConnectionsParser.parse(result.text)
+                .compactMap(ListenerSummary.init(connection:))
         }.value
     }
 }

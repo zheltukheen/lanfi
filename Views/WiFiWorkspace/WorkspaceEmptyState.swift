@@ -14,8 +14,8 @@ struct EmptyScanView: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.system(size: 44))
-                .foregroundColor(.secondary.opacity(0.3))
+                .font(Theme.Typography.emptyStateIcon)
+                .foregroundColor(Theme.Surface.emptyStateGlyph)
             Text(title).font(.headline)
             Text(message)
                 .font(.caption)

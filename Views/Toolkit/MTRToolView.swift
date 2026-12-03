@@ -149,7 +149,7 @@ struct MTRToolView: View {
 
     private func chartLegendItem(color: Color, text: LocalizedStringKey) -> some View {
         HStack(spacing: 4) {
-            RoundedRectangle(cornerRadius: 1)
+            RoundedRectangle(cornerRadius: Theme.Radius.tiny)
                 .fill(color)
                 .frame(width: 10, height: 3)
             Text(text)

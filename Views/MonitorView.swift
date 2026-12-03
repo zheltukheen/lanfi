@@ -138,8 +138,8 @@ struct MonitorView: View {
     private var emptyState: some View {
         VStack(spacing: 8) {
             Image(systemName: "waveform.path.ecg.rectangle")
-                .font(.system(size: 28))
-                .foregroundColor(.secondary)
+                .font(Theme.Typography.emptyStateIcon)
+                .foregroundColor(Theme.Surface.emptyStateGlyph)
             Text("No samples yet")
                 .font(.headline)
             Text(

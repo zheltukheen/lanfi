@@ -17,10 +17,7 @@ final class SessionStore {
     private let decoder: JSONDecoder
 
     init(directory: URL? = nil) {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let base = directory ?? support.appendingPathComponent("LanFi/Sessions", isDirectory: true)
-        self.directory = base
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        self.directory = LanFiPaths.support(subdirectory: "Sessions", override: directory)
 
         encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

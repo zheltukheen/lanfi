@@ -3268,3 +3268,14 @@
 "Could not read the radio's channel back after tuning to %@; that channel's result is unverified." = "切换到 %@ 后无法读回实际信道；该信道的结果未经验证。";
 "macOS accepted the channel change but the radio stayed on %@ instead of %@. Some Macs with the Apple N1 Wi-Fi chip (MacBook Pro M5 Pro/Max, MacBook Air M5) or A18 Pro (MacBook Neo) on macOS Tahoe do this, and the capture would describe the previous channel. LanFi stopped instead of showing a wrong scan; use an active scan or a Mac without those chips." = "macOS 接受了信道切换，但射频仍停留在 %@ 而非 %@。部分搭载 Apple N1 芯片（MacBook Pro M5 Pro/Max、MacBook Air M5）或 A18 Pro（MacBook Neo）且运行 macOS Tahoe 的 Mac 会出现此问题，抓包将描述上一个信道。LanFi 已停止，以免显示错误的扫描结果；请使用主动扫描或不含这些芯片的 Mac。";
 "This BSS mixes older and WPA3 clients, so a fallback path stays open." = "此 BSS 同时接受旧客户端和 WPA3 客户端，因此回退路径仍然存在。";
+"Edit" = "编辑";
+"Finish editing targets" = "完成目标编辑";
+"Edit targets" = "编辑目标";
+"Turn Off" = "关闭";
+"Turn On" = "开启";
+"Remove target?" = "移除目标？";
+"Remove %lld targets?" = "移除 %lld 个目标？";
+"Remove %lld targets" = "移除 %lld 个目标";
+"Its check history is deleted too." = "其检查历史也会被删除。";
+"Their check history is deleted too." = "它们的检查历史也会被删除。";
+"%lld selected" = "已选择 %lld 个";

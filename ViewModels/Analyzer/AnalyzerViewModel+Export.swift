@@ -354,28 +354,30 @@ extension AnalyzerViewModel {
     }
 
     func presentSaveData(defaultName: String, contentType: UTType, data: Data) {
-        guard let window = NSApp.keyWindow ?? NSApp.mainWindow else { return }
-        let savePanel = NSSavePanel()
-        savePanel.allowedContentTypes = [contentType]
-        savePanel.canCreateDirectories = true
-        savePanel.nameFieldStringValue = defaultName
-        savePanel.beginSheetModal(for: window) { [weak self] response in
-            guard response == .OK, let url = savePanel.url else { return }
-            Task.detached(priority: .utility) {
-                do {
-                    try data.write(to: url, options: .atomic)
-                } catch {
-                    let message = "Could not save the capture: \(error.localizedDescription)"
-                    await MainActor.run {
-                        self?.presentError(message)
-                    }
-                }
-            }
+        presentSaveSheet(
+            defaultName: defaultName, contentType: contentType,
+            failure: "Could not save the capture"
+        ) { url in
+            try data.write(to: url, options: .atomic)
         }
     }
 
     func presentSavePanel(
         defaultName: String, contentType: UTType, content: @escaping () throws -> String
+    ) {
+        presentSaveSheet(
+            defaultName: defaultName, contentType: contentType,
+            failure: "Could not save the file"
+        ) { url in
+            try content().write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+
+    /// Both exports used to spell out the same sheet, window lookup and error
+    /// path; only the bytes written and the failure wording differed.
+    private func presentSaveSheet(
+        defaultName: String, contentType: UTType, failure: String,
+        write: @escaping (URL) throws -> Void
     ) {
         guard let window = NSApp.keyWindow ?? NSApp.mainWindow else { return }
         let savePanel = NSSavePanel()
@@ -386,10 +388,9 @@ extension AnalyzerViewModel {
             guard response == .OK, let url = savePanel.url else { return }
             Task.detached(priority: .utility) {
                 do {
-                    let text = try content()
-                    try text.write(to: url, atomically: true, encoding: .utf8)
+                    try write(url)
                 } catch {
-                    let message = "Could not save the file: \(error.localizedDescription)"
+                    let message = "\(failure): \(error.localizedDescription)"
                     await MainActor.run {
                         self?.presentError(message)
                     }

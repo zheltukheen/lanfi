@@ -17,17 +17,15 @@ final class DomainTrafficHistoryModel: ObservableObject {
     @Published private(set) var history: DomainTrafficHistory = .empty
     @Published private(set) var lastRecordedAt: Date?
 
-    private let fileURL: URL
+    private let file: LocalJSONFile<DomainTrafficHistory>
 
     init(fileURL: URL = DomainTrafficHistoryModel.defaultFileURL) {
-        self.fileURL = fileURL
+        file = LocalJSONFile(url: fileURL)
         load()
     }
 
     nonisolated static var defaultFileURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LanFi", isDirectory: true)
-            .appendingPathComponent("domain-traffic-history.json")
+        LanFiPaths.support().appendingPathComponent("domain-traffic-history.json")
     }
 
     var topDomainsToday: [(domain: String, volume: TrafficVolume)] {
@@ -63,16 +61,10 @@ final class DomainTrafficHistoryModel: ObservableObject {
     // MARK: - Persistence
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL),
-            let decoded = try? JSONDecoder().decode(DomainTrafficHistory.self, from: data)
-        else { return }
-        history = decoded
+        if let decoded = file.load() { history = decoded }
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(history) else { return }
-        try? FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: fileURL, options: .atomic)
+        file.save(history)
     }
 }

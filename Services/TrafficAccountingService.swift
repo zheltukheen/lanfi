@@ -16,35 +16,21 @@ final class TrafficAccounting: ObservableObject {
 
     private let sampler = ThroughputCounterReader()
     private var previous: [String: InterfaceCounters] = [:]
-    private var timer: Timer?
+    private let poller = RepeatingTimer()
     private var isSampleInFlight = false
 
-    private var fileURL: URL {
-        let support = FileManager.default.urls(
-            for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LanFi", isDirectory: true)
-        return support.appendingPathComponent("traffic-accounting.json")
-    }
-
-    deinit {
-        timer?.invalidate()
-    }
+    private let file = LocalJSONFile<TrafficLedger>(
+        url: LanFiPaths.support().appendingPathComponent("traffic-accounting.json"))
 
     func start() {
-        guard timer == nil else { return }
         load()
-        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in await self?.sample() }
+        poller.start(interval: Self.pollInterval, tolerance: 0.4, immediately: true) { [weak self] in
+            await self?.sample()
         }
-        timer.tolerance = Self.pollInterval * 0.4
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
-        Task { await sample() }
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        poller.stop()
     }
 
     func sampleNow() async {
@@ -109,16 +95,7 @@ final class TrafficAccounting: ObservableObject {
 
     private static func ethernetInterfaces() async -> Set<String> {
         let output = await Task.detached(priority: .utility) {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/sbin/networksetup")
-            process.arguments = ["-listallhardwareports"]
-            let pipe = Pipe()
-            process.standardOutput = pipe
-            process.standardError = FileHandle.nullDevice
-            guard (try? process.run()) != nil else { return "" }
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            return String(decoding: data, as: UTF8.self)
+            ChildProcessIO.text("/usr/sbin/networksetup", ["-listallhardwareports"]) ?? ""
         }.value
         return Set(
             LinkAutomationClassifier.ethernetPorts(HardwarePortsOutput.parse(output)).map(\.device))
@@ -127,16 +104,10 @@ final class TrafficAccounting: ObservableObject {
     // MARK: - Persistence
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL),
-            let decoded = try? JSONDecoder().decode(TrafficLedger.self, from: data)
-        else { return }
-        ledger = decoded
+        if let decoded = file.load() { ledger = decoded }
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(ledger) else { return }
-        try? FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: fileURL, options: .atomic)
+        file.save(ledger)
     }
 }

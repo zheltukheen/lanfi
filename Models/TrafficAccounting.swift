@@ -118,12 +118,13 @@ struct TrafficLedger: Codable, Equatable, Sendable {
     }
 
     func csv(now: Date = Date(), calendar: Calendar = .current) -> String {
-        var lines = ["date,received_bytes,sent_bytes"]
-        for key in perDay.keys.sorted() {
-            let volume = perDay[key] ?? TrafficVolume()
-            lines.append("\(key),\(volume.received),\(volume.sent)")
-        }
-        return lines.joined(separator: "\n") + "\n"
+        CSVDocument(
+            header: ["date", "received_bytes", "sent_bytes"],
+            rows: perDay.keys.sorted().map { key in
+                let volume = perDay[key] ?? TrafficVolume()
+                return [key, "\(volume.received)", "\(volume.sent)"]
+            }
+        ).text
     }
 }
 

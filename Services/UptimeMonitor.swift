@@ -266,8 +266,15 @@ final class UptimeMonitor: ObservableObject {
     }
 
     func remove(_ target: UptimeTarget) {
-        targets.removeAll { $0.id == target.id }
-        checks.removeAll { $0.targetID == target.id }
+        remove(ids: [target.id])
+    }
+
+    /// Removes several targets and their check history in one save, so clearing
+    /// a selection does not rewrite the store once per row.
+    func remove(ids: Set<UUID>) {
+        guard !ids.isEmpty else { return }
+        targets.removeAll { ids.contains($0.id) }
+        checks.removeAll { ids.contains($0.targetID) }
         save()
     }
 

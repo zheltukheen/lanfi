@@ -39,7 +39,7 @@ struct SettingsView: View {
                 max: DesignToken.Layout.settingsSidebarMax)
         } detail: {
             detail
-                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minWidth: DesignToken.Layout.settingsDetailMinWidth, maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(
             width: DesignToken.Layout.settingsWidth,
@@ -99,7 +99,7 @@ private struct AlertSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding(DesignToken.Spacing.medium)
+        .padding(DesignToken.Spacing.large)
     }
 
     private func binding(_ key: String) -> Binding<Bool> {
@@ -164,7 +164,7 @@ private struct WiFiSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding(DesignToken.Spacing.medium)
+        .padding(DesignToken.Spacing.large)
     }
 }
 
@@ -260,7 +260,7 @@ private struct VendorSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding(DesignToken.Spacing.medium)
+        .padding(DesignToken.Spacing.large)
         .onAppear { overrides = OUIParser.customOverrides() }
     }
 
@@ -323,6 +323,6 @@ private struct DiagnosticsSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding(DesignToken.Spacing.medium)
+        .padding(DesignToken.Spacing.large)
     }
 }

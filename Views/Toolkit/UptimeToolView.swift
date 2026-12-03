@@ -6,6 +6,9 @@ struct UptimeToolView: View {
     @State private var selectedID: UUID?
     @State private var showingAdd = false
     @State private var period: UptimePeriod = .day
+    @State private var isEditing = false
+    @State private var selectedIDs: Set<UUID> = []
+    @State private var pendingRemoval: [UptimeTarget] = []
 
     private var selectedTarget: UptimeTarget? {
         if let selectedID, let target = monitor.targets.first(where: { $0.id == selectedID }) {
@@ -30,6 +33,69 @@ struct UptimeToolView: View {
         .onAppear {
             if selectedID == nil { selectedID = monitor.targets.first?.id }
         }
+        .onChange(of: monitor.targets) { targets in
+            let ids = Set(targets.map(\.id))
+            selectedIDs.formIntersection(ids)
+            if let selectedID, !ids.contains(selectedID) {
+                self.selectedID = targets.first?.id
+            }
+            if targets.isEmpty { isEditing = false }
+        }
+        .confirmationDialog(
+            removalTitle,
+            isPresented: Binding(
+                get: { !pendingRemoval.isEmpty },
+                set: { if !$0 { pendingRemoval = [] } }),
+            presenting: pendingRemoval
+        ) { targets in
+            Button(removalActionTitle(for: targets.count), role: .destructive) {
+                remove(targets)
+            }
+            Button("Cancel", role: .cancel) { pendingRemoval = [] }
+        } message: { targets in
+            Text(
+                targets.count == 1
+                    ? String(localized: "Its check history is deleted too.")
+                    : String(localized: "Their check history is deleted too.")
+            )
+        }
+    }
+
+    private var removalTitle: String {
+        if pendingRemoval.count <= 1 {
+            return String(localized: "Remove target?")
+        }
+        return String(
+            format: String(localized: "Remove %lld targets?"), pendingRemoval.count)
+    }
+
+    private func removalActionTitle(for count: Int) -> String {
+        if count <= 1 { return String(localized: "Remove target") }
+        return String(format: String(localized: "Remove %lld targets"), count)
+    }
+
+    private func remove(_ targets: [UptimeTarget]) {
+        let ids = Set(targets.map(\.id))
+        monitor.remove(ids: ids)
+        selectedIDs.subtract(ids)
+        if let selectedID, ids.contains(selectedID) {
+            self.selectedID = monitor.targets.first?.id
+        }
+        pendingRemoval = []
+        if monitor.targets.isEmpty { isEditing = false }
+    }
+
+    private func toggleEditing() {
+        isEditing.toggle()
+        selectedIDs.removeAll()
+    }
+
+    private func toggleSelection(_ target: UptimeTarget) {
+        if selectedIDs.contains(target.id) {
+            selectedIDs.remove(target.id)
+        } else {
+            selectedIDs.insert(target.id)
+        }
     }
 
     private var targetList: some View {
@@ -38,6 +104,17 @@ struct UptimeToolView: View {
                 Text("Targets")
                     .font(.caption.bold())
                 Spacer()
+                if !monitor.targets.isEmpty {
+                    Button(isEditing ? String(localized: "Done") : String(localized: "Edit")) {
+                        toggleEditing()
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.caption)
+                    .accessibilityLabel(
+                        isEditing
+                            ? String(localized: "Finish editing targets")
+                            : String(localized: "Edit targets"))
+                }
                 AppIconButton(systemImage: "plus", label: "Add a target") {
                     showingAdd = true
                 }
@@ -63,28 +140,79 @@ struct UptimeToolView: View {
             }
 
             Divider()
-            AppButton(
-                "Check All Now", systemImage: "arrow.clockwise", tone: .quiet,
-                isEnabled: !monitor.isChecking && !monitor.targets.isEmpty
-            ) {
-                Task { await monitor.checkAllNow() }
+            if isEditing {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Text(
+                        String(
+                            format: String(localized: "%lld selected"), selectedIDs.count)
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    Spacer()
+                    Button(role: .destructive) {
+                        pendingRemoval = monitor.targets.filter {
+                            selectedIDs.contains($0.id)
+                        }
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(selectedIDs.isEmpty)
+                }
+                .padding(.horizontal, DesignToken.Spacing.medium)
+                .padding(.bottom, DesignToken.Spacing.medium)
+            } else {
+                AppButton(
+                    "Check All Now", systemImage: "arrow.clockwise", tone: .quiet,
+                    isEnabled: !monitor.isChecking && !monitor.targets.isEmpty
+                ) {
+                    Task { await monitor.checkAllNow() }
+                }
+                .padding(.horizontal, DesignToken.Spacing.medium)
+                .padding(.bottom, DesignToken.Spacing.medium)
             }
-            .padding(.horizontal, DesignToken.Spacing.medium)
-            .padding(.bottom, DesignToken.Spacing.medium)
         }
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private func targetRow(_ target: UptimeTarget) -> some View {
         let state = monitor.state(for: target)
+        let isMarked = selectedIDs.contains(target.id)
         return AppListRow(
             statusColor: tone(for: state.isUp).color,
             title: target.name,
             subtitle: target.address,
             trailingText: state.uptimePercent.map { String(format: "%.1f%%", $0) },
-            isSelected: selectedTarget?.id == target.id
+            isSelected: isEditing ? isMarked : selectedTarget?.id == target.id,
+            isMarked: isEditing ? isMarked : nil
         ) {
-            selectedID = target.id
+            if isEditing {
+                toggleSelection(target)
+            } else {
+                selectedID = target.id
+            }
+        }
+        .contextMenu {
+            Button {
+                Task { await monitor.checkNow(target.id) }
+            } label: {
+                Label("Check Now", systemImage: "arrow.clockwise")
+            }
+            Button {
+                monitor.setEnabled(!target.enabled, for: target)
+            } label: {
+                Label(
+                    target.enabled
+                        ? String(localized: "Turn Off") : String(localized: "Turn On"),
+                    systemImage: target.enabled ? "pause.circle" : "play.circle")
+            }
+            Divider()
+            Button(role: .destructive) {
+                pendingRemoval = [target]
+            } label: {
+                Label("Remove target", systemImage: "trash")
+            }
         }
     }
 

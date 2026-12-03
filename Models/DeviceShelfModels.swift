@@ -109,6 +109,47 @@ struct ShelfDevice: Codable, Identifiable, Equatable, Sendable {
         services ?? []
     }
 
+    /// The JSON fields shared by the CLI export and the shelf window's export.
+    /// The two builders had drifted (the CLI added risk findings and a check
+    /// count, the window added notes), so the common part lives here and each
+    /// caller appends only its own extra keys.
+    func jsonRow(day: DateFormatter) -> [String: Any] {
+        var row: [String: Any] = [
+            "name": displayName,
+            "ip": ip,
+            "category": category.rawValue,
+            "online": isOnline,
+            "openPorts": openPorts.map(Int.init),
+            "favourite": isFavourite,
+            "riskScore": DeviceRiskCatalog.score(for: riskFindings),
+            "firstSeen": ISOTime.string(from: firstSeen),
+            "lastSeen": ISOTime.string(from: lastSeen),
+        ]
+        if let availability = availabilityPercent {
+            row["availabilityPercent"] = (availability * 10).rounded() / 10
+        }
+        if let mac { row["mac"] = mac }
+        if let vendor { row["vendor"] = vendor }
+        if let hostname { row["hostname"] = hostname }
+        if let model { row["model"] = model }
+        if let manufacturer { row["manufacturer"] = manufacturer }
+        if let version { row["version"] = version }
+        if let role { row["role"] = role }
+        if let services, !services.isEmpty { row["services"] = services }
+        if let latency = latencyMs { row["latencyMs"] = (latency * 10).rounded() / 10 }
+        if let notes { row["notes"] = notes }
+        if let assetTag { row["assetTag"] = assetTag }
+        if let serialNumber { row["serialNumber"] = serialNumber }
+        if let location { row["location"] = location }
+        if let purchaseDate { row["purchaseDate"] = day.string(from: purchaseDate) }
+        if let warrantyEnd {
+            row["warrantyEnd"] = day.string(from: warrantyEnd)
+            row["warrantyStatus"] = warranty.title
+            row["warrantyAttention"] = warranty.needsAttention
+        }
+        return row
+    }
+
     var versionLabel: String {
         if let version, !version.isEmpty { return version }
         return "—"

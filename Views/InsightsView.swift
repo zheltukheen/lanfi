@@ -202,8 +202,8 @@ struct InsightsView: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             Image(systemName: "sparkles")
-                .font(.system(size: 42))
-                .foregroundColor(.secondary.opacity(0.35))
+                .font(Theme.Typography.emptyStateIcon)
+                .foregroundColor(Theme.Surface.emptyStateGlyph)
             Text("Insights appear after the first scan")
                 .font(.headline)
             Text("LanFi scores every network, recommends the quietest channels and audits security.")

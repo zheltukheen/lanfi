@@ -238,27 +238,15 @@ enum SystemInterfaceScanner {
         if !fromFile.isEmpty { return fromFile }
 
         // Modern macOS often keeps /etc/resolv.conf empty; ask the resolver directly.
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/scutil")
-        process.arguments = ["--dns"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            process.waitUntilExit()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            let output = String(decoding: data, as: UTF8.self)
-            var servers: [String] = []
-            for line in output.split(whereSeparator: \.isNewline) {
-                let trimmed = line.trimmingCharacters(in: .whitespaces)
-                guard trimmed.contains("nameserver"), let colon = trimmed.lastIndex(of: ":") else { continue }
-                let value = trimmed[trimmed.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-                if !value.isEmpty, !servers.contains(value) { servers.append(value) }
-            }
-            return servers
-        } catch {
-            return []
+        guard let output = ChildProcessIO.text("/usr/sbin/scutil", ["--dns"]) else { return [] }
+        var servers: [String] = []
+        for line in output.split(whereSeparator: \.isNewline) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard trimmed.contains("nameserver"), let colon = trimmed.lastIndex(of: ":")
+            else { continue }
+            let value = trimmed[trimmed.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            if !value.isEmpty, !servers.contains(value) { servers.append(value) }
         }
+        return servers
     }
 }

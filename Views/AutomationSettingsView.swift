@@ -52,7 +52,7 @@ struct AutomationSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding(DesignToken.Spacing.medium)
+        .padding(DesignToken.Spacing.large)
     }
 
     private func chooseFolder() {

@@ -297,39 +297,8 @@ extension MCPToolkit {
 
         let devices: [[String: Any]] = rows.map { device in
             let findings = device.riskFindings
-            var row: [String: Any] = [
-                "name": device.displayName,
-                "ip": device.ip,
-                "online": device.isOnline,
-                "favourite": device.isFavourite,
-                "category": device.category.rawValue,
-                "openPorts": device.openPorts.map(Int.init),
-                "riskScore": DeviceRiskCatalog.score(for: findings),
-                "checks": device.checks,
-                "firstSeen": ISOTime.string(from: device.firstSeen),
-                "lastSeen": ISOTime.string(from: device.lastSeen),
-            ]
-            row["availabilityPercent"] = device.availabilityPercent.map { ($0 * 10).rounded() / 10 }
-            if let mac = device.mac { row["mac"] = mac }
-            if let vendor = device.vendor { row["vendor"] = vendor }
-            if let hostname = device.hostname { row["hostname"] = hostname }
-            if let model = device.model { row["model"] = model }
-            if let manufacturer = device.manufacturer { row["manufacturer"] = manufacturer }
-            if let version = device.version { row["version"] = version }
-            if let role = device.role { row["role"] = role }
-            if let services = device.services, !services.isEmpty { row["services"] = services }
-            if let latency = device.latencyMs { row["latencyMs"] = (latency * 10).rounded() / 10 }
-            if let assetTag = device.assetTag { row["assetTag"] = assetTag }
-            if let serial = device.serialNumber { row["serialNumber"] = serial }
-            if let location = device.location { row["location"] = location }
-            if let purchase = device.purchaseDate {
-                row["purchaseDate"] = assetDay.string(from: purchase)
-            }
-            if let end = device.warrantyEnd {
-                row["warrantyEnd"] = assetDay.string(from: end)
-                row["warrantyStatus"] = device.warranty.title
-                row["warrantyAttention"] = device.warranty.needsAttention
-            }
+            var row = device.jsonRow(day: assetDay)
+            row["checks"] = device.checks
             row["findings"] = findings.map { finding in
                 [
                     "port": Int(finding.port),

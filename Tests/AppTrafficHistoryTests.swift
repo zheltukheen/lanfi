@@ -101,7 +101,8 @@ final class AppTrafficHistoryTests: XCTestCase {
             .split(separator: "\n")
         XCTAssertEqual(lines.first, "date,app,received_bytes,sent_bytes")
         XCTAssertEqual(lines.count, 2)
-        XCTAssertEqual(lines[1], "2026-11-19,\"Safari\",10,2")
+        // Quoted only when a field needs it, like every other CSV export.
+        XCTAssertEqual(lines[1], "2026-11-19,Safari,10,2")
     }
 
     func testRoundTripsThroughCodable() throws {

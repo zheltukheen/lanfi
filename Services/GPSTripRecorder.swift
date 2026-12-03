@@ -19,7 +19,7 @@ final class GPSTripRecorder: ObservableObject {
     var location: () -> GeoPoint? = { nil }
 
     private let store: GPSTripStore
-    private var timer: Timer?
+    private let poller = RepeatingTimer()
     private let sampleInterval: TimeInterval
 
     init(store: GPSTripStore = GPSTripStore(), sampleInterval: TimeInterval = 3) {
@@ -57,19 +57,14 @@ final class GPSTripRecorder: ObservableObject {
         isRecording = true
         statusMessage = String(localized: "Recording. Walk the area at a normal pace.")
         sampleNow()
-        let timer = Timer(timeInterval: sampleInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.sampleNow()
-            }
+        poller.start(interval: sampleInterval) { [weak self] in
+            self?.sampleNow()
         }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
     }
 
     func stop() {
         guard let id = activeTripID else { return }
-        timer?.invalidate()
-        timer = nil
+        poller.stop()
         if let index = trips.firstIndex(where: { $0.id == id }) {
             trips[index].endedAt = Date()
         }

@@ -55,6 +55,9 @@ enum Theme {
         static let sheetMinHeight: CGFloat = 430
         static let settingsWidth: CGFloat = 880
         static let settingsHeight: CGFloat = 660
+        /// The narrowest detail column a settings page can use before its form
+        /// labels wrap.
+        static let settingsDetailMinWidth: CGFloat = 460
         static let settingsSidebarMin: CGFloat = 180
         static let settingsSidebarIdeal: CGFloat = 200
         static let settingsSidebarMax: CGFloat = 240
@@ -103,6 +106,15 @@ enum Theme {
         static let metric = Font.system(size: 17, weight: .semibold, design: .rounded)
         /// Addresses, MACs, ports and other machine text.
         static let code = Font.system(size: 11, design: .monospaced)
+        /// The glyph at the centre of an empty state. Every screen drew its own
+        /// (24…64 pt), so the same "nothing here yet" looked different per tab.
+        static let emptyStateIcon = Font.system(size: 40, weight: .regular)
+        /// The same glyph in a narrow place: the palette, an inspector hint.
+        static let emptyStateIconSmall = Font.system(size: 26, weight: .regular)
+        /// Tab strip labels. The tab bar drew 13 pt directly, so a tab and a
+        /// chip could drift apart in weight and size.
+        static let tabItem = Font.system(size: 13, weight: .regular)
+        static let tabItemSelected = Font.system(size: 13, weight: .medium)
     }
 
     /// Role-based colours for surfaces, borders and fills. System colours adapt
@@ -133,6 +145,9 @@ enum Theme {
         static let accentFill = Color.accentColor.opacity(0.08)
         /// Fill behind a selected row.
         static let selectionFill = Color.accentColor.opacity(0.16)
+        /// Empty-state glyphs and other intentional placeholders. One opacity,
+        /// where screens used 0.2, 0.3, 0.35 and 0.4.
+        static let emptyStateGlyph = Color.secondary.opacity(0.3)
         /// Fill of a card tinted with a band, status or category colour.
         static func tintFill(_ color: Color) -> Color { color.opacity(0.12) }
         /// Hairline of a tinted card.

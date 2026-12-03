@@ -17,7 +17,7 @@ final class MCPLiveActionService: ObservableObject {
         @MainActor (MCPLiveActionRequest) async -> MCPLiveActionResponse
 
     private var handlers: [MCPLiveAction: Handler] = [:]
-    private var timer: Timer?
+    private let poller = RepeatingTimer()
     private var inFlight: Set<UUID> = []
     private let directory: URL
     private let defaults: UserDefaults
@@ -36,19 +36,13 @@ final class MCPLiveActionService: ObservableObject {
     }
 
     func start() {
-        guard timer == nil else { return }
-        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.poll()
-            }
+        poller.start(interval: 0.5) { [weak self] in
+            self?.poll()
         }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        poller.stop()
     }
 
     /// One pass over the inbox. Exposed for tests and for `--ui-smoke`.
@@ -67,9 +61,12 @@ final class MCPLiveActionService: ObservableObject {
             }
             MCPLiveActionStore.take(request, directory: directory)
             inFlight.insert(request.id)
+            // Capture the directory value: the task outlives this iteration and
+            // must not read mutable state to find where the reply goes.
+            let storeDirectory = directory
             Task { @MainActor [weak self] in
                 let response = await handler(request)
-                try? MCPLiveActionStore.respond(response, directory: directory)
+                try? MCPLiveActionStore.respond(response, directory: storeDirectory)
                 self?.inFlight.remove(request.id)
             }
         }

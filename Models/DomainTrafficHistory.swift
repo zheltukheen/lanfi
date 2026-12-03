@@ -82,17 +82,14 @@ struct DomainTrafficHistory: Codable, Equatable, Sendable {
 
     /// CSV of the aggregated per-domain totals for one day.
     func csv(on day: Date = Date(), calendar: Calendar = .current) -> String {
-        var lines = ["date,domain,received_bytes,sent_bytes"]
-        for (domain, volume) in topDomains(on: day, limit: Int.max, calendar: calendar) {
-            lines.append(
-                "\(AppTrafficHistory.dayPrefix(day, calendar: calendar)),\(Self.escape(domain)),\(volume.received),\(volume.sent)"
-            )
-        }
-        return lines.joined(separator: "\n") + "\n"
-    }
-
-    private static func escape(_ value: String) -> String {
-        guard value.contains(",") || value.contains("\"") else { return value }
-        return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        CSVDocument(
+            header: ["date", "domain", "received_bytes", "sent_bytes"],
+            rows: topDomains(on: day, limit: Int.max, calendar: calendar).map { domain, volume in
+                [
+                    AppTrafficHistory.dayPrefix(day, calendar: calendar), domain,
+                    "\(volume.received)", "\(volume.sent)",
+                ]
+            }
+        ).text
     }
 }

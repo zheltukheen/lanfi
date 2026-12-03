@@ -409,10 +409,7 @@ struct GeneralSettingsPage: View {
                 Button("Export Settings…") { exportSettings() }
                 Button("Import Settings…") { importSettings() }
                 Button("Open Application Support") {
-                    let url = FileManager.default.urls(
-                        for: .applicationSupportDirectory, in: .userDomainMask
-                    )[0].appendingPathComponent("LanFi", isDirectory: true)
-                    NSWorkspace.shared.open(url)
+                    NSWorkspace.shared.open(LanFiPaths.support())
                 }
             }
             if let settingsMessage {

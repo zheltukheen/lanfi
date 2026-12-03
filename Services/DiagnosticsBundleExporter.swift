@@ -96,18 +96,7 @@ enum DiagnosticsBundleExporter {
     }
 
     private static func run(_ executable: String) -> String {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            process.waitUntilExit()
-            return String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        } catch {
-            return ""
-        }
+        ChildProcessIO.text(executable, []) ?? ""
     }
 
     private static func timestamp() -> String {

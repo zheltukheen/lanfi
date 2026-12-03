@@ -610,7 +610,7 @@ struct OverviewDashboardView: View {
                     GeometryReader { geometry in
                         HStack(spacing: 2) {
                             ForEach(bandCounts, id: \.band) { entry in
-                                RoundedRectangle(cornerRadius: 3)
+                                RoundedRectangle(cornerRadius: Theme.Radius.tiny)
                                     .fill(AppPalette.band(entry.band))
                                     .frame(
                                         width: max(
@@ -684,7 +684,7 @@ struct OverviewDashboardView: View {
                                 Text(verbatim: "\(entry.count)")
                                     .font(.caption2.monospacedDigit())
                                     .foregroundColor(.secondary)
-                                RoundedRectangle(cornerRadius: 3)
+                                RoundedRectangle(cornerRadius: Theme.Radius.tiny)
                                     .fill(Color.accentColor.opacity(0.75))
                                     .frame(height: max(4, 44 * CGFloat(entry.count) / CGFloat(peak)))
                                 Text(verbatim: "\(entry.channel)")
@@ -819,7 +819,7 @@ struct OverviewDashboardView: View {
                 .font(.caption2.monospacedDigit().weight(.semibold))
                 .foregroundColor(tone.color)
         }
-        .padding(.horizontal, 7)
+        .padding(.horizontal, DesignToken.Spacing.small)
         .padding(.vertical, 3)
         .background(
             RoundedRectangle(cornerRadius: DesignToken.Radius.badge)
@@ -834,7 +834,7 @@ struct OverviewDashboardView: View {
                 .font(.caption2.monospacedDigit().weight(.semibold))
         }
         .foregroundColor(.secondary)
-        .padding(.horizontal, 7)
+        .padding(.horizontal, DesignToken.Spacing.small)
         .padding(.vertical, 3)
         .background(
             RoundedRectangle(cornerRadius: DesignToken.Radius.badge)

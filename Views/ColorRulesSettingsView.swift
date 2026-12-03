@@ -34,7 +34,7 @@ struct ColorRulesSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding(DesignToken.Spacing.medium)
+        .padding(DesignToken.Spacing.large)
         .onAppear { rules = viewModel.coloringRules }
     }
 

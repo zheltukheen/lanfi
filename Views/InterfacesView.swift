@@ -147,8 +147,8 @@ struct InterfacesView: View {
     private var emptyState: some View {
         VStack(spacing: 10) {
             Image(systemName: "network.slash")
-                .font(.system(size: 40))
-                .foregroundColor(.secondary.opacity(0.35))
+                .font(Theme.Typography.emptyStateIcon)
+                .foregroundColor(Theme.Surface.emptyStateGlyph)
             Text("No interfaces found")
                 .font(.headline)
             Text("LanFi could not enumerate BSD network interfaces.")

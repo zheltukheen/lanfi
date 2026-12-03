@@ -864,12 +864,6 @@ extension PcapAnalyzer {
         return packets
     }
 
-    private static func radiotapHeaderLength(_ packet: Data) -> Int? {
-        guard packet.count >= 8, packet[0] == 0 else { return nil }
-        let length = Int(packet.uint16(at: 2, littleEndian: true))
-        return (8...packet.count).contains(length) ? length : nil
-    }
-
     private static func mac(_ data: Data, offset: Int) -> String {
         guard offset + 6 <= data.count else { return "" }
         return (0..<6).map { String(format: "%02X", data[offset + $0]) }.joined(separator: ":")

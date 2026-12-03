@@ -212,7 +212,7 @@ struct HTTPTrafficToolView: View {
                 ToolkitCard {
                     VStack(spacing: 8) {
                         Image(systemName: "sidebar.right")
-                            .font(.system(size: 24))
+                            .font(Theme.Typography.emptyStateIconSmall)
                             .foregroundColor(.secondary.opacity(0.4))
                         Text("Select a request")
                             .font(.caption)

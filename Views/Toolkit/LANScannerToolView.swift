@@ -309,7 +309,7 @@ struct LANScannerToolView: View {
                         if model.guardEnabled {
                             Divider()
                             if model.isAuthorized(device) {
-                                Button("Trusted device") {}.disabled(true)
+                                Label("Trusted device", systemImage: "checkmark.shield")
                             } else {
                                 Button("Trust this device") { model.authorize(device) }
                             }

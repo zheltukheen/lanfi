@@ -91,6 +91,6 @@ enum SpectrumSVG {
     }
 
     private static func escape(_ value: some StringProtocol) -> String {
-        String(value).replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+        String(value).htmlEscaped
     }
 }

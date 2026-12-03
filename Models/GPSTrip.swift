@@ -126,26 +126,22 @@ enum GPSTripExport {
     }
 
     static func csv(_ trip: GPSTrip) -> String {
-        let header =
-            "ssid,bssid,latitude,longitude,rssi_dbm,security,band,channel,seen_at"
-        let rows = trip.pins.map { pin in
-            [
-                escape(pin.ssid), escape(pin.bssid),
-                String(format: "%.6f", pin.latitude),
-                String(format: "%.6f", pin.longitude),
-                "\(pin.rssi)", pin.isOpen ? "open" : "secured",
-                escape(pin.band), "\(pin.channel)",
-                ISOTime.string(from: pin.seenAt),
-            ].joined(separator: ",")
-        }
-        return ([header] + rows).joined(separator: "\n") + "\n"
-    }
-
-    private static func escape(_ value: String) -> String {
-        guard value.contains(",") || value.contains("\"") || value.contains("\n") else {
-            return value
-        }
-        return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        CSVDocument(
+            header: [
+                "ssid", "bssid", "latitude", "longitude", "rssi_dbm",
+                "security", "band", "channel", "seen_at",
+            ],
+            rows: trip.pins.map { pin in
+                [
+                    pin.ssid, pin.bssid,
+                    String(format: "%.6f", pin.latitude),
+                    String(format: "%.6f", pin.longitude),
+                    "\(pin.rssi)", pin.isOpen ? "open" : "secured",
+                    pin.band, "\(pin.channel)",
+                    ISOTime.string(from: pin.seenAt),
+                ]
+            }
+        ).text
     }
 }
 
@@ -159,13 +155,7 @@ struct GPSTripStore {
     }
 
     static var defaultURL: URL {
-        let support = FileManager.default.urls(
-            for: .applicationSupportDirectory, in: .userDomainMask
-        )[0]
-        return
-            support
-            .appendingPathComponent("LanFi", isDirectory: true)
-            .appendingPathComponent("gps-trips.json")
+        LanFiPaths.support().appendingPathComponent("gps-trips.json")
     }
 
     func load() -> [GPSTrip] {

@@ -140,26 +140,19 @@ enum ConnectionBlockRuleMatcher {
 
 /// Persists rules in `~/Library/Application Support/LanFi/block-rules.json`.
 final class ConnectionBlockRuleStore {
-    private let fileURL: URL
+    private let file: LocalJSONFile<[ConnectionBlockRule]>
 
     init(directory: URL? = nil) {
-        let base =
-            directory
-            ?? FileManager.default.urls(
-                for: .applicationSupportDirectory, in: .userDomainMask
-            )[0].appendingPathComponent("LanFi", isDirectory: true)
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        fileURL = base.appendingPathComponent("block-rules.json")
+        let base = directory ?? LanFiPaths.support()
+        file = LocalJSONFile(url: base.appendingPathComponent("block-rules.json"))
     }
 
     func load() -> [ConnectionBlockRule] {
-        guard let data = try? Data(contentsOf: fileURL) else { return [] }
-        return (try? JSONDecoder().decode([ConnectionBlockRule].self, from: data)) ?? []
+        file.load() ?? []
     }
 
     func save(_ rules: [ConnectionBlockRule]) {
-        guard let data = try? JSONEncoder().encode(rules) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+        file.save(rules)
     }
 }
 

@@ -40,22 +40,9 @@ public enum SecurityParser: Sendable {
 
     private static func parseRSN(_ data: Data) -> SecurityInfo? {
         guard data.count >= 2 else { return nil }
-        var offset = 2  // version
-        guard offset + 4 <= data.count else { return nil }
-        offset += 4  // group cipher
-        guard offset + 2 <= data.count else { return nil }
-        let pairwiseCount = Int(read16(data, offset)); offset += 2
-        guard offset + pairwiseCount * 4 <= data.count else { return nil }
-        offset += pairwiseCount * 4
-        guard offset + 2 <= data.count else { return nil }
-        let akmCount = Int(read16(data, offset)); offset += 2
-        var akms: [UInt32] = []
-        for _ in 0..<akmCount {
-            guard offset + 4 <= data.count else { break }
-            let type = UInt32(data[offset + 3])
-            akms.append(type)
-            offset += 4
-        }
+        guard let suites = akmSuites(data, from: 2) else { return nil }
+        let akms = suites.akms
+        let offset = suites.offset
         var pmfRequired = false
         if offset + 2 <= data.count {
             let capabilities = read16(data, offset)
@@ -96,7 +83,17 @@ public enum SecurityParser: Sendable {
 
     private static func parseWPA(_ data: Data) -> SecurityInfo? {
         guard data.count >= 8 else { return nil }
-        var offset = 6  // OUI + type
+        guard let suites = akmSuites(data, from: 6) else { return nil }  // skips OUI + type
+        let label = suites.akms.contains(1) ? "WPA Enterprise" : "WPA Personal"
+        return SecurityInfo(label: label, pmfRequired: false, akmSuites: suites.akms)
+    }
+
+    /// The cipher-suite walk RSN and WPA share: skip the group cipher, skip the
+    /// pairwise list, then read the AKM suites and return the cursor after them.
+    private static func akmSuites(
+        _ data: Data, from start: Int
+    ) -> (akms: [UInt32], offset: Int)? {
+        var offset = start
         guard offset + 4 <= data.count else { return nil }
         offset += 4  // group cipher
         guard offset + 2 <= data.count else { return nil }
@@ -106,12 +103,12 @@ public enum SecurityParser: Sendable {
         guard offset + 2 <= data.count else { return nil }
         let akmCount = Int(read16(data, offset)); offset += 2
         var akms: [UInt32] = []
-        for _ in 0..<akmCount where offset + 4 <= data.count {
+        for _ in 0..<akmCount {
+            guard offset + 4 <= data.count else { break }
             akms.append(UInt32(data[offset + 3]))
             offset += 4
         }
-        let label = akms.contains(1) ? "WPA Enterprise" : "WPA Personal"
-        return SecurityInfo(label: label, pmfRequired: false, akmSuites: akms)
+        return (akms, offset)
     }
 
     private static func read16(_ data: Data, _ offset: Int) -> UInt16 {

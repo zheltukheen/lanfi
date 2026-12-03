@@ -221,8 +221,8 @@ struct RemoteSensorsView: View {
                 if results.isEmpty && !isScanning {
                     VStack(spacing: 8) {
                         Image(systemName: "antenna.radiowaves.left.and.right")
-                            .font(.system(size: 36))
-                            .foregroundColor(.secondary.opacity(0.3))
+                            .font(Theme.Typography.emptyStateIcon)
+                            .foregroundColor(Theme.Surface.emptyStateGlyph)
                         Text("No remote scan yet")
                             .font(.headline)
                         Text("The sensor must have Remote Login enabled and your SSH key authorized.")
@@ -272,8 +272,8 @@ struct RemoteSensorsView: View {
         } else {
             VStack(spacing: 8) {
                 Image(systemName: "server.rack")
-                    .font(.system(size: 40))
-                    .foregroundColor(.secondary.opacity(0.3))
+                    .font(Theme.Typography.emptyStateIcon)
+                    .foregroundColor(Theme.Surface.emptyStateGlyph)
                 Text("Add a remote sensor")
                     .font(.headline)
                 Button("Add Sensor") {

@@ -75,8 +75,8 @@ struct ToolkitEmptyState: View {
     var body: some View {
         VStack(spacing: 9) {
             Image(systemName: icon)
-                .font(.system(size: 34))
-                .foregroundColor(.secondary.opacity(0.4))
+                .font(Theme.Typography.emptyStateIcon)
+                .foregroundColor(Theme.Surface.emptyStateGlyph)
             Text(title)
                 .font(.headline)
             Text(message)

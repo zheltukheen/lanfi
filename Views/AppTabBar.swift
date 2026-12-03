@@ -27,12 +27,12 @@ struct AppTabBar: View {
                     Divider()
                         .frame(height: 30)
                         .padding(.horizontal, DesignToken.Spacing.small)
-                        .padding(.bottom, 2)
+                        .padding(.bottom, DesignToken.Spacing.hairline)
                 }
                 VStack(spacing: 1) {
                     if showsGroupTitles, let title = section.title {
                         Text(title)
-                            .font(.system(size: 8, weight: .semibold))
+                            .font(Theme.Typography.micro)
                             .tracking(0.8)
                             .foregroundColor(.secondary.opacity(0.75))
                     }
@@ -57,7 +57,7 @@ struct AppTabBar: View {
                 Text(item.title)
                     .lineLimit(1)
             }
-            .font(.system(size: 13, weight: isSelected ? .medium : .regular))
+            .font(isSelected ? Theme.Typography.tabItemSelected : Theme.Typography.tabItem)
             .foregroundColor(isSelected ? .accentColor : .primary)
             .padding(.horizontal, DesignToken.Spacing.medium)
             .padding(.vertical, DesignToken.Spacing.tight)

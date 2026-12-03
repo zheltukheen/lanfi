@@ -61,7 +61,9 @@ enum ToolInstaller {
 
             let deadline = Date().addingTimeInterval(timeout)
             while process.isRunning && Date() < deadline {
-                Thread.sleep(forTimeInterval: 0.2)
+                // `Thread.sleep` blocks a cooperative thread; the install still
+                // polls, but the wait yields so other tasks keep running.
+                try? await Task.sleep(for: .milliseconds(200))
             }
             if process.isRunning {
                 process.terminate()

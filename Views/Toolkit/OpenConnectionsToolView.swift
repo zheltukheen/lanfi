@@ -93,7 +93,7 @@ struct OpenConnectionsToolView: View {
                     ToolkitErrorBanner(message: errorMessage)
                 }
                 if let notice {
-                    ruleNotice(notice)
+                    RuleNoticeBanner(text: notice) { self.notice = nil }
                 }
                 if !matchingConnections.isEmpty {
                     ruleBanner
@@ -219,21 +219,6 @@ struct OpenConnectionsToolView: View {
                 }
             }
         }
-    }
-
-    private func ruleNotice(_ text: String) -> some View {
-        HStack(spacing: DesignToken.Spacing.small) {
-            Image(systemName: "checkmark.shield.fill")
-                .foregroundColor(AppPalette.info)
-            Text(text).font(.caption)
-            Spacer()
-            AppButton("Dismiss", tone: .quiet) { notice = nil }
-                .font(.caption2)
-        }
-        .padding(DesignToken.Spacing.compact)
-        .background(
-            DesignToken.Surface.accentFill,
-            in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
     }
 
     private var ruleBanner: some View {

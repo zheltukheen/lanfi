@@ -66,20 +66,16 @@ struct AppDomainAttribution: Codable, Equatable, Sendable {
     }
 
     func csv() -> String {
-        var lines = ["app,domain,hits,last_seen"]
+        var rows: [[String]] = []
         for app in apps.keys.sorted() {
             for (domain, observation) in (apps[app] ?? [:]).sorted(by: { $0.key < $1.key }) {
-                lines.append(
-                    "\(Self.escape(app)),\(Self.escape(domain)),\(observation.hits),\(ISOTime.string(from: observation.lastSeen))"
-                )
+                rows.append([
+                    app, domain, "\(observation.hits)",
+                    ISOTime.string(from: observation.lastSeen),
+                ])
             }
         }
-        return lines.joined(separator: "\n") + "\n"
-    }
-
-    private static func escape(_ value: String) -> String {
-        guard value.contains(",") || value.contains("\"") else { return value }
-        return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        return CSVDocument(header: ["app", "domain", "hits", "last_seen"], rows: rows).text
     }
 }
 

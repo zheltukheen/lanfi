@@ -5,8 +5,7 @@ enum OUIUpdater {
     static let remoteURL = URL(string: "https://www.wireshark.org/download/automated/data/manuf")!
 
     static var customDatabaseURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LanFi/oui.txt")
+        LanFiPaths.support().appendingPathComponent("oui.txt")
     }
 
     static var lastUpdated: Date? {

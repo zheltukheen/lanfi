@@ -30,8 +30,8 @@ struct RawDataView: View {
             } else {
                 VStack(spacing: 16) {
                     Image(systemName: "list.bullet.rectangle")
-                        .font(.system(size: 48))
-                        .foregroundColor(.secondary.opacity(0.3))
+                        .font(Theme.Typography.emptyStateIcon)
+                        .foregroundColor(Theme.Surface.emptyStateGlyph)
                     Text("Select a network to view raw data")
                         .foregroundColor(.secondary)
                 }

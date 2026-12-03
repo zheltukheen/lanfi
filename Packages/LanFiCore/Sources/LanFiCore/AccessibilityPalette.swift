@@ -1,4 +1,3 @@
-import LanFiCore
 import Foundation
 
 /// Colour-blind-safe replacements for the semantic roles that carry meaning

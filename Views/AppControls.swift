@@ -151,6 +151,8 @@ struct AppListRow: View {
     var subtitle: String?
     var trailingText: String?
     var isSelected = false
+    /// Edit-mode checkbox. `nil` hides it; the row stays a normal row.
+    var isMarked: Bool?
     var isEnabled = true
     var help: String?
 
@@ -182,6 +184,12 @@ struct AppListRow: View {
                     }
                 }
                 Spacer(minLength: DesignToken.Spacing.tight)
+                if let isMarked {
+                    Image(systemName: isMarked ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 13))
+                        .foregroundColor(isSelected ? .white : .secondary)
+                        .accessibilityHidden(true)
+                }
                 if let trailingText {
                     Text(trailingText)
                         .font(.system(size: 9, weight: .semibold))

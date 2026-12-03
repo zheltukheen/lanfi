@@ -24,19 +24,9 @@ enum SecurityEvent {
 /// treats "no answer" as "nothing to report".
 enum ShellOutput {
     static func run(_ path: String, _ arguments: [String]) async -> String {
-        let data = await Task.detached(priority: .utility) { () -> Data in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: path)
-            process.arguments = arguments
-            let pipe = Pipe()
-            process.standardOutput = pipe
-            process.standardError = FileHandle.nullDevice
-            guard (try? process.run()) != nil else { return Data() }
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            return data
+        await Task.detached(priority: .utility) { () -> String in
+            ChildProcessIO.text(path, arguments) ?? ""
         }.value
-        return String(decoding: data, as: UTF8.self)
     }
 }
 
@@ -52,33 +42,23 @@ class PollingGuard: ObservableObject {
     @Published private(set) var isSampling = false
     @Published private(set) var lastCheckedAt: Date?
 
-    private var timer: Timer?
+    private let poller = RepeatingTimer()
     private var isSampleInFlight = false
 
     init(interval: TimeInterval) {
         self.interval = interval
     }
 
-    deinit {
-        timer?.invalidate()
-    }
-
     var isEnabled: Bool { true }
 
     func start() {
-        guard timer == nil else { return }
-        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in await self?.sample() }
+        poller.start(interval: interval, tolerance: 0.25, immediately: true) { [weak self] in
+            await self?.sample()
         }
-        timer.tolerance = interval * 0.25
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
-        Task { await sample() }
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        poller.stop()
     }
 
     func sampleNow() async {

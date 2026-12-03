@@ -1,6 +1,162 @@
 # Changelog
 
-## Unreleased
+## 5.9.0 — 2026-12-03
+
+### Added
+- **Uptime targets can be removed one at a time or in bulk.** The target list's
+  right-click menu now offers Check Now, Turn Off/On and Remove target, with a
+  confirmation that says the check history goes too. An Edit button turns the
+  list into a selection mode: every row carries a checkmark, the bottom bar
+  counts the selection and deletes all chosen targets in one guarded action.
+  `UptimeMonitor.remove(ids:)` drops a whole selection and its checks in a
+  single store write, so clearing a long list does not rewrite the file once
+  per row; the single-target call delegates to it. `AppListRow` gained an
+  optional edit-mode mark, and `Tests/UptimeTests` covers the bulk removal.
+
+### Changed
+- **One empty state, everywhere.** Twenty-six screens drew their own placeholder
+  glyph at 24–64 pt with four different opacities, so "nothing here yet" looked
+  different in every tab. `Theme.Typography.emptyStateIcon` (and its small
+  variant) plus `Theme.Surface.emptyStateGlyph` are the only values now, applied
+  to the palette, insights, monitor, interfaces, protocols, raw data, remote
+  sensors, offline capture, spectrum, custom filters, survey, toolkit and
+  workspace placeholders.
+- **One settings inset.** Card-based pages (General, Privacy, Toolkit) padded
+  their content by 16 pt while every form page (Alerts, Wi-Fi, Vendors,
+  Diagnostics, Automation, Colors, Columns, MCP, Hardware) used 12 pt, so the
+  left margin jumped when switching tabs. All of them use the large spacing
+  token, and the detail column's 460 pt minimum is now
+  `Layout.settingsDetailMinWidth`.
+- **Tab strip on the type scale.** `AppTabBar` hard-coded 8 pt group titles and
+  13 pt labels; it uses `Typography.micro`, `tabItem`/`tabItemSelected` and the
+  hairline spacing token.
+- **Literal radii and paddings moved to tokens.** Five `cornerRadius: 1/2/3`, a
+  30 pt empty-state inset, an 18 pt divider and three 7 pt chip paddings were
+  the last raw numbers in views; they read the radius and spacing contract.
+- **A disabled button that did nothing is now a label.** The LAN scanner's
+  context menu offered a permanently disabled "Trusted device" button; it is
+  a labelled state row instead.
+- **The survey inspector is fully split up.** The throughput/RSSI chart, the
+  plan tool grid and the points list moved out of `SurveyView` into
+  `SurveyPlanCards.swift` with explicit inputs; the view is 1840 → 878 lines
+  across the whole cleanup and now holds interaction, drawing and menus only.
+- **One table shell in the HTML report.** Eight sections hand-wrote
+  `<table><thead>…</thead><tbody>…</tbody></table>`, so header order and
+  wrapping drifted per section; `CombinedReportExporter.table` builds all of
+  them.
+- **The information-element switch is grouped.** `buildInformationElement` was
+  one 176-line `switch` over identity, radio capabilities, security, neighbors
+  and vendor blocks. It is now a dispatcher over five small functions with one
+  shared raw fallback.
+- **DoT and DoQ share the lookup half.** Both repeated the same identifier,
+  query, framing, parse, truncation check and timed result; only the transport
+  closure differs now (`DNSStreamLookup.answer`).
+- **One cipher-suite walk in the security parser.** RSN and WPA parsing stepped
+  through the same group/pairwise/AKM layout twice; `akmSuites(_:from:)` owns it.
+- **One prediction call in the heatmap.** The band, throughput and
+  AP-count/interference layers each rebuilt the same
+  `SurveyPredictor.predictions` argument list.
+- **One save sheet in the analyzer export.** `presentSaveData` and
+  `presentSavePanel` spelled out the same panel, window lookup and error path.
+- **One scheduler for every background poller.** Nine services built their own
+  `Timer`, tolerance, `RunLoop.main` registration and actor hop, and two of them
+  had no guard against starting twice. `RepeatingTimer` owns that, including the
+  optional first sample, so traffic accounting, app/domain traffic, domain
+  attribution, the connectivity watchdog, link automation, live capture
+  counters, GPS recording, MCP live actions and the security guard run on the
+  same cadence rules.
+- **One CSV document.** Seven models assembled their own lines and quoting; the
+  app traffic export quoted every field, the HAR export omitted the trailing
+  newline, the rest quoted only when needed. `CSVDocument` is the single shape
+  now, and the one export that quoted every value follows the shared rule, so
+  its rows read `date,app,bytes…` instead of `"date","app","bytes"` (same
+  columns, valid CSV, quoted whenever a value needs it).
+- **One place runs a short child process.** Eight services each built
+  `Process` + `Pipe` + read; `HardwareInventory` and `SystemInterfaceScanner`
+  read the pipe *after* `waitUntilExit()`, which hangs as soon as the child
+  fills it. `ChildProcessIO` reads first, keeps stderr silent and returns the
+  status, so `lsof`, `nettop`, `scutil`, `system_profiler` and `networksetup`
+  share one correct shape.
+- **One local JSON file store.** `LocalJSONFile` owns tolerant read, atomic
+  write, directory creation and the date/format settings; the monitor, uptime,
+  diagnostics history, device shelf, app traffic, domain traffic, traffic
+  accounting, domain attribution, LAN guard, speed-test history and block-rule
+  stores all use it instead of their own encoder/decoder pair.
+- **One text escaping rule per format.** Ten private `escape` helpers lived in
+  models, views and exporters; three HTML ones escaped only `&` and `<`, so the
+  same name meant different output per file. `String.htmlEscaped` and
+  `String.csvQuoted` are the only implementations now, with tests.
+- **Every local path comes from `LanFiPaths`.** Iperf3 history, MCP live
+  actions and snapshots, GPS trips, the DNS switch backup, the OUI database and
+  the Settings "Open Application Support" button built
+  `Application Support/LanFi` themselves; no file outside `LanFiPaths` touches
+  `applicationSupportDirectory` any more.
+- **Pass/fail card is its own view, without the copy-paste bindings.**
+  `SurveyValidationCard` owns the requirement controls; the eight near-identical
+  `Binding(get:set:)` blocks that each rebuilt the requirement and called
+  `updateRequirement` are now two helpers (`binding`, `optionalToggle`/
+  `optionalValue` for the on/off thresholds), so a new threshold cannot forget
+  to persist its change. `SurveyView` is 1840 → 1078 lines across this cleanup.
+- **Survey inspector cards are their own views.** The plan header, the coverage
+  metrics and the "how to survey" card left `SurveyView` (1840 → 1276 lines
+  across this cleanup) for `SurveyInspectorCards.swift`; they take explicit
+  inputs, so the average/best they print is always computed from the samples the
+  heatmap draws.
+- **Dead code removed.** An unused predictive-RSSI helper and three unused tool
+  label properties in `SurveyView`, and an unused radiotap length helper in
+  `PcapAnalyzer`.
+- **Diagnostics checks are a pure builder.** `NetworkDiagnosticsEngine.run()` was
+  one 226-line method that both probed and composed the report; the composition
+  now lives in `DiagnosticCheckBuilder.checks(snapshot:gateway:dns:http:latency:
+  elapsedMilliseconds:publicHost:)`, so the same check order, wording and scoring
+  are unit-tested without a radio or a network and `run()` only orchestrates.
+- **The survey plan has a renderer.** Grid, heat cells, samples, walls, rooms,
+  cutouts, AP markers and the calibration line moved from `SurveyView` into
+  `SurveyPlanRenderer`, which receives an immutable snapshot (project, samples,
+  scale, zoom, in-progress shapes) instead of reading view state. The view keeps
+  interaction and composition; the heat ramp is now one shared function, so a
+  sample chip in the list and its dot on the plan cannot disagree.
+- **Survey view split by responsibility.** `SurveyView` is 207 lines shorter:
+  the heatmap legend (with the shared band colours and titles), the blank-plan
+  sheet and the AppKit scroll bridge are their own files, so the view keeps the
+  plan and its tools while the legend can be read and changed on its own.
+- **One local-store layout.** Monitor, uptime, diagnostics history, the device
+  shelf, annotations, sessions and surveys each rebuilt
+  `Application Support/LanFi[/Sub]` and created it themselves; `LanFiPaths`
+  owns that path now, with the same test-override semantics as before.
+- **One device JSON row.** The CLI export and the shelf window's export had
+  drifted (the CLI carried risk findings and a check count, the window carried
+  notes); the shared fields come from `ShelfDevice.jsonRow(day:)` and each
+  caller appends only its extras.
+- **One DoT/DoQ connection state machine instead of two.** The two resolvers kept
+  byte-identical copies of ready/send/receive/timeout/`finish` handling; both now
+  drive `DNSStreamExchange` and differ only in their transport parameters and the
+  sentence shown when the peer closes early. The `host[:port]` parsing shared by
+  `DoTResolver.custom` and `DoQResolver.custom` is one helper as well.
+- **Shared probe and banner helpers.** The ping and router pollers had the same
+  private `getaddrinfo` IPv4 lookup (`IPv4Lookup`), and Process Traffic and Open
+  Connections had the same copied rule banner (`RuleNoticeBanner`).
+- **Removed dead code.** `InformationElementParser` kept a private
+  beacon-airtime estimate that nothing in the package called; the scanner has
+  the live one.
+- **One band mapping instead of four.** The scanner, spectrum capabilities,
+  passive scan and live capture each carried their own `CWChannelBand` switch;
+  `WiFiBand(channelBand:)` in `Utils/CoreWLANBand.swift` is now the only copy,
+  so a band cannot be added in one path and forgotten in another.
+- **Async paths no longer block or misuse locks.** The live-capture claim was an
+  `NSLock` held across `await` (rejected as an error in Swift 6); it is now a
+  flag behind `os_unfair_lock`. The Homebrew installer polls with `Task.sleep`
+  instead of `Thread.sleep`, and the MCP reply task captures its directory
+  explicitly instead of reading mutable state after suspension.
+
+### Fixed
+- **The menu-bar connectivity line could print `Optional(…)`.** It interpolated
+  the optional check time; the branch now requires the formatted time.
+- **The GPS recorder's weak closures no longer disagree with their capture.**
+  The stored closures capture weak references consistently, which Swift 6
+  otherwise rejects as inconsistent ownership.
+- **Test warnings cleaned up.** Unused `observe` results, an unnecessary `try`
+  and unlabeled trailing closures that Swift 6 deprecates are gone.
 
 ## 5.8.0 — 2026-12-03
 

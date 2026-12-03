@@ -53,18 +53,8 @@ struct Iperf3HistoryStore: Sendable {
     let fileURL: URL
 
     init(fileURL: URL? = nil) {
-        if let fileURL {
-            self.fileURL = fileURL
-        } else {
-            let support =
-                FileManager.default.urls(
-                    for: .applicationSupportDirectory, in: .userDomainMask
-                ).first ?? FileManager.default.temporaryDirectory
-            self.fileURL =
-                support
-                .appendingPathComponent("LanFi", isDirectory: true)
-                .appendingPathComponent("iperf3-history.json")
-        }
+        self.fileURL =
+            fileURL ?? LanFiPaths.support().appendingPathComponent("iperf3-history.json")
     }
 
     func load() throws -> [Iperf3Measurement] {

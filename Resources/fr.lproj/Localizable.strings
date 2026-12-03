@@ -3268,3 +3268,14 @@
 "Could not read the radio's channel back after tuning to %@; that channel's result is unverified." = "Impossible de relire le canal réel après le réglage sur %@ ; le résultat de ce canal n'est pas confirmé.";
 "macOS accepted the channel change but the radio stayed on %@ instead of %@. Some Macs with the Apple N1 Wi-Fi chip (MacBook Pro M5 Pro/Max, MacBook Air M5) or A18 Pro (MacBook Neo) on macOS Tahoe do this, and the capture would describe the previous channel. LanFi stopped instead of showing a wrong scan; use an active scan or a Mac without those chips." = "macOS a accepté le changement de canal mais la radio est restée sur %@ au lieu de %@. Certains Mac avec la puce Apple N1 (MacBook Pro M5 Pro/Max, MacBook Air M5) ou A18 Pro (MacBook Neo) sous macOS Tahoe font cela, et la capture décrirait le canal précédent. LanFi s'est arrêté plutôt que d'afficher un scan erroné ; utilisez un scan actif ou un Mac sans ces puces.";
 "This BSS mixes older and WPA3 clients, so a fallback path stays open." = "Ce BSS accepte à la fois d'anciens clients et des clients WPA3 ; une voie de repli reste donc ouverte.";
+"Edit" = "Modifier";
+"Finish editing targets" = "Terminer la modification des cibles";
+"Edit targets" = "Modifier les cibles";
+"Turn Off" = "Désactiver";
+"Turn On" = "Activer";
+"Remove target?" = "Supprimer la cible ?";
+"Remove %lld targets?" = "Supprimer %lld cibles ?";
+"Remove %lld targets" = "Supprimer %lld cibles";
+"Its check history is deleted too." = "Son historique de vérifications est aussi supprimé.";
+"Their check history is deleted too." = "Leurs historiques de vérifications sont aussi supprimés.";
+"%lld selected" = "%lld sélectionné(s)";

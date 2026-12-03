@@ -151,7 +151,7 @@ struct RouteMonitorToolView: View {
 
     private func legend(color: Color, text: LocalizedStringKey) -> some View {
         HStack(spacing: DesignToken.Spacing.tight) {
-            RoundedRectangle(cornerRadius: 1)
+            RoundedRectangle(cornerRadius: Theme.Radius.tiny)
                 .fill(color)
                 .frame(width: 10, height: 8)
             Text(text)

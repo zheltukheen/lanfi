@@ -108,21 +108,14 @@ enum ProcessTrafficService {
     }
 
     private static func readSnapshot() throws -> [ProcessTrafficRow] {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: toolPath)
-        process.arguments = ["-P", "-x", "-l", "1", "-J", "bytes_in,bytes_out"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        try process.run()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
+        let result = try ChildProcessIO.run(
+            toolPath, ["-P", "-x", "-l", "1", "-J", "bytes_in,bytes_out"])
+        guard result.status == 0 else {
             throw NSError(
                 domain: "LanFi.ProcessTraffic", code: 1,
                 userInfo: [NSLocalizedDescriptionKey: "nettop exited with an error."])
         }
-        return ProcessTrafficParser.parse(String(decoding: data, as: UTF8.self))
+        return ProcessTrafficParser.parse(result.text)
     }
 }
 

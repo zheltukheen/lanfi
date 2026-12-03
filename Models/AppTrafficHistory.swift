@@ -85,11 +85,14 @@ struct AppTrafficHistory: Codable, Equatable, Sendable {
 
     /// CSV of the aggregated per-app totals for one day.
     func csv(on day: Date = Date(), calendar: Calendar = .current) -> String {
-        var lines = ["date,app,received_bytes,sent_bytes"]
-        for (app, volume) in topApps(on: day, limit: Int.max, calendar: calendar) {
-            lines.append(
-                "\(Self.dayPrefix(day, calendar: calendar)),\"\(app)\",\(volume.received),\(volume.sent)")
-        }
-        return lines.joined(separator: "\n") + "\n"
+        CSVDocument(
+            header: ["date", "app", "received_bytes", "sent_bytes"],
+            rows: topApps(on: day, limit: Int.max, calendar: calendar).map { app, volume in
+                [
+                    Self.dayPrefix(day, calendar: calendar), app,
+                    "\(volume.received)", "\(volume.sent)",
+                ]
+            }
+        ).text
     }
 }

@@ -8,7 +8,7 @@ final class LiveCaptureCounterModel: ObservableObject {
     @Published private(set) var snapshot: LiveThreatSnapshot = .empty
     @Published private(set) var isMonitoring = false
 
-    private var timer: Timer?
+    private let poller = RepeatingTimer()
     private var fileURL: URL?
     private var lastSize = -1
     private var isParsing = false
@@ -19,24 +19,15 @@ final class LiveCaptureCounterModel: ObservableObject {
         lastSize = -1
         snapshot = .empty
         isMonitoring = true
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in await self?.poll() }
+        poller.start(interval: 1, tolerance: 0.3, immediately: true) { [weak self] in
+            await self?.poll()
         }
-        timer.tolerance = 0.3
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
-        Task { await poll() }
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        poller.stop()
         isMonitoring = false
         fileURL = nil
-    }
-
-    deinit {
-        timer?.invalidate()
     }
 
     private func poll() async {

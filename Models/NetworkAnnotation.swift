@@ -28,10 +28,8 @@ final class AnnotationStore {
     private(set) var annotations: [String: NetworkAnnotation]
 
     init(directory: URL? = nil) {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let base = directory ?? support.appendingPathComponent("LanFi", isDirectory: true)
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        fileURL = base.appendingPathComponent("annotations.json")
+        fileURL = LanFiPaths.support(override: directory)
+            .appendingPathComponent("annotations.json")
         annotations = Self.load(from: fileURL)
     }
 

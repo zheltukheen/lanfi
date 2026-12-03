@@ -20,32 +20,27 @@ final class DomainAttributionModel: ObservableObject {
     @Published private(set) var isSampling = false
     @Published private(set) var lastSampleAt: Date?
 
-    private var timer: Timer?
+    private let poller = RepeatingTimer()
     private var isSampleInFlight = false
     private var httpIndex: [String: String] = [:]
     private var reverseCache: [String: String?] = [:]
-    private let fileURL: URL
-    private let indexURL: URL
+    private let file: LocalJSONFile<AppDomainAttribution>
+    private let indexFile: LocalJSONFile<[String: String]>
 
     init(
         fileURL: URL = DomainAttributionModel.defaultFileURL,
         indexURL: URL = DomainAttributionModel.defaultIndexURL
     ) {
-        self.fileURL = fileURL
-        self.indexURL = indexURL
+        file = LocalJSONFile(url: fileURL, dates: .iso8601, sortedKeys: true)
+        indexFile = LocalJSONFile(url: indexURL, sortedKeys: true)
     }
 
     nonisolated static var defaultFileURL: URL {
-        supportDirectory.appendingPathComponent("app-domains.json")
+        LanFiPaths.support().appendingPathComponent("app-domains.json")
     }
 
     nonisolated static var defaultIndexURL: URL {
-        supportDirectory.appendingPathComponent("http-domain-index.json")
-    }
-
-    nonisolated private static var supportDirectory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LanFi", isDirectory: true)
+        LanFiPaths.support().appendingPathComponent("http-domain-index.json")
     }
 
     private var isEnabled: Bool {
@@ -53,20 +48,14 @@ final class DomainAttributionModel: ObservableObject {
     }
 
     func start() {
-        guard timer == nil else { return }
         load()
-        Task { await sampleNow() }
-        let timer = Timer(timeInterval: Self.sampleInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in await self?.sampleNow() }
+        poller.start(interval: Self.sampleInterval, tolerance: 0.4, immediately: true) { [weak self] in
+            await self?.sampleNow()
         }
-        timer.tolerance = Self.sampleInterval * 0.4
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        poller.stop()
     }
 
     /// Merges the IP → host hints from a user-opened HAR. Only host names are
@@ -189,31 +178,15 @@ final class DomainAttributionModel: ObservableObject {
     // MARK: - Persistence
 
     func load() {
-        if let data = try? Data(contentsOf: fileURL) {
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            attribution = (try? decoder.decode(AppDomainAttribution.self, from: data)) ?? .empty
-        }
-        if let data = try? Data(contentsOf: indexURL) {
-            httpIndex = (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
-        }
+        if let stored = file.load() { attribution = stored }
+        if let index = indexFile.load() { httpIndex = index }
     }
 
     private func save() {
-        saveValue(attribution, to: fileURL)
+        file.save(attribution)
     }
 
     private func saveIndex() {
-        saveValue(httpIndex, to: indexURL)
-    }
-
-    private func saveValue<T: Encodable>(_ value: T, to url: URL) {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
-        guard let data = try? encoder.encode(value) else { return }
-        try? FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+        indexFile.save(httpIndex)
     }
 }

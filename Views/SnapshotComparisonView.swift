@@ -94,7 +94,7 @@ struct SnapshotComparisonView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(30)
+        .padding(DesignToken.Spacing.emptyState)
     }
 
     private var comparison: some View {

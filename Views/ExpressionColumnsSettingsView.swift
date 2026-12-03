@@ -45,7 +45,7 @@ struct ExpressionColumnsSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding(DesignToken.Spacing.medium)
+        .padding(DesignToken.Spacing.large)
         .onAppear { columns = viewModel.expressionColumns }
     }
 

@@ -56,7 +56,7 @@ struct OfflineCaptureView: View {
             } else if let errorMessage {
                 VStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle")
-                        .font(.system(size: 34))
+                        .font(Theme.Typography.emptyStateIcon)
                         .foregroundColor(.orange)
                     Text(errorMessage)
                         .font(.caption)
@@ -68,8 +68,8 @@ struct OfflineCaptureView: View {
             } else if beacons.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "waveform.badge.magnifyingglass")
-                        .font(.system(size: 40))
-                        .foregroundColor(.secondary.opacity(0.35))
+                        .font(Theme.Typography.emptyStateIcon)
+                        .foregroundColor(Theme.Surface.emptyStateGlyph)
                     Text("No capture loaded")
                         .font(.headline)
                     Text("Beacons and probe responses from monitor-mode captures are decoded offline.")
@@ -361,8 +361,8 @@ struct OfflineCaptureView: View {
             if security.findings.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "shield.checkerboard")
-                        .font(.system(size: 28))
-                        .foregroundColor(.secondary.opacity(0.4))
+                        .font(Theme.Typography.emptyStateIcon)
+                        .foregroundColor(Theme.Surface.emptyStateGlyph)
                     Text("No EAPOL or management anomalies in this capture.")
                         .font(.caption)
                         .foregroundColor(.secondary)

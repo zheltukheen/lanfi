@@ -31,11 +31,11 @@ final class MultiSensorParallelCaptureTests: XCTestCase {
 
         let started = Date()
         let result = try await MultiSensorCaptureService.capture(
-            sensors: sensors, settings: .default, mergedURL: url, timeout: 10
-        ) { request, localURL in
-            try await Task.sleep(nanoseconds: 350_000_000)
-            try self.writeBeacon(to: localURL, index: request.sensor.name.count)
-        }
+            sensors: sensors, settings: .default, mergedURL: url, timeout: 10,
+            sensorCapture: { request, localURL in
+                try await Task.sleep(nanoseconds: 350_000_000)
+                try self.writeBeacon(to: localURL, index: request.sensor.name.count)
+            })
 
         let elapsed = Date().timeIntervalSince(started)
         XCTAssertLessThan(
@@ -54,13 +54,13 @@ final class MultiSensorParallelCaptureTests: XCTestCase {
         let sensors = [sensor("first"), sensor("second"), sensor("third")]
 
         let result = try await MultiSensorCaptureService.capture(
-            sensors: sensors, settings: .default, mergedURL: url, timeout: 10
-        ) { request, localURL in
-            let delay: UInt64 =
-                request.sensor.name == "first" ? 300_000_000 : 50_000_000
-            try await Task.sleep(nanoseconds: delay)
-            try self.writeBeacon(to: localURL)
-        }
+            sensors: sensors, settings: .default, mergedURL: url, timeout: 10,
+            sensorCapture: { request, localURL in
+                let delay: UInt64 =
+                    request.sensor.name == "first" ? 300_000_000 : 50_000_000
+                try await Task.sleep(nanoseconds: delay)
+                try self.writeBeacon(to: localURL)
+            })
 
         XCTAssertEqual(result.sensorNames, ["first", "second", "third"])
     }
@@ -71,13 +71,13 @@ final class MultiSensorParallelCaptureTests: XCTestCase {
         let sensors = [sensor("good"), sensor("bad")]
 
         let result = try await MultiSensorCaptureService.capture(
-            sensors: sensors, settings: .default, mergedURL: url, timeout: 10
-        ) { request, localURL in
-            guard request.sensor.name != "bad" else {
-                throw RemoteSensorError.sshFailed("host is unreachable")
-            }
-            try self.writeBeacon(to: localURL)
-        }
+            sensors: sensors, settings: .default, mergedURL: url, timeout: 10,
+            sensorCapture: { request, localURL in
+                guard request.sensor.name != "bad" else {
+                    throw RemoteSensorError.sshFailed("host is unreachable")
+                }
+                try self.writeBeacon(to: localURL)
+            })
 
         XCTAssertEqual(result.sensorNames, ["good"])
         XCTAssertEqual(result.failures.map(\.sensor), ["bad"])
@@ -117,10 +117,10 @@ final class MultiSensorParallelCaptureTests: XCTestCase {
         let sensors = [sensor("one"), sensor("two")]
 
         let result = try await MultiSensorCaptureService.capture(
-            sensors: sensors, settings: .default, mergedURL: url, timeout: 10
-        ) { _, _ in
-            throw RemoteSensorError.sshFailed("no route to host")
-        }
+            sensors: sensors, settings: .default, mergedURL: url, timeout: 10,
+            sensorCapture: { _, _ in
+                throw RemoteSensorError.sshFailed("no route to host")
+            })
 
         XCTAssertNil(result.mergedURL)
         XCTAssertEqual(result.packetCount, 0)

@@ -296,345 +296,31 @@ struct SurveyView: View {
     private var surveyInspector: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                headerCard
-                metricsCard
-                validationCard
-                throughputCard
-                toolCard
+                SurveyHeaderCard(
+                    project: survey.project, statusMessage: survey.statusMessage)
+                SurveyMetricsCard(
+                    samples: displayedSamples, walls: survey.walls.count,
+                    rooms: survey.obstacles.count,
+                    accessPoints: survey.accessPoints.count,
+                    calibrationText: useCalibration ? calibration?.summary : nil)
+                SurveyValidationCard(survey: survey, samples: displayedSamples)
+                SurveyThroughputCard(samples: displayedSamples, band: selectedNetwork?.band)
+                SurveyToolCard(mode: mode, onSelect: select)
                 networkCard
                 if survey.hasPlan {
-                    samplesCard
+                    SurveyPointsCard(
+                        samples: displayedSamples, heatLayer: heatLayer,
+                        isMeasuring: survey.isMeasuringPoint,
+                        onMeasure: { survey.measureLastSample() },
+                        onUndo: { survey.removeLastSample() },
+                        onRemove: { survey.removeSample(id: $0) },
+                        onClear: { showingClearConfirm = true })
                 }
-                tipsCard
+                SurveyTipsCard()
             }
             .padding(DesignToken.Spacing.medium)
         }
         .background(Color(nsColor: .underPageBackgroundColor).opacity(0.45))
-    }
-
-    private var headerCard: some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Image(systemName: "map")
-                        .foregroundColor(.accentColor)
-                    Text(survey.project.name)
-                        .font(.headline)
-                        .lineLimit(1)
-                    Spacer()
-                }
-                Text(
-                    String(
-                        format: String(localized: "Floor %lld · %lld points"),
-                        survey.project.floorLevel + 1, survey.project.samples.count)
-                )
-                .font(.caption2)
-                .foregroundColor(.secondary)
-                Text(survey.statusMessage)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private var metricsCard: some View {
-        let samples = displayedSamples
-        let average =
-            samples.isEmpty
-            ? nil : samples.map(\.rssi).reduce(0, +) / samples.count
-        let best = samples.map(\.rssi).max()
-        return ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("Coverage")
-                HStack(spacing: 12) {
-                    ToolkitMetric(title: "Points", value: "\(samples.count)")
-                    ToolkitMetric(
-                        title: "Average",
-                        value: average.map { "\($0) dBm" } ?? "—",
-                        tint: average.map { $0 >= -65 ? Color.green : .orange } ?? .primary)
-                    ToolkitMetric(
-                        title: "Best", value: best.map { "\($0) dBm" } ?? "—",
-                        tint: best.map { $0 >= -55 ? Color.green : .primary } ?? .primary)
-                }
-                HStack(spacing: 12) {
-                    ToolkitMetric(title: "Walls", value: "\(survey.walls.count)")
-                    ToolkitMetric(title: "Rooms", value: "\(survey.obstacles.count)")
-                    ToolkitMetric(title: "APs", value: "\(survey.accessPoints.count)")
-                }
-                if let calibration, useCalibration {
-                    Text(calibration.summary)
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                }
-            }
-        }
-    }
-
-    /// G9: the requirement is off until chosen, and the verdict is computed
-    /// from the same samples the heatmap draws.
-    private var validationCard: some View {
-        let requirement = survey.requirement
-        let report = SurveyValidator.evaluate(
-            samples: displayedSamples, requirement: requirement)
-        return ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
-                SectionLabel("Pass/fail")
-                Toggle(
-                    "Validate against requirement",
-                    isOn: Binding(
-                        get: { survey.requirement.isEnabled },
-                        set: { enabled in
-                            var updated = survey.requirement
-                            updated.isEnabled = enabled
-                            survey.updateRequirement(updated)
-                        })
-                )
-                .font(.caption2)
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-
-                if requirement.isEnabled {
-                    Stepper(
-                        value: requirementBinding(\.minRSSI),
-                        in: (-90)...(-40)
-                    ) {
-                        Text("Min RSSI \(requirement.minRSSI) dBm")
-                            .font(.caption2.monospacedDigit())
-                    }
-                    // G9: each band can hold a different floor; a band without
-                    // an override follows the general value above.
-                    ForEach([WiFiBand.band24, .band5, .band6], id: \.rawValue) { band in
-                        Stepper(
-                            value: Binding(
-                                get: { survey.requirement.minimumRSSI(band: band.label) },
-                                set: { value in
-                                    var updated = survey.requirement
-                                    updated.setMinimumRSSI(value, band: band.label)
-                                    survey.updateRequirement(updated)
-                                }),
-                            in: (-90)...(-40)
-                        ) {
-                            Text("\(band.label) ≥ \(survey.requirement.minimumRSSI(band: band.label)) dBm")
-                                .font(.caption2.monospacedDigit())
-                        }
-                    }
-                    Toggle(
-                        "Check throughput",
-                        isOn: Binding(
-                            get: { survey.requirement.judgesThroughput },
-                            set: { enabled in
-                                var updated = survey.requirement
-                                updated.minThroughputMbps = enabled ? 50 : nil
-                                survey.updateRequirement(updated)
-                            })
-                    )
-                    .font(.caption2)
-                    if requirement.judgesThroughput {
-                        Stepper(
-                            value: Binding(
-                                get: { survey.requirement.minThroughputMbps ?? 50 },
-                                set: { value in
-                                    var updated = survey.requirement
-                                    updated.minThroughputMbps = value
-                                    survey.updateRequirement(updated)
-                                }),
-                            in: 5...500, step: 5
-                        ) {
-                            Text("Min \(Int(requirement.minThroughputMbps ?? 50)) Mbps")
-                                .font(.caption2.monospacedDigit())
-                        }
-                    }
-                    Toggle(
-                        "Check latency",
-                        isOn: Binding(
-                            get: { survey.requirement.judgesLatency },
-                            set: { enabled in
-                                var updated = survey.requirement
-                                updated.maxLatencyMilliseconds = enabled ? 100 : nil
-                                survey.updateRequirement(updated)
-                            })
-                    )
-                    .font(.caption2)
-                    if requirement.judgesLatency {
-                        Stepper(
-                            value: Binding(
-                                get: { survey.requirement.maxLatencyMilliseconds ?? 100 },
-                                set: { value in
-                                    var updated = survey.requirement
-                                    updated.maxLatencyMilliseconds = value
-                                    survey.updateRequirement(updated)
-                                }),
-                            in: 10...300, step: 10
-                        ) {
-                            Text("Max \(Int(requirement.maxLatencyMilliseconds ?? 100)) ms")
-                                .font(.caption2.monospacedDigit())
-                        }
-                    }
-                    Toggle(
-                        "Check SNR",
-                        isOn: Binding(
-                            get: { survey.requirement.judgesSNR },
-                            set: { enabled in
-                                var updated = survey.requirement
-                                updated.minSNR = enabled ? 25 : nil
-                                survey.updateRequirement(updated)
-                            })
-                    )
-                    .font(.caption2)
-                    if requirement.judgesSNR {
-                        Stepper(
-                            value: Binding(
-                                get: { survey.requirement.minSNR ?? 25 },
-                                set: { value in
-                                    var updated = survey.requirement
-                                    updated.minSNR = value
-                                    survey.updateRequirement(updated)
-                                }),
-                            in: 5...45, step: 5
-                        ) {
-                            Text("Min SNR \(survey.requirement.minSNR ?? 25) dB")
-                                .font(.caption2.monospacedDigit())
-                        }
-                    }
-                    Text(requirement.summary)
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let roaming = RoamingSimulator.simulate(project: survey.project) {
-                        Text("Roaming simulation: \(roaming.summary)")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                        Text(
-                            "Predicted from the placed APs with a \(Int(roaming.hysteresisDb)) dB roam margin; a warning, not a device simulation."
-                        )
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Divider()
-                    if let report {
-                        Text(report.verdict)
-                            .font(.caption.weight(.semibold))
-                            .foregroundColor(report.isPassing ? .green : .orange)
-                        if let worst = report.worstRegion {
-                            Text("Worst: \(worst)")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                        }
-                        let unmeasured = max(
-                            report.unmeasuredThroughput, report.unmeasuredLatency)
-                        if unmeasured > 0 {
-                            Text(
-                                "\(unmeasured) points have no throughput/latency measurement and are not judged on it."
-                            )
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        }
-                        if report.unmeasuredSNR > 0 {
-                            Text(
-                                "\(report.unmeasuredSNR) points have no noise floor and are not judged on SNR."
-                            )
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        }
-                    } else {
-                        Text("Record points to see a verdict.")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
-                } else {
-                    Text(
-                        "Off by default. Turn it on to judge sampled points against your own thresholds; the PDF and HTML report then carry the verdict."
-                    )
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-
-    /// G13 Scope A: achieved Mbps against RSSI, from this walk's own measured
-    /// points. The curve is drawn only when it has enough pairs and spread; a
-    /// refusal names what is still missing instead of drawing a shape.
-    private var throughputCard: some View {
-        let curve = SurveyThroughputCurve.build(
-            from: displayedSamples, band: selectedNetwork?.band)
-        return ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
-                SectionLabel("Throughput vs RSSI")
-                if curve.isUsable {
-                    Chart(curve.buckets, id: \.rssi) { bucket in
-                        LineMark(
-                            x: .value("RSSI", bucket.rssi),
-                            y: .value("Mbps", bucket.mbps)
-                        )
-                        .foregroundStyle(Color.accentColor)
-                        PointMark(
-                            x: .value("RSSI", bucket.rssi),
-                            y: .value("Mbps", bucket.mbps)
-                        )
-                        .foregroundStyle(Color.accentColor)
-                    }
-                    .chartYAxis { AxisMarks(position: .leading) }
-                    .frame(height: 90)
-                    Text(
-                        String(
-                            format: String(
-                                localized: "%lld points · %lld to %lld dBm · %lld dB spread"),
-                            curve.pairCount, curve.rssiRange?.lowerBound ?? 0,
-                            curve.rssiRange?.upperBound ?? 0, curve.spreadDb)
-                    )
-                    .font(.caption2.monospacedDigit())
-                    .foregroundColor(.secondary)
-                    Text(
-                        "Measured on this walk with one adapter and one network; LanFi predicts no rate outside the measured range."
-                    )
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text(throughputRefusalMessage(curve))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-
-    private func throughputRefusalMessage(_ curve: SurveyThroughputCurve) -> String {
-        switch curve.refusal {
-        case .tooFewPairs(let have, let need):
-            return String(
-                format: String(
-                    localized: "Needs at least %lld measured points (%lld so far)."),
-                need, have)
-        case .narrowSpread(let haveDb, let needDb):
-            return String(
-                format: String(
-                    localized: "Needs at least %lld dB of signal spread (%lld dB so far)."),
-                needDb, haveDb)
-        case .noMeasurements, .none:
-            return String(
-                localized: "No measured throughput yet. Use Measure on a survey point.")
-        }
-    }
-
-    private func requirementBinding(_ keyPath: WritableKeyPath<SurveyRequirement, Int>)
-        -> Binding<Int>
-    {
-        Binding(
-            get: { survey.requirement[keyPath: keyPath] },
-            set: { value in
-                var updated = survey.requirement
-                updated[keyPath: keyPath] = value
-                survey.updateRequirement(updated)
-            })
     }
 
     private func drawFailureRing(
@@ -646,71 +332,6 @@ struct SurveyView: View {
         context.stroke(
             Path(ellipseIn: CGRect(x: point.x - 7, y: point.y - 7, width: 14, height: 14)),
             with: .color(.red), lineWidth: 2)
-    }
-
-    private var toolCard: some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
-                SectionLabel("Plan tool")
-                // Every tool is one visible click: the toolbar only had three
-                // icon toggles and a menu, and the pattern of which click did
-                // what was impossible to guess.
-                LazyVGrid(
-                    columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)],
-                    spacing: 6
-                ) {
-                    ForEach(SurveyToolMode.allCases) { tool in
-                        toolChip(tool)
-                    }
-                }
-                Text(currentToolHint)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func toolChip(_ tool: SurveyToolMode) -> some View {
-        let selected = mode == tool
-        return Button {
-            select(tool)
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: tool.icon)
-                    .font(.caption2)
-                Text(tool.shortTitle)
-                    .font(.caption2.weight(selected ? .semibold : .regular))
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 7)
-            .padding(.vertical, 5)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundColor(selected ? .white : .primary)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.control)
-                    .fill(selected ? currentTint(for: tool) : Theme.Surface.controlFill)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.control)
-                    .stroke(Theme.Surface.border, lineWidth: selected ? 0 : 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .help(tool.hint)
-        .accessibilityLabel(tool.title)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private func currentTint(for tool: SurveyToolMode) -> Color {
-        switch tool.tone {
-        case .accent: return .accentColor
-        case .green: return .green
-        case .orange: return .orange
-        case .purple: return .purple
-        case .cyan: return .cyan
-        }
     }
 
     private var networkCard: some View {
@@ -742,111 +363,6 @@ struct SurveyView: View {
         return "\(Int(degrees))° \(directions[index])"
     }
 
-    private func measurementLabel(_ sample: SurveySample) -> String {
-        let down = sample.downloadMbps.map { String(format: "%.0f Mbps", $0) } ?? "—"
-        let latency = sample.latencyMilliseconds.map { String(format: "%.0f ms", $0) } ?? "—"
-        return "\(down) · \(latency)"
-    }
-
-    private var samplesCard: some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    SectionLabel("Points")
-                    Spacer()
-                    Button(survey.isMeasuringPoint ? "Measuring…" : "Measure") {
-                        survey.measureLastSample()
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.caption2)
-                    .disabled(survey.samples.isEmpty || survey.isMeasuringPoint)
-                    .help("Run a speed test at the newest point")
-                    Button("Undo") { survey.removeLastSample() }
-                        .buttonStyle(.borderless)
-                        .font(.caption2)
-                        .disabled(survey.samples.isEmpty)
-                }
-                if displayedSamples.isEmpty {
-                    Text("Click the plan to add the first point.")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                } else {
-                    ForEach(Array(displayedSamples.suffix(14).reversed())) { sample in
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(heatColor(sample.rssi))
-                                .frame(width: 7, height: 7)
-                            Text("\(sample.rssi) dBm")
-                                .font(.caption2.monospacedDigit())
-                                .frame(width: 52, alignment: .leading)
-                            Text(sample.ssid)
-                                .font(.caption2)
-                                .lineLimit(1)
-                            if sample.downloadMbps != nil || sample.latencyMilliseconds != nil {
-                                Text(measurementLabel(sample))
-                                    .font(.caption2.monospacedDigit())
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
-                            }
-                            Spacer()
-                            Button {
-                                survey.removeSample(id: sample.id)
-                            } label: {
-                                Image(systemName: "xmark")
-                                    .font(.system(size: 8))
-                            }
-                            .buttonStyle(.borderless)
-                            .help("Remove point")
-                            .accessibilityLabel("Remove survey point")
-                        }
-                    }
-                }
-                Divider()
-                Button(role: .destructive) {
-                    showingClearConfirm = true
-                } label: {
-                    Label("Clear all points", systemImage: "trash")
-                        .font(.caption2)
-                }
-                .buttonStyle(.borderless)
-                .disabled(survey.samples.isEmpty)
-            }
-        }
-    }
-
-    private var tipsCard: some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
-                SectionLabel("How to survey")
-                tipRow("1", "Import a floor plan or create a blank metre grid.")
-                tipRow("2", "Walk the area and click to record RSSI.")
-                tipRow("3", "Add walls and rooms for realistic attenuation.")
-                tipRow("4", "Export a PDF report or inspect the 3D view.")
-            }
-        }
-    }
-
-    private func tipRow(_ number: String, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: 7) {
-            Text(number)
-                .font(.system(size: 9, weight: .bold, design: .rounded))
-                .frame(width: 15, height: 15)
-                .background(DesignToken.Surface.selectionFill, in: Circle())
-            Text(text)
-                .font(.caption2)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var currentToolTitle: String { mode.title }
-
-    private var currentToolIcon: String { mode.icon }
-
-    private var currentToolTint: Color { currentTint(for: mode) }
-
-    private var currentToolHint: String { mode.hint }
-
     /// Switching tools clears the half-finished geometry of the previous one, so
     /// a half-drawn wall cannot surprise the next click in another mode.
     private func select(_ newMode: SurveyToolMode) {
@@ -864,7 +380,7 @@ struct SurveyView: View {
             ScrollView {
                 VStack(spacing: 18) {
                     Image(systemName: "map.fill")
-                        .font(.system(size: 46))
+                        .font(Theme.Typography.emptyStateIcon)
                         .foregroundColor(.accentColor.opacity(0.75))
                     Text("Start a site survey")
                         .font(.title2.bold())
@@ -957,11 +473,20 @@ struct SurveyView: View {
                                 .clipped()
                         }
                         Canvas { context, _ in
+                            let renderer = SurveyPlanRenderer(
+                                project: survey.project, samples: displayedSamples,
+                                planWidthMeters: planWidthMeters,
+                                planHeightMeters: planHeightMeters,
+                                calibrationDb: calibrationOffset,
+                                isPredictive: mode == .predictive, planZoom: planZoom,
+                                heatLayer: heatLayer, pendingWallStart: pendingWallStart,
+                                roomPoints: roomPoints, cutoutPoints: cutoutPoints,
+                                calibrationPoints: calibrationPoints)
                             if survey.floorPlanImage == nil {
-                                drawPlanGrid(context: context, rect: sheet)
+                                renderer.drawPlanGrid(context: context, rect: sheet)
                             }
                             if let heatGrid {
-                                drawHeatGrid(
+                                renderer.drawHeatGrid(
                                     context: context, rect: sheet, grid: heatGrid, cell: cell,
                                     scale: heatScale)
                             }
@@ -970,7 +495,7 @@ struct SurveyView: View {
                                     x: sheet.minX + sample.x * sheet.width,
                                     y: sheet.minY + sample.y * sheet.height
                                 )
-                                drawSample(
+                                renderer.drawSample(
                                     context: context, at: point,
                                     rssi: SurveyHeatLayer.measuredValue(sample, layer: heatLayer),
                                     scale: heatScale)
@@ -985,11 +510,11 @@ struct SurveyView: View {
                                         context: context, rect: sheet, failure: failure)
                                 }
                             }
-                            drawWalls(context: context, rect: sheet)
-                            drawRooms(context: context, rect: sheet)
-                            drawCutouts(context: context, rect: sheet)
-                            drawAccessPoints(context: context, rect: sheet)
-                            drawCalibration(context: context, rect: sheet)
+                            renderer.drawWalls(context: context, rect: sheet)
+                            renderer.drawRooms(context: context, rect: sheet)
+                            renderer.drawCutouts(context: context, rect: sheet)
+                            renderer.drawAccessPoints(context: context, rect: sheet)
+                            renderer.drawCalibration(context: context, rect: sheet)
                         }
                         .allowsHitTesting(false)
                         .task(id: request.key) {
@@ -1046,7 +571,10 @@ struct SurveyView: View {
                             Spacer()
                             HStack {
                                 Spacer()
-                                legend
+                                SurveyLegendBar(
+                                    heatLayer: $heatLayer, heatScale: heatScale,
+                                    isPredictive: mode == .predictive,
+                                    requirementEnabled: survey.requirement.isEnabled)
                             }
                         }
                         .padding(DesignToken.Spacing.small)
@@ -1294,24 +822,6 @@ struct SurveyView: View {
         mode = .sample
     }
 
-    private func drawCalibration(context: GraphicsContext, rect: CGRect) {
-        guard calibrationPoints.count == 2 else {
-            if let point = calibrationPoints.first {
-                let p = CGPoint(x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
-                context.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.cyan))
-            }
-            return
-        }
-        let a = calibrationPoints[0]
-        let b = calibrationPoints[1]
-        let p1 = CGPoint(x: rect.minX + a.x * rect.width, y: rect.minY + a.y * rect.height)
-        let p2 = CGPoint(x: rect.minX + b.x * rect.width, y: rect.minY + b.y * rect.height)
-        var path = Path()
-        path.move(to: p1)
-        path.addLine(to: p2)
-        context.stroke(path, with: .color(.cyan), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
-    }
-
     private func finishRoom() {
         guard roomPoints.count >= 3 else { return }
         survey.addObstacle(points: roomPoints)
@@ -1329,244 +839,9 @@ struct SurveyView: View {
     /// Interpolates one grid cell. Predictive mode (placed access points)
     /// takes precedence over measured samples, matching the previous
     /// drawing behaviour.
-    private func estimateRSSI(nx: Double, ny: Double) -> Int? {
-        guard !survey.project.cutouts.contains(where: { $0.contains(x: nx, y: ny) }) else {
-            return nil
-        }
-        if mode == .predictive && !survey.accessPoints.isEmpty {
-            return SurveyPredictor.estimate(
-                x: nx, y: ny, accessPoints: survey.accessPoints,
-                walls: survey.walls, obstacles: survey.obstacles,
-                planWidthMeters: survey.project.planWidthMeters ?? 30,
-                planHeightMeters: resolvedPlanHeightMeters,
-                calibrationDb: calibrationOffset,
-                cutouts: survey.project.cutouts
-            )
-        }
-        guard !displayedSamples.isEmpty else { return nil }
-        return SurveyInterpolator.estimate(
-            x: nx, y: ny, samples: displayedSamples, walls: survey.walls,
-            obstacles: survey.obstacles
-        )
-    }
-
-    private func drawHeatGrid(
-        context: GraphicsContext, rect: CGRect, grid: HeatGridCache.Grid, cell: CGFloat,
-        scale: HeatPalette.Scale
-    ) {
-        let predicted = mode == .predictive && !survey.accessPoints.isEmpty
-        let baseOpacity = predicted ? 0.42 : 0.46
-        // NetSpot-style honesty: in a measured walk a cell with no reading is
-        // painted grey, not left looking like part of the floor plan.
-        let showUnmeasured = !predicted
-        for row in 0..<grid.rows {
-            for column in 0..<grid.columns {
-                let cellRect = CGRect(
-                    x: rect.minX + CGFloat(column) * cell,
-                    y: rect.minY + CGFloat(row) * cell,
-                    width: cell + 0.5, height: cell + 0.5)
-                guard let rssi = grid.cells[row * grid.columns + column] else {
-                    if showUnmeasured { fillUnmeasured(context: context, cellRect: cellRect) }
-                    continue
-                }
-                let nx = (CGFloat(column) + 0.5) * cell / max(1, rect.width)
-                let ny = (CGFloat(row) + 0.5) * cell / max(1, rect.height)
-                // Interpolation has no range limit, so one sample used to paint
-                // the whole floor as excellent. Fading the confidence with the
-                // distance to the nearest real sample keeps the colour where it
-                // was measured and leaves the far corners honest and readable.
-                let confidence = predicted ? 1 : heatConfidence(x: Double(nx), y: Double(ny))
-                guard confidence > 0.06 else {
-                    if showUnmeasured { fillUnmeasured(context: context, cellRect: cellRect) }
-                    continue
-                }
-                context.fill(
-                    Path(cellRect),
-                    with: .color(heatColor(rssi, scale: scale).opacity(baseOpacity * confidence))
-                )
-            }
-        }
-    }
-
     /// The neutral grey of "no measurement here", distinct from every colour on
     /// the dBm ramp.
-    private func fillUnmeasured(context: GraphicsContext, cellRect: CGRect) {
-        context.fill(Path(cellRect), with: .color(Color.gray.opacity(0.30)))
-    }
-
     /// 1 next to a sample, falling smoothly to 0 around eight metres away.
-    private func heatConfidence(x: Double, y: Double) -> Double {
-        let widthMeters = survey.project.planWidthMeters ?? 12
-        let heightMeters = resolvedPlanHeightMeters
-        var nearest = Double.greatestFiniteMagnitude
-        for sample in displayedSamples {
-            let dx = (sample.x - x) * widthMeters
-            let dy = (sample.y - y) * heightMeters
-            nearest = min(nearest, (dx * dx + dy * dy).squareRoot())
-        }
-        guard nearest.isFinite else { return 0 }
-        // Linear falloff with a hard edge: an inverse-square tail kept a faint
-        // tint over the whole floor, which read as "everything is covered".
-        return max(0, 1 - nearest / 5)
-    }
-
-    private func drawAccessPoints(context: GraphicsContext, rect: CGRect) {
-        let width = survey.project.planWidthMeters ?? 12
-        let height = resolvedPlanHeightMeters
-        // At low zoom neighbouring APs collapse into one badge instead of a
-        // pile of identical dots; zooming in separates them again.
-        let separation = 26 / max(0.35, planZoom) / max(1, rect.width) * width
-        let clusters = SurveyAPClusterer.clusters(
-            survey.accessPoints, separationMeters: separation,
-            planWidthMeters: width, planHeightMeters: height)
-        for cluster in clusters {
-            let point = CGPoint(
-                x: rect.minX + cluster.x * rect.width,
-                y: rect.minY + cluster.y * rect.height)
-            let radius: CGFloat = cluster.count > 1 ? 9 : 6
-            let circle = Path(
-                ellipseIn: CGRect(
-                    x: point.x - radius, y: point.y - radius,
-                    width: radius * 2, height: radius * 2))
-            context.fill(circle, with: .color(.purple))
-            context.stroke(circle, with: .color(.white.opacity(0.9)), lineWidth: 1.5)
-            if cluster.count > 1 {
-                context.draw(
-                    Text("\(cluster.count)")
-                        .font(.system(size: 9, weight: .bold)).foregroundColor(.white),
-                    at: point)
-            }
-            // Planning mode names each AP (or the group) above its marker.
-            if mode == .predictive {
-                let label =
-                    cluster.count > 1
-                    ? String(format: String(localized: "%lld APs"), cluster.count)
-                    : (survey.accessPoints.firstIndex(of: cluster.accessPoints[0]).map {
-                        cluster.accessPoints[0].displayName(index: $0)
-                    } ?? "AP")
-                context.draw(
-                    Text(label).font(.system(size: 8, weight: .semibold))
-                        .foregroundColor(.primary),
-                    at: CGPoint(x: point.x, y: point.y - radius - 6))
-            }
-        }
-    }
-
-    private func drawRooms(context: GraphicsContext, rect: CGRect) {
-        for obstacle in survey.obstacles where obstacle.points.count >= 3 {
-            var path = Path()
-            for (index, point) in obstacle.points.enumerated() {
-                let p = CGPoint(x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
-                if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
-            }
-            path.closeSubpath()
-            context.fill(path, with: .color(.orange.opacity(0.16)))
-            context.stroke(path, with: .color(.orange.opacity(0.75)), lineWidth: 1.5)
-        }
-        if roomPoints.count > 0 {
-            var path = Path()
-            for (index, point) in roomPoints.enumerated() {
-                let p = CGPoint(x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
-                if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
-            }
-            context.stroke(path, with: .color(.orange), lineWidth: 2)
-            for point in roomPoints {
-                let p = CGPoint(x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
-                context.fill(
-                    Path(ellipseIn: CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)), with: .color(.orange))
-            }
-        }
-    }
-
-    private func drawCutouts(context: GraphicsContext, rect: CGRect) {
-        for cutout in survey.cutouts where cutout.points.count >= 3 {
-            var path = Path()
-            for (index, point) in cutout.points.enumerated() {
-                let p = CGPoint(
-                    x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
-                if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
-            }
-            path.closeSubpath()
-            context.fill(path, with: .color(.purple.opacity(0.18)))
-            context.stroke(
-                path, with: .color(.purple.opacity(0.8)),
-                style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
-        }
-        if cutoutPoints.count > 0 {
-            var path = Path()
-            for (index, point) in cutoutPoints.enumerated() {
-                let p = CGPoint(
-                    x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
-                if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
-            }
-            context.stroke(path, with: .color(.purple), lineWidth: 2)
-        }
-    }
-
-    private var legend: some View {
-        HStack(spacing: 6) {
-            Picker("Layer", selection: $heatLayer) {
-                ForEach(SurveyHeatLayer.allCases) { layer in
-                    Text(layer.title).tag(layer)
-                }
-            }
-            .labelsHidden()
-            .controlSize(.small)
-            .frame(width: 124)
-            if heatLayer.isCategorical {
-                ForEach(SurveyHeatLayer.categoricalBands, id: \.rawValue) { band in
-                    HStack(spacing: 3) {
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(bandColor(band.rawValue))
-                            .frame(width: 10, height: 7)
-                        Text(bandLegendTitle(band))
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
-                }
-            } else {
-                Text("\(Int(heatScale.lower))")
-                    .font(.caption2).foregroundColor(.secondary)
-                LinearGradient(
-                    colors: [.red, .orange, .yellow, .green], startPoint: .leading,
-                    endPoint: .trailing
-                )
-                .frame(width: 110, height: 7)
-                .clipShape(Capsule())
-                Text(
-                    heatLayer.unit.isEmpty
-                        ? "\(Int(heatScale.upper))"
-                        : "\(Int(heatScale.upper)) \(heatLayer.unit)"
-                )
-                .font(.caption2)
-                .foregroundColor(.secondary)
-                if heatScale.isMeasured {
-                    Text("· measured scale").font(.caption2).foregroundColor(.secondary)
-                }
-                if mode != .predictive {
-                    Text("· grey = no measurement").font(.caption2).foregroundColor(.secondary)
-                }
-            }
-            Text(
-                heatLayer.isCategorical
-                    ? (mode == .predictive
-                        ? "· from placed APs" : "· from survey points")
-                    : (heatLayer == .throughput && mode == .predictive
-                        ? "· estimated from measured curve"
-                        : (heatLayer.isMeasured ? "· from survey points" : "· from placed APs"))
-            )
-            .font(.caption2)
-            .foregroundColor(.secondary)
-            Text("· walls/rooms -8 dB").font(.caption2).foregroundColor(.secondary)
-            if mode == .predictive { Text("· predictive").font(.caption2).foregroundColor(.purple) }
-            if survey.requirement.isEnabled {
-                Text("· red ring = fails requirement").font(.caption2).foregroundColor(.red)
-            }
-        }
-        .padding(DesignToken.Spacing.small)
-        .appCardSurface(radius: Theme.Radius.control)
-    }
-
     /// Height of the plan in metres. The width is the calibrated scale, so an
     /// imported image contributes its own aspect ratio and a blank plan falls
     /// back to its default footprint. Coverage prediction needs it because the
@@ -1598,243 +873,6 @@ struct SurveyView: View {
     }
 
     /// One-metre grid for hand-drawn plans, with a label every two metres.
-    private func drawPlanGrid(context: GraphicsContext, rect: CGRect) {
-        // The sheet is drawn before the grid: on the dark window a bare grid
-        // read as empty space, and it was impossible to tell where the plan
-        // ended and where a click would land.
-        context.fill(Path(rect), with: .color(Color(nsColor: .controlBackgroundColor)))
-        let widthMeters = survey.project.planWidthMeters ?? 12
-        let heightMeters = resolvedPlanHeightMeters
-        var grid = Path()
-        let columns = Int(widthMeters.rounded())
-        let rows = Int(heightMeters.rounded())
-        for column in 0...max(1, columns) {
-            let x = rect.minX + CGFloat(Double(column) / widthMeters) * rect.width
-            grid.move(to: CGPoint(x: x, y: rect.minY))
-            grid.addLine(to: CGPoint(x: x, y: rect.maxY))
-        }
-        for row in 0...max(1, rows) {
-            let y = rect.minY + CGFloat(Double(row) / heightMeters) * rect.height
-            grid.move(to: CGPoint(x: rect.minX, y: y))
-            grid.addLine(to: CGPoint(x: rect.maxX, y: y))
-        }
-        context.stroke(grid, with: .color(.secondary.opacity(0.16)), lineWidth: 0.5)
-
-        var border = Path(rect)
-        border.closeSubpath()
-        context.stroke(border, with: .color(.secondary.opacity(0.35)), lineWidth: 1)
-
-        for column in stride(from: 0, through: columns, by: 2) {
-            let x = rect.minX + CGFloat(Double(column) / widthMeters) * rect.width
-            context.draw(
-                Text("\(column) m").font(.system(size: 8)).foregroundColor(.secondary),
-                at: CGPoint(x: x, y: rect.maxY + 7))
-        }
-        for row in stride(from: 0, through: rows, by: 2) {
-            let y = rect.minY + CGFloat(Double(row) / heightMeters) * rect.height
-            context.draw(
-                Text("\(row) m").font(.system(size: 8)).foregroundColor(.secondary),
-                at: CGPoint(x: rect.minX - 12, y: y), anchor: .trailing)
-        }
-    }
-
     /// Nil means the point has no reading for the painted layer, so the dot
     /// marks where a sample is without claiming a colour for it.
-    private func drawSample(
-        context: GraphicsContext, at point: CGPoint, rssi: Int?,
-        scale: HeatPalette.Scale = .standard
-    ) {
-        let color = rssi.map { heatColor($0, scale: scale) } ?? Color.secondary.opacity(0.7)
-        context.fill(
-            Path(ellipseIn: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)),
-            with: .color(color)
-        )
-        context.stroke(
-            Path(ellipseIn: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)),
-            with: .color(.white.opacity(0.8)),
-            lineWidth: 1
-        )
-    }
-
-    private func drawWalls(context: GraphicsContext, rect: CGRect) {
-        for wall in survey.walls {
-            var path = Path()
-            path.move(to: CGPoint(x: rect.minX + wall.x1 * rect.width, y: rect.minY + wall.y1 * rect.height))
-            path.addLine(
-                to: CGPoint(x: rect.minX + wall.x2 * rect.width, y: rect.minY + wall.y2 * rect.height)
-            )
-            context.stroke(path, with: .color(.orange.opacity(0.9)), lineWidth: 2.5)
-        }
-        if let start = pendingWallStart {
-            context.stroke(
-                Path(
-                    ellipseIn: CGRect(
-                        x: rect.minX + start.x * rect.width - 5,
-                        y: rect.minY + start.y * rect.height - 5,
-                        width: 10, height: 10
-                    )),
-                with: .color(.orange),
-                lineWidth: 2
-            )
-        }
-    }
-
-    private func heatColor(
-        _ value: Int, scale: HeatPalette.Scale = .standard
-    ) -> Color {
-        // The band layer holds a category, so its cells take one of four fixed
-        // colours instead of a position on the dBm ramp.
-        if heatLayer.isCategorical {
-            let (r, g, b) = HeatPalette.bandRGB(value)
-            return Color(red: r, green: g, blue: b)
-        }
-        let (r, g, b) = HeatPalette.rgb(Double(value), scale: scale)
-        return Color(red: r, green: g, blue: b)
-    }
-
-    private func bandColor(_ band: Int) -> Color {
-        let (r, g, b) = HeatPalette.bandRGB(band)
-        return Color(red: r, green: g, blue: b)
-    }
-
-    private func bandLegendTitle(_ band: WiFiBand) -> String {
-        switch band {
-        case .band24: return String(localized: "2.4 GHz")
-        case .band5: return String(localized: "5 GHz")
-        case .band6: return String(localized: "6 GHz")
-        case .unknown: return String(localized: "Other")
-        }
-    }
-}
-
-/// Creates a hand-drawn plan: real metre dimensions, no image import.
-private struct BlankPlanSheet: View {
-    @ObservedObject var survey: SurveyViewModel
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var name = ""
-    @State private var width = "12"
-    @State private var height = "8"
-
-    private var widthValue: Double? {
-        Double(width.replacingOccurrences(of: ",", with: "."))
-    }
-
-    private var heightValue: Double? {
-        Double(height.replacingOccurrences(of: ",", with: "."))
-    }
-
-    private var isValid: Bool {
-        guard let widthValue, let heightValue else { return false }
-        return (3...200).contains(widthValue) && (3...200).contains(heightValue)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("New blank plan").font(.title3.bold())
-            Text(
-                "A metre grid you can draw on: add walls and rooms, place predictive APs and click to record signal. No floor-plan image needed."
-            )
-            .font(.caption)
-            .foregroundColor(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
-                GridRow {
-                    Text("Name").font(.caption).foregroundColor(.secondary)
-                    TextField(survey.project.name, text: $name)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 260)
-                }
-                GridRow {
-                    Text("Width (m)").font(.caption).foregroundColor(.secondary)
-                    TextField("12", text: $width)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 100)
-                }
-                GridRow {
-                    Text("Height (m)").font(.caption).foregroundColor(.secondary)
-                    TextField("8", text: $height)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 100)
-                }
-            }
-
-            Text("3–200 m per side. You can recalibrate later from Structure → Calibrate Scale.")
-                .font(.caption2)
-                .foregroundColor(.secondary)
-
-            HStack {
-                Button("Cancel") { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Create Plan") {
-                    guard let widthValue, let heightValue else { return }
-                    survey.createBlankPlan(
-                        name: name, widthMeters: widthValue, heightMeters: heightValue)
-                    dismiss()
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
-                .disabled(!isValid)
-            }
-        }
-        .padding(DesignToken.Layout.sheetPadding)
-        .frame(width: DesignToken.Layout.sheetWidthCompact)
-    }
-}
-
-/// AppKit bridge for trackpad and wheel scrolling on the plan. SwiftUI has no
-/// scroll-wheel modifier on macOS 13, so the plan listens through a local event
-/// monitor and only consumes scrolls that land on its own frame; the rest of
-/// the window keeps scrolling normally.
-private struct PlanScrollCatcher: NSViewRepresentable {
-    var onScroll: (CGSize) -> Void
-
-    func makeNSView(context: Context) -> CatcherView {
-        let view = CatcherView()
-        view.onScroll = onScroll
-        return view
-    }
-
-    func updateNSView(_ view: CatcherView, context: Context) {
-        view.onScroll = onScroll
-    }
-
-    final class CatcherView: NSView {
-        var onScroll: ((CGSize) -> Void)?
-        private var monitor: Any?
-
-        override func viewWillMove(toWindow newWindow: NSWindow?) {
-            if newWindow == nil { removeMonitor() }
-            super.viewWillMove(toWindow: newWindow)
-        }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            removeMonitor()
-            guard window != nil else { return }
-            monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) {
-                [weak self] event in
-                guard let self, let window = self.window, event.window === window else {
-                    return event
-                }
-                guard self.bounds.contains(self.convert(event.locationInWindow, from: nil))
-                else { return event }
-                self.onScroll?(
-                    CGSize(
-                        width: event.scrollingDeltaX, height: event.scrollingDeltaY))
-                return nil
-            }
-        }
-
-        private func removeMonitor() {
-            if let monitor { NSEvent.removeMonitor(monitor) }
-            monitor = nil
-        }
-
-        /// The plan itself handles clicks and drags; this view only observes
-        /// scrolls, so it never takes a hit test.
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-    }
 }

@@ -162,15 +162,8 @@ struct SurveyHeatmapRequest: Sendable {
             // strongest placed AP's band; a measured walk paints the band of
             // the nearest survey point.
             if predictiveMode {
-                guard !accessPoints.isEmpty else { return nil }
-                let predictions = SurveyPredictor.predictions(
-                    x: nx, y: ny, accessPoints: accessPoints, walls: walls,
-                    obstacles: obstacles, planWidthMeters: planWidthMeters,
-                    planHeightMeters: planHeightMeters, calibrationDb: calibrationDb,
-                    cutouts: cutouts)
-                guard let strongest = predictions.max(by: { $0.rssi < $1.rssi }) else {
-                    return nil
-                }
+                guard let strongest = predictions(x: nx, y: ny).max(by: { $0.rssi < $1.rssi })
+                else { return nil }
                 return SurveyHeatLayer.bandIndex(
                     forAccessPointBand: strongest.accessPoint.band)
             }
@@ -181,16 +174,9 @@ struct SurveyHeatmapRequest: Sendable {
                 // G13 Scope A: a planned cell gets a rate only from the
                 // measured curve, and only when the strongest predicted radio's
                 // level falls inside the range the walk actually covered.
-                guard let curve = throughputCurve, curve.isUsable, !accessPoints.isEmpty
+                guard let curve = throughputCurve, curve.isUsable,
+                    let strongest = predictions(x: nx, y: ny).max(by: { $0.rssi < $1.rssi })
                 else { return nil }
-                let predictions = SurveyPredictor.predictions(
-                    x: nx, y: ny, accessPoints: accessPoints, walls: walls,
-                    obstacles: obstacles, planWidthMeters: planWidthMeters,
-                    planHeightMeters: planHeightMeters, calibrationDb: calibrationDb,
-                    cutouts: cutouts)
-                guard let strongest = predictions.max(by: { $0.rssi < $1.rssi }) else {
-                    return nil
-                }
                 return curve.throughput(forRssi: strongest.rssi).map { Int($0.rounded()) }
             }
             // Measured mode paints only points where the user ran a test.
@@ -203,17 +189,25 @@ struct SurveyHeatmapRequest: Sendable {
                 value: { SurveyHeatLayer.measuredValue($0, layer: layer) ?? 0 },
                 appliesWallLoss: false)
         case .apCount, .interference:
-            guard predictiveMode, !accessPoints.isEmpty else { return nil }
-            let predictions = SurveyPredictor.predictions(
-                x: nx, y: ny, accessPoints: accessPoints, walls: walls,
-                obstacles: obstacles, planWidthMeters: planWidthMeters,
-                planHeightMeters: planHeightMeters, calibrationDb: calibrationDb,
-                cutouts: cutouts)
+            guard predictiveMode else { return nil }
+            let predicted = predictions(x: nx, y: ny)
+            guard !predicted.isEmpty else { return nil }
             if layer == .apCount {
                 return SurveyHeatMetrics.accessPointCount(
-                    predictions, thresholdDbm: apCountThresholdDbm)
+                    predicted, thresholdDbm: apCountThresholdDbm)
             }
-            return SurveyHeatMetrics.interferenceDb(predictions)
+            return SurveyHeatMetrics.interferenceDb(predicted)
         }
+    }
+
+    /// The placed radios predicted at a cell. Three layers (band, throughput,
+    /// AP count/interference) each wrote this prediction call out in full.
+    private func predictions(x: Double, y: Double) -> [SurveyPredictor.Prediction] {
+        guard !accessPoints.isEmpty else { return [] }
+        return SurveyPredictor.predictions(
+            x: x, y: y, accessPoints: accessPoints, walls: walls,
+            obstacles: obstacles, planWidthMeters: planWidthMeters,
+            planHeightMeters: planHeightMeters, calibrationDb: calibrationDb,
+            cutouts: cutouts)
     }
 }

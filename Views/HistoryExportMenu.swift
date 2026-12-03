@@ -88,6 +88,6 @@ struct HistoryExportMenu: View {
     }
 
     private func escape(_ value: String) -> String {
-        value.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+        value.htmlEscaped
     }
 }

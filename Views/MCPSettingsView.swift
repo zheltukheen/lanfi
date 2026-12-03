@@ -148,7 +148,7 @@ struct MCPSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding(DesignToken.Spacing.medium)
+        .padding(DesignToken.Spacing.large)
     }
 
     private func copy(_ text: String) {

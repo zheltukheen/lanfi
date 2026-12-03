@@ -162,8 +162,8 @@ struct ProtocolsView: View {
 
                 VStack(spacing: 8) {
                     Image(systemName: "square.stack.3d.up")
-                        .font(.system(size: 34))
-                        .foregroundColor(.secondary.opacity(0.35))
+                        .font(Theme.Typography.emptyStateIcon)
+                        .foregroundColor(Theme.Surface.emptyStateGlyph)
                     Text("Select a network to inspect its protocol blocks")
                         .font(.headline)
                     Text(
@@ -175,7 +175,7 @@ struct ProtocolsView: View {
                     .frame(maxWidth: 480)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
+                .padding(.vertical, DesignToken.Layout.contentPadding)
             }
             .padding(DesignToken.Spacing.card)
         }

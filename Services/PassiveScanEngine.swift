@@ -221,7 +221,7 @@ actor PassiveScanEngine {
     private func hop(interface: CWInterface, to item: ScanChannelPlanItem) -> PassiveScanChannelVerdict {
         guard let channels = interface.supportedWLANChannels() else { return .unreadable }
         let exact = channels.first {
-            $0.channelNumber == item.channel && Self.band($0.channelBand) == item.band
+            $0.channelNumber == item.channel && WiFiBand(channelBand: $0.channelBand) == item.band
         }
         guard let channel = exact ?? channels.first(where: { $0.channelNumber == item.channel })
         else { return .channelUnsupported }
@@ -236,16 +236,7 @@ actor PassiveScanEngine {
         return PassiveScanChannelCheck.verdict(
             plannedChannel: item.channel, plannedBand: item.band,
             actualChannel: actual?.channelNumber,
-            actualBand: actual.map { Self.band($0.channelBand) } ?? .unknown)
-    }
-
-    private static func band(_ band: CWChannelBand?) -> WiFiBand {
-        switch band {
-        case .band2GHz: return .band24
-        case .band5GHz: return .band5
-        case .band6GHz: return .band6
-        default: return .unknown
-        }
+            actualBand: WiFiBand(channelBand: actual?.channelBand) ?? .unknown)
     }
 
     // MARK: - Beacon mapping

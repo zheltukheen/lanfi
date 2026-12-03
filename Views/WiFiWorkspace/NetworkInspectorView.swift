@@ -268,8 +268,8 @@ struct NetworkInspectorView: View {
                     VStack(spacing: 16) {
                         Spacer()
                         Image(systemName: "wifi.circle")
-                            .font(.system(size: 64))
-                            .foregroundColor(.secondary.opacity(0.2))
+                            .font(Theme.Typography.emptyStateIcon)
+                            .foregroundColor(Theme.Surface.emptyStateGlyph)
                         Text("Select a network to view details")
                             .foregroundColor(.secondary)
                         Spacer()

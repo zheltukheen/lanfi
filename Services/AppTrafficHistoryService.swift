@@ -17,38 +17,26 @@ final class AppTrafficHistoryModel: ObservableObject {
     @Published private(set) var isSampling = false
     @Published private(set) var lastSampleAt: Date?
 
-    private var timer: Timer?
+    private let poller = RepeatingTimer()
     private var isSampleInFlight = false
 
-    private var fileURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LanFi", isDirectory: true)
-            .appendingPathComponent("app-traffic-history.json")
-    }
+    private let file = LocalJSONFile<AppTrafficHistory>(
+        url: LanFiPaths.support().appendingPathComponent("app-traffic-history.json"))
 
     /// Same opt-in switch the Process Traffic screen uses.
     private var isEnabled: Bool {
         UserDefaults.standard.bool(forKey: AppSettingsKey.processTrafficEnabled.rawValue)
     }
 
-    deinit {
-        timer?.invalidate()
-    }
-
     func start() {
-        guard timer == nil else { return }
         load()
-        let timer = Timer(timeInterval: Self.sampleInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in await self?.sample() }
+        poller.start(interval: Self.sampleInterval, tolerance: 0.4) { [weak self] in
+            await self?.sample()
         }
-        timer.tolerance = Self.sampleInterval * 0.4
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        poller.stop()
     }
 
     var topAppsToday: [(app: String, volume: TrafficVolume)] {
@@ -99,16 +87,10 @@ final class AppTrafficHistoryModel: ObservableObject {
     // MARK: - Persistence
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL),
-            let decoded = try? JSONDecoder().decode(AppTrafficHistory.self, from: data)
-        else { return }
-        history = decoded
+        if let decoded = file.load() { history = decoded }
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(history) else { return }
-        try? FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: fileURL, options: .atomic)
+        file.save(history)
     }
 }

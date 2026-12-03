@@ -240,10 +240,7 @@ final class SurveyStore {
     private let directory: URL
 
     init(directory: URL? = nil) {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let base = directory ?? support.appendingPathComponent("LanFi/Surveys", isDirectory: true)
-        self.directory = base
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        self.directory = LanFiPaths.support(subdirectory: "Surveys", override: directory)
     }
 
     func latestProject() -> SurveyProject? {

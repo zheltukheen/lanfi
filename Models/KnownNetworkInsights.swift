@@ -187,25 +187,26 @@ enum KnownNetworksAnalysis {
 
     /// One row per SSID, with the strongest BSSID's live values.
     static func csv(rows: [KnownNetworkRow]) -> String {
-        var lines = [
-            "ssid,bssid,signal_dbm,channel,band,width_mhz,security,generation,ap_count"
-        ]
-        for row in rows {
-            let best = row.best
-            lines.append(
-                [
-                    escape(row.ssid),
-                    escape(best?.bssid ?? ""),
+        CSVDocument(
+            header: [
+                "ssid", "bssid", "signal_dbm", "channel", "band", "width_mhz",
+                "security", "generation", "ap_count",
+            ],
+            rows: rows.map { row in
+                let best = row.best
+                return [
+                    row.ssid,
+                    best?.bssid ?? "",
                     best.map { "\($0.signal)" } ?? "",
                     best.map { "\($0.channel)" } ?? "",
-                    escape(best?.bandLabel ?? ""),
+                    best?.bandLabel ?? "",
                     row.widthMHz.map(String.init) ?? "",
-                    escape(row.security.summary),
-                    escape(row.generationLabel),
+                    row.security.summary,
+                    row.generationLabel,
                     "\(row.bssidCount)",
-                ].joined(separator: ","))
-        }
-        return lines.joined(separator: "\n") + "\n"
+                ]
+            }
+        ).text
     }
 
     static func json(rows: [KnownNetworkRow]) -> Data {
@@ -228,10 +229,4 @@ enum KnownNetworksAnalysis {
                 withJSONObject: objects, options: [.prettyPrinted, .sortedKeys])) ?? Data("[]".utf8)
     }
 
-    private static func escape(_ value: String) -> String {
-        guard value.contains(",") || value.contains("\"") || value.contains("\n") else {
-            return value
-        }
-        return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
-    }
 }

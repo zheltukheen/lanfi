@@ -25,13 +25,12 @@ final class LinkAutomation: ObservableObject {
     }
 
     private var policy = LinkAutomationPolicy()
-    private var timer: Timer?
+    private let poller = RepeatingTimer()
     private var ports: [HardwarePort] = []
     private var isSampleInFlight = false
     private var wakeObserver: NSObjectProtocol?
 
     deinit {
-        timer?.invalidate()
         if let wakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
         }
@@ -44,26 +43,21 @@ final class LinkAutomation: ObservableObject {
     var wiredConnected: Bool { wiredInterface != nil }
 
     func start() {
-        guard timer == nil else { return }
+        guard poller.isRunning == false else { return }
         policy.isPaused = isPaused
-        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in await self?.sample() }
+        poller.start(interval: Self.pollInterval, tolerance: 0.3, immediately: true) { [weak self] in
+            await self?.sample()
         }
-        timer.tolerance = Self.pollInterval * 0.3
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
 
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in await self?.sample(afterWake: true) }
         }
-        Task { await sample() }
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        poller.stop()
         if let wakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
             self.wakeObserver = nil

@@ -176,9 +176,36 @@ public struct InformationElementParser {
         let rawHex: String
     }
 
-    private static func buildInformationElement(elementId: Int, length: Int, payload: Data) -> ElementDetails {
+    /// One dispatcher over five groups. It was a single 176-line switch that
+    /// mixed SSID identity, radio capabilities, security and vendor blocks, so
+    /// adding a capability meant scrolling past everything else.
+    private static func buildInformationElement(
+        elementId: Int, length: Int, payload: Data
+    ) -> ElementDetails {
         let rawHex = hexString(payload)
+        if let details =
+            identityDetails(elementId, payload, rawHex)
+            ?? radioDetails(elementId, payload, rawHex)
+            ?? securityDetails(elementId, payload, rawHex)
+            ?? neighborDetails(elementId, payload, rawHex)
+            ?? vendorDetails(elementId, payload, rawHex)
+        {
+            return details
+        }
+        return raw(defaultElementName(for: elementId), rawHex)
+    }
 
+    private static func raw(_ name: String, _ rawHex: String) -> ElementDetails {
+        ElementDetails(
+            name: name, summary: "Raw: \(rawHex)", detailLines: ["Raw: \(rawHex)"], rawHex: rawHex)
+    }
+
+    // MARK: - Element groups
+
+    /// SSID, channel, DTIM, country and the two power elements.
+    private static func identityDetails(
+        _ elementId: Int, _ payload: Data, _ rawHex: String
+    ) -> ElementDetails? {
         switch elementId {
         case 0:
             let ssid = decodeSSID(payload)
@@ -216,7 +243,8 @@ public struct InformationElementParser {
         case 7:
             let countryInfo = decodeCountryDetails(payload)
             return ElementDetails(
-                name: "Country", summary: countryInfo.summary, detailLines: countryInfo.detailLines, rawHex: rawHex)
+                name: "Country", summary: countryInfo.summary, detailLines: countryInfo.detailLines,
+                rawHex: rawHex)
         case 32:
             let value = payload.first.map { Int($0) } ?? 0
             let summary = "\(value) dB"
@@ -239,24 +267,17 @@ public struct InformationElementParser {
                 ],
                 rawHex: rawHex
             )
-        case 48:
-            if let rsn = parseRsn(payload) {
-                var lines: [String] = []
-                lines.append("Group Cipher: \(rsn.groupCipher)")
-                lines.append("Pairwise Cipher(s): \(rsn.pairwise.isEmpty ? "-" : rsn.pairwise.joined(separator: ", "))")
-                lines.append("AKM Suite(s): \(rsn.akms.isEmpty ? "-" : rsn.akms.joined(separator: ", "))")
-                if !rsn.capabilities.isEmpty {
-                    lines.append("RSN Capabilities: \(rsn.capabilities.joined(separator: ", "))")
-                }
-                return ElementDetails(
-                    name: "RSNE",
-                    summary: rsn.summary,
-                    detailLines: lines,
-                    rawHex: rawHex
-                )
-            }
-            return ElementDetails(
-                name: "RSNE", summary: "Raw: \(rawHex)", detailLines: ["Raw: \(rawHex)"], rawHex: rawHex)
+        default:
+            return nil
+        }
+    }
+
+    /// HT/VHT/HE capability and operation elements, the extended capabilities
+    /// element, BSS load and the multiple-BSSID element.
+    private static func radioDetails(
+        _ elementId: Int, _ payload: Data, _ rawHex: String
+    ) -> ElementDetails? {
+        switch elementId {
         case 71:
             let mbssid = decodeMultipleBssid(payload)
             return ElementDetails(
@@ -297,18 +318,6 @@ public struct InformationElementParser {
                 detailLines: ["Extended Capabilities: \(summary)"],
                 rawHex: rawHex
             )
-        case 201:
-            let neighbors = ReducedNeighborReport.parse(payload)
-            let sixGHz = neighbors.filter(\.isSixGHz)
-            let summary =
-                neighbors.isEmpty
-                ? "Reduced Neighbor Report"
-                : "\(neighbors.count) neighbour\(neighbors.count == 1 ? "" : "s")"
-                    + (sixGHz.isEmpty ? "" : " · \(sixGHz.count) on 6 GHz")
-            var lines = neighbors.map { "\($0.bandLabel) · \($0.summary)" }
-            if lines.isEmpty { lines = ["Raw: \(rawHex)"] }
-            return ElementDetails(
-                name: "Reduced Neighbor Report", summary: summary, detailLines: lines, rawHex: rawHex)
         case 193:
             let extendedLoad = decodeExtendedBssLoad(payload)
             return ElementDetails(
@@ -341,17 +350,66 @@ public struct InformationElementParser {
                 detailLines: ["Transmit Power Envelope: \(summary)"],
                 rawHex: rawHex
             )
+        default:
+            return nil
+        }
+    }
+
+    private static func securityDetails(
+        _ elementId: Int, _ payload: Data, _ rawHex: String
+    ) -> ElementDetails? {
+        guard elementId == 48 else { return nil }
+        guard let rsn = parseRsn(payload) else { return raw("RSNE", rawHex) }
+        var lines: [String] = []
+        lines.append("Group Cipher: \(rsn.groupCipher)")
+        lines.append(
+            "Pairwise Cipher(s): \(rsn.pairwise.isEmpty ? "-" : rsn.pairwise.joined(separator: ", "))")
+        lines.append("AKM Suite(s): \(rsn.akms.isEmpty ? "-" : rsn.akms.joined(separator: ", "))")
+        if !rsn.capabilities.isEmpty {
+            lines.append("RSN Capabilities: \(rsn.capabilities.joined(separator: ", "))")
+        }
+        return ElementDetails(
+            name: "RSNE",
+            summary: rsn.summary,
+            detailLines: lines,
+            rawHex: rawHex
+        )
+    }
+
+    private static func neighborDetails(
+        _ elementId: Int, _ payload: Data, _ rawHex: String
+    ) -> ElementDetails? {
+        guard elementId == 201 else { return nil }
+        let neighbors = ReducedNeighborReport.parse(payload)
+        let sixGHz = neighbors.filter(\.isSixGHz)
+        let summary =
+            neighbors.isEmpty
+            ? "Reduced Neighbor Report"
+            : "\(neighbors.count) neighbour\(neighbors.count == 1 ? "" : "s")"
+                + (sixGHz.isEmpty ? "" : " · \(sixGHz.count) on 6 GHz")
+        var lines = neighbors.map { "\($0.bandLabel) · \($0.summary)" }
+        if lines.isEmpty { lines = ["Raw: \(rawHex)"] }
+        return ElementDetails(
+            name: "Reduced Neighbor Report", summary: summary, detailLines: lines, rawHex: rawHex)
+    }
+
+    /// Vendor-specific and the extension-element container, which decode into
+    /// their own (name, summary, lines) triples.
+    private static func vendorDetails(
+        _ elementId: Int, _ payload: Data, _ rawHex: String
+    ) -> ElementDetails? {
+        switch elementId {
         case 221:
             let vendor = decodeVendorSpecific(payload)
             return ElementDetails(
-                name: vendor.name, summary: vendor.summary, detailLines: vendor.detailLines, rawHex: rawHex)
+                name: vendor.name, summary: vendor.summary, detailLines: vendor.detailLines,
+                rawHex: rawHex)
         case 255:
             let ext = decodeExtensionElement(payload)
-            return ElementDetails(name: ext.name, summary: ext.summary, detailLines: ext.detailLines, rawHex: rawHex)
-        default:
-            let name = defaultElementName(for: elementId)
             return ElementDetails(
-                name: name, summary: "Raw: \(rawHex)", detailLines: ["Raw: \(rawHex)"], rawHex: rawHex)
+                name: ext.name, summary: ext.summary, detailLines: ext.detailLines, rawHex: rawHex)
+        default:
+            return nil
         }
     }
 
@@ -1452,14 +1510,5 @@ public struct InformationElementParser {
         let hex = bytes.map { String(format: "%02X", $0) }.joined(separator: " ")
         if data.count > limit { return "\(hex) …" }
         return hex
-    }
-
-    private static func estimateBeaconAirtime(beaconInterval: Int?, beaconRate: Double?) -> Double? {
-        guard let beaconInterval, beaconInterval > 0, let beaconRate, beaconRate > 0 else { return nil }
-        let beaconSizeBytes = 300.0
-        let airtimeMs = (beaconSizeBytes * 8.0) / (beaconRate * 1_000_000.0) * 1000.0
-        let beaconsPerSecond = 1000.0 / Double(beaconInterval)
-        let airtimePerSecondMs = airtimeMs * beaconsPerSecond
-        return airtimePerSecondMs > 0 ? airtimePerSecondMs : nil
     }
 }

@@ -3305,3 +3305,14 @@
 "Could not read the radio's channel back after tuning to %@; that channel's result is unverified." = "Не удалось прочитать фактический канал после переключения на %@; результат этого канала не подтверждён.";
 "macOS accepted the channel change but the radio stayed on %@ instead of %@. Some Macs with the Apple N1 Wi-Fi chip (MacBook Pro M5 Pro/Max, MacBook Air M5) or A18 Pro (MacBook Neo) on macOS Tahoe do this, and the capture would describe the previous channel. LanFi stopped instead of showing a wrong scan; use an active scan or a Mac without those chips." = "macOS принял смену канала, но радио осталось на %@ вместо %@. На некоторых Mac с чипом Apple N1 (MacBook Pro M5 Pro/Max, MacBook Air M5) или A18 Pro (MacBook Neo) под macOS Tahoe это происходит, и захват описал бы предыдущий канал. LanFi остановился, чтобы не показывать неверное сканирование; используйте активное сканирование или Mac без этих чипов.";
 "This BSS mixes older and WPA3 clients, so a fallback path stays open." = "Эта BSS принимает и старых клиентов, и WPA3, поэтому путь отката остаётся открытым.";
+"Edit" = "Изменить";
+"Finish editing targets" = "Завершить редактирование целей";
+"Edit targets" = "Редактировать цели";
+"Turn Off" = "Отключить";
+"Turn On" = "Включить";
+"Remove target?" = "Удалить цель?";
+"Remove %lld targets?" = "Удалить цели (%lld)?";
+"Remove %lld targets" = "Удалить цели (%lld)";
+"Its check history is deleted too." = "История проверок также будет удалена.";
+"Their check history is deleted too." = "История проверок всех выбранных целей также будет удалена.";
+"%lld selected" = "Выбрано: %lld";

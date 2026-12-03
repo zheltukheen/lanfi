@@ -15,20 +15,9 @@ enum HardwareInventory {
     ]
 
     static func detect() async -> [DetectedHardware] {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
-        process.arguments = ["SPUSBDataType", "-json"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            process.waitUntilExit()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            return parse(data)
-        } catch {
-            return []
-        }
+        guard let result = try? ChildProcessIO.run("/usr/sbin/system_profiler", ["SPUSBDataType", "-json"])
+        else { return [] }
+        return parse(result.stdout)
     }
 
     static func parse(_ data: Data) -> [DetectedHardware] {

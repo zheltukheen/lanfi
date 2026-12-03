@@ -3269,3 +3269,14 @@
 "Could not read the radio's channel back after tuning to %@; that channel's result is unverified." = "Could not read the radio's channel back after tuning to %@; that channel's result is unverified.";
 "macOS accepted the channel change but the radio stayed on %@ instead of %@. Some Macs with the Apple N1 Wi-Fi chip (MacBook Pro M5 Pro/Max, MacBook Air M5) or A18 Pro (MacBook Neo) on macOS Tahoe do this, and the capture would describe the previous channel. LanFi stopped instead of showing a wrong scan; use an active scan or a Mac without those chips." = "macOS accepted the channel change but the radio stayed on %@ instead of %@. Some Macs with the Apple N1 Wi-Fi chip (MacBook Pro M5 Pro/Max, MacBook Air M5) or A18 Pro (MacBook Neo) on macOS Tahoe do this, and the capture would describe the previous channel. LanFi stopped instead of showing a wrong scan; use an active scan or a Mac without those chips.";
 "This BSS mixes older and WPA3 clients, so a fallback path stays open." = "This BSS mixes older and WPA3 clients, so a fallback path stays open.";
+"Edit" = "Edit";
+"Finish editing targets" = "Finish editing targets";
+"Edit targets" = "Edit targets";
+"Turn Off" = "Turn Off";
+"Turn On" = "Turn On";
+"Remove target?" = "Remove target?";
+"Remove %lld targets?" = "Remove %lld targets?";
+"Remove %lld targets" = "Remove %lld targets";
+"Its check history is deleted too." = "Its check history is deleted too.";
+"Their check history is deleted too." = "Their check history is deleted too.";
+"%lld selected" = "%lld selected";

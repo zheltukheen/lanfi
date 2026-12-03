@@ -300,8 +300,8 @@ struct HardwareSpectrumView: View {
     private var emptyState: some View {
         VStack(spacing: 14) {
             Image(systemName: "waveform.path.ecg")
-                .font(.system(size: 44))
-                .foregroundColor(.secondary.opacity(0.4))
+                .font(Theme.Typography.emptyStateIcon)
+                .foregroundColor(Theme.Surface.emptyStateGlyph)
             Text("No hardware spectrum source connected")
                 .font(.headline)
             Group {

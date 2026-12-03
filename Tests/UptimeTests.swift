@@ -93,6 +93,35 @@ final class UptimeTests: XCTestCase {
         XCTAssertEqual(events[1], "API is back up")
     }
 
+    func testBulkRemovalDropsTargetsAndTheirChecksInOneSave() async {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = UptimeStore(directory: directory)
+        let first = UptimeTarget.make(
+            name: "API", address: "https://example.com", kind: .http, intervalMinutes: 5)!
+        let second = UptimeTarget.make(
+            name: "DNS", address: "example.com", kind: .dns, intervalMinutes: 5)!
+        let kept = UptimeTarget.make(
+            name: "GitHub", address: "https://github.com", kind: .http, intervalMinutes: 5)!
+        store.save(UptimeStoreSnapshot(targets: [first, second, kept], checks: []))
+        let monitor = UptimeMonitor(
+            store: store, checker: ScriptedUptimeChecker(results: []),
+            notifier: RecordingUserNotifier(), startAutomatically: false)
+
+        await monitor.checkNow(first.id)
+        await monitor.checkNow(second.id)
+        await monitor.checkNow(kept.id)
+        XCTAssertEqual(monitor.checks.count, 3)
+
+        monitor.remove(ids: [first.id, second.id])
+
+        XCTAssertEqual(monitor.targets.map(\.id), [kept.id])
+        XCTAssertEqual(monitor.checks.map(\.targetID), [kept.id])
+        let loaded = store.load()
+        XCTAssertEqual(loaded.targets.map(\.id), [kept.id])
+        XCTAssertEqual(loaded.checks.map(\.targetID), [kept.id])
+    }
+
     private func temporaryDirectory() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("lanfi-uptime-\(UUID().uuidString)", isDirectory: true)

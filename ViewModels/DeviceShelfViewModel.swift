@@ -220,39 +220,8 @@ final class DeviceShelfViewModel: ObservableObject {
     }
 
     private func jsonRow(for device: ShelfDevice) -> [String: Any] {
-        var row: [String: Any] = [:]
-        row["name"] = device.displayName
-        row["ip"] = device.ip
-        row["category"] = device.category.rawValue
-        row["online"] = device.isOnline
-        row["openPorts"] = device.openPorts.map(Int.init)
-        row["favourite"] = device.isFavourite
-        row["riskScore"] = DeviceRiskCatalog.score(
-            for: DeviceRiskCatalog.findings(for: device.openPorts))
-        if let mac = device.mac { row["mac"] = mac }
-        if let vendor = device.vendor { row["vendor"] = vendor }
-        if let hostname = device.hostname { row["hostname"] = hostname }
-        if let model = device.model { row["model"] = model }
-        if let manufacturer = device.manufacturer { row["manufacturer"] = manufacturer }
-        if let version = device.version { row["version"] = version }
-        if let role = device.role { row["role"] = role }
-        if let services = device.services, !services.isEmpty { row["services"] = services }
-        if let availability = device.availabilityPercent {
-            row["availabilityPercent"] = (availability * 10).rounded() / 10
-        }
+        var row = device.jsonRow(day: Self.day)
         if let notes = device.notes { row["notes"] = notes }
-        if let assetTag = device.assetTag { row["assetTag"] = assetTag }
-        if let serial = device.serialNumber { row["serialNumber"] = serial }
-        if let location = device.location { row["location"] = location }
-        if let purchase = device.purchaseDate {
-            row["purchaseDate"] = Self.day.string(from: purchase)
-        }
-        if let end = device.warrantyEnd {
-            row["warrantyEnd"] = Self.day.string(from: end)
-            row["warrantyStatus"] = device.warranty.title
-        }
-        row["firstSeen"] = ISOTime.string(from: device.firstSeen)
-        row["lastSeen"] = ISOTime.string(from: device.lastSeen)
         return row
     }
 

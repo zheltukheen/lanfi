@@ -92,9 +92,9 @@ enum CombinedReportExporter {
         return section(
             "Scan",
             """
-            <table><thead><tr><th>SSID</th><th>Alias</th><th>BSSID</th><th>Band</th><th>Channel</th>\
-            <th>Width</th><th>Signal</th><th>Quality</th><th>Security</th></tr></thead>\
-            <tbody>\(body)</tbody></table>
+            \(table(
+                ["SSID", "Alias", "BSSID", "Band", "Channel", "Width", "Signal", "Quality", "Security"],
+                body))
             """)
     }
 
@@ -110,8 +110,7 @@ enum CombinedReportExporter {
         return section(
             "Decoded fields",
             """
-            <table><thead><tr><th>SSID</th><th>BSSID</th><th>Key</th><th>Field</th>\
-            <th>Value</th></tr></thead><tbody>\(body)</tbody></table>
+            \(table(["SSID", "BSSID", "Key", "Field", "Value"], body))
             """)
     }
 
@@ -127,8 +126,9 @@ enum CombinedReportExporter {
             \(roamingHTML(survey))
             \(accessPointsHTML(survey))
             \(verdictHTML(survey))
-            <table><thead><tr><th>Average</th><th>Strongest</th><th>Weakest</th></tr></thead>\
-            <tbody><tr><td>\(average)</td><td>\(strongest)</td><td>\(weakest)</td></tr></tbody></table>
+            \(table(
+                ["Average", "Strongest", "Weakest"],
+                "<tr><td>\(average)</td><td>\(strongest)</td><td>\(weakest)</td></tr>"))
             """)
     }
 
@@ -190,8 +190,7 @@ enum CombinedReportExporter {
         return section(
             "Security",
             """
-            <table><thead><tr><th>Severity</th><th>Finding</th><th>Detail</th><th>BSSID</th></tr></thead>\
-            <tbody>\(body)</tbody></table>
+            \(table(["Severity", "Finding", "Detail", "BSSID"], body))
             """)
     }
 
@@ -204,9 +203,7 @@ enum CombinedReportExporter {
                 "<tr><td>\(escape(problem.title))</td><td>\(problem.count)</td>"
                     + "<td>\(escape(problem.range))</td></tr>"
             }.joined()
-            body +=
-                "<table><thead><tr><th>Problem</th><th>Times</th><th>When</th></tr></thead>"
-                + "<tbody>\(rows)</tbody></table>"
+            body += table(["Problem", "Times", "When"], rows)
         }
         return section("Reliability — \(summary.grade)", body)
     }
@@ -222,8 +219,7 @@ enum CombinedReportExporter {
         return section(
             "Diagnostics",
             """
-            <table><thead><tr><th>Check</th><th>Status</th><th>Value</th><th>Detail</th></tr></thead>\
-            <tbody>\(body)</tbody></table>
+            \(table(["Check", "Status", "Value", "Detail"], body))
             """)
     }
 
@@ -241,8 +237,8 @@ enum CombinedReportExporter {
         return section(
             "Speed history",
             """
-            <table><thead><tr><th>When</th><th>Down (Mbps)</th><th>Up (Mbps)</th><th>Latency (ms)</th>\
-            <th>Bufferbloat</th></tr></thead><tbody>\(body)</tbody></table>
+            \(table(
+                ["When", "Down (Mbps)", "Up (Mbps)", "Latency (ms)", "Bufferbloat"], body))
             """)
     }
 
@@ -257,30 +253,25 @@ enum CombinedReportExporter {
         return section(
             "Monitor events",
             """
-            <table><thead><tr><th>When</th><th>Event</th><th>Detail</th></tr></thead>\
-            <tbody>\(body)</tbody></table>
+            \(table(["When", "Event", "Detail"], body))
             """)
     }
 
     // MARK: - Helpers
+
+    /// One table shell for every section: the report had eight hand-written
+    /// table blocks, and they drifted in whitespace and wrapping.
+    private static func table(_ headers: [String], _ rows: String) -> String {
+        let head = headers.map { "<th>\($0)</th>" }.joined()
+        return "<table><thead><tr>\(head)</tr></thead><tbody>\(rows)</tbody></table>"
+    }
 
     private static func section(_ title: String, _ body: String) -> String {
         "<h2>\(escape(title))</h2>\n\(body)"
     }
 
     static func escape(_ value: String) -> String {
-        var result = ""
-        for character in value {
-            switch character {
-            case "&": result += "&amp;"
-            case "<": result += "&lt;"
-            case ">": result += "&gt;"
-            case "\"": result += "&quot;"
-            case "'": result += "&#39;"
-            default: result.append(character)
-            }
-        }
-        return result
+        value.htmlEscaped
     }
 
     private static func number(_ value: Double) -> String {

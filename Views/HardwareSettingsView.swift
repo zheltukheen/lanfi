@@ -148,7 +148,7 @@ struct HardwareSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding(DesignToken.Spacing.medium)
+        .padding(DesignToken.Spacing.large)
         .onAppear { if devices.isEmpty { refresh() } }
     }
 
