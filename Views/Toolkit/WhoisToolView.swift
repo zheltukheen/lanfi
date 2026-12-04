@@ -45,7 +45,7 @@ struct WhoisToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            HStack(spacing: 10) {
+            HStack(spacing: DesignToken.Spacing.compact) {
                 ToolTargetField(
                     text: $model.query, placeholder: "Domain or IP",
                     onSubmit: { model.run() }
@@ -79,7 +79,7 @@ struct WhoisToolView: View {
 
     private func header(_ report: WhoisReport) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(report.name)
                         .font(.title3.bold())
@@ -98,12 +98,12 @@ struct WhoisToolView: View {
                         .foregroundColor(.secondary)
                 }
                 if !report.statuses.isEmpty {
-                    HStack(spacing: 5) {
+                    HStack(spacing: DesignToken.Spacing.tight) {
                         ForEach(report.statuses, id: \.self) { status in
                             Text(status)
                                 .font(.caption2)
                                 .padding(.horizontal, DesignToken.Spacing.tight)
-                                .padding(.vertical, 2)
+                                .padding(.vertical, DesignToken.Spacing.hairline)
                                 .background(
                                     DesignToken.Surface.warningFill,
                                     in: RoundedRectangle(cornerRadius: DesignToken.Radius.badge))
@@ -116,7 +116,7 @@ struct WhoisToolView: View {
 
     private func details(_ report: WhoisReport) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Dates")
                 detailRow("Registered", report.registrationDate)
                 detailRow("Expires", report.expirationDate)

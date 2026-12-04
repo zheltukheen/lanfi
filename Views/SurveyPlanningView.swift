@@ -91,7 +91,7 @@ struct SurveyPlanningView: View {
                 activeContent
             }
         }
-        .appSheet(width: 780, minHeight: 540)
+        .appSheet(width: DesignToken.Layout.sheetWidthWide, minHeight: 540)
         .onAppear {
             widthText = String(format: "%.0f", survey.project.planWidthMeters ?? 20)
             heightText = String(format: "%.0f", survey.project.planHeightMeters ?? 12)
@@ -238,7 +238,7 @@ struct SurveyPlanningView: View {
                         Divider()
                         SectionLabel("Bill of materials")
                         ForEach(billOfMaterials) { line in
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.micro) {
                                 Text("\(line.quantity) ×")
                                     .font(.caption.monospacedDigit())
                                 Text(line.title)

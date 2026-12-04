@@ -20,7 +20,7 @@ struct SpeedTestToolView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 Picker("Mode", selection: $tab) {
                     ForEach(SpeedTestTab.allCases) { tab in
@@ -56,7 +56,7 @@ struct SpeedTestToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            HStack(spacing: 10) {
+            HStack(spacing: DesignToken.Spacing.compact) {
                 Text("Apple networkQuality")
                     .font(.callout.weight(.medium))
                 Text("No third-party service; results stay on this Mac.")
@@ -100,34 +100,34 @@ struct SpeedTestToolView: View {
     private func metrics(_ report: ThroughputReport) -> some View {
         ToolkitCard {
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 130), spacing: 16)],
+                columns: [GridItem(.adaptive(minimum: 130), spacing: DesignToken.Spacing.large)],
                 alignment: .leading,
-                spacing: 12
+                spacing: DesignToken.Spacing.medium
             ) {
                 ToolkitMetric(
                     title: "Download",
-                    value: report.downloadMbps.map { String(format: "%.0f Mbps", $0) } ?? "—")
+                    value: ToolkitFormat.megabitsPerSecond(report.downloadMbps))
                 ToolkitMetric(
                     title: "Upload",
-                    value: report.uploadMbps.map { String(format: "%.0f Mbps", $0) } ?? "—")
+                    value: ToolkitFormat.megabitsPerSecond(report.uploadMbps))
                 ToolkitMetric(
                     title: "Idle latency",
-                    value: report.latencyMilliseconds.map { String(format: "%.0f ms", $0) } ?? "—")
+                    value: ToolkitFormat.milliseconds(report.latencyMilliseconds))
                 ToolkitMetric(
                     title: "Responsiveness",
-                    value: report.responsiveness.map { String(format: "%.0f RPM", $0) } ?? "—")
+                    value: ToolkitFormat.roundTripsPerMinute(report.responsiveness))
             }
         }
     }
 
     private func gradeCard(_ report: ThroughputReport) -> some View {
         ToolkitCard {
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
                 Text(report.bufferbloatGrade ?? "—")
                     .font(.system(size: 42, weight: .bold, design: .rounded))
                     .foregroundColor(gradeColor(report.bufferbloatGrade))
                     .frame(width: 64)
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text(
                         String(
                             format: String(localized: "Bufferbloat %@"),
@@ -224,7 +224,7 @@ struct SpeedTestToolView: View {
                     }
                 }
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 140), spacing: 16)],
+                    columns: [GridItem(.adaptive(minimum: 140), spacing: DesignToken.Spacing.large)],
                     alignment: .leading,
                     spacing: DesignToken.Spacing.medium
                 ) {
@@ -248,9 +248,7 @@ struct SpeedTestToolView: View {
                         higherIsBetter: false)
                     ToolkitMetric(
                         title: "Average down",
-                        value: group.averageDownloadMbps.map {
-                            String(format: "%.0f Mbps", $0)
-                        } ?? "—")
+                        value: ToolkitFormat.megabitsPerSecond(group.averageDownloadMbps))
                 }
                 if let delta = group.downloadDeltaMbps {
                     Text(
@@ -274,7 +272,7 @@ struct SpeedTestToolView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             Text(value.map { String(format: "%.0f %@", $0, unit) } ?? "—")
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .font(DesignToken.Typography.metric)
                 .monospacedDigit()
             HStack(spacing: DesignToken.Spacing.tight) {
                 Text(title)
@@ -361,9 +359,7 @@ struct SpeedTestToolView: View {
                                 value: { .number($0.report.downloadMbps) }
                             ) { measurement in
                                 Text(
-                                    measurement.report.downloadMbps.map {
-                                        String(format: "%.0f Mbps", $0)
-                                    } ?? "—"
+                                    ToolkitFormat.megabitsPerSecond(measurement.report.downloadMbps)
                                 )
                                 .font(.caption.monospacedDigit())
                             },
@@ -372,9 +368,7 @@ struct SpeedTestToolView: View {
                                 value: { .number($0.report.uploadMbps) }
                             ) { measurement in
                                 Text(
-                                    measurement.report.uploadMbps.map {
-                                        String(format: "%.0f Mbps", $0)
-                                    } ?? "—"
+                                    ToolkitFormat.megabitsPerSecond(measurement.report.uploadMbps)
                                 )
                                 .font(.caption.monospacedDigit())
                             },
@@ -383,9 +377,7 @@ struct SpeedTestToolView: View {
                                 value: { .number($0.report.latencyMilliseconds) }
                             ) { measurement in
                                 Text(
-                                    measurement.report.latencyMilliseconds.map {
-                                        String(format: "%.0f ms", $0)
-                                    } ?? "—"
+                                    ToolkitFormat.milliseconds(measurement.report.latencyMilliseconds)
                                 )
                                 .font(.caption.monospacedDigit())
                             },

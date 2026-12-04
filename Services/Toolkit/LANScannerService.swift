@@ -106,17 +106,12 @@ struct LANScannerService {
     /// The global router can be a VPN. For a LAN scan, read the default route
     /// scoped to the chosen interface so the gateway is the Wi-Fi/Ethernet one.
     private func gateway(for interfaceName: String) -> String? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/sbin/route")
-        process.arguments = ["-n", "get", "-ifscope", interfaceName, "default"]
-        let output = Pipe()
-        process.standardOutput = output
-        process.standardError = Pipe()
-        guard (try? process.run()) != nil else { return nil }
-        process.waitUntilExit()
-        let text = String(
-            decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        for line in text.split(whereSeparator: \.isNewline) {
+        guard
+            let result = try? ChildProcessIO.run(
+                "/sbin/route", ["-n", "get", "-ifscope", interfaceName, "default"]),
+            result.status == 0
+        else { return nil }
+        for line in result.text.split(whereSeparator: \.isNewline) {
             let parts = line.split(separator: ":", maxSplits: 1)
             guard parts.count == 2, parts[0].trimmingCharacters(in: .whitespaces) == "gateway"
             else { continue }
@@ -278,27 +273,16 @@ enum ARPTableReader {
         guard FileManager.default.isExecutableFile(atPath: executable) else {
             throw LANScannerError.arpUnavailable("arp is unavailable")
         }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = ["-an"]
-        let output = Pipe()
-        let errors = Pipe()
-        process.standardOutput = output
-        process.standardError = errors
+        let result: ChildProcessIO.ResultWithError
         do {
-            try process.run()
+            result = try ChildProcessIO.runCapturingError(executable, ["-an"])
         } catch {
             throw LANScannerError.arpUnavailable(error.localizedDescription)
         }
-        process.waitUntilExit()
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        guard process.terminationStatus == 0 else {
-            let text = String(
-                decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self
-            ).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw LANScannerError.arpUnavailable(text)
+        guard result.status == 0 else {
+            throw LANScannerError.arpUnavailable(result.errorText)
         }
-        return String(decoding: data, as: UTF8.self)
+        return result.text
     }
 }
 

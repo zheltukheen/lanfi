@@ -68,12 +68,26 @@ enum TechnicalLocalizer {
         ("passed", "пройдено"),
     ]
 
-    static func localize(_ value: String) -> String {
+    /// Replace generated English status phrases with Russian ones.
+    ///
+    /// This used to run unconditionally, so an English (or German, French or
+    /// Chinese) interface showed Russian values in Protocols and Interfaces.
+    /// The replacements are Russian-only; every other language keeps the
+    /// English source, which is already the fallback the rest of the app uses.
+    static func localize(_ value: String, languageCode: String? = nil) -> String {
         guard !value.isEmpty else { return value }
+        let code = (languageCode ?? resolvedLanguageCode).lowercased()
+        guard code.hasPrefix("ru") else { return value }
         var result = value
         for (english, russian) in replacements where result.contains(english) {
             result = result.replacingOccurrences(of: english, with: russian)
         }
         return result
+    }
+
+    private static var resolvedLanguageCode: String {
+        Bundle.main.preferredLocalizations.first
+            ?? Locale.preferredLanguages.first
+            ?? "en"
     }
 }

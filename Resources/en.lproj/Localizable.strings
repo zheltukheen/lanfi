@@ -365,6 +365,7 @@
 "Radio is powered on" = "Radio is powered on";
 "Wi-Fi radio is off or unavailable" = "Wi-Fi radio is off or unavailable";
 "No active association" = "No active association";
+"Associated; the name needs Location access." = "Associated; the name needs Location access.";
 "Location permission may be required to read RSSI" = "Location permission may be required to read RSSI";
 "macOS did not report a DNS server" = "macOS did not report a DNS server";
 "Wi-Fi link, gateway, DNS, HTTPS and latency" = "Wi-Fi link, gateway, DNS, HTTPS and latency";
@@ -934,6 +935,7 @@
 "Speed" = "Speed";
 
 /* Internet check warnings */
+"%lld warning" = "%lld warning";
 "%lld warnings" = "%lld warnings";
 
 /* Internet check */
@@ -947,7 +949,9 @@
 "The full analyzer lives in the main LanFi window, where the scan table, insights, spectrum and survey already are." = "The full analyzer lives in the main LanFi window, where the scan table, insights, spectrum and survey already are.";
 "The full network list lives in the main LanFi window, where the scan table, insights, spectrum and survey already are." = "The full network list lives in the main LanFi window, where the scan table, insights, spectrum and survey already are.";
 "Open main LanFi" = "Open main LanFi";
+"%lld failed, %lld warning" = "%lld failed, %lld warning";
 "%lld failed, %lld warnings" = "%lld failed, %lld warnings";
+"%lld warning, %lld passed" = "%lld warning, %lld passed";
 "%lld warnings, %lld passed" = "%lld warnings, %lld passed";
 "All %lld checks passed" = "All %lld checks passed";
 "All %lld checks" = "All %lld checks";
@@ -3280,3 +3284,16 @@
 "Its check history is deleted too." = "Its check history is deleted too.";
 "Their check history is deleted too." = "Their check history is deleted too.";
 "%lld selected" = "%lld selected";
+"Local Network access may be off" = "Local Network access may be off";
+"An empty ARP table usually means macOS is hiding it. Without this permission the sweep can only return bare addresses. Allow LanFi under Privacy & Security → Local Network, then rescan." = "An empty ARP table usually means macOS is hiding it. Without this permission the sweep can only return bare addresses. Allow LanFi under Privacy & Security → Local Network, then rescan.";
+"Feedback" = "Feedback";
+"Open the LanFi Discord server" = "Open the LanFi Discord server";
+"Asset tag" = "Asset tag";
+"Serial number" = "Serial number";
+"Search tasks" = "Search tasks";
+"Search help" = "Search help";
+"What do you want to do?" = "What do you want to do?";
+"Search networks" = "Search networks";
+"Switch bottom panel" = "Switch bottom panel";
+"Live capture" = "Live capture";
+"Open help" = "Open help";

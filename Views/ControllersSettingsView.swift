@@ -48,7 +48,7 @@ struct ControllersSettingsView: View {
             }
             .frame(minWidth: 200)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 if let selected {
                     HStack {
                         Text(selected.name).font(.headline)
@@ -161,7 +161,7 @@ private struct ControllerEditor: View {
     @State private var token = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             Text("Controller account").font(.headline)
             Picker("Type", selection: $kind) { ForEach(ControllerKind.allCases) { Text($0.title).tag($0) } }
             TextField("Name", text: $name)
@@ -191,7 +191,6 @@ private struct ControllerEditor: View {
             }
         }
         .textFieldStyle(.roundedBorder)
-        .padding(DesignToken.Spacing.large)
-        .frame(width: 440)
+        .appSheet(width: DesignToken.Layout.sheetWidthCompact)
     }
 }

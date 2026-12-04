@@ -67,7 +67,7 @@ struct HardwareSpectrumView: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: DesignToken.Spacing.medium) {
             Button {
                 showingHub = true
             } label: {
@@ -100,8 +100,7 @@ struct HardwareSpectrumView: View {
                 Label("Source", systemImage: "cable.connector")
                     .font(.caption)
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+            .appMenuStyle()
 
             if controller.isConnected || controller.state == .connecting {
                 Button(controller.isConnected ? "Disconnect" : "Connecting…") {
@@ -189,7 +188,7 @@ struct HardwareSpectrumView: View {
         let last = Double(max(recording.frameCount - 1, 0))
         let index = Int(replayIndex.rounded())
         let offset = recording.frame(at: index)?.offset ?? 0
-        return HStack(spacing: 10) {
+        return HStack(spacing: DesignToken.Spacing.compact) {
             Button {
                 if isReplaying {
                     isReplaying = false
@@ -237,7 +236,7 @@ struct HardwareSpectrumView: View {
             .controlSize(.small)
         }
         .padding(.horizontal, DesignToken.Spacing.compact)
-        .padding(.vertical, 6)
+        .padding(.vertical, DesignToken.Spacing.micro)
         .background(Material.bar)
     }
 
@@ -298,7 +297,7 @@ struct HardwareSpectrumView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: DesignToken.Spacing.medium) {
             Image(systemName: "waveform.path.ecg")
                 .font(Theme.Typography.emptyStateIcon)
                 .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -336,8 +335,8 @@ struct HardwareSpectrumView: View {
 
     private func interfererStrip(sweep: SpectrumSweep) -> some View {
         let interferers = SpectrumClassifier.classify(sweep)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
+        return VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 Text("Interferer classification")
                     .font(.caption.weight(.semibold))
                 Text("\(sweep.source) · \(sweep.pointCount) points")
@@ -350,12 +349,13 @@ struct HardwareSpectrumView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
             } else {
-                HStack(spacing: 14) {
+                HStack(spacing: DesignToken.Spacing.card) {
                     ForEach(interferers.prefix(4)) { interferer in
-                        HStack(spacing: 4) {
+                        HStack(spacing: DesignToken.Spacing.tight) {
                             Circle()
                                 .fill(interferer.confidence == .high ? Color.orange : Color.secondary)
-                                .frame(width: 5, height: 5)
+                                .frame(
+                                    width: DesignToken.Layout.statusDotSmall, height: DesignToken.Layout.statusDotSmall)
                             Text(interferer.kind.label).font(.caption2)
                             Text(
                                 String(
@@ -382,7 +382,7 @@ struct HardwareSpectrumView: View {
     }
 
     private var remoteSourceSheet: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             Text("Remote spectrum source").font(.headline)
             Text(
                 "WLAN Pi and NetAlly exports both end in a frequency/dBm table. Enter an http(s) URL that serves CSV or {\"startMHz\",\"stepMHz\",\"amplitudes\"} JSON."
@@ -402,8 +402,7 @@ struct HardwareSpectrumView: View {
                     .disabled(remoteLoading || remoteURL.isEmpty)
             }
         }
-        .padding(DesignToken.Spacing.section)
-        .frame(width: 460)
+        .appSheet(width: DesignToken.Layout.sheetWidthCompact)
     }
 
     private func fetchRemoteSource() {
@@ -461,7 +460,7 @@ struct HardwareSpectrumView: View {
                     )
                     context.draw(
                         Text(String(format: "%.1f dBm @ %.3f MHz", peak.dbm, peak.mhz))
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(DesignToken.Typography.sectionLabel)
                             .foregroundColor(.red),
                         at: CGPoint(x: min(point.x + 8, plotRect.maxX - 90), y: max(point.y - 12, plotRect.minY + 8))
                     )
@@ -503,7 +502,7 @@ struct HardwareSpectrumView: View {
             line.addLine(to: CGPoint(x: plotRect.maxX, y: y))
             context.stroke(line, with: .color(.secondary.opacity(0.18)), lineWidth: 1)
             context.draw(
-                Text("\(Int(dbm))").font(.system(size: 9)).foregroundColor(.secondary),
+                Text("\(Int(dbm))").font(DesignToken.Typography.captionSmall).foregroundColor(.secondary),
                 at: CGPoint(x: plotRect.minX - 6, y: y), anchor: .trailing
             )
         }
@@ -524,7 +523,7 @@ struct HardwareSpectrumView: View {
                 style: StrokeStyle(lineWidth: 1, dash: [3, 3])
             )
             context.draw(
-                Text("\(channel)").font(.system(size: 8)).foregroundColor(.green.opacity(0.9)),
+                Text("\(channel)").font(DesignToken.Typography.annotation).foregroundColor(.green.opacity(0.9)),
                 at: CGPoint(x: (x1 + x2) / 2, y: plotRect.maxY - 7)
             )
         }
@@ -548,7 +547,7 @@ struct HardwareSpectrumView: View {
                 style: StrokeStyle(lineWidth: 1, dash: [3, 3])
             )
             context.draw(
-                Text("\(channel)").font(.system(size: 8)).foregroundColor(.blue.opacity(0.9)),
+                Text("\(channel)").font(DesignToken.Typography.annotation).foregroundColor(.blue.opacity(0.9)),
                 at: CGPoint(x: (x1 + x2) / 2, y: plotRect.minY + 7)
             )
         }

@@ -16,13 +16,17 @@ final class RoamPingProbe: ObservableObject {
 
     private var task: Task<Void, Never>?
 
+    init() {
+        // Resolve before the first click. `gateway` used to be filled only by
+        // `start()`, so the card claimed "no default gateway" on a healthy
+        // network until the probe had already been started.
+        gateway = GatewayGuard.defaultGateway()
+    }
+
     func start() {
         guard !isRunning else { return }
-        guard let gateway = GatewayGuard.defaultGateway() else {
-            self.gateway = nil
-            return
-        }
-        self.gateway = gateway
+        if gateway == nil { gateway = GatewayGuard.defaultGateway() }
+        guard let gateway else { return }
         isRunning = true
         task = Task { [weak self] in
             while !Task.isCancelled {

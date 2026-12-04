@@ -49,7 +49,7 @@ struct FieldCatalogView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             Text("Decoded fields")
                 .font(.title3.bold())
             Text(
@@ -57,7 +57,7 @@ struct FieldCatalogView: View {
             )
             .font(.caption)
             .foregroundColor(.secondary)
-            HStack(spacing: 10) {
+            HStack(spacing: DesignToken.Spacing.compact) {
                 Picker("Network", selection: $selectedNetworkID) {
                     ForEach(viewModel.networks.sorted { $0.signal > $1.signal }) { network in
                         Text("\(network.displaySSID) · \(network.bssid)")
@@ -78,7 +78,7 @@ struct FieldCatalogView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: DesignToken.Spacing.medium) {
             Image(systemName: "list.bullet.rectangle")
                 .font(.largeTitle)
                 .foregroundColor(.secondary)
@@ -102,7 +102,7 @@ struct FieldCatalogView: View {
                             .foregroundColor(.secondary)
                             .padding(.horizontal, DesignToken.Spacing.card)
                             .padding(.top, DesignToken.Spacing.small)
-                            .padding(.bottom, 2)
+                            .padding(.bottom, DesignToken.Spacing.hairline)
                         ForEach(fields) { field in
                             row(field)
                         }
@@ -120,8 +120,8 @@ struct FieldCatalogView: View {
     }
 
     private func row(_ field: DecodedField) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            VStack(alignment: .leading, spacing: 1) {
+        HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.compact) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text(field.label)
                     .font(.caption.weight(.medium))
                 Text(field.key)
@@ -141,11 +141,11 @@ struct FieldCatalogView: View {
             .disabled(viewModel.hasDecodedFieldColumn(key: field.key))
         }
         .padding(.horizontal, DesignToken.Spacing.card)
-        .padding(.vertical, 4)
+        .padding(.vertical, DesignToken.Spacing.tight)
     }
 
     private var footer: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: DesignToken.Spacing.compact) {
             Text(
                 "\(DecodedFieldCatalog.allKeys(in: viewModel.networks).count) distinct keys across \(viewModel.networks.count) networks"
             )

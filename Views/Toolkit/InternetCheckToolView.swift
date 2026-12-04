@@ -4,10 +4,11 @@ struct InternetCheckToolView: View {
     @ObservedObject var diagnostics: DiagnosticsViewModel
     @ObservedObject var speedTest: SpeedTestToolModel
     @State private var mode: InternetCheckMode = .quick
+    @State private var showAllChecks = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 if let report = diagnostics.report {
                     verdictCard(report)
@@ -22,7 +23,7 @@ struct InternetCheckToolView: View {
                 } else if diagnostics.isRunning {
                     ProgressView("Running checks…")
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 60)
+                        .padding(.vertical, DesignToken.Layout.emptyStatePadding)
                 } else {
                     ToolkitEmptyState(
                         icon: "stethoscope",
@@ -50,7 +51,7 @@ struct InternetCheckToolView: View {
 
     private func speedCard(_ report: ThroughputReport) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
                     SectionLabel("Speed")
                     Spacer()
@@ -58,24 +59,19 @@ struct InternetCheckToolView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
-                HStack(spacing: 20) {
+                HStack(spacing: DesignToken.Spacing.sheet) {
                     ToolkitMetric(
                         title: "Download",
-                        value: report.downloadMbps.map { String(format: "%.0f Mbps", $0) }
-                            ?? "—")
+                        value: ToolkitFormat.megabitsPerSecond(report.downloadMbps))
                     ToolkitMetric(
                         title: "Upload",
-                        value: report.uploadMbps.map { String(format: "%.0f Mbps", $0) }
-                            ?? "—")
+                        value: ToolkitFormat.megabitsPerSecond(report.uploadMbps))
                     ToolkitMetric(
                         title: "Latency",
-                        value: report.latencyMilliseconds.map {
-                            String(format: "%.0f ms", $0)
-                        } ?? "—")
+                        value: ToolkitFormat.milliseconds(report.latencyMilliseconds))
                     ToolkitMetric(
                         title: "Responsiveness",
-                        value: report.responsiveness.map { String(format: "%.0f RPM", $0) }
-                            ?? "—")
+                        value: ToolkitFormat.roundTripsPerMinute(report.responsiveness))
                     Spacer()
                 }
                 if let error = speedTest.errorMessage {
@@ -89,8 +85,8 @@ struct InternetCheckToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     Picker("Mode", selection: $mode) {
                         ForEach(InternetCheckMode.allCases) { mode in
                             Text(mode.title).tag(mode)
@@ -119,7 +115,7 @@ struct InternetCheckToolView: View {
                             ?? String(localized: "Not run yet"),
                         tone: diagnostics.report.map { tone(for: $0.verdict) } ?? .neutral)
                 }
-                HStack(spacing: 10) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     Text(lastRunText)
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -135,12 +131,12 @@ struct InternetCheckToolView: View {
         let verdict = report.verdict
         let color = tone(for: verdict).color
         return ToolkitCard {
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
                 Image(systemName: icon(for: verdict))
-                    .font(.system(size: 38))
+                    .font(Theme.Typography.verdictGlyph)
                     .foregroundColor(color)
-                    .frame(width: 46)
-                VStack(alignment: .leading, spacing: 5) {
+                    .frame(width: Theme.Typography.verdictGlyphWidth)
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text(verdict.title)
                         .font(.title3.bold())
                     Text(verdict.detail)
@@ -148,23 +144,26 @@ struct InternetCheckToolView: View {
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if !report.verdictEvidence.isEmpty {
-                        HStack(spacing: 6) {
+                        HStack(spacing: DesignToken.Spacing.micro) {
                             ForEach(report.verdictEvidence.prefix(3)) { check in
                                 Text("\(Text(LocalizedStringKey(check.title))): \(check.value)")
                                     .font(.caption2)
                                     .padding(.horizontal, DesignToken.Spacing.small)
-                                    .padding(.vertical, 3)
+                                    .padding(.vertical, DesignToken.Spacing.tight)
                                     .background(
                                         DesignToken.Surface.subtleFill,
                                         in: RoundedRectangle(cornerRadius: DesignToken.Radius.badge))
                             }
                         }
-                        .padding(.top, 2)
+                        .padding(.top, DesignToken.Spacing.hairline)
                     }
                     if report.warningCount > 0 {
                         Text(
                             String(
-                                format: String(localized: "%lld warnings"),
+                                format: String(
+                                    localized: report.warningCount == 1
+                                        ? String.LocalizationValue("%lld warning")
+                                        : String.LocalizationValue("%lld warnings")),
                                 report.warningCount)
                         )
                         .font(.caption2)
@@ -181,7 +180,7 @@ struct InternetCheckToolView: View {
     private func pathCard(_ report: DiagnosticsReport) -> some View {
         let nodes = pathNodes(report)
         return ToolkitCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 SectionLabel("Path")
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(Array(nodes.enumerated()), id: \.offset) { index, node in
@@ -189,7 +188,7 @@ struct InternetCheckToolView: View {
                         if index < nodes.count - 1 {
                             connector(from: node.status, to: nodes[index + 1].status)
                                 .frame(maxWidth: .infinity)
-                                .padding(.top, 21)
+                                .padding(.top, DesignToken.Spacing.sheet)
                         }
                     }
                 }
@@ -199,7 +198,7 @@ struct InternetCheckToolView: View {
 
     private func evidenceCard(_ report: DiagnosticsReport) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack {
                     SectionLabel("Details")
                     Spacer()
@@ -211,31 +210,33 @@ struct InternetCheckToolView: View {
                     checkRow(check)
                 }
                 if report.checks.count > report.verdictEvidence.count {
-                    DisclosureGroup(
-                        String(
-                            format: String(localized: "All %lld checks"),
-                            report.checks.count)
-                    ) {
-                        VStack(alignment: .leading, spacing: 8) {
+                    AppDisclosureGroup(isExpanded: $showAllChecks) {
+                        Text(
+                            String(
+                                format: String(localized: "All %lld checks"),
+                                report.checks.count)
+                        )
+                        .font(.caption.weight(.medium))
+                        Spacer()
+                    } content: {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                             ForEach(report.checks) { check in
                                 checkRow(check)
                             }
                         }
-                        .padding(.top, DesignToken.Spacing.tight)
                     }
-                    .font(.caption)
                 }
             }
         }
     }
 
     private func checkRow(_ check: DiagnosticCheck) -> some View {
-        HStack(alignment: .top, spacing: 9) {
+        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
             Image(systemName: icon(for: check.status))
                 .font(.caption)
                 .foregroundColor(tone(for: check.status).color)
-                .frame(width: 14)
-            VStack(alignment: .leading, spacing: 1) {
+                .frame(width: DesignToken.Layout.rowIconSlot)
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(LocalizedStringKey(check.title))
                         .font(.caption.weight(.medium))
@@ -254,7 +255,7 @@ struct InternetCheckToolView: View {
                 }
             }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, DesignToken.Spacing.tight)
     }
 
     // MARK: - Path
@@ -300,7 +301,7 @@ struct InternetCheckToolView: View {
     }
 
     private func nodeView(_ node: PathNode) -> some View {
-        VStack(spacing: 5) {
+        VStack(spacing: DesignToken.Spacing.tight) {
             ZStack {
                 Circle()
                     .fill(tone(for: node.status).color.opacity(0.12))
@@ -344,13 +345,21 @@ struct InternetCheckToolView: View {
 
     private func summary(_ report: DiagnosticsReport) -> String {
         if report.failedCount > 0 {
+            // "1 failed, 1 warnings" is the kind of copy that makes a careful
+            // diagnostic look careless; pick the singular key at each count.
+            let key =
+                report.warningCount == 1
+                ? "%lld failed, %lld warning" : "%lld failed, %lld warnings"
             return String(
-                format: String(localized: "%lld failed, %lld warnings"),
+                format: String(localized: String.LocalizationValue(key)),
                 report.failedCount, report.warningCount)
         }
         if report.warningCount > 0 {
+            let key =
+                report.warningCount == 1
+                ? "%lld warning, %lld passed" : "%lld warnings, %lld passed"
             return String(
-                format: String(localized: "%lld warnings, %lld passed"),
+                format: String(localized: String.LocalizationValue(key)),
                 report.warningCount, report.passedCount)
         }
         return String(

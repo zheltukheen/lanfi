@@ -11,7 +11,7 @@ struct SurveyLegendBar: View {
     let requirementEnabled: Bool
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: DesignToken.Spacing.micro) {
             Picker("Layer", selection: $heatLayer) {
                 ForEach(SurveyHeatLayer.allCases) { layer in
                     Text(layer.title).tag(layer)
@@ -22,11 +22,11 @@ struct SurveyLegendBar: View {
             .frame(width: 124)
             if heatLayer.isCategorical {
                 ForEach(SurveyHeatLayer.categoricalBands, id: \.rawValue) { band in
-                    HStack(spacing: 3) {
+                    HStack(spacing: DesignToken.Spacing.tight) {
                         RoundedRectangle(cornerRadius: Theme.Radius.tiny)
                             .fill(surveyBandColor(band.rawValue))
                             .frame(width: 10, height: 7)
-                        Text(surveyBandLegendTitle(band))
+                        Text(bandLegendTitle(band))
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
@@ -79,13 +79,4 @@ struct SurveyLegendBar: View {
 func surveyBandColor(_ band: Int) -> Color {
     let (r, g, b) = HeatPalette.bandRGB(band)
     return Color(red: r, green: g, blue: b)
-}
-
-func surveyBandLegendTitle(_ band: WiFiBand) -> String {
-    switch band {
-    case .band24: return String(localized: "2.4 GHz")
-    case .band5: return String(localized: "5 GHz")
-    case .band6: return String(localized: "6 GHz")
-    case .unknown: return String(localized: "Other")
-    }
 }

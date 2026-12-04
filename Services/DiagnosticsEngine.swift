@@ -133,10 +133,12 @@ enum DiagnosticsSystem {
             return raw as? [String: Any]
         }
 
-        let ipv4 = value("State:/Network/Global/IPv4")
         let dns = value("State:/Network/Global/DNS")
+        // With a VPN the global route points at the tunnel endpoint. The
+        // "Router" node and its ping should describe the LAN router the
+        // Wi-Fi link actually talks to.
         return (
-            ipv4?["Router"] as? String,
+            DefaultGateway.resolve(),
             dns?["ServerAddresses"] as? [String] ?? []
         )
     }

@@ -68,11 +68,11 @@ struct LiveCaptureView: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
             HStack {
                 // The panel tabs already label this screen; keep the form compact.
                 if !embedded {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                         Text("Live packet capture")
                             .font(.title3.bold())
                         Text("Writes a standard pcap using macOS tcpdump and BPF.")
@@ -88,7 +88,7 @@ struct LiveCaptureView: View {
                     if !profiles.isEmpty { Divider() }
                     Button("Save current…") { saveProfile() }
                 }
-                .menuStyle(.borderlessButton)
+                .appMenuStyle()
                 .frame(width: 90)
                 if !embedded {
                     Button("Close") { dismiss() }
@@ -110,8 +110,8 @@ struct LiveCaptureView: View {
                 }
                 GridRow {
                     Text("Channels").foregroundColor(.secondary)
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
+                        HStack(spacing: DesignToken.Spacing.micro) {
                             ForEach([WiFiBand.band24, WiFiBand.band5, WiFiBand.band6], id: \.self) { band in
                                 Button(band.label) { toggle(band) }
                                     .buttonStyle(.bordered)
@@ -136,7 +136,7 @@ struct LiveCaptureView: View {
                             .disabled(!selectedBands.contains(.band6))
                             .onChange(of: sixGHzPreferredOnly) { _ in rebuildChannels() }
                         if CaptureProfile.parseChannels(channelText).count > 1 {
-                            HStack(spacing: 8) {
+                            HStack(spacing: DesignToken.Spacing.small) {
                                 Text("Hop every")
                                     .font(.caption)
                                     .foregroundColor(.secondary)
@@ -166,7 +166,7 @@ struct LiveCaptureView: View {
                 }
                 GridRow {
                     Text("File size").foregroundColor(.secondary)
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                         Picker("", selection: $maxFileSizeMB) {
                             Text("Single file").tag(Int?.none)
                             ForEach(CaptureLimits.sizeChoices, id: \.self) { size in
@@ -189,7 +189,7 @@ struct LiveCaptureView: View {
                 }
                 GridRow {
                     Text("Rotate every").foregroundColor(.secondary)
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                         Picker("", selection: $rotationSeconds) {
                             Text("No time rotation").tag(Int?.none)
                             ForEach(CaptureLimits.rotationChoices, id: \.self) { seconds in
@@ -214,7 +214,7 @@ struct LiveCaptureView: View {
                 }
                 GridRow {
                     Text("File count").foregroundColor(.secondary)
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                         Picker("", selection: $maxFileCount) {
                             Text("Keep every part").tag(Int?.none)
                             ForEach(CaptureLimits.fileCountChoices, id: \.self) { count in
@@ -237,7 +237,7 @@ struct LiveCaptureView: View {
                 }
                 GridRow {
                     Text("Data frames").foregroundColor(.secondary)
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                         Picker("", selection: $sliceDataFrameBytes) {
                             Text("Keep full frames").tag(Int?.none)
                             ForEach(CaptureLimits.sliceChoices, id: \.self) { size in
@@ -342,7 +342,7 @@ struct LiveCaptureView: View {
                     .textSelection(.enabled)
             }
             if completedURL != nil {
-                HStack(spacing: 6) {
+                HStack(spacing: DesignToken.Spacing.micro) {
                     Image(systemName: "checkmark.circle.fill").foregroundColor(.green)
                     Text("Saved \(savedURL.lastPathComponent)")
                         .font(.caption)
@@ -368,7 +368,7 @@ struct LiveCaptureView: View {
             }
 
         }
-        .padding(embedded ? 10 : 18)
+        .padding(embedded ? DesignToken.Spacing.compact : DesignToken.Layout.contentPadding)
     }
 
     private var footer: some View {
@@ -396,7 +396,7 @@ struct LiveCaptureView: View {
                         .disabled(isCapturing || interfaces.isEmpty)
                 }
             }
-            .padding(.horizontal, embedded ? 10 : 18)
+            .padding(.horizontal, embedded ? DesignToken.Spacing.compact : DesignToken.Layout.contentPadding)
             .padding(.vertical, DesignToken.Spacing.small)
         }
     }
@@ -404,7 +404,7 @@ struct LiveCaptureView: View {
     /// P2: counters while tcpdump is still writing, not after the capture ends.
     private var liveThreatStrip: some View {
         let snapshot = liveCounter.snapshot
-        return HStack(spacing: 12) {
+        return HStack(spacing: DesignToken.Spacing.medium) {
             Label("\(snapshot.deauth)", systemImage: "bolt.slash")
                 .help("Deauthentication frames")
             Label("\(snapshot.disassoc)", systemImage: "wifi.slash")

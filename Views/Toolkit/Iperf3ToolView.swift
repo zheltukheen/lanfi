@@ -8,7 +8,7 @@ struct Iperf3ToolView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 if !model.isInstalled {
                     installHint
@@ -37,8 +37,8 @@ struct Iperf3ToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
                         text: $model.host, placeholder: "Server", maxWidth: 240,
                         onSubmit: { model.run() })
@@ -62,8 +62,7 @@ struct Iperf3ToolView: View {
                     } label: {
                         Label("Saved servers", systemImage: "bookmark")
                     }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
+                    .appMenuStyle()
                     Spacer()
                     if model.isRunning {
                         AppButton("Stop", tone: .secondary) { model.stop() }
@@ -76,7 +75,7 @@ struct Iperf3ToolView: View {
                         .disabled(model.report == nil)
                     StatusPill(text: statusText, tone: statusTone)
                 }
-                HStack(spacing: 14) {
+                HStack(spacing: DesignToken.Spacing.card) {
                     Picker("Direction", selection: $model.direction) {
                         ForEach(Iperf3Direction.allCases) { direction in
                             Text(direction.title).tag(direction)
@@ -102,11 +101,11 @@ struct Iperf3ToolView: View {
     }
 
     private var installHint: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "terminal")
                     .foregroundColor(.orange)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("iperf3 is not installed")
                         .font(.caption.weight(.semibold))
                     Text(
@@ -139,7 +138,7 @@ struct Iperf3ToolView: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            HStack(spacing: 8) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 AppButton("Copy brew command", tone: .quiet) {
                     Clipboard.copy(ToolInstaller.command(for: "iperf3"))
                 }
@@ -158,8 +157,10 @@ struct Iperf3ToolView: View {
     private var statusText: String {
         if model.isRunning { return String(localized: "Measuring…") }
         guard let report = model.report else { return String(localized: "Ready") }
-        return report.headlineMegabitsPerSecond.map { String(format: "%.0f Mbps", $0) }
-            ?? String(localized: "Done")
+        guard let headline = report.headlineMegabitsPerSecond else {
+            return String(localized: "Done")
+        }
+        return ToolkitFormat.megabitsPerSecond(headline)
     }
 
     private var statusTone: StatusTone {
@@ -169,23 +170,17 @@ struct Iperf3ToolView: View {
 
     private func metrics(_ report: Iperf3Report) -> some View {
         ToolkitCard {
-            HStack(spacing: 20) {
+            HStack(spacing: DesignToken.Spacing.sheet) {
                 ToolkitMetric(
                     title: "Headline",
-                    value: report.headlineMegabitsPerSecond.map {
-                        String(format: "%.0f Mbps", $0)
-                    } ?? "—",
+                    value: ToolkitFormat.megabitsPerSecond(report.headlineMegabitsPerSecond),
                     tint: .accentColor)
                 ToolkitMetric(
                     title: "Sent",
-                    value: report.sentMegabitsPerSecond.map {
-                        String(format: "%.0f Mbps", $0)
-                    } ?? "—")
+                    value: ToolkitFormat.megabitsPerSecond(report.sentMegabitsPerSecond))
                 ToolkitMetric(
                     title: "Received",
-                    value: report.receivedMegabitsPerSecond.map {
-                        String(format: "%.0f Mbps", $0)
-                    } ?? "—")
+                    value: ToolkitFormat.megabitsPerSecond(report.receivedMegabitsPerSecond))
                 ToolkitMetric(
                     title: "Duration",
                     value: report.durationSeconds.map { String(format: "%.0f s", $0) } ?? "—")
@@ -196,7 +191,7 @@ struct Iperf3ToolView: View {
 
     private func chart(_ report: Iperf3Report) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Throughput")
                 if report.intervals.isEmpty {
                     Text("iperf3 returned no interval samples.")

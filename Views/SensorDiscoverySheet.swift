@@ -44,7 +44,7 @@ struct SensorDiscoverySheet: View {
             } else {
                 List(found) { sensor in
                     HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.small) {
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(sensor.name).font(.callout.bold())
                             Text("\(sensor.host):\(sensor.port) · \(sensor.detail)")
                                 .font(.caption)
@@ -58,7 +58,7 @@ struct SensorDiscoverySheet: View {
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
                     }
-                    .padding(.vertical, 2)
+                    .padding(.vertical, DesignToken.Spacing.hairline)
                 }
                 .listStyle(.inset)
             }
@@ -73,7 +73,7 @@ struct SensorDiscoverySheet: View {
                 Spacer()
             }
         }
-        .appSheet(width: 560, minHeight: 360)
+        .appSheet(width: DesignToken.Layout.sheetWidth, minHeight: 360)
         .task {
             guard !hasSearched else { return }
             await search()

@@ -64,7 +64,7 @@ struct MultiSensorCaptureSheet: View {
                         Image(systemName: "antenna.radiowaves.left.and.right")
                             .font(.caption)
                             .foregroundColor(.accentColor)
-                            .frame(width: 18)
+                            .frame(width: DesignToken.Layout.rowIconSlot)
                         Text(sensor.name)
                             .font(.caption)
                         Text("\(sensor.username)@\(sensor.host)")
@@ -82,7 +82,7 @@ struct MultiSensorCaptureSheet: View {
                 resultCard(result)
             }
             if let progressText {
-                HStack(spacing: 8) {
+                HStack(spacing: DesignToken.Spacing.small) {
                     ProgressView().controlSize(.small)
                     Text(progressText)
                         .font(.caption)
@@ -106,7 +106,7 @@ struct MultiSensorCaptureSheet: View {
     private func resultCard(_ result: MultiSensorCaptureResult) -> some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             if let url = result.mergedURL {
-                HStack(spacing: 8) {
+                HStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundColor(.green)
                     Text(
@@ -132,11 +132,11 @@ struct MultiSensorCaptureSheet: View {
             if !result.failures.isEmpty {
                 SectionLabel("Sensors that failed")
                 ForEach(result.failures, id: \.sensor) { failure in
-                    HStack(alignment: .top, spacing: 8) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.caption2)
                             .foregroundColor(.orange)
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(failure.sensor).font(.caption.bold())
                             Text(failure.message)
                                 .font(.caption2)

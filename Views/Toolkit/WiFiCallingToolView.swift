@@ -42,7 +42,7 @@ struct WiFiCallingToolView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             Text("Wi-Fi Calling").font(.title2.bold())
             Text(
                 "Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested."
@@ -104,8 +104,8 @@ struct WiFiCallingToolView: View {
     private var resultCard: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             ForEach(results) { result in
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                    HStack(spacing: DesignToken.Spacing.micro) {
                         Image(
                             systemName: result.resolved
                                 ? "checkmark.circle.fill" : "xmark.circle.fill"
@@ -129,7 +129,7 @@ struct WiFiCallingToolView: View {
                         Text(error).font(.caption2).foregroundColor(.orange)
                     }
                 }
-                .padding(.vertical, 2)
+                .padding(.vertical, DesignToken.Spacing.hairline)
             }
             if let first = results.first, first.resolved {
                 Text(

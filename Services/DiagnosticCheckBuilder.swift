@@ -54,8 +54,13 @@ enum DiagnosticCheckBuilder {
                 title: "Link state",
                 category: .link,
                 status: snapshot.isConnected ? .pass : .fail,
-                value: snapshot.isConnected ? (snapshot.ssid ?? snapshot.bssid ?? "Connected") : "Not connected",
-                detail: snapshot.bssid.map { "BSSID \($0)" } ?? "No active association"
+                value: snapshot.isConnected
+                    ? (snapshot.ssid ?? snapshot.bssid ?? String(localized: "Connected"))
+                    : String(localized: "Not connected"),
+                detail: snapshot.bssid.map { "BSSID \($0)" }
+                    ?? (snapshot.isConnected
+                        ? String(localized: "Associated; the name needs Location access.")
+                        : String(localized: "No active association"))
             )
         )
 
@@ -169,9 +174,19 @@ enum DiagnosticCheckBuilder {
         )
 
         let internetStatus: DiagnosticStatus
+        let portalHost =
+            http?.statusCode == 200
+            && http?.bodyPrefix.contains("Success") == false
+            && http?.finalURL?.host != "captive.apple.com"
         if let http {
             if http.statusCode == 200, http.bodyPrefix.contains("Success") {
                 internetStatus = .pass
+            } else if portalHost {
+                // A 200 whose body is a sign-in page, or whose redirect left
+                // captive.apple.com, is a captive portal. It used to be a mere
+                // warning, so the verdict still said "Everything looks fine"
+                // while every request was being intercepted.
+                internetStatus = .fail
             } else if http.statusCode > 0 {
                 internetStatus = .warning
             } else {
@@ -186,9 +201,14 @@ enum DiagnosticCheckBuilder {
                 title: "Internet / captive portal",
                 category: .internet,
                 status: internetStatus,
-                value: http.map { "HTTP \($0.statusCode)" } ?? "No response",
-                detail: http.map { "\($0.milliseconds) ms · \($0.finalURL?.host ?? "captive.apple.com")" }
-                    ?? "HTTPS check did not complete"
+                value: portalHost
+                    ? "Captive portal"
+                    : (http.map { "HTTP \($0.statusCode)" } ?? "No response"),
+                detail: portalHost
+                    ? "Sign-in page at \(http?.finalURL?.host ?? "the network") · this Mac is not online yet"
+                    : (http.map {
+                        "\($0.milliseconds) ms · \($0.finalURL?.host ?? "captive.apple.com")"
+                    } ?? "HTTPS check did not complete")
             )
         )
 

@@ -7,7 +7,7 @@ struct MonitorAlertSettingsView: View {
     @State private var permissionMessage: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             HStack {
                 Label("Monitor alerts", systemImage: "bell.badge")
                     .font(.title3.bold())
@@ -93,8 +93,7 @@ struct MonitorAlertSettingsView: View {
             }
             .formStyle(.grouped)
         }
-        .padding(DesignToken.Spacing.large)
-        .frame(width: 480, height: 560)
+        .appSheet(width: DesignToken.Layout.sheetWidthCompact, minHeight: 560)
     }
 
     private func hourLabel(_ hour: Int) -> String {

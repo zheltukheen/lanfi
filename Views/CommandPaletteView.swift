@@ -100,12 +100,12 @@ struct CommandPaletteView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(groups, id: \.category) { group in
                             Text(group.category.uppercased())
-                                .font(.system(size: 9, weight: .semibold))
+                                .font(DesignToken.Typography.badge)
                                 .tracking(0.8)
                                 .foregroundColor(.secondary)
                                 .padding(.horizontal, DesignToken.Spacing.medium)
                                 .padding(.top, DesignToken.Spacing.small)
-                                .padding(.bottom, 2)
+                                .padding(.bottom, DesignToken.Spacing.hairline)
                             ForEach(group.items) { item in
                                 row(item)
                                     .id(item.id)
@@ -145,11 +145,11 @@ struct CommandPaletteView: View {
         } label: {
             HStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: icon(for: item))
-                    .frame(width: 18)
+                    .frame(width: DesignToken.Layout.rowIconSlot)
                     .foregroundColor(.accentColor)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(item.title)
-                        .font(.system(size: 13))
+                        .font(DesignToken.Typography.tabItem)
                     if !item.subtitle.isEmpty {
                         Text(item.subtitle)
                             .font(.caption2)
@@ -165,7 +165,7 @@ struct CommandPaletteView: View {
                 }
             }
             .padding(.horizontal, DesignToken.Spacing.medium)
-            .padding(.vertical, 5)
+            .padding(.vertical, DesignToken.Spacing.tight)
             .background(
                 RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
                     .fill(isSelected ? Theme.Surface.selectionFill : Color.clear)

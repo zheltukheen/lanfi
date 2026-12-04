@@ -76,7 +76,7 @@ struct KnownNetworksToolView: View {
 
     private var header: some View {
         ToolkitHeaderBar {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text("Known networks")
                     .font(.headline)
                 Text(summaryLine)
@@ -86,7 +86,7 @@ struct KnownNetworksToolView: View {
                     .truncationMode(.tail)
             }
         } trailing: {
-            HStack(spacing: 8) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 Picker("Filter", selection: $filter) {
                     ForEach(KnownNetworkFilter.allCases) { filter in
                         Text(filter.title).tag(filter)
@@ -148,12 +148,12 @@ struct KnownNetworksToolView: View {
     }
 
     private func savedRow(_ row: KnownNetworkRow) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignToken.Spacing.small) {
             Image(systemName: row.isInRange ? "wifi" : "wifi.slash")
-                .font(.system(size: 13))
+                .font(DesignToken.Typography.tabItem)
                 .foregroundColor(row.isInRange ? AppPalette.ok : .secondary)
-                .frame(width: 18)
-            VStack(alignment: .leading, spacing: 1) {
+                .frame(width: DesignToken.Layout.rowIconSlot)
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text(row.ssid)
                     .font(.callout)
                     .lineLimit(1)
@@ -178,7 +178,7 @@ struct KnownNetworksToolView: View {
                     .foregroundColor(AppPalette.warning)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, DesignToken.Spacing.hairline)
         .contentShape(Rectangle())
     }
 
@@ -205,11 +205,11 @@ struct KnownNetworksToolView: View {
     }
 
     private func detailHeader(_ row: KnownNetworkRow) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
             Image(systemName: "wifi.router")
-                .font(.system(size: 30))
+                .font(Theme.Typography.verdictGlyph)
                 .foregroundColor(.accentColor)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 Text(row.ssid).font(.title2.bold()).textSelection(.enabled)
                 Text(
                     row.isInRange
@@ -230,10 +230,10 @@ struct KnownNetworksToolView: View {
     private func securityCard(_ row: KnownNetworkRow) -> some View {
         if row.isInRange, row.security.isInsecure {
             ToolkitCard {
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
                     Image(systemName: "exclamationmark.shield")
                         .foregroundColor(AppPalette.warning)
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                         Text("\(row.ssid) uses a weak security mode")
                             .font(.callout.weight(.semibold))
                         Text(
@@ -256,11 +256,11 @@ struct KnownNetworksToolView: View {
     private func radioDetails(_ row: KnownNetworkRow) -> some View {
         if let match = row.best {
             ToolkitCard {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                     SectionLabel("Live radio")
                     LazyVGrid(
                         columns: [GridItem(.flexible()), GridItem(.flexible())],
-                        alignment: .leading, spacing: 10
+                        alignment: .leading, spacing: DesignToken.Spacing.compact
                     ) {
                         DetailRow(label: "Band", value: match.bandLabel)
                         DetailRow(label: "Channel", value: "\(match.channel)")
@@ -282,9 +282,9 @@ struct KnownNetworksToolView: View {
             }
         } else {
             ToolkitCard {
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
                     Image(systemName: "wifi.slash").foregroundColor(.secondary)
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                         Text("This network is not visible right now").font(.callout.weight(.semibold))
                         Text(
                             "System Settings still remembers it, but no beacon with this SSID is in the current scan. Move closer, enable the radio, or reload."
@@ -302,10 +302,10 @@ struct KnownNetworksToolView: View {
         Group {
             if row.isInRange {
                 ToolkitCard {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                         SectionLabel("Access points")
                         ForEach(row.accessPoints.sorted { $0.signal > $1.signal }) { accessPoint in
-                            HStack(spacing: 8) {
+                            HStack(spacing: DesignToken.Spacing.small) {
                                 Text(accessPoint.bssid)
                                     .font(.caption2.monospaced())
                                     .lineLimit(1)
@@ -331,7 +331,7 @@ struct KnownNetworksToolView: View {
             saved: networks, visible: analyzer.networks)
         if !unsaved.isEmpty {
             ToolkitCard {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     HStack {
                         SectionLabel("Visible, not saved")
                         Spacer()
@@ -340,7 +340,7 @@ struct KnownNetworksToolView: View {
                             .foregroundColor(.secondary)
                     }
                     ForEach(unsaved.prefix(6)) { network in
-                        HStack(spacing: 8) {
+                        HStack(spacing: DesignToken.Spacing.small) {
                             Image(systemName: "wifi")
                                 .font(.system(size: 11))
                                 .foregroundColor(.secondary)
@@ -370,11 +370,11 @@ struct KnownNetworksToolView: View {
 
     private func qrCard(_ row: KnownNetworkRow) -> some View {
         ToolkitCard {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
                 Image(systemName: "qrcode")
                     .font(.title3)
                     .foregroundColor(.accentColor)
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text("Guest QR code").font(.callout.weight(.semibold))
                     Text(
                         "Create a QR code for guests. You type the password; LanFi does not read the saved one and never stores it."
@@ -449,16 +449,16 @@ private struct KnownNetworkQRSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.large) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 Text("Guest QR code").font(.title3.bold())
                 Text("Scanning joins the network without typing the password.")
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
 
-            HStack(alignment: .top, spacing: 22) {
-                VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.section) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                     field("Network") {
                         Text(ssid)
                             .font(.callout)
@@ -497,7 +497,7 @@ private struct KnownNetworkQRSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                VStack(spacing: 8) {
+                VStack(spacing: DesignToken.Spacing.small) {
                     if let image {
                         Image(nsImage: image)
                             .interpolation(.none)
@@ -514,7 +514,7 @@ private struct KnownNetworkQRSheet: View {
                                     .foregroundColor(.secondary))
                     }
                     Text(payload)
-                        .font(.system(size: 9, design: .monospaced))
+                        .font(DesignToken.Typography.codeSmall)
                         .foregroundColor(.secondary)
                         .lineLimit(2)
                         .truncationMode(.middle)
@@ -535,7 +535,7 @@ private struct KnownNetworkQRSheet: View {
     private func field<Content: View>(
         _ label: LocalizedStringKey, @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             Text(label).font(.caption).foregroundColor(.secondary)
             content()
         }

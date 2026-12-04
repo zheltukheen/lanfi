@@ -7,7 +7,7 @@ struct PassiveScanSheet: View {
     @ObservedObject var scan: PassiveScanViewModel
     @Environment(\.dismiss) private var dismiss
 
-    private let chipColumns = [GridItem(.adaptive(minimum: 64), spacing: 6)]
+    private let chipColumns = [GridItem(.adaptive(minimum: 64), spacing: DesignToken.Spacing.micro)]
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.large) {
@@ -39,7 +39,7 @@ struct PassiveScanSheet: View {
             progressCard
             footer
         }
-        .appSheet(width: 780, minHeight: 580)
+        .appSheet(width: DesignToken.Layout.sheetWidthWide, minHeight: 580)
         .onAppear { scan.refreshHardware() }
     }
 
@@ -143,7 +143,8 @@ struct PassiveScanSheet: View {
                         ForEach(scan.plan.bands, id: \.self) { band in
                             VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                                 SectionLabel(text: band.label)
-                                LazyVGrid(columns: chipColumns, alignment: .leading, spacing: 6) {
+                                LazyVGrid(columns: chipColumns, alignment: .leading, spacing: DesignToken.Spacing.micro)
+                                {
                                     ForEach(
                                         scan.plan.items.filter { $0.band == band }
                                     ) { item in
@@ -174,17 +175,17 @@ struct PassiveScanSheet: View {
         return Button {
             if isSelectable { scan.toggleDirected(item) }
         } label: {
-            VStack(spacing: 1) {
+            VStack(spacing: DesignToken.Spacing.hairline) {
                 Text(verbatim: "\(item.channel)")
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 if let label = item.regulatoryLabel {
                     Text(verbatim: label)
-                        .font(.system(size: 8))
+                        .font(DesignToken.Typography.micro)
                         .foregroundColor(isSelected ? tint : .secondary)
                         .lineLimit(1)
                 } else if item.isNeighborReported {
                     Text(verbatim: "RNR")
-                        .font(.system(size: 8))
+                        .font(DesignToken.Typography.micro)
                         .foregroundColor(.secondary)
                 }
             }

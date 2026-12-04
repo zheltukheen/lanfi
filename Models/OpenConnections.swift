@@ -15,8 +15,14 @@ struct OpenConnection: Identifiable, Equatable {
 
     var isListening: Bool { state == "LISTEN" }
     var isUDP: Bool { transport == "UDP" }
-    /// A TCP listener or any UDP socket answers clients on its local endpoint.
-    var isListener: Bool { isListening || isUDP }
+    /// A TCP listener, or an unconnected UDP socket with a concrete local
+    /// port. `lsof -iUDP` lists every outbound QUIC/DNS socket too, and those
+    /// are not listening services; `*:*` cannot accept anything at all.
+    var isListener: Bool {
+        if isListening { return true }
+        guard isUDP, remote == "—" else { return false }
+        return localPort != nil
+    }
     /// What the local endpoint exposes: loopback only or reachable from the LAN.
     var exposure: SocketExposure { SocketExposureClassifier.classify(local: local) }
 
@@ -128,6 +134,9 @@ enum SocketExposureClassifier {
     /// `[::1]:80`, `192.168.1.4:8000`).
     static func classify(local: String) -> SocketExposure {
         guard let host = host(of: local) else { return .unknown }
+        // `*:*` has no port, so nothing can connect to it. It is not a
+        // listener and must not be labelled "All interfaces".
+        if OpenConnection.port(of: local) == nil { return .unknown }
         if host == "*" || host == "0.0.0.0" || host == "::" { return .allInterfaces }
         if host == "localhost" || host == "::1" || host.hasPrefix("127.") { return .loopback }
         return .specificAddress

@@ -211,13 +211,13 @@ private struct VendorSettingsView: View {
 
             Section("Custom OUI overrides") {
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                         Text("Prefix").font(.caption2).foregroundColor(.secondary)
                         TextField("", text: $prefix, prompt: Text("AA:BB:CC"))
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 140)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                         Text("Vendor").font(.caption2).foregroundColor(.secondary)
                         TextField("", text: $vendor, prompt: Text("Acme Corp."))
                             .textFieldStyle(.roundedBorder)

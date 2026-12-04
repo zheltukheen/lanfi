@@ -8,7 +8,7 @@ struct PingToolView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
@@ -34,8 +34,8 @@ struct PingToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(text: $model.host, onSubmit: { model.run() })
                     Picker("Transport", selection: $model.transport) {
                         ForEach(PingTransport.allCases) { transport in
@@ -44,7 +44,7 @@ struct PingToolView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(width: 120)
+                    .frame(width: DesignToken.Layout.controlWidthMedium)
                     if model.transport == .tcp {
                         TextField("Port", text: $model.portText)
                             .textFieldStyle(.roundedBorder)
@@ -58,8 +58,7 @@ struct PingToolView: View {
                         } label: {
                             Image(systemName: "chevron.down")
                         }
-                        .menuStyle(.borderlessButton)
-                        .fixedSize()
+                        .appMenuStyle()
                         .help("Port presets")
                         .accessibilityLabel("Port presets")
                     }
@@ -74,7 +73,7 @@ struct PingToolView: View {
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.samples.isEmpty)
                 }
-                HStack(spacing: 18) {
+                HStack(spacing: DesignToken.Layout.contentPadding) {
                     Stepper(value: $model.count, in: 1...10_000) {
                         Text("Probes: \(model.count)")
                             .font(.caption)
@@ -118,9 +117,9 @@ struct PingToolView: View {
     private func metrics(_ stats: PingStatistics) -> some View {
         ToolkitCard {
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 105), spacing: 14)],
+                columns: [GridItem(.adaptive(minimum: 105), spacing: DesignToken.Spacing.card)],
                 alignment: .leading,
-                spacing: 10
+                spacing: DesignToken.Spacing.compact
             ) {
                 ToolkitMetric(title: "Minimum", value: ToolkitFormat.milliseconds(stats.minMilliseconds))
                 ToolkitMetric(title: "Average", value: ToolkitFormat.milliseconds(stats.averageMilliseconds))
@@ -137,7 +136,7 @@ struct PingToolView: View {
 
     private func chart(_ stats: PingStatistics) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 SectionLabel("Round trip")
                 Chart {
                     ForEach(stats.samples) { sample in

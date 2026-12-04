@@ -94,7 +94,7 @@ struct LANScannerToolView: View {
 
     private var scanContent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
@@ -108,7 +108,7 @@ struct LANScannerToolView: View {
                 if let result = model.result {
                     summary(result)
                     trustSummary
-                    HStack(alignment: .top, spacing: 14) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
                         devicesTable(result)
                         inspector(result)
                             .frame(width: 240)
@@ -128,7 +128,7 @@ struct LANScannerToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            HStack(spacing: 10) {
+            HStack(spacing: DesignToken.Spacing.compact) {
                 if model.isScanning {
                     AppButton("Stop", tone: .secondary) { model.stop() }
                 } else {
@@ -166,7 +166,7 @@ struct LANScannerToolView: View {
     }
 
     private var newDevicesBanner: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignToken.Spacing.small) {
             Image(systemName: "bell.badge.fill")
                 .foregroundColor(.orange)
             Text(
@@ -185,8 +185,8 @@ struct LANScannerToolView: View {
 
     private func summary(_ result: LANScanResult) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.sheet) {
                     ToolkitMetric(title: "Devices", value: "\(result.devices.count)")
                     ToolkitMetric(
                         title: "Open ports",
@@ -218,10 +218,10 @@ struct LANScannerToolView: View {
             let missing = model.missingDevices.count
             if unverified > 0 || missing > 0 {
                 ToolkitCard {
-                    HStack(spacing: 8) {
+                    HStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: unverified > 0 ? "shield.lefthalf.filled" : "questionmark.circle")
                             .foregroundColor(.orange)
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             if unverified > 0 {
                                 Text(
                                     String(
@@ -252,20 +252,20 @@ struct LANScannerToolView: View {
     }
 
     private var localNetworkGate: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
+            HStack(spacing: DesignToken.Spacing.micro) {
                 Image(systemName: "lock.shield.fill")
                     .foregroundColor(.orange)
-                Text("Local Network access is off")
+                Text("Local Network access may be off")
                     .font(.caption.weight(.semibold))
             }
             Text(
-                "macOS hides the ARP table, vendor names and host names without this permission, so the sweep can only return bare addresses. Allow LanFi under Privacy & Security → Local Network, then rescan."
+                "An empty ARP table usually means macOS is hiding it. Without this permission the sweep can only return bare addresses. Allow LanFi under Privacy & Security → Local Network, then rescan."
             )
             .font(.caption2)
             .foregroundColor(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 AppButton("Open Settings") { LocalNetworkAccess.openSettings() }
                 AppButton("Request access") { LocalNetworkAccess.request() }
                 AppButton("Rescan", tone: .primary, isEnabled: !model.isScanning) { model.scan() }
@@ -372,7 +372,7 @@ struct LANScannerToolView: View {
     private func lanCell(_ device: LANDevice, id: String) -> some View {
         switch id {
         case "device":
-            HStack(spacing: 6) {
+            HStack(spacing: DesignToken.Spacing.micro) {
                 if device.isGateway {
                     Image(systemName: "wifi.router")
                         .font(.caption2)
@@ -383,7 +383,7 @@ struct LANScannerToolView: View {
                     .lineLimit(1)
                 if device.isNew {
                     Text("NEW")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(DesignToken.Typography.micro)
                         .padding(.horizontal, DesignToken.Spacing.tight)
                         .background(DesignToken.Surface.tintFill(AppPalette.warning), in: Capsule())
                 }
@@ -456,7 +456,7 @@ struct LANScannerToolView: View {
     private func inspector(_ result: LANScanResult) -> some View {
         let device = result.devices.first { $0.id == selectedID } ?? result.devices.first
         return ToolkitCard {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Device")
                 if let device {
                     Text(device.displayName)
@@ -468,41 +468,41 @@ struct LANScannerToolView: View {
                         Text("Gateway")
                             .font(.caption2)
                             .padding(.horizontal, DesignToken.Spacing.tight)
-                            .padding(.vertical, 2)
+                            .padding(.vertical, DesignToken.Spacing.hairline)
                             .background(DesignToken.Surface.selectionFill, in: Capsule())
                     }
                     if device.isThisMac {
                         Text("This Mac")
                             .font(.caption2)
                             .padding(.horizontal, DesignToken.Spacing.tight)
-                            .padding(.vertical, 2)
+                            .padding(.vertical, DesignToken.Spacing.hairline)
                             .background(DesignToken.Surface.tintFill(AppPalette.ok), in: Capsule())
                     }
                     Divider()
-                    inspectorRow(
+                    InspectorRow(
                         device.kindIsInferred ? "Kind · inferred" : "Kind", device.kindLabel)
-                    inspectorRow("Manufacturer", device.makeLabel)
+                    InspectorRow("Manufacturer", device.makeLabel)
                     if let model = device.model, !model.isEmpty {
-                        inspectorRow("Model", model)
+                        InspectorRow("Model", model)
                     }
                     if let version = device.version, !version.isEmpty {
-                        inspectorRow("Version", version)
+                        InspectorRow("Version", version)
                     }
                     if let role = device.deviceType, !role.isEmpty {
-                        inspectorRow("Role", role)
+                        InspectorRow("Role", role)
                     }
                     if let serial = device.serialNumber, !serial.isEmpty {
-                        inspectorRow("Serial", serial)
+                        InspectorRow("Serial", serial)
                     }
-                    inspectorRow("Hostname", device.hostname ?? "—")
-                    inspectorRow("MAC", device.mac ?? "—")
-                    inspectorRow("Network", result.subnet)
-                    inspectorRow("Gateway", device.isGateway ? String(localized: "Yes") : "—")
-                    inspectorRow(
+                    InspectorRow("Hostname", device.hostname ?? "—")
+                    InspectorRow("MAC", device.mac ?? "—")
+                    InspectorRow("Network", result.subnet)
+                    InspectorRow("Gateway", device.isGateway ? String(localized: "Yes") : "—")
+                    InspectorRow(
                         "Latency", ToolkitFormat.milliseconds(device.latencyMilliseconds))
                     if model.guardEnabled {
                         Divider()
-                        HStack(spacing: 6) {
+                        HStack(spacing: DesignToken.Spacing.micro) {
                             Image(
                                 systemName: model.isAuthorized(device)
                                     ? "checkmark.shield.fill" : "shield.lefthalf.filled"
@@ -533,7 +533,7 @@ struct LANScannerToolView: View {
                             .foregroundColor(.secondary)
                     } else {
                         ForEach(device.openPorts, id: \.self) { port in
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 HStack {
                                     Text("\(port)/tcp")
                                         .font(.caption.monospacedDigit())
@@ -568,15 +568,15 @@ struct LANScannerToolView: View {
                     Divider()
                     SectionLabel("Switch")
                     if let entry = model.switchPort(for: device) {
-                        inspectorRow("Port", entry.portLabel)
+                        InspectorRow("Port", entry.portLabel)
                         if let vlan = entry.vlan {
-                            inspectorRow("VLAN", vlanLabel(vlan, in: inventory))
+                            InspectorRow("VLAN", vlanLabel(vlan, in: inventory))
                         }
                         if let uplink = inventory.uplinkDescription(for: entry) {
-                            inspectorRow("Uplink", uplink)
+                            InspectorRow("Uplink", uplink)
                         }
                         if let path = model.switchPath, path.steps.count > 1 {
-                            inspectorRow("Path", path.text)
+                            InspectorRow("Path", path.text)
                         }
                     } else if let host = model.switchHost {
                         Text(
@@ -613,19 +613,6 @@ struct LANScannerToolView: View {
     private func vlanLabel(_ vlan: Int, in inventory: SwitchInventory) -> String {
         guard let name = inventory.bridge.vlanName(vlan) else { return "\(vlan)" }
         return "\(vlan) · \(name)"
-    }
-
-    private func inspectorRow(_ title: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.caption2)
-                .foregroundColor(.secondary)
-            Spacer()
-            Text(value)
-                .font(.caption.monospaced())
-                .lineLimit(2)
-                .multilineTextAlignment(.trailing)
-        }
     }
 
     private func detectVersions(for device: LANDevice) {

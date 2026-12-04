@@ -17,6 +17,15 @@ struct SnapshotComparisonView: View {
 
     private let store = ScanSnapshotStore()
 
+    /// Column widths of the three comparison tables. The same SSID field was
+    /// drawn at 120 pt in one table and 160 pt in the other two, so the names
+    /// did not line up between sections.
+    private let ssidColumn: CGFloat = 160
+    private let bssidColumn: CGFloat = 130
+    private let detailColumn: CGFloat = 150
+    private let securityColumn: CGFloat = 110
+    private let iconColumn: CGFloat = 18
+
     private var before: ScanSnapshot? { snapshots.first { $0.id == beforeID } }
     private var after: ScanSnapshot? { snapshots.first { $0.id == afterID } }
 
@@ -45,8 +54,8 @@ struct SnapshotComparisonView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .center, spacing: DesignToken.Spacing.medium) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text("Scan snapshots")
                     .font(.title3.bold())
                 Text(
@@ -69,7 +78,7 @@ struct SnapshotComparisonView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: DesignToken.Spacing.medium) {
             Image(systemName: "square.stack.3d.up")
                 .font(.largeTitle)
                 .foregroundColor(.secondary)
@@ -115,7 +124,7 @@ struct SnapshotComparisonView: View {
     }
 
     private var pickers: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: DesignToken.Spacing.card) {
             Picker("A · before", selection: $beforeID) {
                 ForEach(snapshots) { snapshot in
                     Text(snapshot.label).tag(Optional(snapshot.id))
@@ -139,7 +148,7 @@ struct SnapshotComparisonView: View {
     }
 
     private func summary(_ diff: ScanSnapshotDiff) -> some View {
-        HStack(spacing: 22) {
+        HStack(spacing: DesignToken.Spacing.section) {
             metric("Added", diff.added.count, AppPalette.ok)
             metric("Removed", diff.removed.count, AppPalette.danger)
             metric("Changed", diff.changed.count, AppPalette.warning)
@@ -163,8 +172,8 @@ struct SnapshotComparisonView: View {
     private func verdictSection(_ diff: ScanSnapshotDiff) -> some View {
         let verdict = diff.verdict()
         if !verdict.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                HStack(spacing: DesignToken.Spacing.small) {
                     Text("Verdict")
                         .font(.caption.bold())
                     Text(
@@ -179,24 +188,24 @@ struct SnapshotComparisonView: View {
                     Spacer()
                 }
                 ForEach(verdict.findings) { finding in
-                    HStack(spacing: 8) {
+                    HStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: severityIcon(finding.severity))
                             .font(.caption2)
                             .foregroundColor(severityTint(finding.severity))
-                            .frame(width: 14)
+                            .frame(width: iconColumn)
                         Text(verdictTitle(finding.kind))
                             .font(.caption)
-                            .frame(width: 150, alignment: .leading)
+                            .frame(width: detailColumn, alignment: .leading)
                             .lineLimit(1)
                         Text(finding.ssid.isEmpty ? "Hidden" : finding.ssid)
                             .font(.caption2)
                             .foregroundColor(.secondary)
-                            .frame(width: 120, alignment: .leading)
+                            .frame(width: ssidColumn, alignment: .leading)
                             .lineLimit(1)
                         Text(finding.bssid)
                             .font(.caption2.monospaced())
                             .foregroundColor(.secondary)
-                            .frame(width: 130, alignment: .leading)
+                            .frame(width: bssidColumn, alignment: .leading)
                         if !finding.from.isEmpty || !finding.to.isEmpty {
                             Text("\(finding.from) → \(finding.to)")
                                 .font(.caption2)
@@ -246,7 +255,7 @@ struct SnapshotComparisonView: View {
     }
 
     private func metric(_ title: String, _ value: Int, _ tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             Text(title)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -282,24 +291,24 @@ struct SnapshotComparisonView: View {
                 if !diff.changed.isEmpty {
                     sectionHeader("Changed")
                     ForEach(diff.changed) { change in
-                        HStack(spacing: 8) {
+                        HStack(spacing: DesignToken.Spacing.small) {
                             Image(systemName: "arrow.left.arrow.right")
                                 .foregroundColor(AppPalette.warning)
-                                .frame(width: 18)
+                                .frame(width: iconColumn)
                             Text(change.ssid)
                                 .font(.caption)
-                                .frame(width: 160, alignment: .leading)
+                                .frame(width: ssidColumn, alignment: .leading)
                                 .lineLimit(1)
                             Text(change.bssid)
                                 .font(.caption2.monospaced())
                                 .foregroundColor(.secondary)
-                                .frame(width: 130, alignment: .leading)
+                                .frame(width: bssidColumn, alignment: .leading)
                             Text(change.summary)
                                 .font(.caption2)
                             Spacer()
                         }
                         .padding(.horizontal, DesignToken.Spacing.card)
-                        .padding(.vertical, 3)
+                        .padding(.vertical, DesignToken.Spacing.tight)
                     }
                     Divider()
                 }
@@ -313,28 +322,28 @@ struct SnapshotComparisonView: View {
             .foregroundColor(.secondary)
             .padding(.horizontal, DesignToken.Spacing.card)
             .padding(.top, DesignToken.Spacing.small)
-            .padding(.bottom, 2)
+            .padding(.bottom, DesignToken.Spacing.hairline)
     }
 
     private func networkRow(_ network: ScanSnapshotNetwork, tint: Color) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignToken.Spacing.small) {
             Circle()
                 .fill(tint)
-                .frame(width: 6, height: 6)
+                .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             Text(network.ssid.isEmpty ? "Hidden" : network.ssid)
                 .font(.caption)
-                .frame(width: 160, alignment: .leading)
+                .frame(width: ssidColumn, alignment: .leading)
                 .lineLimit(1)
             Text(network.bssid)
                 .font(.caption2.monospaced())
                 .foregroundColor(.secondary)
-                .frame(width: 130, alignment: .leading)
+                .frame(width: bssidColumn, alignment: .leading)
             Text("\(network.band) · ch \(network.channel) · \(network.widthMHz) MHz")
                 .font(.caption2)
-                .frame(width: 150, alignment: .leading)
+                .frame(width: detailColumn, alignment: .leading)
             Text(network.security)
                 .font(.caption2)
-                .frame(width: 110, alignment: .leading)
+                .frame(width: securityColumn, alignment: .leading)
                 .lineLimit(1)
             Text("\(network.rssi) dBm")
                 .font(.caption2.monospacedDigit())
@@ -342,11 +351,11 @@ struct SnapshotComparisonView: View {
             Spacer()
         }
         .padding(.horizontal, DesignToken.Spacing.card)
-        .padding(.vertical, 3)
+        .padding(.vertical, DesignToken.Spacing.tight)
     }
 
     private var footer: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: DesignToken.Spacing.compact) {
             if let errorMessage {
                 Text(errorMessage)
                     .font(.caption)

@@ -28,7 +28,7 @@ struct RawDataView: View {
                     .padding(DesignToken.Spacing.small)
                 }
             } else {
-                VStack(spacing: 16) {
+                VStack(spacing: DesignToken.Spacing.large) {
                     Image(systemName: "list.bullet.rectangle")
                         .font(Theme.Typography.emptyStateIcon)
                         .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -66,6 +66,11 @@ struct RawDataTableView: NSViewRepresentable {
         tableView.intercellSpacing = NSSize(width: 0, height: 0)
         tableView.headerView = NSTableHeaderView()
         tableView.rowHeight = 28
+        // A click anywhere on an information-element row expands it. The
+        // disclosure triangle remains the affordance, but it is no longer the
+        // only place that responds: a 14 pt target was easy to miss.
+        tableView.target = context.coordinator
+        tableView.action = #selector(Coordinator.rowClicked)
 
         let idColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("id"))
         idColumn.title = "ID"
@@ -201,9 +206,7 @@ struct RawDataTableView: NSViewRepresentable {
                             return view
                         }()
                     let isExpanded = parent.expandedIds.contains(item.element.id)
-                    cell.configure(title: item.element.name, isExpanded: isExpanded) { [weak self] in
-                        self?.toggleRow(row)
-                    }
+                    cell.configure(title: item.element.name, isExpanded: isExpanded)
                     return cell
                 }
             case "details":
@@ -235,6 +238,14 @@ struct RawDataTableView: NSViewRepresentable {
             guard row >= 0, row < items.count else { return }
             let element = items[row].element
             copyAll([element])
+        }
+
+        @objc func rowClicked() {
+            guard let tableView else { return }
+            let row = tableView.clickedRow
+            let items = rowItems()
+            guard row >= 0, row < items.count, !items[row].isDetail else { return }
+            toggleRow(row)
         }
 
         private func toggleRow(_ row: Int) {

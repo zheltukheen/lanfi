@@ -4,7 +4,6 @@
 
 import LanFiCore
 import SwiftUI
-import AppKit
 
 struct MainTableView: View {
     @ObservedObject var viewModel: AnalyzerViewModel
@@ -83,7 +82,7 @@ struct MainTableView: View {
                             }
 
                             if let session = viewModel.loadedSession {
-                                HStack(spacing: 8) {
+                                HStack(spacing: DesignToken.Spacing.small) {
                                     Label("Session: \(session.displayName)", systemImage: "clock.arrow.circlepath")
                                         .foregroundColor(.orange)
                                     Button("Resume Live") { viewModel.resumeLiveScan() }
@@ -126,29 +125,19 @@ struct MainTableView: View {
                         // Inspector Area
                         if uiState.showInspector {
                             // Вертикальный разделитель (Resizer)
-                            Rectangle()
-                                .fill(Color(nsColor: .separatorColor))
-                                .frame(width: 1)
-                                .overlay(
-                                    Rectangle().fill(Color.clear).frame(width: 9)
-                                        .contentShape(Rectangle())
-                                        .onHover { inside in
-                                            if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
-                                        }
-                                )
-                                .gesture(
-                                    DragGesture()
-                                        .onChanged { value in
-                                            if !isResizingPanels { isResizingPanels = true }
-                                            self.inspectorDragOffset = value.translation.width
-                                        }
-                                        .onEnded { _ in
-                                            self.storedInspectorWidth = Double(self.currentInspectorWidth)
-                                            self.inspectorDragOffset = 0
-                                            self.isResizingPanels = false
-                                        }
-                                )
-                                .zIndex(10)
+                            PanelResizer(
+                                axis: .vertical,
+                                onChanged: { translation in
+                                    if !isResizingPanels { isResizingPanels = true }
+                                    self.inspectorDragOffset = translation
+                                },
+                                onEnded: {
+                                    self.storedInspectorWidth = Double(self.currentInspectorWidth)
+                                    self.inspectorDragOffset = 0
+                                    self.isResizingPanels = false
+                                }
+                            )
+                            .zIndex(10)
 
                             NetworkInspectorView(viewModel: viewModel)
                                 .frame(width: currentInspectorWidth)
@@ -160,30 +149,20 @@ struct MainTableView: View {
                     // B. BOTTOM SECTION: Tabs + Charts
 
                     // Горизонтальный разделитель (Resizer)
-                    Rectangle()
-                        .fill(Color(nsColor: .separatorColor))
-                        .frame(height: 1)
-                        .overlay(
-                            Rectangle().fill(Color.clear).frame(height: 9)
-                                .contentShape(Rectangle())
-                                .onHover { inside in
-                                    if inside { NSCursor.resizeUp.push() } else { NSCursor.pop() }
-                                }
-                        )
-                        .gesture(
-                            DragGesture()
-                                .onChanged { value in
-                                    // Тянем вверх -> увеличиваем высоту (инверсия Y)
-                                    if !isResizingPanels { isResizingPanels = true }
-                                    self.bottomPanelDragOffset = value.translation.height
-                                }
-                                .onEnded { _ in
-                                    self.storedBottomPanelHeight = Double(self.currentBottomPanelHeight)
-                                    self.bottomPanelDragOffset = 0
-                                    self.isResizingPanels = false
-                                }
-                        )
-                        .zIndex(20)
+                    // Тянем вверх -> увеличиваем высоту (инверсия Y)
+                    PanelResizer(
+                        axis: .horizontal,
+                        onChanged: { translation in
+                            if !isResizingPanels { isResizingPanels = true }
+                            self.bottomPanelDragOffset = translation
+                        },
+                        onEnded: {
+                            self.storedBottomPanelHeight = Double(self.currentBottomPanelHeight)
+                            self.bottomPanelDragOffset = 0
+                            self.isResizingPanels = false
+                        }
+                    )
+                    .zIndex(20)
 
                     // Bottom Container
                     VStack(spacing: 0) {
@@ -228,7 +207,6 @@ struct MainTableView: View {
         }
         .sheet(isPresented: $showingHardwareSpectrum) {
             HardwareSpectrumView()
-                .frame(minWidth: 980, minHeight: 620)
         }
         .sheet(isPresented: $showingOfflineCapture) {
             OfflineCaptureView(monitor: viewModel.monitor)

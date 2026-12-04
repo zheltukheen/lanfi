@@ -364,6 +364,7 @@
 "Radio is powered on" = "射频已开启";
 "Wi-Fi radio is off or unavailable" = "Wi-Fi 射频已关闭或不可用";
 "No active association" = "无活动关联";
+"Associated; the name needs Location access." = "已关联；网络名称需要定位权限。";
 "Location permission may be required to read RSSI" = "读取 RSSI 可能需要位置权限";
 "macOS did not report a DNS server" = "macOS 未报告 DNS 服务器";
 "Wi-Fi link, gateway, DNS, HTTPS and latency" = "Wi-Fi 链路、网关、DNS、HTTPS 与延迟";
@@ -933,6 +934,7 @@
 "Speed" = "速度";
 
 /* Internet check warnings */
+"%lld warning" = "%lld 个警告";
 "%lld warnings" = "%lld 个警告";
 
 /* Internet check */
@@ -946,7 +948,9 @@
 "The full analyzer lives in the main LanFi window, where the scan table, insights, spectrum and survey already are." = "完整分析器位于 LanFi 主窗口，其中已有扫描表格、洞察、频谱和勘测。";
 "The full network list lives in the main LanFi window, where the scan table, insights, spectrum and survey already are." = "完整网络列表位于 LanFi 主窗口，其中已有扫描表格、洞察、频谱和勘测。";
 "Open main LanFi" = "打开 LanFi 主窗口";
+"%lld failed, %lld warning" = "%lld 失败，%lld 警告";
 "%lld failed, %lld warnings" = "%lld 失败，%lld 警告";
+"%lld warning, %lld passed" = "%lld 警告，%lld 通过";
 "%lld warnings, %lld passed" = "%lld 警告，%lld 通过";
 "All %lld checks passed" = "全部 %lld 项检查通过";
 "All %lld checks" = "全部 %lld 项检查";
@@ -3279,3 +3283,16 @@
 "Its check history is deleted too." = "其检查历史也会被删除。";
 "Their check history is deleted too." = "它们的检查历史也会被删除。";
 "%lld selected" = "已选择 %lld 个";
+"Local Network access may be off" = "本地网络访问可能已关闭";
+"An empty ARP table usually means macOS is hiding it. Without this permission the sweep can only return bare addresses. Allow LanFi under Privacy & Security → Local Network, then rescan." = "ARP 表为空通常意味着 macOS 正在隐藏它。没有此权限，扫描只能返回裸地址。请在“隐私与安全性”→“本地网络”中允许 LanFi，然后重新扫描。";
+"Feedback" = "反馈";
+"Open the LanFi Discord server" = "打开 LanFi 的 Discord 服务器";
+"Asset tag" = "资产标签";
+"Serial number" = "序列号";
+"Search tasks" = "搜索任务";
+"Search help" = "搜索帮助";
+"What do you want to do?" = "你想做什么？";
+"Search networks" = "搜索网络";
+"Switch bottom panel" = "切换底部面板";
+"Live capture" = "实时抓包";
+"Open help" = "打开帮助";

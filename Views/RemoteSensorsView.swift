@@ -31,7 +31,7 @@ struct RemoteSensorsView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Remote sensors")
                         .font(.title3.bold())
                     Text("Run a scan on another Mac over SSH. Key-based login is required.")
@@ -95,7 +95,7 @@ struct RemoteSensorsView: View {
     private var sidebar: some View {
         VStack(spacing: 0) {
             if sensors.isEmpty {
-                VStack(spacing: 5) {
+                VStack(spacing: DesignToken.Spacing.tight) {
                     Image(systemName: "server.rack")
                         .foregroundColor(.secondary.opacity(0.4))
                     Text("No sensors")
@@ -106,7 +106,7 @@ struct RemoteSensorsView: View {
             } else {
                 List(selection: $selectedID) {
                     ForEach(sensors) { sensor in
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(sensor.name).font(.caption.bold())
                             Text("ssh \(sensor.username)@\(sensor.host):\(sensor.port)")
                                 .font(.caption2)
@@ -173,9 +173,9 @@ struct RemoteSensorsView: View {
     @ViewBuilder
     private var detail: some View {
         if let selected {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack {
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                         Text(selected.name).font(.headline)
                         Text("ssh \(selected.username)@\(selected.host):\(selected.port)")
                             .font(.caption2)
@@ -208,7 +208,8 @@ struct RemoteSensorsView: View {
                     .help("Open an SSH session in Terminal. No password is stored.")
                     .disabled(!SSHLaunchCommand(sensor: selected).isUsable)
                 }
-                .padding([.horizontal, .top], 12)
+                .padding(.horizontal, DesignToken.Spacing.medium)
+                .padding(.top, DesignToken.Spacing.medium)
 
                 if let errorMessage {
                     Text(errorMessage)
@@ -219,7 +220,7 @@ struct RemoteSensorsView: View {
                 }
 
                 if results.isEmpty && !isScanning {
-                    VStack(spacing: 8) {
+                    VStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: "antenna.radiowaves.left.and.right")
                             .font(Theme.Typography.emptyStateIcon)
                             .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -270,7 +271,7 @@ struct RemoteSensorsView: View {
                 }
             }
         } else {
-            VStack(spacing: 8) {
+            VStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "server.rack")
                     .font(Theme.Typography.emptyStateIcon)
                     .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -358,7 +359,7 @@ private struct RemoteSensorEditor: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             Text(sensor == nil ? "Add remote sensor" : "Edit remote sensor")
                 .font(.headline)
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
@@ -398,8 +399,7 @@ private struct RemoteSensorEditor: View {
                 .disabled(host.isEmpty || username.isEmpty)
             }
         }
-        .appContentPadding()
-        .frame(width: 460)
+        .appSheet(width: DesignToken.Layout.sheetWidthCompact)
     }
 }
 

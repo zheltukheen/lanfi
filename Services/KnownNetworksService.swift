@@ -8,22 +8,11 @@ import Foundation
 struct KnownNetworksService {
     func preferredNetworks(interfaceName: String? = nil) -> [KnownNetwork] {
         let name = interfaceName ?? CWWiFiClient.shared().interface()?.interfaceName ?? "en0"
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/networksetup")
-        process.arguments = ["-listpreferredwirelessnetworks", name]
-        let output = Pipe()
-        let errors = Pipe()
-        process.standardOutput = output
-        process.standardError = errors
-        do {
-            try process.run()
-            process.waitUntilExit()
-        } catch {
-            return []
-        }
-        guard process.terminationStatus == 0 else { return [] }
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        let text = String(decoding: data, as: UTF8.self)
-        return KnownNetworksParser.parse(text).map(KnownNetwork.init(ssid:))
+        guard
+            let result = try? ChildProcessIO.run(
+                "/usr/sbin/networksetup", ["-listpreferredwirelessnetworks", name]),
+            result.status == 0
+        else { return [] }
+        return KnownNetworksParser.parse(result.text).map(KnownNetwork.init(ssid:))
     }
 }

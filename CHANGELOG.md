@@ -1,5 +1,165 @@
 # Changelog
 
+## 5.10.0 — 2026-12-04
+
+### Added
+- **A feedback link in the toolkit sidebar.** The bottom of the sidebar now has
+  a Discord row above Support, opening the LanFi community server at
+  `https://discord.gg/CR2VZvV834` in the browser, with the same row styling as
+  the sponsorship entry and its own catalogue strings in all five locales.
+
+### Changed
+- **Every sheet uses the same chrome and the same widths.** Fourteen sheets
+  chose their own size — 440, 460, 480, 560, 780, 860 and 980 pt — and five of
+  them padded their content by 14, 16, 18 or 24 pt, so two dialogs of the same
+  kind opened at different sizes with a different inner margin. They now go
+  through `appSheet` with `sheetWidthCompact`/`sheetWidth`/`sheetWidthWide`, and
+  the wrappers that overrode a view's own width (the spectrum sheet asked for
+  980 around a view that already asked for 900) are gone.
+- **Every gap and inset comes from the spacing scale.** The view layer carried
+  630 hand-written numbers in `spacing:` and `.padding(…)`: 55 rows used a 1 pt
+  gap, 38 used 3, 29 used 5, 85 used 6, 11 used 7, 6 used 9, and single screens
+  used 18, 21, 22, 28, 40, 42 and 60. They now read `Theme.Spacing` (with a new
+  `micro` step of 6 pt for the icon-to-label gap) and
+  `Layout.contentPadding`/`Layout.emptyStatePadding`, so a screen no longer
+  invents its own rhythm.
+- **One empty state, everywhere.** Twenty-six screens drew their own placeholder
+  glyph at 24–64 pt with four different opacities, so "nothing here yet" looked
+  different in every tab. `Theme.Typography.emptyStateIcon` (and its small
+  variant) plus `Theme.Surface.emptyStateGlyph` are the only values now, applied
+  to the palette, insights, monitor, interfaces, protocols, raw data, remote
+  sensors, offline capture, spectrum, custom filters, survey, toolkit and
+  workspace placeholders.
+- **One settings inset.** Card-based pages (General, Privacy, Toolkit) padded
+  their content by 16 pt while every form page (Alerts, Wi-Fi, Vendors,
+  Diagnostics, Automation, Colors, Columns, MCP, Hardware) used 12 pt, so the
+  left margin jumped when switching tabs. All of them use the large spacing
+  token, and the detail column's 460 pt minimum is now
+  `Layout.settingsDetailMinWidth`.
+- **Tab strip on the type scale.** `AppTabBar` hard-coded 8 pt group titles and
+  13 pt labels; it uses `Typography.micro`, `tabItem`/`tabItemSelected` and the
+  hairline spacing token.
+- **Literal radii and paddings moved to tokens.** Five `cornerRadius: 1/2/3`, a
+  30 pt empty-state inset, an 18 pt divider and three 7 pt chip paddings were
+  the last raw numbers in views; they read the radius and spacing contract.
+- **A disabled button that did nothing is now a label.** The LAN scanner's
+  context menu offered a permanently disabled "Trusted device" button; it is
+  a labelled state row instead.
+- **Type comes from the scale, not from literals.** Forty-seven `.font(.system(
+  size:))` calls were left in the views: twelve 9 pt labels at three different
+  weights, thirteen 8 pt annotations, and one-offs at 10, 11, 12 and 13 pt, so
+  a badge, a section title and a menu-bar value could each change size from
+  screen to screen. They now read `Typography` (`captionSmall`, `annotation`,
+  `codeSmall`, `menuBarValue`, `displayNumber` and the existing roles). The
+  handful left are deliberate display sizes for a hero number.
+- **One status dot.** The coloured dot in a list row, a legend and the menu
+  strip was drawn at 6 pt on six screens and 7 pt on ten. `Layout.statusDot` is
+  the only value now.
+- **Neutral chip fills are one colour.** Pills and keycaps used
+  `secondary.opacity(0.10)`, `0.12`, `0.14` and the toolbar's own 0.09, and
+  hairlines used `0.12` and `0.16` beside `Surface.border`. They read
+  `Surface.controlFill`, `Surface.border` and the new `Surface.trackFill`
+  (progress rails), and hand-drawn survey grids use `ChartStyle.gridColor`.
+- **The snapshot comparison lines its columns up.** The same SSID column was
+  120 pt in the findings table and 160 pt in the two below it, and the leading
+  glyph slot was 14 pt against 18 pt, so the rows did not align. The widths are
+  named constants shared by all three tables.
+- **Control sizes come from the layout contract.** The survey inspector was 268
+  pt beside an unused `inspectorWidth` token, the menu-bar sparkline 28 pt
+  beside an unused `Control.height`, and six pickers, fields and sliders were
+  120 pt with no token at all (`Layout.controlWidthMedium` now). Three tokens no
+  view referenced (`Spacing.emptyStateWide`, `Control.iconSpacing`,
+  `Control.borderWidth`) are gone.
+- **One band title.** The survey legend, the spectrum lanes and the band chip
+  each carried their own band→name switch, and only the legend's copy was
+  localized, so a German, French, Russian or Chinese build read "2.4 GHz" and
+  "Other" from the chip and the spectrum axis in English. `bandLegendTitle` is
+  the only copy left, and the pills take their fill from `Surface.tintFill`
+  instead of a second `opacity(0.12)`.
+- **Pill insets come from the scale.** Two pills computed their vertical inset
+  as `hairline + 1` (3 pt), a value the spacing scale did not name, and two rows
+  wrote `hairline + 2` where `tight` is exactly 4 pt. There is now
+  `Spacing.hairlineWide` for the keycap inset and `tight` for the row gap.
+- **One unit for a radio rate, one formatter for a metric.** The same link rate
+  read `Mbit/s` in the menu bar and in the decoded fields but `Mbps` in the
+  Wi-Fi inspector and the overview chip; latency was whole milliseconds in DNS
+  results and one decimal in ping, port scan and uptime; a percent in the
+  overview printed as `99.9 %` with a space the rest of the app does not use.
+  `ToolkitFormat` now owns `milliseconds`, `megabitsPerSecond` and
+  `roundTripsPerMinute`, sixteen hand-written `optional.map { String(format:) }`
+  chains are gone, and radio rates say `Mbit/s` everywhere they show a PHY rate.
+- **One inspector row.** The LAN scanner and the device shelf each defined their
+  own label/value row; the scanner's took its title as `String`, so `Text(String)`
+  skipped the catalogue and every label in that panel stayed English in a
+  localized build, and its value was one point larger than the shelf's.
+  `InspectorRow` in the design system is the only copy, with a localized and an
+  already-resolved title initializer.
+- **Status dots are two named sizes, not five numbers.** The same marker was 5,
+  6, 7, 8 and 9 pt depending on the screen — five of them were still drawn after
+  the first pass, in the list row, the signal history, the settings colour
+  preview and three chart legends. `Layout.statusDot` (7) and `statusDotSmall`
+  (5) are the only ones left.
+- **The token lint enforces two more rules.** `DesignTokenLintTests` checked
+  corner radii and translucent `Color.x.opacity(…)` fills; it now also fails on
+  a gap or inset written as a number (`.padding(12)`, `spacing: 6`) and on a
+  small square `.frame(width: 8, height: 8)`, so the spacing and dot cleanups
+  cannot quietly come back.
+- **One splitter for every resizable panel.** The analyser split its table from
+  the inspector and the chart panel, and the toolkit split its sidebar from the
+  content, each with its own copy of line, transparent grab strip, cursor and
+  drag handler. The toolkit's copy pushed the resize cursor and never popped it
+  on the horizontal divider, which asked for an up arrow instead of the
+  two-headed one, and the hairline was a literal `1` beside `Stroke.hairline`.
+  `PanelResizer` owns the 9 pt grab strip (`Layout.resizerGrabWidth`) and the
+  correct cursor for both axes.
+- **One leading icon slot, one legend swatch.** The symbol that starts a row was
+  framed at 14 pt in the device shelf, the insights strip, the route monitor and
+  the Internet Check list, 16 pt in the insights tab, the interface list, the
+  monitor and the collapsible settings card, and 18 pt in seven more, so the text
+  beside it started at a different x on nearly every list. `Layout.rowIconSlot`
+  (18 pt) is the only value. The RF overview drew its legend mark 16×8 in the
+  row legend and 14×7 in the item legend, now `legendSwatchWidth`/
+  `legendSwatchHeight`. `DesignTokenLintTests` fails on a 14/16/18 pt
+  `.frame(width:)` so the three sizes cannot come back.
+
+### Fixed
+- **Typing a bad Meraki organisation id crashed the app.** `request(for:)` built
+  the Meraki URL through `URL(string:)!`, so an id with a space or a stray
+  character trapped inside a function that already declares
+  `ControllerError.invalidURL` for exactly this case. It now throws it.
+- **Two panels showed untranslated field names.** `Asset tag` and `Serial
+  number` had no catalogue entry in any locale; both are in all five now.
+- **`ChildProcessIO.text` returned output from a failed command.** Its
+  documentation promised text "for a caller that only wants a successful
+  answer", but it never checked the exit status, so a command that failed after
+  printing a partial header still looked like an answer to the interface, DNS
+  and security readers.
+- **Four child processes could hang on a full stderr pipe.** `netstat -rn`,
+  `snmpwalk`, `arp -an` and `networkQuality` waited for the child to exit before
+  reading either pipe, so a child that filled the 64 KB stderr buffer blocked
+  on write while the app waited for an exit that could not happen. They now go
+  through `ChildProcessIO.runCapturingError`, which drains stdout and sends
+  stderr to a temporary file, and the four hand-rolled `Process` setups are
+  gone.
+- **A `.local` resolver could be mistaken for the system resolver.** `scutil --dns`
+  prints `domain` before `flags`, and the parser assigned
+  `isScoped = flags.contains("scoped")`, dropping the scope a suffix-only block
+  had already been given. Such a block no longer reaches the VPN DNS verdict.
+- **The listener test expected a socket that is not LAN reachable.** A UDP
+  placeholder on `*:*` classifies as `.unknown`, so the wildcard mDNS responder
+  is the socket that appears next to the wildcard TCP and the LAN-bound node;
+  the expectation now says so.
+- **The Local Network gate in the LAN scanner was English-only.** Its headline
+  and its explanation were the last two UI strings with no catalogue entry, so
+  a German, French, Russian or Chinese build showed a half-translated banner.
+  Both are in all five locales, and `localization_audit.py --strict` is clean.
+- **The help window's own chrome ignored the app's language.** Its search
+  placeholder, sidebar title and eight shortcut labels were chosen with
+  `isRussian ? … : …`, so a German, French or Chinese build saw English
+  controls above English articles. They read catalogue keys now and are in all
+  five locales. The articles themselves are still written in Russian and
+  English; every other language reads the English corpus, stated in the code.
+
 ## 5.9.1 — 2026-12-03
 
 ### Fixed
@@ -32,28 +192,6 @@
   optional edit-mode mark, and `Tests/UptimeTests` covers the bulk removal.
 
 ### Changed
-- **One empty state, everywhere.** Twenty-six screens drew their own placeholder
-  glyph at 24–64 pt with four different opacities, so "nothing here yet" looked
-  different in every tab. `Theme.Typography.emptyStateIcon` (and its small
-  variant) plus `Theme.Surface.emptyStateGlyph` are the only values now, applied
-  to the palette, insights, monitor, interfaces, protocols, raw data, remote
-  sensors, offline capture, spectrum, custom filters, survey, toolkit and
-  workspace placeholders.
-- **One settings inset.** Card-based pages (General, Privacy, Toolkit) padded
-  their content by 16 pt while every form page (Alerts, Wi-Fi, Vendors,
-  Diagnostics, Automation, Colors, Columns, MCP, Hardware) used 12 pt, so the
-  left margin jumped when switching tabs. All of them use the large spacing
-  token, and the detail column's 460 pt minimum is now
-  `Layout.settingsDetailMinWidth`.
-- **Tab strip on the type scale.** `AppTabBar` hard-coded 8 pt group titles and
-  13 pt labels; it uses `Typography.micro`, `tabItem`/`tabItemSelected` and the
-  hairline spacing token.
-- **Literal radii and paddings moved to tokens.** Five `cornerRadius: 1/2/3`, a
-  30 pt empty-state inset, an 18 pt divider and three 7 pt chip paddings were
-  the last raw numbers in views; they read the radius and spacing contract.
-- **A disabled button that did nothing is now a label.** The LAN scanner's
-  context menu offered a permanently disabled "Trusted device" button; it is
-  a labelled state row instead.
 - **The survey inspector is fully split up.** The throughput/RSSI chart, the
   plan tool grid and the points list moved out of `SurveyView` into
   `SurveyPlanCards.swift` with explicit inputs; the view is 1840 → 878 lines

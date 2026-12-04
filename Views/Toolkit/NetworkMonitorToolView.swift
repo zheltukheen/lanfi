@@ -61,7 +61,7 @@ struct NetworkMonitorToolView: View {
 
     private var routesContent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 if let routesError {
                     ToolkitErrorBanner(message: routesError)
                 }
@@ -97,7 +97,7 @@ struct NetworkMonitorToolView: View {
                     AppButton("Export CSV…") { accounting.exportCSV() }
                     AppButton("Reset", tone: .quiet) { accounting.reset() }
                 }
-                HStack(spacing: 24) {
+                HStack(spacing: DesignToken.Spacing.section) {
                     ForEach(TrafficRange.allCases) { range in
                         ToolkitMetric(
                             title: LocalizedStringKey(range.title),
@@ -116,7 +116,7 @@ struct NetworkMonitorToolView: View {
 
     private var summary: some View {
         ToolkitCard {
-            HStack(spacing: 20) {
+            HStack(spacing: DesignToken.Spacing.sheet) {
                 ToolkitMetric(title: "Routes", value: "\(routes.count)")
                 ToolkitMetric(
                     title: "Default route",
@@ -145,7 +145,7 @@ struct NetworkMonitorToolView: View {
                 id: "destination", title: "Destination", minWidth: 150,
                 value: { .text($0.destination) }
             ) { route in
-                HStack(spacing: 5) {
+                HStack(spacing: DesignToken.Spacing.tight) {
                     if route.isDefault {
                         Image(systemName: "arrow.turn.down.right")
                             .font(.caption2)

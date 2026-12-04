@@ -82,21 +82,21 @@ struct ConnectionRulesView: View {
                                     .foregroundColor(
                                         rule.isEnabled
                                             ? AppPalette.warning : .secondary.opacity(0.6))
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                     Text(rule.value)
                                         .font(.body.monospaced())
                                         .textSelection(.enabled)
-                                    HStack(spacing: 5) {
+                                    HStack(spacing: DesignToken.Spacing.tight) {
                                         Text(rule.scope.title)
                                             .font(.caption2)
                                             .foregroundColor(.secondary)
                                         if !rule.isEnabled {
                                             Text("Disabled")
-                                                .font(.system(size: 9, weight: .semibold))
+                                                .font(DesignToken.Typography.badge)
                                                 .foregroundColor(.secondary)
                                                 .padding(.horizontal, DesignToken.Spacing.tight)
                                                 .background(
-                                                    Color.secondary.opacity(0.14), in: Capsule())
+                                                    DesignToken.Surface.controlFill, in: Capsule())
                                         }
                                     }
                                 }
@@ -171,7 +171,7 @@ struct ConnectionRulesView: View {
                                         Text(target.name)
                                             .font(.caption.weight(.medium))
                                         Text(target.detail)
-                                            .font(.system(size: 9))
+                                            .font(DesignToken.Typography.captionSmall)
                                             .foregroundColor(.secondary)
                                     }
                                 }

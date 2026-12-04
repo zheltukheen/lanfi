@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 // MARK: - Surfaces
@@ -85,7 +86,7 @@ struct StatusPill: View {
     var icon: String?
 
     var body: some View {
-        HStack(spacing: DesignToken.Spacing.hairline + 2) {
+        HStack(spacing: DesignToken.Spacing.tight) {
             if let icon {
                 Image(systemName: icon)
                     .font(Theme.Typography.badge)
@@ -93,7 +94,7 @@ struct StatusPill: View {
             } else {
                 Circle()
                     .fill(tone.color)
-                    .frame(width: 6, height: 6)
+                    .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             }
             Text(verbatim: text)
                 .font(.caption.weight(.medium))
@@ -101,9 +102,43 @@ struct StatusPill: View {
                 .lineLimit(1)
         }
         .padding(.horizontal, DesignToken.Spacing.small)
-        .padding(.vertical, DesignToken.Spacing.hairline + 1)
-        .background(tone.color.opacity(0.12), in: Capsule())
+        .padding(.vertical, DesignToken.Spacing.hairlineWide)
+        .background(DesignToken.Surface.tintFill(tone.color), in: Capsule())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A field label on the left and a machine value on the right — the row every
+/// toolkit side panel shows. The LAN scanner and the device shelf each carried
+/// their own copy, one of them taking the title as `String`, which skipped the
+/// catalogue and left every label in English in a localized build.
+struct InspectorRow: View {
+    private let title: Text
+    private let value: String
+
+    init(_ title: LocalizedStringKey, _ value: String) {
+        self.title = Text(title)
+        self.value = value
+    }
+
+    /// For a title that is already resolved (a model-supplied label).
+    init(verbatim title: String, _ value: String) {
+        self.title = Text(verbatim: title)
+        self.value = value
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.small) {
+            title
+                .font(.caption2)
+                .foregroundColor(.secondary)
+            Spacer()
+            Text(verbatim: value)
+                .font(.caption2.monospaced())
+                .lineLimit(2)
+                .multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
+        }
     }
 }
 
@@ -130,29 +165,33 @@ struct StatTile: View {
     }
 }
 
+/// The band's display name. The legend, the spectrum lanes and a band chip each
+/// carried their own copy of this switch, and only one of them was localized.
+func bandLegendTitle(_ band: WiFiBand) -> String {
+    switch band {
+    case .band24: return String(localized: "2.4 GHz")
+    case .band5: return String(localized: "5 GHz")
+    case .band6: return String(localized: "6 GHz")
+    case .unknown: return String(localized: "Other")
+    }
+}
+
 struct BandChip: View {
     let band: WiFiBand
 
-    private var name: String {
-        switch band {
-        case .band24: return "2.4 GHz"
-        case .band5: return "5 GHz"
-        case .band6: return "6 GHz"
-        case .unknown: return "Other"
-        }
-    }
+    private var name: String { bandLegendTitle(band) }
 
     var body: some View {
         HStack(spacing: DesignToken.Spacing.tight) {
             Circle()
                 .fill(AppPalette.band(band))
-                .frame(width: 6, height: 6)
+                .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             Text(verbatim: name)
                 .font(.caption.weight(.semibold))
         }
         .padding(.horizontal, DesignToken.Spacing.small)
-        .padding(.vertical, DesignToken.Spacing.hairline + 1)
-        .background(AppPalette.band(band).opacity(0.12), in: Capsule())
+        .padding(.vertical, DesignToken.Spacing.hairlineWide)
+        .background(DesignToken.Surface.tintFill(AppPalette.band(band)), in: Capsule())
         .accessibilityLabel("Band \(name)")
     }
 }
@@ -181,7 +220,7 @@ struct AppChip: View {
                     Text(verbatim: badge)
                         .font(Theme.Typography.badge)
                         .padding(.horizontal, DesignToken.Spacing.tight)
-                        .padding(.vertical, 1)
+                        .padding(.vertical, DesignToken.Spacing.hairline)
                         .background(DesignToken.Surface.tintFill(tint), in: Capsule())
                 }
             }
@@ -302,6 +341,66 @@ struct AppIconMenuLabel: View {
             .padding(.horizontal, Theme.Control.horizontalPadding)
             .appToolbarChrome(isActive: isActive)
             .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Panels
+
+/// A draggable divider between two panels: the hairline itself plus a wider
+/// transparent grab strip, because a 1 pt line is impossible to hit. Each
+/// splitter used to spell this out — line, strip, cursor, drag — so the hit
+/// area and the cursor could differ from panel to panel.
+///
+/// The view reports raw drag translation; the owner turns it into a size, since
+/// only the owner knows which way its panel grows and where its limits are.
+struct PanelResizer: View {
+    enum Axis {
+        /// Splits a leading panel from a trailing one; drags horizontally.
+        case vertical
+        /// Splits a top panel from a bottom one; drags vertically.
+        case horizontal
+    }
+
+    var axis: Axis = .vertical
+    var onChanged: (CGFloat) -> Void
+    var onEnded: () -> Void
+
+    private var cursor: NSCursor {
+        axis == .vertical ? .resizeLeftRight : .resizeUpDown
+    }
+
+    var body: some View {
+        Rectangle()
+            .fill(Color(nsColor: .separatorColor))
+            .frame(
+                width: axis == .vertical ? Theme.Stroke.hairline : nil,
+                height: axis == .horizontal ? Theme.Stroke.hairline : nil
+            )
+            .overlay(
+                Rectangle()
+                    .fill(Color.clear)
+                    .frame(
+                        width: axis == .vertical ? Theme.Layout.resizerGrabWidth : nil,
+                        height: axis == .horizontal ? Theme.Layout.resizerGrabWidth : nil
+                    )
+                    .contentShape(Rectangle())
+                    .onHover { inside in
+                        if inside {
+                            cursor.push()
+                        } else {
+                            NSCursor.pop()
+                        }
+                    }
+            )
+            .gesture(
+                DragGesture()
+                    .onChanged { value in
+                        onChanged(
+                            axis == .vertical
+                                ? value.translation.width : value.translation.height)
+                    }
+                    .onEnded { _ in onEnded() }
+            )
     }
 }
 

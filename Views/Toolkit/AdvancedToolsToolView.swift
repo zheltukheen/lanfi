@@ -11,7 +11,7 @@ struct AdvancedToolsToolView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
             controls
             ToolConsoleView(toolID: selectedID)
                 .id(selectedID)
@@ -23,7 +23,7 @@ struct AdvancedToolsToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            HStack(spacing: 10) {
+            HStack(spacing: DesignToken.Spacing.compact) {
                 Text("Tool")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -47,9 +47,9 @@ struct AdvancedToolsToolView: View {
 
     private var externalLinks: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("External tools")
-                HStack(spacing: 14) {
+                HStack(spacing: DesignToken.Spacing.card) {
                     AppButton(
                         "LinkLiar — MAC address spoofer…", systemImage: "link", tone: .quiet
                     ) {

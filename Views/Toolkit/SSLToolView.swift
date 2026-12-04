@@ -7,7 +7,7 @@ struct SSLToolView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
@@ -30,7 +30,7 @@ struct SSLToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            HStack(spacing: 10) {
+            HStack(spacing: DesignToken.Spacing.compact) {
                 ToolTargetField(text: $model.host, onSubmit: { model.run() })
                 TextField("Port", text: $model.portText)
                     .textFieldStyle(.roundedBorder)
@@ -63,11 +63,11 @@ struct SSLToolView: View {
 
     private func summary(_ report: TLSCertificateReport) -> some View {
         ToolkitCard {
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
                 Image(systemName: report.expired ? "xmark.shield.fill" : "lock.shield.fill")
-                    .font(.system(size: 34))
+                    .font(Theme.Typography.verdictGlyph)
                     .foregroundColor(report.expired ? .red : (report.trusted ? .green : .orange))
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text(report.trusted ? "Certificate chain is trusted" : "Certificate chain is not trusted")
                         .font(.headline)
                     Text(

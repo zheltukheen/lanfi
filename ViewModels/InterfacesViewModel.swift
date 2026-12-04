@@ -8,9 +8,12 @@ final class InterfacesViewModel: ObservableObject {
     @Published var autoRefresh = true
     @Published var errorMessage: String?
 
+    var hasScanned: Bool { report.generatedAt != .distantPast }
+
+    /// Time only: the header's format string already supplies the word
+    /// "updated", and returning "Updated …" here printed it twice.
     var lastUpdatedText: String {
-        guard report.generatedAt != .distantPast else { return String(localized: "Not scanned yet") }
-        return "Updated \(report.generatedAt.formatted(date: .omitted, time: .standard))"
+        report.generatedAt.formatted(date: .omitted, time: .standard)
     }
 
     func refresh() async {

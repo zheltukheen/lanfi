@@ -63,7 +63,7 @@ struct ToolTargetField: View {
     var onSubmit: () -> Void = {}
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: DesignToken.Spacing.tight) {
             TextField(placeholder, text: binding)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: maxWidth)
@@ -92,8 +92,7 @@ struct ToolTargetField: View {
                     systemImage: "clock.arrow.circlepath",
                     showsChevron: false)
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+            .appMenuStyle()
             .help("Recent addresses")
             .accessibilityLabel("Recent addresses")
         }

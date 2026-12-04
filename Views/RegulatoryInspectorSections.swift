@@ -19,7 +19,7 @@ struct RegulatoryInspectorSection: View {
 
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 fact("Country", network.countryCode ?? "Not advertised")
                 fact("Channel", "\(network.channel) · \(network.channelWidthLabel) MHz")
                 fact("DFS", isDFS ? "Yes" : "No")
@@ -56,7 +56,7 @@ struct CoLocatedRadiosInspectorSection: View {
 
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 if siblings.isEmpty {
                     Text(
                         "No other radios of this access point were inferred. LanFi merges radios only when an unnamed AP shares vendor, model and IE fingerprint across bands, and even then only one radio per band."
@@ -69,7 +69,7 @@ struct CoLocatedRadiosInspectorSection: View {
                         Button {
                             onSelect(sibling)
                         } label: {
-                            HStack(spacing: 6) {
+                            HStack(spacing: DesignToken.Spacing.micro) {
                                 Text(sibling.bandLabel)
                                     .font(.caption2)
                                     .frame(width: 48, alignment: .leading)
@@ -114,7 +114,7 @@ struct VisibilityInspectorSection: View {
 
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 if advice.isEmpty {
                     Text(
                         "Nothing in this beacon limits discovery: no hidden SSID and no regulatory or scanning-channel caveat."
@@ -124,8 +124,8 @@ struct VisibilityInspectorSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                 } else {
                     ForEach(advice) { item in
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 4) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                            HStack(spacing: DesignToken.Spacing.tight) {
                                 Image(systemName: icon(for: item.kind))
                                     .font(.caption2)
                                     .foregroundColor(tint(for: item.kind))
@@ -168,7 +168,7 @@ struct VisibilityInspectorSection: View {
 struct OtherRadiosInspectorSection: View {
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 Label("Zigbee / Thread", systemImage: "antenna.radiowaves.left.and.right")
                     .font(.caption.bold())
                 Text(

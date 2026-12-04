@@ -7,7 +7,7 @@ struct MultiNetworkComparisonView: View {
         let selected = viewModel.selectedNetworks
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("\(selected.count) networks selected")
                         .font(.headline)
                     Text("Side-by-side comparison of the current selection.")

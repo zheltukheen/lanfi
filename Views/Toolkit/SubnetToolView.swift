@@ -6,7 +6,7 @@ struct SubnetToolView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
@@ -32,7 +32,7 @@ struct SubnetToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            HStack(spacing: 10) {
+            HStack(spacing: DesignToken.Spacing.compact) {
                 TextField("CIDR or IP + netmask", text: $model.input)
                     .textFieldStyle(.roundedBorder)
                     .frame(maxWidth: 340)
@@ -55,7 +55,7 @@ struct SubnetToolView: View {
 
     private func summary(_ subnet: SubnetInfo) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(subnet.cidr)
                         .font(.system(.title2, design: .rounded).weight(.semibold))
@@ -65,9 +65,9 @@ struct SubnetToolView: View {
                         .foregroundColor(.secondary)
                 }
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 130), spacing: 14)],
+                    columns: [GridItem(.adaptive(minimum: 130), spacing: DesignToken.Spacing.card)],
                     alignment: .leading,
-                    spacing: 10
+                    spacing: DesignToken.Spacing.compact
                 ) {
                     ToolkitMetric(title: "Network", value: subnet.network.description)
                     ToolkitMetric(title: "Broadcast", value: subnet.broadcast.description)
@@ -86,7 +86,7 @@ struct SubnetToolView: View {
 
     private func details(_ subnet: SubnetInfo) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Details")
                 detailRow("Total addresses", "\(subnet.totalAddresses)")
                 detailRow("Usable hosts", "\(subnet.usableHosts)")

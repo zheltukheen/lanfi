@@ -15,7 +15,7 @@ struct CustomFiltersView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Custom filters")
                         .font(.title3.bold())
                     Text("Combine field conditions with all/any logic, or apply automatic rules.")
@@ -103,14 +103,14 @@ struct CustomFiltersView: View {
     private var editor: some View {
         if let filter = selected, let _ = draft {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                     HStack {
                         Text(filter.name).font(.headline)
                         if filter.isBuiltIn {
                             Text("AUTOMATIC")
-                                .font(.system(size: 8, weight: .bold))
+                                .font(DesignToken.Typography.micro)
                                 .padding(.horizontal, DesignToken.Spacing.tight)
-                                .padding(.vertical, 2)
+                                .padding(.vertical, DesignToken.Spacing.hairline)
                                 .background(DesignToken.Surface.selectionFill)
                                 .clipShape(Capsule())
                         }
@@ -165,7 +165,7 @@ struct CustomFiltersView: View {
                 .padding(DesignToken.Spacing.large)
             }
         } else {
-            VStack(spacing: 8) {
+            VStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "line.3.horizontal.decrease.circle")
                     .font(Theme.Typography.emptyStateIcon)
                     .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -177,9 +177,9 @@ struct CustomFiltersView: View {
 
     @ViewBuilder
     private func ruleList(_ rules: [NetworkFilterRule], editable: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
             ForEach(rules) { rule in
-                HStack(spacing: 6) {
+                HStack(spacing: DesignToken.Spacing.micro) {
                     if editable {
                         Picker("", selection: fieldBinding(rule.id)) {
                             ForEach(NetworkFilterField.allCases) { Text($0.title).tag($0) }
@@ -190,7 +190,7 @@ struct CustomFiltersView: View {
                             ForEach(NetworkFilterOperator.allCases) { Text($0.title).tag($0) }
                         }
                         .labelsHidden()
-                        .frame(width: 120)
+                        .frame(width: DesignToken.Layout.controlWidthMedium)
                         TextField("Value", text: valueBinding(rule.id))
                             .textFieldStyle(.roundedBorder)
                         Button(role: .destructive) {

@@ -13,7 +13,7 @@ struct ExpressionColumnsSettingsView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 ForEach(Array(columns.enumerated()), id: \.element.id) { index, _ in
-                    VStack(alignment: .leading, spacing: 5) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                         HStack {
                             TextField("Column name", text: nameBinding(index))
                                 .textFieldStyle(.roundedBorder)

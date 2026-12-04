@@ -7,7 +7,7 @@ struct MultiSelectionInspector: View {
     @State private var bulkNotes = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             HStack {
                 Image(systemName: "square.stack.3d.up.fill")
                     .foregroundColor(.accentColor)
@@ -19,7 +19,7 @@ struct MultiSelectionInspector: View {
                 .foregroundColor(.secondary)
 
             let selected = viewModel.selectedNetworks
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 ForEach(selected.prefix(8)) { network in
                     HStack {
                         Text(network.displaySSID).font(.caption).lineLimit(1)
@@ -38,7 +38,7 @@ struct MultiSelectionInspector: View {
             .background(Color(nsColor: .controlBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 Text("Comparison").font(.caption.bold())
                 NetworkComparisonTable(viewModel: viewModel, networks: selected)
                     .frame(maxHeight: 220)
@@ -46,7 +46,7 @@ struct MultiSelectionInspector: View {
                     .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
             }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 Text("Bulk annotation").font(.caption.bold())
                 TextField("Alias for all selected", text: $bulkAlias)
                     .textFieldStyle(.roundedBorder)
@@ -95,7 +95,7 @@ struct QualityInspectorSection: View {
 
     var body: some View {
         GroupBox("Quality") {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 QualityScoreView(score: metrics.qualityScore)
                 ScoreRow(label: "Signal", score: metrics.signalScore)
                 if let snr = metrics.snrScore {
@@ -135,13 +135,13 @@ struct QualityInspectorSection: View {
                 }
 
                 if let issue = metrics.issues.first {
-                    HStack(alignment: .top, spacing: 6) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
                         Image(
                             systemName: issue.severity == .critical
                                 ? "xmark.octagon.fill" : "exclamationmark.triangle.fill"
                         )
                         .foregroundColor(issue.severity == .critical ? .red : .orange)
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(issue.title).font(.caption.bold())
                             Text(issue.detail).font(.caption2).foregroundColor(.secondary)
                         }
@@ -159,7 +159,7 @@ struct ChannelAdviceSection: View {
 
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 HStack {
                     Text("Current ch \(advice.currentChannel) · \(advice.currentWidthMHz) MHz")
                         .font(.caption)
@@ -169,7 +169,7 @@ struct ChannelAdviceSection: View {
                     }
                 }
                 if advice.shouldChange, let target = advice.recommendation {
-                    HStack(spacing: 6) {
+                    HStack(spacing: DesignToken.Spacing.micro) {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundColor(.orange)
                         Text("Change to channel \(target.channel) · \(target.widthMHz) MHz")

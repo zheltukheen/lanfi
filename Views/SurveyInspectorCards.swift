@@ -7,7 +7,7 @@ struct SurveyHeaderCard: View {
 
     var body: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 HStack {
                     Image(systemName: "map")
                         .foregroundColor(.accentColor)
@@ -51,9 +51,9 @@ struct SurveyMetricsCard: View {
 
     var body: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Coverage")
-                HStack(spacing: 12) {
+                HStack(spacing: DesignToken.Spacing.medium) {
                     ToolkitMetric(title: "Points", value: "\(samples.count)")
                     ToolkitMetric(
                         title: "Average",
@@ -63,7 +63,7 @@ struct SurveyMetricsCard: View {
                         title: "Best", value: best.map { "\($0) dBm" } ?? "—",
                         tint: best.map { $0 >= -55 ? Color.green : .primary } ?? .primary)
                 }
-                HStack(spacing: 12) {
+                HStack(spacing: DesignToken.Spacing.medium) {
                     ToolkitMetric(title: "Walls", value: "\(walls)")
                     ToolkitMetric(title: "Rooms", value: "\(rooms)")
                     ToolkitMetric(title: "APs", value: "\(accessPoints)")
@@ -83,7 +83,7 @@ struct SurveyMetricsCard: View {
 struct SurveyTipsCard: View {
     var body: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 SectionLabel("How to survey")
                 tipRow("1", "Import a floor plan or create a blank metre grid.")
                 tipRow("2", "Walk the area and click to record RSSI.")
@@ -94,7 +94,7 @@ struct SurveyTipsCard: View {
     }
 
     private func tipRow(_ number: String, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: 7) {
+        HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
             Text(number)
                 .font(.system(size: 9, weight: .bold, design: .rounded))
                 .frame(width: 15, height: 15)

@@ -10,7 +10,7 @@ struct ProximityBeaconInspectorSection: View {
     var body: some View {
         GroupBox {
             if let beacon {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Label("iBeacon", systemImage: "dot.radiowaves.left.and.right")
                         .font(.caption.bold())
                     Text(beacon.uuid).font(.caption2.monospaced())
@@ -39,7 +39,7 @@ struct ClientsInspectorSection: View {
 
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 if let clients = network.clients {
                     Label("\(clients) associated stations reported", systemImage: "person.3")
                         .font(.caption)

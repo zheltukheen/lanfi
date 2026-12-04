@@ -67,7 +67,7 @@ struct RouteMonitorToolView: View {
             ToolkitCard {
                 HStack(spacing: DesignToken.Spacing.medium) {
                     ProgressView().controlSize(.small)
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                         Text("Measuring the route…")
                             .font(.caption.weight(.semibold))
                         Text("The heatmap appears after the first round.")
@@ -238,8 +238,8 @@ struct RouteMonitorToolView: View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
             Image(systemName: icon)
                 .foregroundColor(AppPalette.warning)
-                .frame(width: 14)
-            VStack(alignment: .leading, spacing: 1) {
+                .frame(width: DesignToken.Layout.rowIconSlot)
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text(title).font(.caption.weight(.semibold))
                 Text(detail)
                     .font(.caption2)

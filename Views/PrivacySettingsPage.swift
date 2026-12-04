@@ -110,7 +110,7 @@ struct PrivacySettingsPage: View {
         HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.small) {
             Image(systemName: icon)
                 .foregroundColor(.accentColor)
-                .frame(width: 18)
+                .frame(width: DesignToken.Layout.rowIconSlot)
             Text(text)
                 .font(.caption)
                 .foregroundColor(.secondary)

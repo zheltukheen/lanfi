@@ -12,7 +12,7 @@ struct EmptyScanView: View {
     var onClearFilters: () -> Void = {}
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: DesignToken.Spacing.compact) {
             Image(systemName: icon)
                 .font(Theme.Typography.emptyStateIcon)
                 .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -105,7 +105,7 @@ struct EmptyScanView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
         case .noPermission:
-            HStack(spacing: 8) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 Button("Allow Access", action: onAllowLocation)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
@@ -114,7 +114,7 @@ struct EmptyScanView: View {
                     .controlSize(.small)
             }
         case .noScan, .noNetworks, .scanFailed, .noWiFiHardware, .staleData:
-            HStack(spacing: 8) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 Button("Refresh Now", action: onRefresh)
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -136,7 +136,7 @@ struct StaleDataBanner: View {
     var onRefresh: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignToken.Spacing.small) {
             Image(systemName: "clock.badge.exclamationmark")
                 .foregroundColor(AppPalette.warning)
             Text(
@@ -163,10 +163,10 @@ struct ScanHealthBanner: View {
     let health: ScanHealth
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
             Image(systemName: "eye.slash.fill")
                 .foregroundColor(.red)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text(health.title).font(.caption.bold())
                 Text(health.message).font(.caption2).foregroundColor(.secondary)
             }

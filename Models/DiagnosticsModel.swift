@@ -102,10 +102,25 @@ struct DiagnosticsReport: Identifiable, Equatable, Codable {
     }
 
     var summary: String {
-        if checks.isEmpty { return "No diagnostics run" }
-        if failedCount > 0 { return "\(failedCount) failed, \(warningCount) warning" }
-        if warningCount > 0 { return "\(warningCount) warning, \(passedCount) passed" }
-        return "All \(passedCount) checks passed"
+        if checks.isEmpty { return String(localized: "No diagnostics run") }
+        if failedCount > 0 {
+            let key =
+                warningCount == 1
+                ? "%lld failed, %lld warning" : "%lld failed, %lld warnings"
+            return String(
+                format: String(localized: String.LocalizationValue(key)),
+                failedCount, warningCount)
+        }
+        if warningCount > 0 {
+            let key =
+                warningCount == 1
+                ? "%lld warning, %lld passed" : "%lld warnings, %lld passed"
+            return String(
+                format: String(localized: String.LocalizationValue(key)),
+                warningCount, passedCount)
+        }
+        return String(
+            format: String(localized: "All %lld checks passed"), passedCount)
     }
 }
 
@@ -149,7 +164,13 @@ struct LinkSnapshot: Equatable, Codable {
     )
 
     var isConnected: Bool {
-        powerOn && serviceActive && (ssid != nil || bssid != nil)
+        // The SSID and BSSID are hidden unless Location access is granted, so
+        // they cannot be the only proof of an association. An active radio with
+        // a configured IPv4 address is connected even when macOS keeps the
+        // network name private; requiring the name made every denied Location
+        // request look like a dead Wi-Fi link.
+        guard powerOn else { return false }
+        return ssid != nil || bssid != nil || !ipv4Addresses.isEmpty
     }
 
     var primaryIPv4: String? { ipv4Addresses.first }

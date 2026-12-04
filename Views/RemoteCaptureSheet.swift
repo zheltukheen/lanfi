@@ -12,7 +12,7 @@ struct RemoteCaptureSheet: View {
     @State private var savedURL: URL?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             Text("Remote capture · \(sensor.name)").font(.headline)
             Text("Runs tcpdump on the remote Mac over SSH. Requires key-based login and passwordless sudo for tcpdump.")
                 .font(.caption)
@@ -48,8 +48,7 @@ struct RemoteCaptureSheet: View {
                     .disabled(isCapturing)
             }
         }
-        .padding(DesignToken.Spacing.large)
-        .frame(width: 460)
+        .appSheet(width: DesignToken.Layout.sheetWidthCompact)
     }
 
     private func start() {

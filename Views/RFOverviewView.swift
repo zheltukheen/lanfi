@@ -22,7 +22,7 @@ struct RFOverviewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.small) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("All bands")
                         .font(.headline)
                     Text("Every nearby access point drawn on its own band.")
@@ -117,20 +117,23 @@ private struct RFOverviewHelp: View {
                 case .bar(let color):
                     RoundedRectangle(cornerRadius: DesignToken.Radius.tiny)
                         .fill(color)
-                        .frame(width: 16, height: 8)
+                        .frame(
+                            width: DesignToken.Layout.legendSwatchWidth, height: DesignToken.Layout.legendSwatchHeight)
                 case .dashed(let color):
                     Rectangle()
                         .stroke(style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                         .foregroundColor(color)
-                        .frame(width: 16, height: 8)
+                        .frame(
+                            width: DesignToken.Layout.legendSwatchWidth, height: DesignToken.Layout.legendSwatchHeight)
                 case .region(let color):
                     RoundedRectangle(cornerRadius: DesignToken.Radius.tiny)
                         .fill(color.opacity(0.18))
-                        .frame(width: 16, height: 8)
+                        .frame(
+                            width: DesignToken.Layout.legendSwatchWidth, height: DesignToken.Layout.legendSwatchHeight)
                 }
             }
-            .padding(.top, 3)
-            VStack(alignment: .leading, spacing: 1) {
+            .padding(.top, DesignToken.Spacing.tight)
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text(title).font(.caption.weight(.semibold))
                 Text(detail)
                     .font(.caption2)
@@ -288,12 +291,12 @@ private struct RFBandPanel: View {
             line.addLine(to: CGPoint(x: position, y: rect.maxY))
             context.stroke(
                 line,
-                with: .color(Color.secondary.opacity(0.12)),
+                with: .color(DesignToken.Surface.border),
                 lineWidth: DesignToken.Stroke.hairline
             )
             context.draw(
                 Text(verbatim: "\(channel)")
-                    .font(.system(size: 8))
+                    .font(DesignToken.Typography.annotation)
                     .foregroundColor(.secondary),
                 at: CGPoint(x: position, y: rect.maxY + DesignToken.Spacing.hairline),
                 anchor: .top
@@ -414,15 +417,18 @@ private struct RFOverviewLegend: View {
                     Rectangle()
                         .stroke(style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                         .foregroundColor(color)
-                        .frame(width: 14, height: 7)
+                        .frame(
+                            width: DesignToken.Layout.legendSwatchWidth, height: DesignToken.Layout.legendSwatchHeight)
                 } else if fading {
                     RoundedRectangle(cornerRadius: DesignToken.Radius.tiny)
                         .fill(color.opacity(0.18))
-                        .frame(width: 14, height: 7)
+                        .frame(
+                            width: DesignToken.Layout.legendSwatchWidth, height: DesignToken.Layout.legendSwatchHeight)
                 } else {
                     RoundedRectangle(cornerRadius: DesignToken.Radius.tiny)
                         .fill(color)
-                        .frame(width: 14, height: 7)
+                        .frame(
+                            width: DesignToken.Layout.legendSwatchWidth, height: DesignToken.Layout.legendSwatchHeight)
                 }
             }
             Text(verbatim: text)

@@ -183,11 +183,11 @@ struct MenuBarLabel: View {
             }
             if let templateText {
                 Text(verbatim: templateText)
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .font(DesignToken.Typography.menuBarValue)
                     .monospacedDigit()
             } else if showsNumber {
                 Text(verbatim: metricText)
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .font(DesignToken.Typography.menuBarValue)
                     .monospacedDigit()
             }
         }

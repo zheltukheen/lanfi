@@ -47,7 +47,7 @@ struct LocationAccessPrompt: View {
                         Image(systemName: service.icon)
                             .font(.caption)
                             .foregroundColor(.accentColor)
-                            .frame(width: 18)
+                            .frame(width: DesignToken.Layout.rowIconSlot)
                         Text(service.title)
                             .font(.caption)
                         Spacer()
@@ -86,7 +86,7 @@ struct LocationAccessBanner: View {
     @ObservedObject var access: LocationAccessCenter = .shared
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignToken.Spacing.small) {
             Image(systemName: "location.slash.fill")
                 .foregroundColor(.orange)
             Text("Location access is off — Wi-Fi names may stay hidden.")

@@ -189,7 +189,7 @@ struct GeneralSettingsPage: View {
 
     private func swatch(_ title: String, _ color: Color) -> some View {
         HStack(spacing: DesignToken.Spacing.tight) {
-            Circle().fill(color).frame(width: 9, height: 9)
+            Circle().fill(color).frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             Text(title).font(.caption2)
         }
     }
@@ -582,7 +582,7 @@ private struct SettingsCard<Content: View>: View {
                     Image(systemName: icon)
                         .font(.caption)
                         .foregroundColor(.secondary)
-                        .frame(width: 16)
+                        .frame(width: DesignToken.Layout.rowIconSlot)
                     Text(title)
                         .font(.caption.weight(.semibold))
                         .textCase(.uppercase)

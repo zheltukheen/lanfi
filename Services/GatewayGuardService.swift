@@ -76,13 +76,7 @@ final class GatewayGuard: PollingGuard {
     // MARK: - System reads
 
     static func defaultGateway() -> String? {
-        guard
-            let store = SCDynamicStoreCreate(
-                nil, "LanFi.GatewayGuard" as CFString, nil, nil),
-            let raw = SCDynamicStoreCopyValue(
-                store, "State:/Network/Global/IPv4" as CFString) as? [String: Any]
-        else { return nil }
-        return raw["Router"] as? String
+        DefaultGateway.resolve()
     }
 
     private static func configuredResolvers() -> [String] {
@@ -141,5 +135,51 @@ final class GatewayGuard: PollingGuard {
                 host: host, type: .a, resolver: .cloudflare, timeout: 4)
         else { return [] }
         return answer.records.filter { $0.type == .a }.map(\.value)
+    }
+}
+
+/// Resolves the router that actually carries the local link.
+///
+/// `Global/IPv4` is the system default route, and with a VPN that is the
+/// tunnel endpoint (e.g. `utun6`), not the LAN router. Diagnostics and the
+/// roaming probe both labelled that endpoint "Router" or reported no gateway
+/// at all. Prefer a non-tunnel service router and fall back to the global one.
+enum DefaultGateway {
+    static func resolve() -> String? {
+        guard
+            let store = SCDynamicStoreCreate(
+                nil, "LanFi.DefaultGateway" as CFString, nil, nil)
+        else { return nil }
+
+        let global =
+            SCDynamicStoreCopyValue(
+                store, "State:/Network/Global/IPv4" as CFString) as? [String: Any]
+        let primary = global?["PrimaryInterface"] as? String
+        if let primary, !isTunnel(primary), let router = global?["Router"] as? String {
+            return router
+        }
+
+        if let keys = SCDynamicStoreCopyKeyList(
+            store, "State:/Network/Service/.*/IPv4" as CFString) as? [String]
+        {
+            for key in keys {
+                guard
+                    let service = SCDynamicStoreCopyValue(store, key as CFString)
+                        as? [String: Any],
+                    let interface = service["InterfaceName"] as? String,
+                    !isTunnel(interface),
+                    let router = service["Router"] as? String
+                else { continue }
+                return router
+            }
+        }
+
+        return global?["Router"] as? String
+    }
+
+    private static func isTunnel(_ interface: String) -> Bool {
+        let name = interface.lowercased()
+        return name.hasPrefix("utun") || name.hasPrefix("ipsec")
+            || name.hasPrefix("ppp") || name.hasPrefix("tun") || name.hasPrefix("tap")
     }
 }

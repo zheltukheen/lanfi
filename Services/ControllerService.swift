@@ -27,7 +27,13 @@ enum ControllerService {
             let site = account.siteOrOrg.isEmpty ? "default" : account.siteOrOrg
             url = base.appendingPathComponent("proxy/network/api/s/\(site)/stat/device")
         case .meraki:
-            url = URL(string: "https://api.meraki.com/api/v1/organizations/\(account.siteOrOrg)/devices")!
+            // The organisation id is typed by the user; a stray character used to
+            // trap on the force unwrap instead of reporting the field.
+            guard
+                let meraki = URL(
+                    string: "https://api.meraki.com/api/v1/organizations/\(account.siteOrOrg)/devices")
+            else { throw ControllerError.invalidURL }
+            url = meraki
         case .snmp:
             throw ControllerError.invalidURL
         }
@@ -114,20 +120,12 @@ enum SNMPController {
         let host = account.baseURL.trimmingCharacters(in: .whitespaces)
         guard !host.isEmpty, !host.hasPrefix("-") else { throw ControllerError.invalidURL }
         let oid = account.siteOrOrg.isEmpty ? "1.3.6.1.2.1.1" : account.siteOrOrg
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/snmpwalk")
-        process.arguments = ["-v2c", "-c", token, "-On", "-Oq", host, oid]
-        let output = Pipe()
-        let errors = Pipe()
-        process.standardOutput = output
-        process.standardError = errors
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            let message = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            throw ControllerError.http(Int(process.terminationStatus), message)
+        let result = try ChildProcessIO.runCapturingError(
+            "/usr/bin/snmpwalk", ["-v2c", "-c", token, "-On", "-Oq", host, oid])
+        guard result.status == 0 else {
+            throw ControllerError.http(Int(result.status), result.errorText)
         }
-        return parse(String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self))
+        return parse(result.text)
     }
 
     static func parse(_ text: String) -> [ControllerAccessPoint] {

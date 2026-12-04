@@ -1,5 +1,4 @@
 import LanFiCore
-import AppKit
 import SwiftUI
 
 struct NetworkToolkitView: View {
@@ -121,7 +120,7 @@ struct NetworkToolkitView: View {
         VStack(spacing: 0) {
             searchField
             ScrollView {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         ForEach(ToolboxSection.allCases) { section in
                             sectionHeader(section.title)
@@ -150,17 +149,48 @@ struct NetworkToolkitView: View {
                 }
                 .padding(DesignToken.Spacing.small)
             }
-            supportButton
+            sidebarFooter
         }
         .frame(width: currentSidebarWidth)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
-    /// Sponsorship lives at the bottom of the sidebar, out of the tool list and
-    /// always one click away.
-    private var supportButton: some View {
+    /// Feedback and sponsorship live at the bottom of the sidebar, out of the
+    /// tool list and always one click away.
+    private var sidebarFooter: some View {
         VStack(spacing: 0) {
             Divider()
+            feedbackRow
+            Divider()
+            supportRow
+        }
+        .padding(.horizontal, DesignToken.Spacing.small)
+        .padding(.bottom, DesignToken.Spacing.small)
+    }
+
+    /// The Discord server where bugs, ideas and questions go.
+    private var feedbackRow: some View {
+        Link(destination: Self.feedbackURL) {
+            HStack(spacing: DesignToken.Spacing.small) {
+                Image(systemName: "bubble.left.and.bubble.right.fill")
+                    .foregroundColor(AppPalette.info)
+                Text("Feedback")
+                    .font(.callout)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, DesignToken.Spacing.compact)
+            .padding(.vertical, DesignToken.Spacing.small)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Open the LanFi Discord server")
+        .accessibilityLabel("Feedback")
+    }
+
+    private static let feedbackURL = URL(string: "https://discord.gg/CR2VZvV834")!
+
+    private var supportRow: some View {
+        VStack(spacing: 0) {
             Button {
                 showingSupport = true
             } label: {
@@ -179,30 +209,17 @@ struct NetworkToolkitView: View {
             .help("Sponsorship and support links")
             .accessibilityLabel("Support LanFi")
         }
-        .padding(.horizontal, DesignToken.Spacing.small)
-        .padding(.bottom, DesignToken.Spacing.small)
     }
 
     private var sidebarResizer: some View {
-        Rectangle()
-            .fill(Color(nsColor: .separatorColor))
-            .frame(width: 1)
-            .overlay(
-                Rectangle().fill(Color.clear).frame(width: 9)
-                    .contentShape(Rectangle())
-                    .onHover { inside in
-                        if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
-                    }
-            )
-            .gesture(
-                DragGesture()
-                    .onChanged { value in sidebarDragOffset = value.translation.width }
-                    .onEnded { _ in
-                        storedSidebarWidth = Double(currentSidebarWidth)
-                        sidebarDragOffset = 0
-                    }
-            )
-            .zIndex(10)
+        PanelResizer(
+            onChanged: { sidebarDragOffset = $0 },
+            onEnded: {
+                storedSidebarWidth = Double(currentSidebarWidth)
+                sidebarDragOffset = 0
+            }
+        )
+        .zIndex(10)
     }
 
     private var searchField: some View {
@@ -242,7 +259,7 @@ struct NetworkToolkitView: View {
                     .font(.title3)
                     .foregroundColor(.accentColor)
                     .frame(width: 24)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(toolkit.selection.sidebarHost.title)
                         .font(.title3.bold())
                     Text(toolkit.selection.section.title)

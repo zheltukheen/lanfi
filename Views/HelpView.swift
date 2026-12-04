@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// Task-oriented help: each topic answers one "how do I…" question and ships
@@ -35,13 +34,13 @@ struct HelpView: View {
     var body: some View {
         NavigationSplitView {
             VStack(spacing: 0) {
-                HStack(spacing: 6) {
+                HStack(spacing: DesignToken.Spacing.micro) {
                     Image(systemName: "magnifyingglass")
                         .foregroundColor(.secondary)
                         .accessibilityHidden(true)
-                    TextField(HelpContent.searchPlaceholder, text: $query)
+                    TextField("Search tasks", text: $query)
                         .textFieldStyle(.plain)
-                        .accessibilityLabel(HelpContent.searchLabel)
+                        .accessibilityLabel("Search help")
                 }
                 .padding(DesignToken.Spacing.small)
                 .background(Color(nsColor: .controlBackgroundColor))
@@ -54,7 +53,7 @@ struct HelpView: View {
                 }
                 .listStyle(.sidebar)
             }
-            .navigationTitle(HelpContent.sidebarTitle)
+            .navigationTitle("What do you want to do?")
         } detail: {
             if let selectedTopic {
                 ScrollView {
@@ -64,7 +63,7 @@ struct HelpView: View {
                                 .font(.system(size: 24))
                                 .foregroundColor(.accentColor)
                                 .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(selectedTopic.title).font(.title2.bold())
                                 Text(selectedTopic.summary)
                                     .font(.caption)
@@ -135,26 +134,26 @@ struct HelpView: View {
     }
 
     private var shortcuts: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             Text("Keyboard shortcuts").font(.headline)
-            shortcut("⌘R", HelpContent.refresh)
-            shortcut("⌘F", HelpContent.search)
-            shortcut("⌘1…⌘9", HelpContent.switchPanel)
-            shortcut("⌘⇧P", HelpContent.liveCapture)
-            shortcut("⌘⇧D", HelpContent.diagnostics)
-            shortcut("⌘⇧M", HelpContent.survey)
-            shortcut("⌘,", HelpContent.settings)
-            shortcut("⌘?", HelpContent.help)
+            shortcut("⌘R", "Refresh scan")
+            shortcut("⌘F", "Search networks")
+            shortcut("⌘1…⌘9", "Switch bottom panel")
+            shortcut("⌘⇧P", "Live capture")
+            shortcut("⌘⇧D", "Diagnostics")
+            shortcut("⌘⇧M", "Site Survey")
+            shortcut("⌘,", "Settings")
+            shortcut("⌘?", "Open help")
         }
     }
 
-    private func shortcut(_ key: String, _ label: String) -> some View {
+    private func shortcut(_ key: String, _ label: LocalizedStringKey) -> some View {
         HStack {
             Text(key)
                 .font(.caption.monospaced().bold())
                 .padding(.horizontal, DesignToken.Spacing.small)
-                .padding(.vertical, 3)
-                .background(Color.secondary.opacity(0.10))
+                .padding(.vertical, DesignToken.Spacing.tight)
+                .background(DesignToken.Surface.controlFill)
                 .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.badge))
             Text(label).font(.caption)
         }
@@ -184,18 +183,11 @@ struct HelpSection: Identifiable {
 }
 
 private enum HelpContent {
+    /// The corpus below is written for Russian and English speakers only; every
+    /// other language reads the English articles. The window's own chrome —
+    /// titles, placeholder, shortcut labels — comes from `Localizable.strings`,
+    /// so it still follows the app's language.
     static let isRussian = Locale.current.language.languageCode?.identifier == "ru"
-    static var searchPlaceholder: String { isRussian ? "Поиск по задачам" : "Search tasks" }
-    static var searchLabel: String { isRussian ? "Поиск по справке" : "Search help" }
-    static var sidebarTitle: String { isRussian ? "Что нужно сделать" : "What do you want to do?" }
-    static var refresh: String { isRussian ? "Обновить скан" : "Refresh scan" }
-    static var search: String { isRussian ? "Поиск сетей" : "Search networks" }
-    static var switchPanel: String { isRussian ? "Переключить нижнюю панель" : "Switch bottom panel" }
-    static var liveCapture: String { isRussian ? "Живой захват" : "Live capture" }
-    static var diagnostics: String { isRussian ? "Диагностика" : "Diagnostics" }
-    static var survey: String { isRussian ? "Site Survey" : "Site Survey" }
-    static var settings: String { isRussian ? "Настройки" : "Settings" }
-    static var help: String { isRussian ? "Открыть справку" : "Open help" }
 
     static var current: [HelpTopic] {
         isRussian ? russian : english

@@ -25,7 +25,7 @@ struct PortScanToolView: View {
                 id: "state", title: "State", minWidth: 80,
                 value: { .text($0.state.label) }
             ) { result in
-                HStack(spacing: 5) {
+                HStack(spacing: DesignToken.Spacing.tight) {
                     ToolkitStateDot(state: result.state)
                     Text(result.state.label)
                         .font(.caption)
@@ -53,14 +53,14 @@ struct PortScanToolView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
                 }
                 if !model.results.isEmpty {
                     summary
-                    HStack(alignment: .top, spacing: 14) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
                         resultsTable
                         inspector
                             .frame(width: 230)
@@ -83,8 +83,8 @@ struct PortScanToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
                         text: $model.host, maxWidth: 190, onSubmit: { model.run() })
                     TextField("21-23,80,443", text: $model.portSpec)
@@ -96,8 +96,7 @@ struct PortScanToolView: View {
                             Button(preset.title) { model.applyPreset(preset) }
                         }
                     }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
+                    .appMenuStyle()
                     Spacer()
                     if model.isRunning {
                         AppButton("Stop", tone: .secondary) { model.stop() }
@@ -114,7 +113,7 @@ struct PortScanToolView: View {
                     .progressViewStyle(.linear)
                     .controlSize(.small)
                 }
-                HStack(spacing: 14) {
+                HStack(spacing: DesignToken.Spacing.card) {
                     Stepper(value: $model.timeout, in: 0.5...10, step: 0.5) {
                         Text(
                             String(
@@ -176,8 +175,8 @@ struct PortScanToolView: View {
 
     private var summary: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.sheet) {
                     ToolkitMetric(title: "Open", value: "\(model.openCount)", tint: .green)
                     ToolkitMetric(title: "Closed", value: "\(model.closedCount)", tint: .red)
                     ToolkitMetric(title: "Filtered", value: "\(model.filteredCount)", tint: .orange)
@@ -225,7 +224,7 @@ struct PortScanToolView: View {
 
     private var inspector: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Open")
                 if model.openCount == 0 {
                     Text("No open ports in this scan.")
@@ -236,7 +235,7 @@ struct PortScanToolView: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text("\(result.port)/tcp")
                                 .font(.caption.monospacedDigit().weight(.semibold))
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(result.service ?? "")
                                     .font(.caption2)
                                     .foregroundColor(.secondary)

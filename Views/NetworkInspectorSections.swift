@@ -34,7 +34,7 @@ struct HistoryInspectorSection: View {
 
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 if points.isEmpty {
                     Text("Collecting samples…")
                         .font(.caption)
@@ -87,7 +87,7 @@ struct UtilizationInspectorSection: View {
 
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 if values.isEmpty {
                     Text("AP does not advertise channel utilization (BSS Load).")
                         .font(.caption)

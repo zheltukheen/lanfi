@@ -62,23 +62,11 @@ struct RouteTableReader {
             guard FileManager.default.isExecutableFile(atPath: executable) else {
                 throw RouteTableError.unavailable
             }
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: executable)
-            process.arguments = ["-rn", "-f", "inet"]
-            let output = Pipe()
-            let errors = Pipe()
-            process.standardOutput = output
-            process.standardError = errors
-            try process.run()
-            process.waitUntilExit()
-            let data = output.fileHandleForReading.readDataToEndOfFile()
-            let errorText = String(
-                decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self
-            ).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard process.terminationStatus == 0 else {
-                throw RouteTableError.failed(errorText)
+            let result = try ChildProcessIO.runCapturingError(executable, ["-rn", "-f", "inet"])
+            guard result.status == 0 else {
+                throw RouteTableError.failed(result.errorText)
             }
-            return RouteTableParser.parse(String(decoding: data, as: UTF8.self))
+            return RouteTableParser.parse(result.text)
         }.value
     }
 }

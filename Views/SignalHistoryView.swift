@@ -112,7 +112,7 @@ struct SignalHistoryView: View {
                             y: .value("Signal", isPercent ? viewModel.convertToPercent(lastSignal) : Double(lastSignal))
                         )
                         .symbolSize(0)
-                        .annotation(position: .leading, alignment: .leading, spacing: 4) {
+                        .annotation(position: .leading, alignment: .leading, spacing: DesignToken.Spacing.tight) {
                             Text(network.displayName)
                                 .font(.caption2)
                                 .fontWeight(isSelected ? .bold : .regular)
@@ -198,7 +198,7 @@ struct SignalHistoryView: View {
         .padding(.leading, DesignToken.Spacing.medium)
         .padding(.trailing, DesignToken.Spacing.large)
         .overlay(alignment: .topTrailing) {
-            HStack(spacing: 6) {
+            HStack(spacing: DesignToken.Spacing.micro) {
                 Picker("History mode", selection: $chartModeRaw) {
                     ForEach(HistoryChartMode.allCases) { item in
                         Text(item.title).tag(item.rawValue)
@@ -339,11 +339,11 @@ struct SignalHistoryView: View {
                 .symbol {
                     Circle()
                         .fill(color)
-                        .frame(width: 8, height: 8)
+                        .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                         .overlay(Circle().stroke(.white, lineWidth: 1))
                 }
                 .annotation(position: .topLeading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                         Text(isPercent ? "\(Int(val))%" : "\(signal) dBm")
                             .font(ChartStyle.axisLabelFont.bold())
                             .foregroundStyle(color)

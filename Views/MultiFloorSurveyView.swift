@@ -15,7 +15,7 @@ struct MultiFloorSurveyView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Multi-floor 3D view").font(.title3.bold())
                     Text("\(floors.count) floors · click a floor to open it").font(.caption).foregroundColor(.secondary)
                 }
@@ -24,7 +24,7 @@ struct MultiFloorSurveyView: View {
             }
             .padding(DesignToken.Spacing.card)
             Divider()
-            HStack(spacing: 18) {
+            HStack(spacing: DesignToken.Layout.contentPadding) {
                 Label("Tilt", systemImage: "rotate.3d")
                 Slider(value: $tilt, in: 0...75).frame(width: 180)
                 Label("Spacing", systemImage: "square.3.layers.3d")
@@ -36,7 +36,8 @@ struct MultiFloorSurveyView: View {
                     .toggleStyle(.switch)
                     .controlSize(.small)
                 Label("Floor loss", systemImage: "arrow.up.arrow.down")
-                Slider(value: $floorAttenuation, in: 0...30, step: 1).frame(width: 120)
+                Slider(value: $floorAttenuation, in: 0...30, step: 1).frame(
+                    width: DesignToken.Layout.controlWidthMedium)
                 Text("\(Int(floorAttenuation)) dB")
                     .monospacedDigit()
                     .foregroundColor(.secondary)
@@ -60,7 +61,7 @@ struct MultiFloorSurveyView: View {
                 }
             }
         }
-        .frame(width: 860, height: 620)
+        .frame(minWidth: DesignToken.Layout.sheetWidthWide, minHeight: 620)
     }
 
     private var floorInputs: [SurveyFloorInput] {
@@ -84,9 +85,9 @@ struct MultiFloorSurveyView: View {
 
     private var floorDiffStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 ForEach(comparisons) { comparison in
-                    HStack(spacing: 6) {
+                    HStack(spacing: DesignToken.Spacing.micro) {
                         Text(comparison.floorName)
                             .font(.caption.bold())
                             .lineLimit(1)
@@ -102,7 +103,7 @@ struct MultiFloorSurveyView: View {
                         }
                     }
                     .padding(.horizontal, DesignToken.Spacing.small)
-                    .padding(.vertical, 4)
+                    .padding(.vertical, DesignToken.Spacing.tight)
                     .appCardSurface(radius: Theme.Radius.badge)
                     .help("Measured vs predicted average RSSI")
                     .accessibilityElement(children: .combine)
@@ -112,7 +113,7 @@ struct MultiFloorSurveyView: View {
                 }
             }
             .padding(.horizontal, DesignToken.Spacing.card)
-            .padding(.vertical, 5)
+            .padding(.vertical, DesignToken.Spacing.tight)
         }
     }
 
@@ -175,15 +176,14 @@ struct MultiFloorSurveyView: View {
             )
             .font(.caption2)
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
+        .appMenuStyle()
         .help("Loss through this floor's slab, used by the 3D coverage prediction")
     }
 
     private func floorCard(_ floor: SurveyProject, index: Int, total: Int, size: CGSize) -> some View {
         let center = CGFloat(total - 1) / 2
         let offset = CGFloat(index) - center
-        return VStack(spacing: 4) {
+        return VStack(spacing: DesignToken.Spacing.tight) {
             if let image = survey.floorImage(for: floor) {
                 Image(nsImage: image)
                     .resizable()
@@ -194,7 +194,7 @@ struct MultiFloorSurveyView: View {
                         Text(floor.name)
                             .font(.caption.bold())
                             .padding(.horizontal, DesignToken.Spacing.tight)
-                            .padding(.vertical, 3)
+                            .padding(.vertical, DesignToken.Spacing.tight)
                             .appCardSurface(radius: Theme.Radius.badge)
                             .padding(DesignToken.Spacing.tight)
                     }
@@ -210,7 +210,7 @@ struct MultiFloorSurveyView: View {
                     .frame(width: 300, height: 180)
                     .overlay(Text(floor.name).font(.headline))
             }
-            HStack(spacing: 8) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 Text("\(floor.samples.count) pts")
                 Text("\(floor.obstacles.count) rooms")
                 if !floor.accessPoints.isEmpty { Text("\(floor.accessPoints.count) APs") }

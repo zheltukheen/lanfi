@@ -29,7 +29,7 @@ struct AppTabBar: View {
                         .padding(.horizontal, DesignToken.Spacing.small)
                         .padding(.bottom, DesignToken.Spacing.hairline)
                 }
-                VStack(spacing: 1) {
+                VStack(spacing: DesignToken.Spacing.hairline) {
                     if showsGroupTitles, let title = section.title {
                         Text(title)
                             .font(Theme.Typography.micro)
@@ -52,7 +52,7 @@ struct AppTabBar: View {
         return Button {
             selection = item.id
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: DesignToken.Spacing.micro) {
                 Image(systemName: item.icon)
                 Text(item.title)
                     .lineLimit(1)

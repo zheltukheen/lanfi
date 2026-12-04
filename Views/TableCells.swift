@@ -223,13 +223,14 @@ final class WiFiTableCellView: NSTableCellView {
 final class DisclosureTableCellView: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("DisclosureCell")
 
-    private let disclosureButton: NSButton = {
-        let button = NSButton()
-        button.setButtonType(.pushOnPushOff)
-        button.bezelStyle = .disclosure
-        button.title = ""
-        button.translatesAutoresizingMaskIntoConstraints = false
-        return button
+    /// A plain image, not a button: the row itself toggles the element, so the
+    /// chevron only has to show state. As a button it consumed the click and
+    /// made a 14 pt triangle the only usable target.
+    private let disclosureImage: NSImageView = {
+        let view = NSImageView()
+        view.imageScaling = .scaleProportionallyDown
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
     }()
 
     private let textFieldLabel: NSTextField = {
@@ -242,8 +243,6 @@ final class DisclosureTableCellView: NSTableCellView {
         return tf
     }()
 
-    private var onToggle: (() -> Void)?
-
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         setupUI()
@@ -255,33 +254,28 @@ final class DisclosureTableCellView: NSTableCellView {
     }
 
     private func setupUI() {
-        addSubview(disclosureButton)
+        addSubview(disclosureImage)
         addSubview(textFieldLabel)
         textField = textFieldLabel
 
-        disclosureButton.target = self
-        disclosureButton.action = #selector(toggleDisclosure)
-
         NSLayoutConstraint.activate([
-            disclosureButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
-            disclosureButton.centerYAnchor.constraint(equalTo: centerYAnchor),
-            disclosureButton.widthAnchor.constraint(equalToConstant: 14),
-            disclosureButton.heightAnchor.constraint(equalToConstant: 14),
-            textFieldLabel.leadingAnchor.constraint(equalTo: disclosureButton.trailingAnchor, constant: 6),
+            disclosureImage.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            disclosureImage.centerYAnchor.constraint(equalTo: centerYAnchor),
+            disclosureImage.widthAnchor.constraint(equalToConstant: 12),
+            disclosureImage.heightAnchor.constraint(equalToConstant: 12),
+            textFieldLabel.leadingAnchor.constraint(equalTo: disclosureImage.trailingAnchor, constant: 6),
             textFieldLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
             textFieldLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
         ])
     }
 
-    func configure(title: String, isExpanded: Bool, onToggle: @escaping () -> Void) {
-        self.onToggle = onToggle
+    func configure(title: String, isExpanded: Bool) {
         textFieldLabel.stringValue = title
         textFieldLabel.toolTip = title
-        disclosureButton.state = isExpanded ? .on : .off
-    }
-
-    @objc private func toggleDisclosure() {
-        onToggle?()
+        disclosureImage.image = NSImage(
+            systemSymbolName: isExpanded ? "chevron.down" : "chevron.right",
+            accessibilityDescription: nil)
+        disclosureImage.contentTintColor = .secondaryLabelColor
     }
 }
 

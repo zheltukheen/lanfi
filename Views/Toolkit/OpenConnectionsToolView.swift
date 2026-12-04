@@ -182,8 +182,7 @@ struct OpenConnectionsToolView: View {
         } label: {
             Label("Filters", systemImage: "line.3.horizontal.decrease.circle")
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
+        .appMenuStyle()
         .help("Sockets to include and the listener watch")
         .onChange(of: includeListeners) { _ in
             Task { await refresh() }
@@ -225,7 +224,7 @@ struct OpenConnectionsToolView: View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
             Image(systemName: "shield.lefthalf.filled")
                 .foregroundColor(AppPalette.warning)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text("\(matchingConnections.count) sockets match a block rule")
                     .font(.caption.weight(.semibold))
                 Text("A rule marks sockets; terminating them ends the owning processes.")
@@ -312,7 +311,7 @@ struct OpenConnectionsToolView: View {
                 id: "actions", title: "", minWidth: 58, isSortable: false,
                 value: { _ in .none }
             ) { row in
-                HStack(spacing: 4) {
+                HStack(spacing: DesignToken.Spacing.tight) {
                     Button {
                         prepareKill(row)
                     } label: {
@@ -332,27 +331,26 @@ struct OpenConnectionsToolView: View {
     private func processCell(_ row: TableRow) -> some View {
         switch row {
         case .group(let group):
-            HStack(spacing: 6) {
-                Button {
-                    toggle(group.id)
-                } label: {
-                    Image(
-                        systemName: expanded.contains(group.id)
-                            ? "chevron.down" : "chevron.right"
-                    )
-                    .font(.caption2)
-                    .frame(width: 12)
-                }
-                .buttonStyle(.plain)
+            HStack(spacing: DesignToken.Spacing.micro) {
+                // The row itself toggles the group; the chevron is only the
+                // affordance. It used to be a tiny button that swallowed the
+                // click, so the group opened only when the triangle was hit.
+                Image(
+                    systemName: expanded.contains(group.id)
+                        ? "chevron.down" : "chevron.right"
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .frame(width: 12)
                 Text(group.displayProcess)
                     .font(.caption.weight(.medium))
                 Text("\(group.connections.count)")
                     .font(.caption2.monospacedDigit())
-                    .padding(.horizontal, 5)
-                    .background(Color.secondary.opacity(0.12), in: Capsule())
+                    .padding(.horizontal, DesignToken.Spacing.tight)
+                    .background(DesignToken.Surface.controlFill, in: Capsule())
             }
         case .connection(let connection):
-            HStack(spacing: 5) {
+            HStack(spacing: DesignToken.Spacing.tight) {
                 if !rules.rules.isEmpty,
                     ConnectionBlockRuleMatcher.matches(connection, rules: rules.rules)
                 {
@@ -363,7 +361,7 @@ struct OpenConnectionsToolView: View {
                 }
                 Text(connection.process)
             }
-            .padding(.leading, 18)
+            .padding(.leading, DesignToken.Layout.contentPadding)
         }
     }
 
@@ -506,7 +504,7 @@ struct OpenConnectionsToolView: View {
                             .foregroundColor(.secondary)
                     } else {
                         ForEach(watcher.changes.prefix(6)) { change in
-                            HStack(spacing: 6) {
+                            HStack(spacing: DesignToken.Spacing.micro) {
                                 Image(
                                     systemName: change.kind == .opened
                                         ? "plus.circle.fill" : "minus.circle.fill"
@@ -667,9 +665,8 @@ struct OpenConnectionsToolView: View {
             } label: {
                 Image(systemName: "shield")
             }
-            .menuStyle(.borderlessButton)
+            .appMenuStyle()
             .menuIndicator(.hidden)
-            .fixedSize()
             .help("Create a block rule from this row")
             .accessibilityLabel("Create a block rule from this row")
         }
@@ -858,8 +855,7 @@ struct BlockRuleEditorSheet: View {
                 .disabled(trimmed.isEmpty)
             }
         }
-        .padding(DesignToken.Spacing.card)
-        .frame(width: 460)
+        .appSheet(width: DesignToken.Layout.sheetWidthCompact)
         .task { await loadTargets() }
     }
 

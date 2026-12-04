@@ -43,7 +43,7 @@ enum LinkTelemetryPresentation {
 
     static func rate(_ value: Double?) -> String {
         guard let value, value > 0 else { return "—" }
-        return String(format: "%.0f Mbps", value)
+        return String(format: "%.0f Mbit/s", value)
     }
 
     static func width(_ value: Int?) -> String {

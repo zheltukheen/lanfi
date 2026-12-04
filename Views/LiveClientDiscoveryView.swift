@@ -11,9 +11,9 @@ struct LiveClientDiscoveryView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Discover clients").font(.headline)
                     Text("Short monitor capture, then MAC extraction. CoreWLAN cannot list clients live.")
                         .font(.caption)

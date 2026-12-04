@@ -47,7 +47,7 @@ struct MonitorView: View {
                 emptyState
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                         currentLink
                         statisticsRow
                         reliabilityCard
@@ -88,7 +88,7 @@ struct MonitorView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: DesignToken.Spacing.medium) {
             Label("Wi-Fi Monitor", systemImage: "waveform.path.ecg.rectangle")
                 .font(.headline)
 
@@ -102,7 +102,7 @@ struct MonitorView: View {
                 }
             }
             .labelsHidden()
-            .frame(width: 120)
+            .frame(width: DesignToken.Layout.controlWidthMedium)
 
             Spacer()
 
@@ -125,8 +125,7 @@ struct MonitorView: View {
             } label: {
                 Label("Export", systemImage: "square.and.arrow.up")
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+            .appMenuStyle()
             .disabled(monitor.samples.isEmpty && monitor.peers.isEmpty)
             Button("Clear") { showingClear = true }
                 .disabled(monitor.samples.isEmpty)
@@ -136,7 +135,7 @@ struct MonitorView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: DesignToken.Spacing.medium) {
             Image(systemName: "waveform.path.ecg.rectangle")
                 .font(Theme.Typography.emptyStateIcon)
                 .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -158,7 +157,7 @@ struct MonitorView: View {
     private var currentLink: some View {
         if let last = monitor.lastSample {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(last.ssid.isEmpty ? "Hidden network" : last.ssid)
                         .font(.title3.bold())
                     Text(
@@ -179,7 +178,7 @@ struct MonitorView: View {
     @ViewBuilder
     private var statisticsRow: some View {
         if let stats = monitor.statistics {
-            HStack(spacing: 18) {
+            HStack(spacing: DesignToken.Layout.contentPadding) {
                 statistic("Min", value: "\(stats.minimum) dBm")
                 statistic("Avg", value: "\(stats.averageRounded) dBm")
                 statistic("Max", value: "\(stats.maximum) dBm")
@@ -197,22 +196,22 @@ struct MonitorView: View {
     /// has to interpret themselves.
     private var reliabilityCard: some View {
         let assessment = monitor.reliability
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
                 Text("Reliability").font(.headline)
                 Spacer()
                 Text(assessment.grade.title)
                     .font(.caption2.weight(.semibold))
                     .padding(.horizontal, DesignToken.Spacing.tight)
-                    .padding(.vertical, 2)
+                    .padding(.vertical, DesignToken.Spacing.hairline)
                     .background(
                         DesignToken.Surface.tintFill(color(for: assessment.grade)), in: Capsule())
             }
 
             if let score = assessment.score {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.small) {
                     Text("\(score)")
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(DesignToken.Typography.displayNumber)
                         .foregroundColor(color(for: assessment.grade))
                     Text("out of 100")
                         .font(.caption2)
@@ -248,7 +247,7 @@ struct MonitorView: View {
                         .foregroundColor(.secondary)
                 } else {
                     ForEach(assessment.problems.prefix(6)) { problem in
-                        HStack(spacing: 8) {
+                        HStack(spacing: DesignToken.Spacing.small) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.caption2)
                                 .foregroundColor(.orange)
@@ -332,7 +331,7 @@ struct MonitorView: View {
     private var comparisonRow: some View {
         let comparison = MonitorComparison(
             samples: monitor.samples, window: comparisonWindow.interval)
-        return HStack(spacing: 8) {
+        return HStack(spacing: DesignToken.Spacing.small) {
             Text("Compare").font(.caption2).foregroundColor(.secondary)
             Picker("Compare", selection: $comparisonWindow) {
                 ForEach(ComparisonWindow.allCases) { window in
@@ -391,7 +390,7 @@ struct MonitorView: View {
     }
 
     private var peerList: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
             HStack {
                 Text("Visible networks").font(.headline)
                 Spacer()
@@ -404,8 +403,8 @@ struct MonitorView: View {
                     .foregroundColor(.secondary)
             } else {
                 ForEach(monitor.peers.prefix(15)) { peer in
-                    HStack(alignment: .top, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(peer.ssid.isEmpty ? "Hidden network" : peer.ssid)
                                 .font(.caption.bold())
                             Text("\(peer.bssid) · \(peer.band) · channel \(peer.channel)")
@@ -413,7 +412,7 @@ struct MonitorView: View {
                                 .foregroundColor(.secondary)
                         }
                         Spacer()
-                        VStack(alignment: .trailing, spacing: 1) {
+                        VStack(alignment: .trailing, spacing: DesignToken.Spacing.hairline) {
                             Text("\(peer.averageRSSI) dBm")
                                 .font(.caption.monospacedDigit())
                             Text("min \(peer.rssiMin) · max \(peer.rssiMax) · \(peer.samples)×")
@@ -438,7 +437,7 @@ struct MonitorView: View {
     }
 
     private var events: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
                 Text("Events").font(.headline)
                 Spacer()
@@ -451,11 +450,11 @@ struct MonitorView: View {
                     .foregroundColor(.secondary)
             } else {
                 ForEach(Array(monitor.events.suffix(40).reversed())) { event in
-                    HStack(alignment: .top, spacing: 8) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                         Image(systemName: icon(for: event.kind))
                             .foregroundColor(color(for: event.kind))
-                            .frame(width: 16)
-                        VStack(alignment: .leading, spacing: 1) {
+                            .frame(width: DesignToken.Layout.rowIconSlot)
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(event.kind.title).font(.caption.bold())
                             Text(event.detail)
                                 .font(.caption2)
@@ -481,7 +480,7 @@ struct MonitorView: View {
     }
 
     private func statistic(_ title: LocalizedStringKey, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             Text(title).font(.caption2).foregroundColor(.secondary)
             Text(value).font(.caption.monospacedDigit())
         }

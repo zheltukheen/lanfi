@@ -12,10 +12,10 @@ struct LinkInspectorSection: View {
 
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 LazyVGrid(
                     columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading,
-                    spacing: 8
+                    spacing: DesignToken.Spacing.small
                 ) {
                     DetailRow(
                         label: "Rate",

@@ -25,22 +25,13 @@ struct ThroughputReport: Codable, Equatable {
 
 enum ThroughputTester {
     static func run(timeout: Int = 20) async throws -> ThroughputReport {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/networkQuality")
-        process.arguments = ["-c", "-s", "-M", String(max(5, min(timeout, 60)))]
-        let output = Pipe()
-        let errors = Pipe()
-        process.standardOutput = output
-        process.standardError = errors
-        try process.run()
-        process.waitUntilExit()
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        guard process.terminationStatus == 0 else {
-            let errorText = String(
-                decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self
-            ).trimmingCharacters(in: .whitespacesAndNewlines)
+        let result = try ChildProcessIO.runCapturingError(
+            "/usr/bin/networkQuality", ["-c", "-s", "-M", String(max(5, min(timeout, 60)))])
+        let data = result.stdout
+        guard result.status == 0 else {
+            let errorText = result.errorText
             throw NSError(
-                domain: "LanFi.Throughput", code: Int(process.terminationStatus),
+                domain: "LanFi.Throughput", code: Int(result.status),
                 userInfo: [
                     NSLocalizedDescriptionKey: errorText.isEmpty
                         ? "networkQuality failed." : errorText

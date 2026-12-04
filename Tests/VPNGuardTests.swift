@@ -123,6 +123,47 @@ final class VPNGuardTests: XCTestCase {
         XCTAssertNil(RouteTableOutput.defaultInterface("Destination Gateway\n127.0.0.1 127.0.0.1 UH lo0"))
     }
 
+    func testRouteTablePrefersTheTunnelDefaultWhenBothExist() {
+        // A VPN installs a second default route. Line order is arbitrary:
+        // the tunnel's default is the one traffic follows, so a full tunnel
+        // must not be reported as split just because en0 came first.
+        let table = """
+            Destination        Gateway            Flags        Netif Expire
+            default            192.168.0.1        UGScIg         en0
+            default            link#25            UCSg           utun6
+            """
+        XCTAssertEqual(RouteTableOutput.defaultInterface(table), "utun6")
+    }
+
+    func testSupplementalResolverIsNotMistakenForTheSystemResolver() {
+        // Live macOS output: no block carries a `Default` flag, and resolver
+        // #1 is Supplemental. The scoped `.local` blocks follow.
+        let output = """
+            resolver #1
+              nameserver[0] : 9.9.9.9
+              if_index : 25 (utun6)
+              flags    : Supplemental, Request A records
+
+            resolver #2
+              nameserver[0] : 1.1.1.1
+              if_index : 25 (utun6)
+              flags    : Request A records
+
+            resolver #3
+              domain   : local
+              options  : mdns
+              flags    : Request A records
+            """
+        let blocks = SCUtilDNSOutput.parse(output)
+        XCTAssertTrue(blocks[0].isSupplemental)
+        XCTAssertTrue(blocks[2].isScoped)
+
+        let vpn = VPNDetector.detect(defaultInterface: "utun6", activeTunnels: ["utun6"])
+        let verdict = VPNDNSIntegrity.evaluate(vpn: vpn, blocks: blocks)
+        XCTAssertEqual(verdict.usedResolvers, ["1.1.1.1"])
+        XCTAssertEqual(verdict.status, .ok)
+    }
+
     func testReportSignatureAndLeakFlag() {
         let vpn = VPNDetector.detect(defaultInterface: "utun3", activeTunnels: ["utun3"])
         let report = VPNGuardReport(

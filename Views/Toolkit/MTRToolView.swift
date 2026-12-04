@@ -7,7 +7,7 @@ struct MTRToolView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
@@ -33,8 +33,8 @@ struct MTRToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(text: $model.host, maxWidth: 230, onSubmit: { model.run() })
                     Stepper(value: $model.rounds, in: 1...100) {
                         Text("Rounds: \(model.rounds)")
@@ -75,7 +75,7 @@ struct MTRToolView: View {
         ToolkitCard {
             HStack(spacing: DesignToken.Spacing.medium) {
                 ProgressView().controlSize(.small)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text("Measuring the route…")
                         .font(.caption.weight(.semibold))
                     Text(
@@ -109,7 +109,7 @@ struct MTRToolView: View {
 
     private func summary(_ report: MTRReport) -> some View {
         ToolkitCard {
-            HStack(spacing: 20) {
+            HStack(spacing: DesignToken.Spacing.sheet) {
                 ToolkitMetric(title: "Target", value: report.host)
                 ToolkitMetric(title: "Rounds", value: "\(report.rounds)")
                 ToolkitMetric(title: "Hops", value: "\(report.hops.count)")
@@ -129,8 +129,8 @@ struct MTRToolView: View {
 
     private func latencyChart(_ report: MTRReport) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     SectionLabel("Latency and loss by hop")
                     Spacer()
                     chartLegendItem(color: .accentColor, text: "Avg latency")
@@ -148,7 +148,7 @@ struct MTRToolView: View {
     }
 
     private func chartLegendItem(color: Color, text: LocalizedStringKey) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: DesignToken.Spacing.tight) {
             RoundedRectangle(cornerRadius: Theme.Radius.tiny)
                 .fill(color)
                 .frame(width: 10, height: 3)

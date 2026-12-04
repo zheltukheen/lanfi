@@ -22,7 +22,7 @@ struct SecurityWatchToolView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 summary
                 baselineCard
                 integrityCard
@@ -41,7 +41,7 @@ struct SecurityWatchToolView: View {
 
     private var summary: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack {
                     SectionLabel("Watch summary")
                     Spacer()
@@ -49,7 +49,7 @@ struct SecurityWatchToolView: View {
                         text: report.alerts.isEmpty ? "No alerts" : "\(report.alerts.count) alerts",
                         tone: report.alerts.isEmpty ? .good : .bad)
                 }
-                HStack(spacing: 24) {
+                HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(
                         title: "Networks", value: "\(report.networkCount)", tint: .primary)
                     ToolkitMetric(
@@ -77,7 +77,7 @@ struct SecurityWatchToolView: View {
     /// G6: what appeared since the environment baseline was seeded.
     private var baselineCard: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
                     SectionLabel("New since baseline")
                     Spacer()
@@ -85,7 +85,7 @@ struct SecurityWatchToolView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
-                HStack(spacing: 24) {
+                HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(
                         title: "Known APs", value: "\(baseline.knownCount)", tint: .primary)
                     ToolkitMetric(
@@ -102,10 +102,10 @@ struct SecurityWatchToolView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 } else {
                     ForEach(baseline.pending.prefix(6)) { entry in
-                        HStack(alignment: .top, spacing: 8) {
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(systemName: "plus.circle")
                                 .foregroundColor(AppPalette.warning)
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(
                                     "\(entry.ssid) · ch \(entry.channel) · \(entry.signal) dBm"
                                 )
@@ -129,7 +129,7 @@ struct SecurityWatchToolView: View {
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
-                    HStack(spacing: 8) {
+                    HStack(spacing: DesignToken.Spacing.small) {
                         AppButton("Accept all as known") { baseline.acceptPending() }
                         AppButton("Reset baseline") { baseline.reset() }
                     }
@@ -141,7 +141,7 @@ struct SecurityWatchToolView: View {
     /// P3.7: the below-Wi-Fi checks — gateway ARP and resolver answers.
     private var integrityCard: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
                     SectionLabel("Gateway and DNS integrity")
                     if gatewayGuard.isSampling { ProgressView().controlSize(.mini) }
@@ -158,7 +158,7 @@ struct SecurityWatchToolView: View {
                         Task { await gatewayGuard.sampleNow() }
                     }
                 }
-                HStack(spacing: 24) {
+                HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(
                         title: "Gateway", value: gatewayGuard.gatewayIP ?? "—", tint: .primary)
                     ToolkitMetric(
@@ -179,7 +179,7 @@ struct SecurityWatchToolView: View {
     /// P3.4: tunnel state and the two leak indicators.
     private var vpnCard: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
                     SectionLabel("VPN and leaks")
                     if vpnGuard.isSampling { ProgressView().controlSize(.mini) }
@@ -191,7 +191,7 @@ struct SecurityWatchToolView: View {
                         Task { await vpnGuard.sampleNow() }
                     }
                 }
-                HStack(spacing: 24) {
+                HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(
                         title: "Tunnel",
                         value: vpnGuard.report.vpn.isUp
@@ -259,11 +259,11 @@ struct SecurityWatchToolView: View {
 
     private var cleanState: some View {
         ToolkitCard {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
                 Image(systemName: "checkmark.shield.fill")
                     .font(.title2)
                     .foregroundColor(AppPalette.ok)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text("No twin or downgrade signatures in this scan").font(.callout.bold())
                     Text(
                         "Every SSID currently in range advertises one consistent security level, and no BSSID pair looks like a weaker copy. This checks beacons only — it cannot see a twin that is not beaconing yet."
@@ -278,7 +278,7 @@ struct SecurityWatchToolView: View {
     }
 
     private var alertList: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             ForEach(report.alerts) { alert in
                 alertRow(alert)
             }
@@ -287,18 +287,18 @@ struct SecurityWatchToolView: View {
 
     private func alertRow(_ alert: SecurityWatchAlert) -> some View {
         ToolkitCard {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
                 Image(systemName: alert.kind.icon)
                     .font(.title3)
                     .foregroundColor(tint(for: alert.severity))
                     .frame(width: 24)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                    HStack(spacing: DesignToken.Spacing.micro) {
                         Text(alert.kind.title).font(.callout.bold())
                         Text(alert.severity.label)
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(DesignToken.Typography.badge)
                             .padding(.horizontal, DesignToken.Spacing.tight)
-                            .padding(.vertical, 1)
+                            .padding(.vertical, DesignToken.Spacing.hairline)
                             .background(
                                 tint(for: alert.severity).opacity(0.12), in: Capsule())
                     }
@@ -337,7 +337,7 @@ struct SecurityWatchToolView: View {
                 .padding(.bottom, DesignToken.Spacing.tight)
 
                 if deauthEvents.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                         Text(
                             "No deauthentication burst recorded. macOS gives normal apps no passive deauth feed, so this appears only after a packet capture (Capture tab → Analyze capture)."
                         )
@@ -356,10 +356,10 @@ struct SecurityWatchToolView: View {
                     .padding(.bottom, DesignToken.Spacing.card)
                 } else {
                     ForEach(Array(deauthEvents.reversed())) { event in
-                        HStack(alignment: .top, spacing: 8) {
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(systemName: "bolt.trianglebadge.exclamationmark")
                                 .foregroundColor(AppPalette.danger)
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(event.detail).font(.caption2)
                                 Text(
                                     "\(event.ssid.isEmpty ? "unknown SSID" : event.ssid) · \(event.bssid) · \(event.at.formatted(date: .abbreviated, time: .standard))"
@@ -370,7 +370,7 @@ struct SecurityWatchToolView: View {
                             Spacer()
                         }
                         .padding(.horizontal, DesignToken.Spacing.card)
-                        .padding(.vertical, 3)
+                        .padding(.vertical, DesignToken.Spacing.tight)
                     }
                     .padding(.bottom, DesignToken.Spacing.compact)
                 }
@@ -380,7 +380,7 @@ struct SecurityWatchToolView: View {
 
     private var methodology: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 SectionLabel("What this checks")
                 Text(
                     "Evil twin: the same SSID is advertised with a lower security class (open or WEP) than another BSSID of that SSID, and the weaker radio is not an inferred co-located radio of the stronger one. Downgrade: the same pattern with WPA/WPA2. Randomized BSSID: a locally administered address next to registered hardware addresses for one SSID. Deauth: a captured burst from the Wi-Fi Monitor."

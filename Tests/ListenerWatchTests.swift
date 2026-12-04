@@ -6,6 +6,8 @@ final class ListenerWatchTests: XCTestCase {
         python3   12345 user    3u  IPv4 0x1111111111111111      0t0  TCP *:8000 (LISTEN)
         postgres    900 user    6u  IPv4 0x2222222222222222      0t0  TCP 127.0.0.1:5432 (LISTEN)
         identitys   675 user    7u  IPv4 0x3333333333333333      0t0  UDP *:*
+        mDNSRespo   777 user    8u  IPv4 0x3333333333333334      0t0  UDP *:5353
+        Safari     8888 user    7u  IPv4 0x3333333333333335      0t0  UDP 192.168.1.10:55915->142.250.185.78:443
         node       2345 user    9u  IPv4 0x4444444444444444      0t0  TCP 192.168.1.10:3000 (LISTEN)
         Safari     9999 user    7u  IPv4 0x5555555555555555      0t0  TCP 192.168.1.10:52344->142.250.185.78:443 (ESTABLISHED)
         """
@@ -28,9 +30,16 @@ final class ListenerWatchTests: XCTestCase {
 
         XCTAssertEqual(udp?.transport, "UDP")
         XCTAssertTrue(udp?.isUDP == true)
-        XCTAssertTrue(udp?.isListener == true)
+        XCTAssertFalse(udp?.isListener == true)
         XCTAssertEqual(udp?.state, "—")
         XCTAssertEqual(udp?.remote, "—")
+
+        // A bound UDP service port is a listener; a connected outbound UDP
+        // socket is not.
+        XCTAssertTrue(
+            connections.first { $0.process == "mDNSRespo" }?.isListener == true)
+        XCTAssertFalse(
+            connections.first { $0.process == "Safari" && $0.isUDP }?.isListener == true)
     }
 
     func testOnlyListenersBecomeSummaries() {
@@ -39,6 +48,7 @@ final class ListenerWatchTests: XCTestCase {
     }
 
     func testExposureClassification() {
+        XCTAssertEqual(SocketExposureClassifier.classify(local: "*:*"), .unknown)
         XCTAssertEqual(SocketExposureClassifier.classify(local: "*:8000"), .allInterfaces)
         XCTAssertEqual(SocketExposureClassifier.classify(local: "0.0.0.0:9000"), .allInterfaces)
         XCTAssertEqual(SocketExposureClassifier.classify(local: "[::]:9000"), .allInterfaces)
@@ -57,9 +67,12 @@ final class ListenerWatchTests: XCTestCase {
         XCTAssertEqual(byProcess["postgres"]?.exposure, .loopback)
         XCTAssertEqual(byProcess["node"]?.exposure, .specificAddress)
 
+        // `identitys` sits on the placeholder `*:*`, which classifies as
+        // `.unknown`, so the mDNS responder on `*:5353` is the other LAN-reachable
+        // socket next to the wildcard python3 and the 192.168.1.10 node.
         XCTAssertEqual(
             listeners.filter { $0.exposure.isLANReachable }.map(\.process).sorted(),
-            ["identitys", "node", "python3"])
+            ["mDNSRespo", "node", "python3"])
     }
 
     func testDiffReportsOpenedAndClosedListeners() {

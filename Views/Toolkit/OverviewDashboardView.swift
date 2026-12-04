@@ -153,8 +153,8 @@ struct OverviewDashboardView: View {
                         HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(systemName: issue.icon)
                                 .foregroundColor(issue.tone.color)
-                                .frame(width: 18)
-                            VStack(alignment: .leading, spacing: 1) {
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(issue.title)
                                     .font(.callout.weight(.medium))
                                 Text(issue.detail)
@@ -240,7 +240,7 @@ struct OverviewDashboardView: View {
                         if network.maxRate.map({ $0 > 0 }) == true {
                             chip(
                                 title: String(localized: "Link"),
-                                value: String(format: "%.0f Mbps", network.maxRate ?? 0),
+                                value: String(format: "%.0f Mbit/s", network.maxRate ?? 0),
                                 tone: .neutral
                             )
                         }
@@ -393,7 +393,7 @@ struct OverviewDashboardView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 HStack(spacing: DesignToken.Spacing.tight) {
                     Image(systemName: icon)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(DesignToken.Typography.controlIcon)
                         .foregroundColor(tone.color)
                     Text(title)
                         .font(.caption2.weight(.semibold))
@@ -517,10 +517,10 @@ struct OverviewDashboardView: View {
     }
 
     private func rateColumn(title: LocalizedStringKey, icon: String, value: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            HStack(spacing: 3) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+            HStack(spacing: DesignToken.Spacing.tight) {
                 Image(systemName: icon)
-                    .font(.system(size: 9, weight: .bold))
+                    .font(DesignToken.Typography.badge)
                 Text(title)
                     .font(.caption2)
             }
@@ -553,7 +553,7 @@ struct OverviewDashboardView: View {
                         HStack(spacing: DesignToken.Spacing.small) {
                             Circle()
                                 .fill(uptimeTone(state).color)
-                                .frame(width: 7, height: 7)
+                                .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                             Text(target.name)
                                 .font(.caption)
                                 .lineLimit(1)
@@ -580,10 +580,10 @@ struct OverviewDashboardView: View {
 
     private func uptimeDetail(_ state: UptimeTargetState) -> String {
         if let percent = state.uptimePercent {
-            return String(format: "%.1f %%", percent)
+            return String(format: "%.1f%%", percent)
         }
         if let latency = state.averageLatencyMilliseconds {
-            return String(format: "%.0f ms", latency)
+            return ToolkitFormat.milliseconds(latency)
         }
         return String(localized: "No checks yet")
     }
@@ -608,7 +608,7 @@ struct OverviewDashboardView: View {
                         .frame(maxWidth: .infinity, minHeight: 46, alignment: .center)
                 } else {
                     GeometryReader { geometry in
-                        HStack(spacing: 2) {
+                        HStack(spacing: DesignToken.Spacing.hairline) {
                             ForEach(bandCounts, id: \.band) { entry in
                                 RoundedRectangle(cornerRadius: Theme.Radius.tiny)
                                     .fill(AppPalette.band(entry.band))
@@ -621,12 +621,12 @@ struct OverviewDashboardView: View {
                         }
                     }
                     .frame(height: 10)
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                         ForEach(bandCounts, id: \.band) { entry in
                             HStack(spacing: DesignToken.Spacing.tight) {
                                 Circle()
                                     .fill(AppPalette.band(entry.band))
-                                    .frame(width: 7, height: 7)
+                                    .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                                 Text(entry.band.label)
                                     .font(.caption2)
                                 Spacer()
@@ -680,7 +680,7 @@ struct OverviewDashboardView: View {
                     let peak = max(topChannels.map(\.count).max() ?? 1, 1)
                     HStack(alignment: .bottom, spacing: DesignToken.Spacing.small) {
                         ForEach(topChannels, id: \.channel) { entry in
-                            VStack(spacing: 3) {
+                            VStack(spacing: DesignToken.Spacing.tight) {
                                 Text(verbatim: "\(entry.count)")
                                     .font(.caption2.monospacedDigit())
                                     .foregroundColor(.secondary)
@@ -811,7 +811,7 @@ struct OverviewDashboardView: View {
     // MARK: - Small pieces
 
     private func chip(title: String, value: String, tone: StatusTone) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: DesignToken.Spacing.tight) {
             Text(title)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -820,31 +820,31 @@ struct OverviewDashboardView: View {
                 .foregroundColor(tone.color)
         }
         .padding(.horizontal, DesignToken.Spacing.small)
-        .padding(.vertical, 3)
+        .padding(.vertical, DesignToken.Spacing.tight)
         .background(
             RoundedRectangle(cornerRadius: DesignToken.Radius.badge)
-                .fill(Color.secondary.opacity(0.1)))
+                .fill(DesignToken.Surface.controlFill))
     }
 
     private func signalChip(_ network: NetworkModel) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: DesignToken.Spacing.tight) {
             Image(systemName: "cellularbars")
-                .font(.system(size: 9, weight: .bold))
+                .font(DesignToken.Typography.badge)
             Text(verbatim: "\(network.signal) dBm")
                 .font(.caption2.monospacedDigit().weight(.semibold))
         }
         .foregroundColor(.secondary)
         .padding(.horizontal, DesignToken.Spacing.small)
-        .padding(.vertical, 3)
+        .padding(.vertical, DesignToken.Spacing.tight)
         .background(
             RoundedRectangle(cornerRadius: DesignToken.Radius.badge)
-                .fill(Color.secondary.opacity(0.1)))
+                .fill(DesignToken.Surface.controlFill))
     }
 
     private func fact(
         title: LocalizedStringKey, value: String, detail: String?, tone: StatusTone = .neutral
     ) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             Text(title)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -885,7 +885,7 @@ private struct LevelBar: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.secondary.opacity(0.15))
+                Capsule().fill(DesignToken.Surface.trackFill)
                 Capsule()
                     .fill(color)
                     .frame(width: max(6, geometry.size.width * min(max(fraction, 0), 1)))

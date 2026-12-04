@@ -19,7 +19,7 @@ struct QualityScoreView: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignToken.Spacing.small) {
             Text("\(score)")
                 .font(compact ? .caption.bold() : .title3.bold())
                 .foregroundColor(color)
@@ -60,7 +60,7 @@ struct ScoreRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             HStack {
                 Text(label).font(.caption).foregroundColor(.secondary)
                 Spacer()
@@ -94,7 +94,7 @@ struct StatCard: View {
     var tint: Color = .accentColor
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             Text(title)
                 .font(.caption)
                 .foregroundColor(.secondary)
@@ -128,7 +128,7 @@ struct RecommendationCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
                 Text(recommendation.band.label)
                     .font(.caption.bold())
@@ -139,7 +139,7 @@ struct RecommendationCard: View {
                     .foregroundColor(tint)
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.micro) {
                 Text("Ch \(recommendation.channel)")
                     .font(.title2.bold())
                 Text("\(recommendation.widthMHz) MHz")
@@ -155,7 +155,7 @@ struct RecommendationCard: View {
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 10) {
+            HStack(spacing: DesignToken.Spacing.compact) {
                 Label("\(recommendation.overlappingCount) overlap", systemImage: "dot.radiowaves.left.and.right")
                 if recommendation.isDFS {
                     Label("DFS", systemImage: "antenna.radiowaves.left.and.right")
@@ -200,7 +200,7 @@ struct InsightsView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: DesignToken.Spacing.medium) {
             Image(systemName: "sparkles")
                 .font(Theme.Typography.emptyStateIcon)
                 .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -217,13 +217,13 @@ struct InsightsView: View {
 
     private var content: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 scopeBanner
                 summary
                 if showChannelGraphs {
                     channelSection
                 }
-                HStack(alignment: .top, spacing: 14) {
+                HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
                     if showSecurityGraphs {
                         securitySection
                             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -241,10 +241,10 @@ struct InsightsView: View {
     }
 
     private var scopeBanner: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignToken.Spacing.small) {
             Image(systemName: "globe")
                 .foregroundColor(.accentColor)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text("All visible networks")
                     .font(.caption.bold())
                 Text("These insights cover the whole scan. Use the inspector or Protocols tab for one network.")
@@ -257,7 +257,7 @@ struct InsightsView: View {
                     .font(.caption2.bold())
                     .foregroundColor(.green)
                     .padding(.horizontal, DesignToken.Spacing.small)
-                    .padding(.vertical, 3)
+                    .padding(.vertical, DesignToken.Spacing.tight)
                     .background(DesignToken.Surface.tintFill(AppPalette.ok))
                     .clipShape(Capsule())
             } else {
@@ -271,7 +271,7 @@ struct InsightsView: View {
     }
 
     private var summary: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: DesignToken.Spacing.compact) {
             StatCard(
                 title: "Networks",
                 value: "\(report.analyzedNetworkCount)",
@@ -298,14 +298,14 @@ struct InsightsView: View {
     }
 
     private var channelSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             Text("Channel Recommendations")
                 .font(.headline)
             Text("Weighted by overlapping airtime, signal strength and reported channel utilization.")
                 .font(.caption)
                 .foregroundColor(.secondary)
 
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
                 ForEach(availableBands, id: \.self) { band in
                     if let best = report.bestChannel(for: band) {
                         RecommendationCard(recommendation: best)
@@ -321,12 +321,12 @@ struct InsightsView: View {
     }
 
     private var securitySection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             Text("Security Audit")
                 .font(.headline)
 
             if report.securityFindings.isEmpty {
-                HStack(spacing: 8) {
+                HStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "checkmark.shield.fill").foregroundColor(.green)
                     Text("No security issues detected in this scan.")
                         .font(.caption)
@@ -338,11 +338,11 @@ struct InsightsView: View {
                 VStack(spacing: 0) {
                     ForEach(Array(findingGroups.prefix(5).enumerated()), id: \.element.id) { index, group in
                         if index > 0 { Divider() }
-                        HStack(alignment: .top, spacing: 8) {
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(systemName: icon(for: group.severity))
                                 .foregroundColor(color(for: group.severity))
-                                .frame(width: 16)
-                            VStack(alignment: .leading, spacing: 2) {
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(group.title)
                                     .font(.caption.bold())
                                 Text(group.subtitle)
@@ -355,7 +355,7 @@ struct InsightsView: View {
                                 .font(.caption2.bold())
                                 .foregroundColor(color(for: group.severity))
                                 .padding(.horizontal, DesignToken.Spacing.tight)
-                                .padding(.vertical, 2)
+                                .padding(.vertical, DesignToken.Spacing.hairline)
                                 .background(color(for: group.severity).opacity(0.12))
                                 .clipShape(Capsule())
                         }
@@ -404,7 +404,7 @@ struct InsightsView: View {
     }
 
     private var occupancySection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
                 Text("Channel Occupancy")
                     .font(.headline)
@@ -437,7 +437,7 @@ struct InsightsView: View {
                     .annotation(position: .top) {
                         if item.networkCount > 1 {
                             Text("\(item.networkCount)")
-                                .font(.system(size: 8))
+                                .font(DesignToken.Typography.annotation)
                                 .foregroundColor(.secondary)
                         }
                     }

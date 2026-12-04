@@ -14,7 +14,7 @@ struct ToolConsoleView: View {
     @State private var installOutput: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             if let tool {
                 HStack {
                     Label(tool.title, systemImage: tool.icon).font(.title3.bold())
@@ -90,11 +90,11 @@ struct ToolConsoleView: View {
 
     @ViewBuilder
     private func installBanner(_ tool: DiagnosticTool) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "shippingbox")
                     .foregroundColor(.orange)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("\(tool.title) is not installed")
                         .font(.caption.weight(.semibold))
                     if let hint = tool.installHint {

@@ -394,6 +394,7 @@
 "Radio is powered on" = "Радио включено";
 "Wi-Fi radio is off or unavailable" = "Wi-Fi выключен или недоступен";
 "No active association" = "Нет активного подключения";
+"Associated; the name needs Location access." = "Подключено; для имени сети нужен доступ к геопозиции.";
 "Location permission may be required to read RSSI" = "Для RSSI может потребоваться доступ к геолокации";
 "macOS did not report a DNS server" = "macOS не сообщила DNS-сервер";
 "Wi-Fi link, gateway, DNS, HTTPS and latency" = "Wi-Fi, шлюз, DNS, HTTPS и задержка";
@@ -970,6 +971,7 @@
 "Speed" = "Скорость";
 
 /* Internet check warnings */
+"%lld warning" = "Предупреждение: %lld";
 "%lld warnings" = "Предупреждений: %lld";
 
 /* Internet check */
@@ -983,7 +985,9 @@
 "The full analyzer lives in the main LanFi window, where the scan table, insights, spectrum and survey already are." = "Полный анализатор находится в главном окне LanFi, где уже есть таблица сканирования, инсайты, спектр и обследование.";
 "The full network list lives in the main LanFi window, where the scan table, insights, spectrum and survey already are." = "Полный список сетей находится в главном окне LanFi, где уже есть таблица сканирования, инсайты, спектр и обследование.";
 "Open main LanFi" = "Открыть главный LanFi";
+"%lld failed, %lld warning" = "Ошибок: %lld, предупреждение: %lld";
 "%lld failed, %lld warnings" = "Ошибок: %lld, предупреждений: %lld";
+"%lld warning, %lld passed" = "Предупреждение: %lld, пройдено: %lld";
 "%lld warnings, %lld passed" = "Предупреждений: %lld, пройдено: %lld";
 "All %lld checks passed" = "Все проверки пройдены: %lld";
 "All %lld checks" = "Все проверки: %lld";
@@ -3316,3 +3320,16 @@
 "Its check history is deleted too." = "История проверок также будет удалена.";
 "Their check history is deleted too." = "История проверок всех выбранных целей также будет удалена.";
 "%lld selected" = "Выбрано: %lld";
+"Local Network access may be off" = "Возможно, доступ к локальной сети выключен";
+"An empty ARP table usually means macOS is hiding it. Without this permission the sweep can only return bare addresses. Allow LanFi under Privacy & Security → Local Network, then rescan." = "Пустая ARP-таблица обычно означает, что macOS её скрывает. Без этого разрешения обход может вернуть только адреса без имён. Разрешите LanFi в «Конфиденциальность и безопасность» → «Локальная сеть» и запустите сканирование снова.";
+"Feedback" = "Обратная связь";
+"Open the LanFi Discord server" = "Открыть Discord-сервер LanFi";
+"Asset tag" = "Инвентарный номер";
+"Serial number" = "Серийный номер";
+"Search tasks" = "Поиск по задачам";
+"Search help" = "Поиск по справке";
+"What do you want to do?" = "Что нужно сделать?";
+"Search networks" = "Поиск сетей";
+"Switch bottom panel" = "Переключить нижнюю панель";
+"Live capture" = "Живой захват";
+"Open help" = "Открыть справку";

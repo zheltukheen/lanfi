@@ -8,13 +8,13 @@ struct NetworkInsightsSection: View {
 
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 ForEach(insights.insights) { insight in
-                    HStack(alignment: .top, spacing: 7) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
                         Image(systemName: icon(insight.tone))
                             .foregroundColor(color(insight.tone))
-                            .frame(width: 14)
-                        VStack(alignment: .leading, spacing: 1) {
+                            .frame(width: DesignToken.Layout.rowIconSlot)
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(insight.title)
                                 .font(.caption.bold())
                             Text(insight.detail)

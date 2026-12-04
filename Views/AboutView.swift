@@ -10,15 +10,15 @@ struct AboutView: View {
     }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: DesignToken.Spacing.card) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 96, height: 96)
 
-            VStack(spacing: 3) {
+            VStack(spacing: DesignToken.Spacing.tight) {
                 Text("LanFi")
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(DesignToken.Typography.displayNumber)
                 Text("Native macOS Wi‑Fi diagnostician")
                     .font(.headline)
                     .foregroundColor(.secondary)
@@ -29,7 +29,7 @@ struct AboutView: View {
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 aboutRow("waveform.path.ecg", "Quality, channel and security analysis")
                 aboutRow("network", "Wi-Fi, Ethernet, VPN, bridge and loopback interfaces")
                 aboutRow("stethoscope", "Diagnostics with monitoring and history")
@@ -41,14 +41,14 @@ struct AboutView: View {
 
             Divider()
 
-            HStack(spacing: 16) {
+            HStack(spacing: DesignToken.Spacing.large) {
                 Link("GitHub", destination: URL(string: "https://github.com/zheltukheen/lanfi")!)
                 Link("Releases", destination: URL(string: "https://github.com/zheltukheen/lanfi/releases")!)
                 Link("Documentation", destination: URL(string: "https://github.com/zheltukheen/lanfi#readme")!)
             }
             .font(.caption)
 
-            VStack(spacing: 2) {
+            VStack(spacing: DesignToken.Spacing.hairline) {
                 Text("© 2025–2026 zheltukheen and LanFi contributors")
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -64,10 +64,10 @@ struct AboutView: View {
     }
 
     private func aboutRow(_ icon: String, _ text: String) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignToken.Spacing.small) {
             Image(systemName: icon)
                 .foregroundColor(.accentColor)
-                .frame(width: 18)
+                .frame(width: DesignToken.Layout.rowIconSlot)
             Text(text).font(.caption)
         }
     }

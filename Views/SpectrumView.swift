@@ -56,7 +56,7 @@ struct SpectrumView: View {
                     end: end,
                     minChannel: Double(channels.first ?? 0),
                     maxChannel: Double(channels.last ?? 0),
-                    label: bandLabel(band),
+                    label: bandLegendTitle(band),
                     ticks: ticks
                 )
             )
@@ -71,15 +71,6 @@ struct SpectrumView: View {
         var ticks = stride(from: 0, to: channels.count, by: step).map { channels[$0] }
         if !ticks.contains(channels.last!) { ticks.append(channels.last!) }
         return ticks
-    }
-
-    private func bandLabel(_ band: WiFiBand) -> String {
-        switch band {
-        case .band24: return "2.4 GHz"
-        case .band5: return "5 GHz"
-        case .band6: return "6 GHz"
-        case .unknown: return "Other"
-        }
     }
 
     var body: some View {
@@ -138,12 +129,12 @@ struct SpectrumView: View {
                     }
                 }
                 .overlay(alignment: .topLeading) {
-                    HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: DesignToken.Spacing.compact) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text("All bands · \(networks.count) networks")
                                 .font(.caption2)
                             Text(bandSummary)
-                                .font(.system(size: 9))
+                                .font(DesignToken.Typography.captionSmall)
                                 .foregroundColor(.secondary)
                         }
                         Spacer()
@@ -217,7 +208,7 @@ struct SpectrumView: View {
         let counts = Dictionary(grouping: networks, by: \.band).mapValues(\.count)
         let parts = [WiFiBand.band24, .band5, .band6, .unknown].compactMap { band -> String? in
             guard let count = counts[band], count > 0 else { return nil }
-            return "\(bandLabel(band)) \(count)"
+            return "\(bandLegendTitle(band)) \(count)"
         }
         let noise = networks.compactMap(\.noise).min()
         let noiseText = noise.map { " · noise \($0) dBm" } ?? ""
@@ -244,8 +235,9 @@ struct SpectrumView: View {
     }
 
     private func selectedReadout(_ network: NetworkModel) -> some View {
-        HStack(spacing: 7) {
-            Circle().fill(viewModel.colorFor(networkId: network.id)).frame(width: 7, height: 7)
+        HStack(spacing: DesignToken.Spacing.micro) {
+            Circle().fill(viewModel.colorFor(networkId: network.id)).frame(
+                width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             Text(network.displaySSID).font(.caption.bold()).lineLimit(1)
             Text("ch \(network.channel) · \(network.channelWidthLabel) MHz")
                 .font(.caption2).foregroundColor(.secondary)

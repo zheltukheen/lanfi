@@ -28,7 +28,7 @@ struct InterfacesView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 header
                 if interfaces.report.interfaces.isEmpty {
                     emptyState
@@ -44,22 +44,15 @@ struct InterfacesView: View {
                             String(
                                 format: String(localized: "Other active interfaces (%lld)"),
                                 otherActive.count))
-                        VStack(spacing: 6) {
+                        VStack(spacing: DesignToken.Spacing.micro) {
                             ForEach(otherActive) { item in
                                 CompactInterfaceRow(interface: item)
                             }
                         }
                     }
                     if !inactiveInterfaces.isEmpty {
-                        DisclosureGroup(isExpanded: $showInactive) {
-                            VStack(spacing: 6) {
-                                ForEach(inactiveInterfaces) { item in
-                                    CompactInterfaceRow(interface: item)
-                                }
-                            }
-                            .padding(.top, DesignToken.Spacing.tight)
-                        } label: {
-                            HStack(spacing: 6) {
+                        AppDisclosureGroup(isExpanded: $showInactive) {
+                            HStack(spacing: DesignToken.Spacing.micro) {
                                 Image(systemName: "eye.slash")
                                     .font(.caption2)
                                 Text(
@@ -71,9 +64,14 @@ struct InterfacesView: View {
                                 Spacer()
                             }
                             .foregroundColor(.secondary)
-                            .contentShape(Rectangle())
+                        } content: {
+                            VStack(spacing: DesignToken.Spacing.micro) {
+                                ForEach(inactiveInterfaces) { item in
+                                    CompactInterfaceRow(interface: item)
+                                }
+                            }
                         }
-                        .padding(.horizontal, 2)
+                        .padding(.horizontal, DesignToken.Spacing.hairline)
                     }
                 }
             }
@@ -94,16 +92,18 @@ struct InterfacesView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .center, spacing: DesignToken.Spacing.compact) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text("Network interfaces")
                     .font(.headline)
                 Text(
-                    String(
-                        format: String(localized: "%lld up · %lld tunnels · updated %@"),
-                        interfaces.report.upCount,
-                        interfaces.report.tunnelCount,
-                        interfaces.lastUpdatedText)
+                    interfaces.hasScanned
+                        ? String(
+                            format: String(localized: "%lld up · %lld tunnels · updated %@"),
+                            interfaces.report.upCount,
+                            interfaces.report.tunnelCount,
+                            interfaces.lastUpdatedText)
+                        : String(localized: "Not scanned yet")
                 )
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -145,7 +145,7 @@ struct InterfacesView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: DesignToken.Spacing.medium) {
             Image(systemName: "network.slash")
                 .font(Theme.Typography.emptyStateIcon)
                 .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -170,14 +170,14 @@ private struct PrimaryInterfaceCard: View {
     let report: InterfacesReport
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+            HStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: interface.kind.systemImage)
                     .font(.system(size: 18))
                     .foregroundColor(interface.isUp ? .accentColor : .secondary)
                     .frame(width: 24)
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                    HStack(spacing: DesignToken.Spacing.micro) {
                         Text(interface.displayName)
                             .font(.headline)
                             .lineLimit(1)
@@ -193,7 +193,7 @@ private struct PrimaryInterfaceCard: View {
                 statusPill
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.compact) {
                 Text(ipv4Text)
                     .font(.system(size: 22, weight: .semibold, design: .monospaced))
                     .textSelection(.enabled)
@@ -210,9 +210,9 @@ private struct PrimaryInterfaceCard: View {
             Divider()
 
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 170), spacing: 10)],
+                columns: [GridItem(.adaptive(minimum: 170), spacing: DesignToken.Spacing.compact)],
                 alignment: .leading,
-                spacing: 6
+                spacing: DesignToken.Spacing.micro
             ) {
                 fact("Router", report.router ?? interface.router ?? "—")
                 fact("DNS", report.dnsServers.first ?? interface.dnsServers.first ?? "—")
@@ -251,14 +251,14 @@ private struct PrimaryInterfaceCard: View {
             .font(.caption2.weight(.semibold))
             .foregroundColor(interface.isUp ? .green : .secondary)
             .padding(.horizontal, DesignToken.Spacing.small)
-            .padding(.vertical, 2)
+            .padding(.vertical, DesignToken.Spacing.hairline)
             .background(
                 (interface.isUp ? Color.green : Color.secondary).opacity(0.10),
                 in: Capsule())
     }
 
     private func fact(_ label: LocalizedStringKey, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
+        HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.tight) {
             Text(label)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -276,17 +276,15 @@ private struct PrimaryInterfaceCard: View {
 
 private struct CompactInterfaceRow: View {
     let interface: SystemInterface
+    @State private var isExpanded = false
 
     var body: some View {
-        DisclosureGroup {
-            InterfaceFacts(interface: interface)
-                .padding(.top, DesignToken.Spacing.small)
-        } label: {
-            HStack(spacing: 7) {
+        AppDisclosureGroup(isExpanded: $isExpanded) {
+            HStack(spacing: DesignToken.Spacing.micro) {
                 Image(systemName: interface.kind.systemImage)
                     .font(.caption)
                     .foregroundColor(interface.isUp ? .accentColor : .secondary)
-                    .frame(width: 16)
+                    .frame(width: DesignToken.Layout.rowIconSlot)
                 Text(interface.displayName)
                     .font(.caption.weight(.medium))
                     .lineLimit(1)
@@ -298,7 +296,7 @@ private struct CompactInterfaceRow: View {
                         .font(.system(size: 7, weight: .bold))
                         .foregroundColor(.blue)
                         .padding(.horizontal, DesignToken.Spacing.tight)
-                        .padding(.vertical, 1)
+                        .padding(.vertical, DesignToken.Spacing.hairline)
                         .background(Color.blue.opacity(0.12), in: Capsule())
                 }
                 Spacer(minLength: 8)
@@ -308,9 +306,11 @@ private struct CompactInterfaceRow: View {
                     .lineLimit(1)
                 Circle()
                     .fill(interface.isUp ? Color.green : Color.secondary.opacity(0.4))
-                    .frame(width: 6, height: 6)
+                    .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             }
             .contentShape(Rectangle())
+        } content: {
+            InterfaceFacts(interface: interface)
         }
         .padding(.horizontal, DesignToken.Spacing.compact)
         .padding(.vertical, DesignToken.Spacing.small)
@@ -319,7 +319,7 @@ private struct CompactInterfaceRow: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: DesignToken.Radius.control)
-                .stroke(Color.secondary.opacity(0.12), lineWidth: 1))
+                .stroke(DesignToken.Surface.border, lineWidth: DesignToken.Stroke.hairline))
     }
 
     private var shortAddress: String {
@@ -337,7 +337,7 @@ private struct InterfaceFacts: View {
     let interface: SystemInterface
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             fact("Type", interface.kind.title)
             fact("MAC", interface.macAddress ?? "—")
             fact(
@@ -365,7 +365,7 @@ private struct InterfaceFacts: View {
     }
 
     private func fact(_ label: LocalizedStringKey, _ value: String) -> some View {
-        HStack(alignment: .top, spacing: 6) {
+        HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
             Text(label)
                 .font(.caption2)
                 .foregroundColor(.secondary)

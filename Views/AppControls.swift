@@ -86,7 +86,7 @@ struct AppButton: View {
                     ProgressView().controlSize(.mini)
                 } else if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(DesignToken.Typography.controlIcon)
                 }
                 Text(title)
                     .font(.caption)
@@ -124,7 +124,7 @@ struct AppIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 12, weight: .medium))
+                .font(DesignToken.Typography.toolbarIcon)
                 .foregroundColor(tint ?? (isActive ? .accentColor : .primary))
                 .frame(width: DesignToken.Toolbar.iconWidth)
                 .frame(height: DesignToken.Toolbar.height)
@@ -164,13 +164,13 @@ struct AppListRow: View {
                 if let statusColor {
                     Circle()
                         .fill(statusColor)
-                        .frame(width: 8, height: 8)
+                        .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                 } else if let icon {
                     Image(systemName: icon)
                         .font(.system(size: 12))
                         .frame(width: 17)
                 }
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(title)
                         .font(.callout)
                         .lineLimit(1)
@@ -186,15 +186,15 @@ struct AppListRow: View {
                 Spacer(minLength: DesignToken.Spacing.tight)
                 if let isMarked {
                     Image(systemName: isMarked ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 13))
+                        .font(DesignToken.Typography.tabItem)
                         .foregroundColor(isSelected ? .white : .secondary)
                         .accessibilityHidden(true)
                 }
                 if let trailingText {
                     Text(trailingText)
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(DesignToken.Typography.badge)
                         .padding(.horizontal, DesignToken.Spacing.tight)
-                        .padding(.vertical, 1)
+                        .padding(.vertical, DesignToken.Spacing.hairline)
                         .background(
                             (isSelected ? Color.white.opacity(0.2) : Color.secondary.opacity(0.12)),
                             in: Capsule())
@@ -213,6 +213,59 @@ struct AppListRow: View {
         .buttonStyle(.plain)
         .disabled(!isEnabled)
         .help(help ?? title)
+    }
+}
+
+/// The one expandable section: the whole header row is the button, the chevron
+/// turns, and the body follows the app's motion setting.
+///
+/// `DisclosureGroup` only opened from its small chevron on macOS, and the three
+/// remaining copies each picked their own inset and animation. This keeps the
+/// hit area on the full row and the chrome identical everywhere.
+struct AppDisclosureGroup<Label: View, Content: View>: View {
+    @Binding var isExpanded: Bool
+    private let label: Label
+    private let content: Content
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(
+        isExpanded: Binding<Bool>,
+        @ViewBuilder label: () -> Label,
+        @ViewBuilder content: () -> Content
+    ) {
+        _isExpanded = isExpanded
+        self.label = label()
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.16)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: DesignToken.Spacing.tight) {
+                    Image(systemName: "chevron.right")
+                        .font(Theme.Typography.chevron)
+                        .foregroundColor(.secondary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .frame(width: 12)
+                        .accessibilityHidden(true)
+                    label
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isButton)
+
+            if isExpanded {
+                content
+                    .padding(.top, DesignToken.Spacing.tight)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
     }
 }
 

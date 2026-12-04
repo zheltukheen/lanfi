@@ -25,7 +25,7 @@ struct WhoisGeoIPToolView: View {
     var body: some View {
         VStack(spacing: 0) {
             ToolkitHeaderBar {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Whois & GeoIP")
                         .font(.headline)
                     Text("Registration and location for one target, on one page.")

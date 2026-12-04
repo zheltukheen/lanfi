@@ -60,7 +60,7 @@ struct SurveyView: View {
             header
             HStack(spacing: 0) {
                 surveyInspector
-                    .frame(width: 268)
+                    .frame(width: DesignToken.Layout.inspectorWidth)
                 Divider()
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -295,7 +295,7 @@ struct SurveyView: View {
 
     private var surveyInspector: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 SurveyHeaderCard(
                     project: survey.project, statusMessage: survey.statusMessage)
                 SurveyMetricsCard(
@@ -336,7 +336,7 @@ struct SurveyView: View {
 
     private var networkCard: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 SectionLabel("Capture")
                 if let network = captureNetwork {
                     Text(network.displaySSID)
@@ -378,7 +378,7 @@ struct SurveyView: View {
     private var content: some View {
         if !survey.hasPlan {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: DesignToken.Layout.contentPadding) {
                     Image(systemName: "map.fill")
                         .font(Theme.Typography.emptyStateIcon)
                         .foregroundColor(.accentColor.opacity(0.75))
@@ -392,7 +392,7 @@ struct SurveyView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 520)
 
-                    HStack(alignment: .top, spacing: 12) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
                         onboardingStep(
                             icon: "photo", title: "1 · Floor plan",
                             detail: "Import a PNG/JPEG, or create a blank metre grid and draw walls by hand.")
@@ -405,7 +405,7 @@ struct SurveyView: View {
                     }
                     .frame(maxWidth: 760)
 
-                    HStack(spacing: 10) {
+                    HStack(spacing: DesignToken.Spacing.compact) {
                         Button {
                             survey.importFloorPlan()
                         } label: {
@@ -541,7 +541,7 @@ struct SurveyView: View {
                                 displayedSamples.count, survey.walls.count,
                                 selectedNetwork?.displaySSID ?? String(localized: "all networks")))
 
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                             Text(selectedNetwork?.displaySSID ?? "All networks")
                                 .font(.caption.bold())
                             Text(
@@ -580,7 +580,7 @@ struct SurveyView: View {
                         .padding(DesignToken.Spacing.small)
 
                         if displayedSamples.isEmpty, mode != .predictive {
-                            VStack(spacing: 5) {
+                            VStack(spacing: DesignToken.Spacing.tight) {
                                 Image(systemName: mode.icon)
                                     .font(.title3)
                                     .foregroundColor(.accentColor)
@@ -781,7 +781,7 @@ struct SurveyView: View {
         icon: String, title: LocalizedStringKey, detail: LocalizedStringKey
     ) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 Image(systemName: icon)
                     .font(.title3)
                     .foregroundColor(.accentColor)

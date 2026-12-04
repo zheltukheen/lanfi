@@ -141,14 +141,14 @@ struct ToolbarView: View {
     /// Contents of the interval popover. Every row closes the popover, so a
     /// choice applies once and the frozen countdown resumes on dismissal.
     private var refreshMenuContent: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             Text("Refresh interval")
                 .font(.caption2.weight(.semibold))
                 .foregroundColor(.secondary)
                 .textCase(.uppercase)
                 .tracking(0.6)
                 .padding(.horizontal, DesignToken.Spacing.compact)
-                .padding(.bottom, 2)
+                .padding(.bottom, DesignToken.Spacing.hairline)
             ForEach(Self.presetIntervals, id: \.self) { value in
                 AppListRow(
                     title: intervalLabel(value),
@@ -199,14 +199,14 @@ struct ToolbarView: View {
     private func countdownLabel(at date: Date) -> some View {
         let remaining = remainingUntilRefresh(at: date)
         let paused = viewModel.isAutoScanPaused
-        return HStack(spacing: 4) {
+        return HStack(spacing: DesignToken.Spacing.tight) {
             Image(systemName: paused ? "pause.fill" : "clock")
-                .font(.system(size: 10, weight: .semibold))
+                .font(DesignToken.Typography.sectionLabel)
             Text(paused ? String(localized: "Paused") : String(format: "%.0f s", remaining))
                 .font(.caption2.monospacedDigit())
                 .frame(width: 34, alignment: .trailing)
             Image(systemName: "chevron.down")
-                .font(.system(size: 9, weight: .semibold))
+                .font(DesignToken.Typography.badge)
                 .foregroundColor(.secondary)
         }
         .foregroundColor(
@@ -278,7 +278,7 @@ struct ToolbarView: View {
     }
 
     var body: some View {
-        HStack(spacing: DesignToken.Spacing.medium) {
+        HStack(spacing: DesignToken.Spacing.small) {
 
             // 1. LEFT CONTROLS (Refresh & Settings)
             HStack(spacing: DesignToken.Toolbar.spacing) {
@@ -374,7 +374,7 @@ struct ToolbarView: View {
                     TextField("Search...", text: $viewModel.searchText)
                         .textFieldStyle(.plain)
                         .focused($isSearchFocused)
-                        .frame(minWidth: 90, maxWidth: 140)
+                        .frame(minWidth: 80, maxWidth: 120)
                 }
                 .padding(DesignToken.Spacing.tight)
                 .background(Color(nsColor: .controlBackgroundColor))
@@ -387,7 +387,7 @@ struct ToolbarView: View {
 
             Spacer()
             if let connected = viewModel.connectedNetwork {
-                HStack(spacing: 5) {
+                HStack(spacing: DesignToken.Spacing.tight) {
                     Image(systemName: "wifi").font(.caption2).foregroundColor(.green).accessibilityHidden(true)
                     Text(connected.displayName).font(.caption2).lineLimit(1)
                     Text("\(connected.signal) dBm").font(.caption2).foregroundColor(.secondary)
@@ -399,7 +399,7 @@ struct ToolbarView: View {
             }
 
             // 4. Right Controls
-            HStack(spacing: 12) {
+            HStack(spacing: DesignToken.Spacing.small) {
 
                 wifiToolsMenu
 

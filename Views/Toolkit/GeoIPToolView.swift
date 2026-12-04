@@ -50,7 +50,7 @@ struct GeoIPToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            HStack(spacing: 10) {
+            HStack(spacing: DesignToken.Spacing.compact) {
                 ToolTargetField(
                     text: $model.query, placeholder: "IP address or hostname",
                     onSubmit: { model.run() }
@@ -86,10 +86,10 @@ struct GeoIPToolView: View {
 
     private func header(_ report: GeoIPReport) -> some View {
         ToolkitCard {
-            HStack(spacing: 12) {
+            HStack(spacing: DesignToken.Spacing.medium) {
                 Text(report.flagEmoji)
-                    .font(.system(size: 34))
-                VStack(alignment: .leading, spacing: 2) {
+                    .font(Theme.Typography.verdictGlyph)
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(report.locationLine.isEmpty ? report.ip : report.locationLine)
                         .font(.title3.bold())
                     Text("\(report.ip) · \(report.type)")
@@ -106,7 +106,7 @@ struct GeoIPToolView: View {
 
     private func locationCard(_ report: GeoIPReport) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Location")
                 detail("City", report.city)
                 detail("Region", report.region)
@@ -119,7 +119,7 @@ struct GeoIPToolView: View {
 
     private func networkCard(_ report: GeoIPReport) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Network")
                 detail("ASN", report.asn.map { "AS\($0)" } ?? "—")
                 detail("Organization", report.organization)
@@ -133,7 +133,7 @@ struct GeoIPToolView: View {
     private func coordinatesCard(_ report: GeoIPReport) -> some View {
         ToolkitCard {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     SectionLabel("Coordinates")
                     Text(report.coordinateText)
                         .font(.callout.monospacedDigit())

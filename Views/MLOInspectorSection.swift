@@ -19,7 +19,7 @@ struct MLOInspectorSection: View {
     var body: some View {
         GroupBox {
             if let info {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                     if let apMLD = info.apMLD {
                         fact("AP MLD", apMLD)
                     }
@@ -33,7 +33,7 @@ struct MLOInspectorSection: View {
                         .foregroundColor(.secondary)
                     }
                     ForEach(info.links) { link in
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             HStack {
                                 Text(
                                     String(
@@ -72,7 +72,7 @@ struct MLOInspectorSection: View {
                 }
                 .padding(DesignToken.Spacing.tight)
             } else {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text("No Multi-Link element for this BSSID. Capture a Wi-Fi 7 beacon to see link sets.")
                         .font(.caption)
                         .foregroundColor(.secondary)

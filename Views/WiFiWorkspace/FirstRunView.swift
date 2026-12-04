@@ -49,7 +49,7 @@ struct FirstRunView: View {
                 Image(systemName: "wifi")
                     .font(.title2)
                     .foregroundColor(AppPalette.info)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Welcome to LanFi").font(.title2.bold())
                     Text("A native Wi-Fi analyzer for this Mac")
                         .font(.callout)
@@ -64,7 +64,7 @@ struct FirstRunView: View {
                             .font(.body)
                             .foregroundColor(AppPalette.info)
                             .frame(width: 20)
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(point.title).font(.callout.weight(.semibold))
                             Text(point.detail)
                                 .font(.caption)

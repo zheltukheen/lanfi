@@ -15,7 +15,7 @@ struct SurveyThroughputCard: View {
     var body: some View {
         let curve = curve
         return ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 SectionLabel("Throughput vs RSSI")
                 if curve.isUsable {
                     Chart(curve.buckets, id: \.rssi) { bucket in
@@ -84,11 +84,14 @@ struct SurveyToolCard: View {
 
     var body: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 SectionLabel("Plan tool")
                 LazyVGrid(
-                    columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)],
-                    spacing: 6
+                    columns: [
+                        GridItem(.flexible(), spacing: DesignToken.Spacing.micro),
+                        GridItem(.flexible(), spacing: DesignToken.Spacing.micro),
+                    ],
+                    spacing: DesignToken.Spacing.micro
                 ) {
                     ForEach(SurveyToolMode.allCases) { tool in
                         chip(tool)
@@ -107,7 +110,7 @@ struct SurveyToolCard: View {
         return Button {
             onSelect(tool)
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: DesignToken.Spacing.tight) {
                 Image(systemName: tool.icon)
                     .font(.caption2)
                 Text(tool.shortTitle)
@@ -116,7 +119,7 @@ struct SurveyToolCard: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, DesignToken.Spacing.small)
-            .padding(.vertical, 5)
+            .padding(.vertical, DesignToken.Spacing.tight)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundColor(selected ? .white : .primary)
             .background(
@@ -157,7 +160,7 @@ struct SurveyPointsCard: View {
 
     var body: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 HStack {
                     SectionLabel("Points")
                     Spacer()
@@ -192,10 +195,10 @@ struct SurveyPointsCard: View {
     }
 
     private func row(_ sample: SurveySample) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: DesignToken.Spacing.micro) {
             Circle()
                 .fill(surveyHeatColor(sample.rssi, layer: heatLayer))
-                .frame(width: 7, height: 7)
+                .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             Text("\(sample.rssi) dBm")
                 .font(.caption2.monospacedDigit())
                 .frame(width: 52, alignment: .leading)
@@ -213,7 +216,7 @@ struct SurveyPointsCard: View {
                 onRemove(sample.id)
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 8))
+                    .font(DesignToken.Typography.annotation)
             }
             .buttonStyle(.borderless)
             .help("Remove point")
@@ -222,8 +225,8 @@ struct SurveyPointsCard: View {
     }
 
     private static func measurementLabel(_ sample: SurveySample) -> String {
-        let down = sample.downloadMbps.map { String(format: "%.0f Mbps", $0) } ?? "—"
-        let latency = sample.latencyMilliseconds.map { String(format: "%.0f ms", $0) } ?? "—"
+        let down = ToolkitFormat.megabitsPerSecond(sample.downloadMbps)
+        let latency = ToolkitFormat.milliseconds(sample.latencyMilliseconds)
         return "\(down) · \(latency)"
     }
 }

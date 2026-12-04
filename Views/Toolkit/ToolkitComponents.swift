@@ -27,7 +27,7 @@ struct ToolkitStateDot: View {
     var body: some View {
         Circle()
             .fill(color)
-            .frame(width: 7, height: 7)
+            .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
     }
 
     private var color: Color {
@@ -47,7 +47,7 @@ struct ToolkitMetric: View {
     var tint: Color = .primary
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             Text(title)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -73,7 +73,7 @@ struct ToolkitEmptyState: View {
     let message: LocalizedStringKey
 
     var body: some View {
-        VStack(spacing: 9) {
+        VStack(spacing: DesignToken.Spacing.medium) {
             Image(systemName: icon)
                 .font(Theme.Typography.emptyStateIcon)
                 .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -86,7 +86,7 @@ struct ToolkitEmptyState: View {
                 .frame(maxWidth: 420)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 42)
+        .padding(.vertical, DesignToken.Layout.emptyStatePadding)
     }
 }
 
@@ -94,7 +94,7 @@ struct ToolkitErrorBanner: View {
     let message: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundColor(.orange)
             Text(message)
@@ -116,13 +116,13 @@ struct ToolkitChips: View {
     let items: [String]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             ForEach(items, id: \.self) { item in
                 Text(item)
                     .font(.caption2)
                     .textSelection(.enabled)
                     .padding(.horizontal, DesignToken.Spacing.small)
-                    .padding(.vertical, 2)
+                    .padding(.vertical, DesignToken.Spacing.hairline)
                     .background(Color.accentColor.opacity(0.12), in: Capsule())
                     .foregroundColor(.primary)
             }
@@ -142,7 +142,7 @@ struct ToolkitTypeBadge: View {
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .textSelection(.enabled)
             .padding(.horizontal, DesignToken.Spacing.small)
-            .padding(.vertical, 2)
+            .padding(.vertical, DesignToken.Spacing.hairline)
             .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: DesignToken.Radius.badge))
             .foregroundColor(color)
     }
@@ -185,9 +185,23 @@ enum ToolkitTableHeight {
 // MARK: - Formatting
 
 enum ToolkitFormat {
+    /// `24.3 ms`. One decimal, because a LAN round trip is sub-millisecond and a
+    /// whole number hides the difference between two healthy paths.
     static func milliseconds(_ value: Double?) -> String {
         guard let value else { return "—" }
         return String(format: "%.1f ms", value)
+    }
+
+    /// `842 Mbps` — a transfer rate the user asked for, or a link rate.
+    static func megabitsPerSecond(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return String(format: "%.0f Mbps", value)
+    }
+
+    /// `318 RPM` — networkQuality's round-trips per minute.
+    static func roundTripsPerMinute(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return String(format: "%.0f RPM", value)
     }
 
     static func date(_ value: Date?) -> String {

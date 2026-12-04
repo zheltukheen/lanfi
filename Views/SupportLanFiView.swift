@@ -89,7 +89,7 @@ private struct FundingOptionButton: View {
                     .foregroundColor(.pink)
                     .frame(width: 30)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(verbatim: option.title)
                         .font(.callout.weight(.semibold))
                         .foregroundColor(.primary)

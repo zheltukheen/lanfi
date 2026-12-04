@@ -176,6 +176,29 @@ final class DiagnosticsTests: XCTestCase {
         XCTAssertEqual(report.verdict, .router)
     }
 
+    func testCaptivePortalIsNotReportedAsHealthy() {
+        let snapshot = makeSnapshot(rssi: -52, security: "WPA3 Personal")
+        let okPing = PingResult(
+            transmitted: 3, received: 3, packetLossPercent: 0, minMilliseconds: 4,
+            averageMilliseconds: 6, maxMilliseconds: 8, standardDeviationMilliseconds: 1)
+        let checks = DiagnosticCheckBuilder.checks(
+            snapshot: snapshot, gateway: okPing,
+            dns: DNSResult(host: "captive.apple.com", addresses: ["17.253.144.10"], milliseconds: 20),
+            http: HTTPResult(
+                statusCode: 200,
+                finalURL: URL(string: "http://wifi.example/login?next=captive.apple.com"),
+                bodyPrefix: "<HTML><BODY>Sign in to Wi-Fi</BODY></HTML>", milliseconds: 40),
+            latency: okPing, elapsedMilliseconds: 60, publicHost: "1.1.1.1")
+
+        XCTAssertEqual(checks.first { $0.id == "internet" }?.status, .fail)
+        XCTAssertEqual(checks.first { $0.id == "internet" }?.value, "Captive portal")
+
+        let report = DiagnosticsReport(
+            id: UUID().uuidString, startedAt: Date(), finishedAt: Date(), snapshot: snapshot,
+            checks: checks)
+        XCTAssertEqual(report.verdict, .web)
+    }
+
     // MARK: - Fixtures
 
     private func makeSnapshot(rssi: Int, security: String) -> LinkSnapshot {

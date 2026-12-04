@@ -12,7 +12,7 @@ struct HTTPTrafficToolView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
@@ -26,7 +26,7 @@ struct HTTPTrafficToolView: View {
                             message: "This HAR archive has no requests."
                         )
                     } else {
-                        HStack(alignment: .top, spacing: 14) {
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
                             requestTable
                             inspectorColumn
                         }
@@ -40,14 +40,14 @@ struct HTTPTrafficToolView: View {
                             "Export a HAR file from Safari or Chrome DevTools, Proxyman, Charles or Rockxy, then open it here. LanFi analyzes the recording; it does not proxy or decrypt traffic itself."
                     )
                 } else {
-                    HStack(spacing: 8) {
+                    HStack(spacing: DesignToken.Spacing.small) {
                         ProgressView().controlSize(.small)
                         Text("Reading the HAR archive…")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 40)
+                    .padding(.vertical, DesignToken.Layout.emptyStatePadding)
                 }
             }
             .appContentPadding()
@@ -58,8 +58,8 @@ struct HTTPTrafficToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     AppButton("Open HAR…", tone: .primary) { open() }
                     if !model.fileName.isEmpty {
                         Text(model.fileName)
@@ -76,7 +76,7 @@ struct HTTPTrafficToolView: View {
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.traffic == nil)
                 }
-                HStack(spacing: 10) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     TextField("Filter URL, method or MIME type", text: $model.search)
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: 280)
@@ -110,7 +110,7 @@ struct HTTPTrafficToolView: View {
 
     private func metrics(_ insights: HARInsights) -> some View {
         ToolkitCard {
-            HStack(alignment: .top, spacing: 14) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
                 ToolkitMetric(title: "Requests", value: "\(insights.requestCount)")
                 ToolkitMetric(
                     title: "Failures", value: "\(insights.failureCount)",
@@ -210,7 +210,7 @@ struct HTTPTrafficToolView: View {
                 inspector(entry)
             } else {
                 ToolkitCard {
-                    VStack(spacing: 8) {
+                    VStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: "sidebar.right")
                             .font(Theme.Typography.emptyStateIconSmall)
                             .foregroundColor(.secondary.opacity(0.4))
@@ -228,7 +228,7 @@ struct HTTPTrafficToolView: View {
     private func inspector(_ entry: HAREntry) -> some View {
         ToolkitCard {
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     HStack {
                         Text("\(entry.request.method) \(entry.statusLabel)")
                             .font(.headline)
@@ -307,7 +307,7 @@ struct HTTPTrafficToolView: View {
         return HStack(spacing: DesignToken.Spacing.small) {
             Image(systemName: "questionmark.circle")
                 .foregroundColor(description.source == .unknown ? .secondary : AppPalette.info)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text(description.title).font(.caption)
                 Text("\(description.category) · \(host)")
                     .font(.caption2)
@@ -333,7 +333,7 @@ struct HTTPTrafficToolView: View {
     }
 
     private func timingRow(_ phase: (name: String, milliseconds: Double), maxMilliseconds: Double) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignToken.Spacing.small) {
             Text(phase.name)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -351,7 +351,7 @@ struct HTTPTrafficToolView: View {
     }
 
     private func headerList(_ headers: [HARHeader]) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             if headers.isEmpty {
                 Text("None")
                     .font(.caption2)
@@ -370,7 +370,7 @@ struct HTTPTrafficToolView: View {
 
     private func hostBreakdown(_ insights: HARInsights) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
                     SectionLabel("Top hosts")
                     Spacer()
@@ -379,7 +379,7 @@ struct HTTPTrafficToolView: View {
                         .foregroundColor(.secondary)
                 }
                 ForEach(insights.hosts.prefix(8)) { host in
-                    HStack(spacing: 10) {
+                    HStack(spacing: DesignToken.Spacing.compact) {
                         Text(host.host)
                             .font(.caption.monospaced())
                             .lineLimit(1)

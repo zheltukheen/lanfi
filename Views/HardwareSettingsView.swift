@@ -65,7 +65,7 @@ struct HardwareSettingsView: View {
                         .lineLimit(1)
                     }
                 }
-                HStack(spacing: 8) {
+                HStack(spacing: DesignToken.Spacing.small) {
                     TextField("Router address", text: $snmpHost)
                         .textFieldStyle(.roundedBorder)
                     SecureField("Community", text: $snmpCommunity)
@@ -113,12 +113,12 @@ struct HardwareSettingsView: View {
                     .foregroundColor(.secondary)
                 } else {
                     ForEach(ble.beacons) { beacon in
-                        HStack(spacing: 8) {
+                        HStack(spacing: DesignToken.Spacing.small) {
                             Text(beacon.name.isEmpty ? String(beacon.id.prefix(8)) : beacon.name)
                                 .font(.caption)
                                 .lineLimit(1)
                             Spacer(minLength: 8)
-                            VStack(alignment: .trailing, spacing: 1) {
+                            VStack(alignment: .trailing, spacing: DesignToken.Spacing.hairline) {
                                 Text(beacon.detail)
                                     .font(.caption2.monospaced())
                                     .lineLimit(1)

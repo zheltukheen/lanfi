@@ -28,11 +28,11 @@ struct NetworkInspectorView: View {
                 if viewModel.selectedNetworkIds.count > 1 {
                     MultiSelectionInspector(viewModel: viewModel)
                 } else if let network = viewModel.selectedNetwork {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
 
                         // Header
                         HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 6) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                                 Text(viewModel.displayName(for: network))
                                     .font(.title2).bold()
                                     .foregroundColor(
@@ -99,7 +99,7 @@ struct NetworkInspectorView: View {
                         }
 
                         GroupBox("Label & Notes") {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                                 TextField(
                                     "Alias",
                                     text: Binding(
@@ -146,7 +146,7 @@ struct NetworkInspectorView: View {
                                 .background(DesignToken.Surface.subtleFill)
                                 .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.badge))
 
-                                HStack(spacing: 8) {
+                                HStack(spacing: DesignToken.Spacing.small) {
                                     Text("Row color").font(.caption)
                                     ColorPicker(
                                         "",
@@ -186,7 +186,7 @@ struct NetworkInspectorView: View {
                         GroupBox("Technical Specs") {
                             LazyVGrid(
                                 columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading,
-                                spacing: 12
+                                spacing: DesignToken.Spacing.medium
                             ) {
                                 DetailRow(label: "Channel", value: "\(network.channel)")
                                 DetailRow(label: "Band", value: network.bandLabel)
@@ -201,7 +201,7 @@ struct NetworkInspectorView: View {
                                 }
                                 DetailRow(
                                     label: "Max Rate",
-                                    value: network.maxRateLabel == "-" ? "-" : "\(network.maxRateLabel) Mbps")
+                                    value: network.maxRateLabel == "-" ? "-" : "\(network.maxRateLabel) Mbit/s")
                                 DetailRow(label: "Vendor", value: network.vendor)
                                 DetailRow(label: "Mode", value: network.mode)
                                 if let noise = network.noise {
@@ -227,7 +227,7 @@ struct NetworkInspectorView: View {
                         GroupBox("Security & Advanced") {
                             LazyVGrid(
                                 columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading,
-                                spacing: 12
+                                spacing: DesignToken.Spacing.medium
                             ) {
                                 DetailRow(label: "Protocol", value: network.security)
                                 DetailRow(label: "Protection Mode", value: network.protectionMode ?? "Unknown")
@@ -251,7 +251,7 @@ struct NetworkInspectorView: View {
                         GroupBox("Activity") {
                             LazyVGrid(
                                 columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading,
-                                spacing: 12
+                                spacing: DesignToken.Spacing.medium
                             ) {
                                 DetailRow(label: "First Seen", value: formatDate(network.firstSeen))
                                 DetailRow(label: "Last Seen", value: formatDate(network.lastSeen))
@@ -265,7 +265,7 @@ struct NetworkInspectorView: View {
                     .padding()
                 } else {
                     // Empty State
-                    VStack(spacing: 16) {
+                    VStack(spacing: DesignToken.Spacing.large) {
                         Spacer()
                         Image(systemName: "wifi.circle")
                             .font(Theme.Typography.emptyStateIcon)

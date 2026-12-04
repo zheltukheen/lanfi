@@ -12,7 +12,13 @@ import LanFiCore
 enum Theme {
     enum Spacing {
         static let hairline: CGFloat = 2
+        /// Vertical inset inside a pill, chip or keycap. Three views computed it
+        /// as `hairline + 1`; it is one step, named here.
+        static let hairlineWide: CGFloat = 3
         static let tight: CGFloat = 4
+        /// Icon-to-label gap inside a row. Screen code used 6 by hand; the step
+        /// between `tight` and `small` is the one the views actually needed.
+        static let micro: CGFloat = 6
         static let small: CGFloat = 8
         static let medium: CGFloat = 12
         static let large: CGFloat = 16
@@ -21,7 +27,6 @@ enum Theme {
         static let sheet: CGFloat = 20
         static let section: CGFloat = 24
         static let emptyState: CGFloat = 30
-        static let emptyStateWide: CGFloat = 36
     }
 
     enum Radius {
@@ -37,16 +42,17 @@ enum Theme {
         static let emphasis: CGFloat = 1.5
     }
 
-    /// Shared geometry. Screens used to hard-code `.padding(20)` and
+    /// Shared geometry. Screens used to hard-code `.padding(DesignToken.Spacing.sheet)` and
     /// `.frame(minWidth: 600, minHeight: 420)` independently; these values keep
     /// sheets, panels and windows on one rhythm.
     enum Layout {
         static let contentPadding: CGFloat = 18
         static let sheetPadding: CGFloat = 20
         /// Wide enough for the sidebar, the table with its default columns and
-        /// the 300 pt inspector at once; below this the toolbar wraps and
-        /// controls start overlapping.
-        static let windowMinWidth: CGFloat = 1160
+        /// the 300 pt inspector at once. At 1160 the root stack overflowed and
+        /// centred itself, so the sidebar itself slid off the left edge; 1280
+        /// is the width where every control still fits.
+        static let windowMinWidth: CGFloat = 1280
         static let windowMinHeight: CGFloat = 700
         static let sheetWidth: CGFloat = 620
         static let sheetWidthCompact: CGFloat = 470
@@ -63,9 +69,27 @@ enum Theme {
         static let settingsSidebarMax: CGFloat = 240
         static let inspectorWidth: CGFloat = 268
         static let controlWidthSmall: CGFloat = 100
+        /// Compact picker, segmented control or narrow field on a tool row.
+        static let controlWidthMedium: CGFloat = 120
         static let controlWidth: CGFloat = 240
         static let controlWidthLarge: CGFloat = 320
+        /// Diameter of a status dot in a legend, a list row or the menu strip.
+        /// Screens drew the same dot at 6 and at 7 pt.
+        static let statusDot: CGFloat = 7
+        /// The same marker where the row is a legend or the menu strip: dense
+        /// enough that 7 pt crowded the text beside it.
+        static let statusDotSmall: CGFloat = 5
         static let formLabelColumn: CGFloat = 120
+        /// The transparent grab strip laid over a panel divider. A hairline is
+        /// impossible to grab, so every splitter widens its hit area to this.
+        static let resizerGrabWidth: CGFloat = 9
+        /// The leading slot of a symbol that starts a row, so the text beside it
+        /// begins at the same x on every list. Rows drew this at 14, 16 and 18 pt.
+        static let rowIconSlot: CGFloat = 18
+        /// A chart legend's colour swatch. The RF overview drew the same mark as
+        /// 16x8 in its row legend and 14x7 in its item legend.
+        static let legendSwatchWidth: CGFloat = 16
+        static let legendSwatchHeight: CGFloat = 8
     }
 
     /// One toolbar rhythm for the Wi-Fi workspace and the toolkit header.
@@ -111,10 +135,29 @@ enum Theme {
         static let emptyStateIcon = Font.system(size: 40, weight: .regular)
         /// The same glyph in a narrow place: the palette, an inspector hint.
         static let emptyStateIconSmall = Font.system(size: 26, weight: .regular)
+        /// The hero glyph on a diagnostic card (internet verdict, GeoIP flag,
+        /// certificate, roaming link, uptime target). These were 28…38 pt, so
+        /// the same kind of card changed weight from tool to tool.
+        static let verdictGlyph = Font.system(size: 32, weight: .regular)
+        /// The fixed leading slot a verdict glyph sits in, so the text beside
+        /// it starts at the same x on every card.
+        static let verdictGlyphWidth: CGFloat = 40
         /// Tab strip labels. The tab bar drew 13 pt directly, so a tab and a
         /// chip could drift apart in weight and size.
         static let tabItem = Font.system(size: 13, weight: .regular)
         static let tabItemSelected = Font.system(size: 13, weight: .medium)
+        /// Sub-caption: a legend line under a chart, a unit beside a value.
+        static let captionSmall = Font.system(size: 9)
+        /// Machine text at sub-caption size: a short payload, a port, a code.
+        static let codeSmall = Font.system(size: 9, design: .monospaced)
+        /// Text drawn straight into a chart canvas: axis ticks, m/ft marks,
+        /// channel numbers. Eight screens each picked their own 7–9 pt.
+        static let annotation = Font.system(size: 8)
+        /// A value in the menu-bar strip. The strip drew 11 pt rounded text by
+        /// hand in three places, each slightly differently.
+        static let menuBarValue = Font.system(size: 11, weight: .medium, design: .rounded)
+        /// The headline number of a page or a status panel.
+        static let displayNumber = Font.system(size: 30, weight: .bold, design: .rounded)
     }
 
     /// Role-based colours for surfaces, borders and fills. System colours adapt
@@ -145,6 +188,9 @@ enum Theme {
         static let accentFill = Color.accentColor.opacity(0.08)
         /// Fill behind a selected row.
         static let selectionFill = Color.accentColor.opacity(0.16)
+        /// Rail behind a progress capsule. Lighter than the bar so the filled
+        /// part still reads, heavier than a plain inset fill.
+        static let trackFill = Color.secondary.opacity(0.15)
         /// Empty-state glyphs and other intentional placeholders. One opacity,
         /// where screens used 0.2, 0.3, 0.35 and 0.4.
         static let emptyStateGlyph = Color.secondary.opacity(0.3)
@@ -161,8 +207,6 @@ enum Theme {
         static let iconWidth = Toolbar.iconWidth
         static let chipMinWidth: CGFloat = 30
         static let horizontalPadding = Spacing.small
-        static let iconSpacing = Spacing.tight
-        static let borderWidth = Stroke.hairline
     }
 
     /// Semantic colour roles.

@@ -39,7 +39,7 @@ struct ColorRulesSettingsView: View {
     }
 
     private func ruleEditor(index: Int) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             HStack {
                 TextField("Rule name", text: binding(index, \.name))
                     .textFieldStyle(.roundedBorder)
@@ -66,12 +66,12 @@ struct ColorRulesSettingsView: View {
                 .accessibilityLabel("Delete coloring rule")
                 .buttonStyle(.borderless)
             }
-            HStack(spacing: 6) {
+            HStack(spacing: DesignToken.Spacing.micro) {
                 Picker("", selection: binding(index, \.field)) {
                     ForEach(NetworkFilterField.allCases) { Text($0.title).tag($0) }
                 }
                 .labelsHidden()
-                .frame(width: 120)
+                .frame(width: DesignToken.Layout.controlWidthMedium)
                 Picker("", selection: binding(index, \.op)) {
                     ForEach(NetworkFilterOperator.allCases) { Text($0.title).tag($0) }
                 }

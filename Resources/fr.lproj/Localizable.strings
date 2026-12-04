@@ -364,6 +364,7 @@
 "Radio is powered on" = "La radio est allumée";
 "Wi-Fi radio is off or unavailable" = "La radio Wi-Fi est éteinte ou indisponible";
 "No active association" = "Aucune association active";
+"Associated; the name needs Location access." = "Associé ; le nom du réseau nécessite l'accès à la localisation.";
 "Location permission may be required to read RSSI" = "L'autorisation de localisation peut être requise pour lire le RSSI";
 "macOS did not report a DNS server" = "macOS n'a signalé aucun serveur DNS";
 "Wi-Fi link, gateway, DNS, HTTPS and latency" = "Liaison Wi-Fi, passerelle, DNS, HTTPS et latence";
@@ -933,6 +934,7 @@
 "Speed" = "Débit";
 
 /* Internet check warnings */
+"%lld warning" = "%lld avertissement";
 "%lld warnings" = "%lld avertissements";
 
 /* Internet check */
@@ -946,7 +948,9 @@
 "The full analyzer lives in the main LanFi window, where the scan table, insights, spectrum and survey already are." = "L’analyseur complet se trouve dans la fenêtre principale de LanFi, avec le tableau, les insights, le spectre et le survey.";
 "The full network list lives in the main LanFi window, where the scan table, insights, spectrum and survey already are." = "La liste complète des réseaux se trouve dans la fenêtre principale de LanFi, avec le tableau, les insights, le spectre et le survey.";
 "Open main LanFi" = "Ouvrir LanFi principal";
+"%lld failed, %lld warning" = "%lld échec, %lld avertissement";
 "%lld failed, %lld warnings" = "%lld échecs, %lld avertissements";
+"%lld warning, %lld passed" = "%lld avertissement, %lld réussis";
 "%lld warnings, %lld passed" = "%lld avertissements, %lld réussis";
 "All %lld checks passed" = "Les %lld vérifications ont réussi";
 "All %lld checks" = "Les %lld vérifications";
@@ -3279,3 +3283,16 @@
 "Its check history is deleted too." = "Son historique de vérifications est aussi supprimé.";
 "Their check history is deleted too." = "Leurs historiques de vérifications sont aussi supprimés.";
 "%lld selected" = "%lld sélectionné(s)";
+"Local Network access may be off" = "L’accès au réseau local est peut-être désactivé";
+"An empty ARP table usually means macOS is hiding it. Without this permission the sweep can only return bare addresses. Allow LanFi under Privacy & Security → Local Network, then rescan." = "Une table ARP vide signifie généralement que macOS la masque. Sans cette autorisation, le balayage ne peut renvoyer que des adresses brutes. Autorisez LanFi dans « Confidentialité et sécurité » → « Réseau local », puis relancez l’analyse.";
+"Feedback" = "Retour d’information";
+"Open the LanFi Discord server" = "Ouvrir le serveur Discord de LanFi";
+"Asset tag" = "Étiquette d’inventaire";
+"Serial number" = "Numéro de série";
+"Search tasks" = "Rechercher des tâches";
+"Search help" = "Rechercher dans l’aide";
+"What do you want to do?" = "Que voulez-vous faire ?";
+"Search networks" = "Rechercher des réseaux";
+"Switch bottom panel" = "Changer de panneau inférieur";
+"Live capture" = "Capture en direct";
+"Open help" = "Ouvrir l’aide";

@@ -52,10 +52,10 @@ struct MenuBarView: View {
             publicIPRow
 
             if !uptime.targets.isEmpty {
-                HStack(spacing: 6) {
+                HStack(spacing: DesignToken.Spacing.micro) {
                     Circle()
                         .fill(uptime.downCount > 0 ? AppPalette.danger : AppPalette.ok)
-                        .frame(width: 7, height: 7)
+                        .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                     Text(
                         uptime.downCount > 0
                             ? "\(uptime.downCount) uptime target\(uptime.downCount == 1 ? "" : "s") down"
@@ -120,9 +120,9 @@ struct MenuBarView: View {
     @ViewBuilder
     private var alerts: some View {
         if !viewModel.menuBarAlerts.isEmpty {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 ForEach(viewModel.menuBarAlerts.prefix(3)) { alert in
-                    HStack(alignment: .top, spacing: 6) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
                         Image(
                             systemName: alert.severity == .critical
                                 ? "exclamationmark.triangle.fill"
@@ -133,7 +133,7 @@ struct MenuBarView: View {
                             alert.severity == .critical
                                 ? AppPalette.danger
                                 : alert.severity == .warning ? AppPalette.warning : AppPalette.info)
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(alert.title).font(.caption.bold())
                             Text(alert.detail)
                                 .font(.caption2)
@@ -152,7 +152,7 @@ struct MenuBarView: View {
 
     private var throughputCard: some View {
         AppCard(padding: DesignToken.Spacing.small) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 HStack {
                     SectionLabel("Throughput")
                     Spacer()
@@ -163,7 +163,7 @@ struct MenuBarView: View {
                     }
                 }
                 MenuBarSparkline(values: meter.samples, tint: AppPalette.info)
-                    .frame(height: 28)
+                    .frame(height: DesignToken.Control.height)
                 HStack(spacing: DesignToken.Spacing.medium) {
                     StatTile(
                         value: ThroughputFormatter.rate(
@@ -185,7 +185,7 @@ struct MenuBarView: View {
                 HStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "wifi")
                         .foregroundColor(AppPalette.band(connected.band))
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                         Text(connected.displaySSID)
                             .font(.caption.bold())
                             .lineLimit(1)
@@ -199,7 +199,7 @@ struct MenuBarView: View {
                             .foregroundColor(.secondary)
                     }
                     Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
+                    VStack(alignment: .trailing, spacing: DesignToken.Spacing.hairline) {
                         Text("\(viewModel.metrics(for: connected)?.qualityScore ?? 0)")
                             .font(.title3.weight(.semibold))
                             .foregroundColor(
@@ -210,7 +210,7 @@ struct MenuBarView: View {
                 }
             }
         } else {
-            HStack(spacing: 6) {
+            HStack(spacing: DesignToken.Spacing.micro) {
                 Image(systemName: "wifi.slash").foregroundColor(.secondary)
                 Text("Not connected to a Wi-Fi network")
                     .font(.caption)
@@ -221,11 +221,11 @@ struct MenuBarView: View {
 
     private var latencyCard: some View {
         AppCard(padding: DesignToken.Spacing.small) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                HStack(spacing: DesignToken.Spacing.micro) {
                     Circle()
                         .fill(statusColor)
-                        .frame(width: 7, height: 7)
+                        .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                     SectionLabel("Diagnostics")
                     Spacer()
                     Text(diagnostics.overall.label)
@@ -243,10 +243,11 @@ struct MenuBarView: View {
                         .foregroundColor(.secondary)
                 } else {
                     ForEach(diagnostics.latencyChecks.prefix(3)) { check in
-                        HStack(spacing: 6) {
+                        HStack(spacing: DesignToken.Spacing.micro) {
                             Circle()
                                 .fill(color(for: check.status))
-                                .frame(width: 5, height: 5)
+                                .frame(
+                                    width: DesignToken.Layout.statusDotSmall, height: DesignToken.Layout.statusDotSmall)
                             Text(check.title)
                                 .font(.caption2)
                                 .foregroundColor(.secondary)
@@ -262,11 +263,11 @@ struct MenuBarView: View {
 
     private var connectivityCard: some View {
         AppCard(padding: DesignToken.Spacing.small) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                HStack(spacing: DesignToken.Spacing.micro) {
                     Circle()
                         .fill(connectivityColor)
-                        .frame(width: 7, height: 7)
+                        .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                     SectionLabel("Connectivity")
                     Spacer()
                     if connectivity.isChecking {
@@ -304,11 +305,11 @@ struct MenuBarView: View {
 
     private var routeCard: some View {
         AppCard(padding: DesignToken.Spacing.small) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                HStack(spacing: DesignToken.Spacing.micro) {
                     Circle()
                         .fill(route.isRunning ? AppPalette.ok : AppPalette.muted)
-                        .frame(width: 7, height: 7)
+                        .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                     SectionLabel("Route")
                     Spacer()
                     if route.isRunning {
@@ -371,8 +372,8 @@ struct MenuBarView: View {
     }
 
     private var publicIPRow: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+            HStack(spacing: DesignToken.Spacing.micro) {
                 Image(systemName: "globe")
                     .foregroundColor(.secondary)
                 if let ip = meter.publicIP {

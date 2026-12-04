@@ -15,7 +15,7 @@ struct DNSPropagationToolView: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
             controls
             if let error = model.errorMessage {
                 ToolkitErrorBanner(message: error)
@@ -36,8 +36,8 @@ struct DNSPropagationToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
                         text: $model.host, placeholder: "Domain", maxWidth: 220,
                         onSubmit: { model.run() })
@@ -96,7 +96,7 @@ struct DNSPropagationToolView: View {
 
     private var summary: some View {
         ToolkitCard {
-            HStack(spacing: 20) {
+            HStack(spacing: DesignToken.Spacing.sheet) {
                 ToolkitMetric(
                     title: "Answers",
                     value: "\(model.summary.successfulCount)/\(model.results.count)")
@@ -136,10 +136,10 @@ struct DNSPropagationToolView: View {
                             id: "resolver", title: "Resolver", minWidth: 200,
                             value: { .text($0.resolver.name) }
                         ) { result in
-                            HStack(spacing: 6) {
+                            HStack(spacing: DesignToken.Spacing.micro) {
                                 Circle()
                                     .fill(result.isSuccess ? Color.green : Color.red)
-                                    .frame(width: 7, height: 7)
+                                    .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                                 Text(result.resolver.name)
                                     .font(.caption)
                                 Text(result.resolver.address ?? "")
@@ -151,7 +151,7 @@ struct DNSPropagationToolView: View {
                             id: "value", title: "Value", minWidth: 220,
                             value: { .text($0.values.joined(separator: ", ")) }
                         ) { result in
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 if let error = result.error {
                                     Text(error)
                                         .font(.caption2)

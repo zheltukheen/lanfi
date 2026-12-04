@@ -15,8 +15,7 @@ struct HistoryExportMenu: View {
         } label: {
             Image(systemName: "square.and.arrow.up")
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
+        .appMenuStyle()
         .help("Export history")
         .accessibilityLabel("Export history")
     }

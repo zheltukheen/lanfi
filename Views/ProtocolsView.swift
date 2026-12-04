@@ -29,7 +29,7 @@ struct ProtocolsView: View {
 
     private func selectedContent(_ profile: ProtocolProfile) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 protocolHeader(profile)
 
                 if !profile.warnings.isEmpty {
@@ -37,9 +37,9 @@ struct ProtocolsView: View {
                 }
 
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 300), spacing: 10)],
+                    columns: [GridItem(.adaptive(minimum: 300), spacing: DesignToken.Spacing.compact)],
                     alignment: .leading,
-                    spacing: 10
+                    spacing: DesignToken.Spacing.compact
                 ) {
                     ForEach(Array(profile.blocks.enumerated()), id: \.element.id) { index, block in
                         ProtocolBlockCard(block: block, index: index + 1, band: profile.band)
@@ -51,12 +51,12 @@ struct ProtocolsView: View {
     }
 
     private func protocolHeader(_ profile: ProtocolProfile) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 Label("Selected network", systemImage: "cursorarrow.click")
                     .font(.caption2.bold())
                     .foregroundColor(.accentColor)
-                HStack(spacing: 8) {
+                HStack(spacing: DesignToken.Spacing.small) {
                     Text(profile.title)
                         .font(.title3.bold())
                         .lineLimit(1)
@@ -77,7 +77,7 @@ struct ProtocolsView: View {
 
             Spacer()
 
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: DesignToken.Spacing.hairline) {
                 Text("Protocol blocks")
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -91,7 +91,7 @@ struct ProtocolsView: View {
     }
 
     private func warningsView(_ warnings: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             Label(
                 "\(warnings.count) protocol warning\(warnings.count == 1 ? "" : "s")",
                 systemImage: "exclamationmark.triangle"
@@ -115,8 +115,8 @@ struct ProtocolsView: View {
 
     private var overviewContent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Protocols overview")
                         .font(.headline)
                     Text(
@@ -126,7 +126,7 @@ struct ProtocolsView: View {
                     .foregroundColor(.secondary)
                 }
 
-                HStack(spacing: 10) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     coverageCard("Networks", value: "\(coverage.networkCount)", tint: .accentColor)
                     coverageCard("6 GHz", value: "\(coverage.sixGHzCount)", tint: .purple)
                     coverageCard("Wi-Fi 7", value: "\(coverage.wiFi7Count)", tint: .blue)
@@ -139,7 +139,7 @@ struct ProtocolsView: View {
                     )
                 }
 
-                HStack(alignment: .top, spacing: 14) {
+                HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
                     distributionCard(
                         title: "PHY generations",
                         subtitle: "Highest advertised 802.11 mode",
@@ -160,7 +160,7 @@ struct ProtocolsView: View {
                     )
                 }
 
-                VStack(spacing: 8) {
+                VStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "square.stack.3d.up")
                         .font(Theme.Typography.emptyStateIcon)
                         .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -182,7 +182,7 @@ struct ProtocolsView: View {
     }
 
     private func coverageCard(_ title: LocalizedStringKey, value: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             Text(title)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -196,7 +196,7 @@ struct ProtocolsView: View {
         .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
         .overlay(
             RoundedRectangle(cornerRadius: DesignToken.Radius.control).stroke(
-                Color.secondary.opacity(0.12), lineWidth: 1))
+                DesignToken.Surface.border, lineWidth: DesignToken.Stroke.hairline))
     }
 
     private func distributionCard(
@@ -205,11 +205,11 @@ struct ProtocolsView: View {
         values: [String: Int],
         tint: Color
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             Text(title).font(.caption.bold())
             Text(subtitle).font(.caption2).foregroundColor(.secondary)
             ForEach(values.sorted { $0.value > $1.value }, id: \.key) { key, count in
-                HStack(spacing: 6) {
+                HStack(spacing: DesignToken.Spacing.micro) {
                     Text(key)
                         .font(.caption2)
                         .lineLimit(1)
@@ -228,14 +228,14 @@ struct ProtocolsView: View {
         .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
         .overlay(
             RoundedRectangle(cornerRadius: DesignToken.Radius.control).stroke(
-                Color.secondary.opacity(0.12), lineWidth: 1))
+                DesignToken.Surface.border, lineWidth: DesignToken.Stroke.hairline))
     }
 
     private func bandBadge(_ band: WiFiBand) -> some View {
         Text(band.label)
             .font(.caption2.bold())
             .padding(.horizontal, DesignToken.Spacing.tight)
-            .padding(.vertical, 2)
+            .padding(.vertical, DesignToken.Spacing.hairline)
             .foregroundColor(bandColor(band))
             .background(bandColor(band).opacity(0.12))
             .clipShape(Capsule())
@@ -258,20 +258,20 @@ private struct ProtocolBlockCard: View {
     let band: WiFiBand
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 7) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            HStack(spacing: DesignToken.Spacing.micro) {
                 Text(String(format: "%02d", index))
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                     .foregroundColor(.secondary)
                 Image(systemName: block.systemImage)
                     .foregroundColor(statusColor)
-                    .frame(width: 18)
+                    .frame(width: DesignToken.Layout.rowIconSlot)
                 Text(LocalizedStringKey(block.title))
                     .font(.caption.bold())
                 Spacer()
                 Circle()
                     .fill(statusColor)
-                    .frame(width: 7, height: 7)
+                    .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             }
 
             Text(LocalizedStringKey(block.subtitle))
@@ -281,14 +281,14 @@ private struct ProtocolBlockCard: View {
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 ForEach(block.facts.prefix(6)) { fact in
-                    HStack(alignment: .top, spacing: 7) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
                         Circle()
                             .fill(factColor(fact.status))
-                            .frame(width: 5, height: 5)
+                            .frame(width: DesignToken.Layout.statusDotSmall, height: DesignToken.Layout.statusDotSmall)
                             .padding(.top, DesignToken.Spacing.tight)
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(LocalizedStringKey(fact.label))
                                 .font(.caption2)
                                 .foregroundColor(.secondary)

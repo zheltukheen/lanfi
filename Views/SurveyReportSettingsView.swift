@@ -10,7 +10,7 @@ struct SurveyReportSettingsView: View {
     @State private var notes = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             Text("Survey report").font(.headline)
             Form {
                 TextField("Report title", text: $title)
@@ -32,8 +32,7 @@ struct SurveyReportSettingsView: View {
                 .buttonStyle(.borderedProminent)
             }
         }
-        .padding(DesignToken.Spacing.large)
-        .frame(width: 440)
+        .appSheet(width: DesignToken.Layout.sheetWidthCompact)
         .onAppear {
             title = survey.project.reportTitle ?? ""
             client = survey.project.clientName ?? ""

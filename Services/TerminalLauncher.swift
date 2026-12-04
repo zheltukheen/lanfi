@@ -34,24 +34,15 @@ enum TerminalLauncher {
             end tell
             """
 
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = ["-e", script]
-        let errorPipe = Pipe()
-        process.standardError = errorPipe
-        process.standardOutput = FileHandle.nullDevice
-
+        let result: ChildProcessIO.ResultWithError
         do {
-            try process.run()
-            process.waitUntilExit()
+            result = try ChildProcessIO.runCapturingError("/usr/bin/osascript", ["-e", script])
         } catch {
             return Result(succeeded: false, message: error.localizedDescription)
         }
 
-        guard process.terminationStatus == 0 else {
-            let data = errorPipe.fileHandleForReading.readDataToEndOfFile()
-            let message = String(decoding: data, as: UTF8.self)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard result.status == 0 else {
+            let message = result.errorText
             return Result(
                 succeeded: false,
                 message: message.isEmpty ? String(localized: "Terminal did not accept the command.") : message

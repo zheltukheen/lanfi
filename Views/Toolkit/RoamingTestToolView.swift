@@ -32,7 +32,7 @@ struct RoamingTestToolView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
                 if let assessment {
                     currentLink(assessment)
@@ -55,7 +55,7 @@ struct RoamingTestToolView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: DesignToken.Spacing.compact) {
             if let walkStart {
                 StatusPill(
                     text: "Walk test since \(walkStart.formatted(date: .omitted, time: .shortened))",
@@ -92,12 +92,12 @@ struct RoamingTestToolView: View {
 
     private func currentLink(_ assessment: RoamingAssessment) -> some View {
         ToolkitCard {
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
                 Image(systemName: "wifi")
-                    .font(.system(size: 28))
+                    .font(Theme.Typography.verdictGlyph)
                     .foregroundColor(AppPalette.quality(quality(for: assessment.rssi)))
-                    .frame(width: 36)
-                VStack(alignment: .leading, spacing: 3) {
+                    .frame(width: Theme.Typography.verdictGlyphWidth)
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text(assessment.ssid).font(.title3.bold())
                     Text(assessment.bssid)
                         .font(.caption.monospaced())
@@ -107,7 +107,7 @@ struct RoamingTestToolView: View {
                         .foregroundColor(.secondary)
                 }
                 Spacer()
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(alignment: .trailing, spacing: DesignToken.Spacing.tight) {
                     StatusPill(
                         text: assessment.failureCount == 0
                             ? "No failed roams" : "\(assessment.failureCount) failed roams",
@@ -124,7 +124,7 @@ struct RoamingTestToolView: View {
 
     private func measuredImpact(_ assessment: RoamingAssessment) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
                     SectionLabel("Measured roam impact")
                     Spacer()
@@ -133,7 +133,7 @@ struct RoamingTestToolView: View {
                         tone: probe.isRunning ? .running : .neutral)
                 }
                 if let gateway = probe.gateway {
-                    HStack(spacing: 24) {
+                    HStack(spacing: DesignToken.Spacing.section) {
                         ToolkitMetric(
                             title: "Gateway", value: gateway)
                         ToolkitMetric(
@@ -179,7 +179,7 @@ struct RoamingTestToolView: View {
 
     private func capabilities(_ assessment: RoamingAssessment) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
                     SectionLabel("Fast roaming")
                     Spacer()
@@ -187,7 +187,7 @@ struct RoamingTestToolView: View {
                         text: assessment.capabilities.summary,
                         tone: assessment.capabilities.supportedCount > 0 ? .good : .warning)
                 }
-                HStack(spacing: 24) {
+                HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(
                         title: "802.11r", value: assessment.capabilities.fastTransition ? "Yes" : "No",
                         tint: assessment.capabilities.fastTransition ? .green : .secondary)
@@ -210,20 +210,20 @@ struct RoamingTestToolView: View {
 
     private func verdicts(_ assessment: RoamingAssessment) -> some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Verdicts")
                 if assessment.verdicts.isEmpty {
-                    HStack(spacing: 6) {
+                    HStack(spacing: DesignToken.Spacing.micro) {
                         Image(systemName: "checkmark.circle").foregroundColor(.green)
                         Text("The client is on a reasonable BSSID for this signal level.")
                             .font(.caption)
                     }
                 } else {
                     ForEach(assessment.verdicts) { verdict in
-                        HStack(alignment: .top, spacing: 8) {
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(systemName: icon(for: verdict.kind))
                                 .foregroundColor(tint(for: verdict.kind))
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(verdict.title).font(.caption.bold())
                                 Text(verdict.detail)
                                     .font(.caption2)
@@ -342,13 +342,13 @@ struct RoamingTestToolView: View {
                         .padding(.bottom, DesignToken.Spacing.card)
                 } else {
                     ForEach(Array(roamEvents.reversed())) { event in
-                        HStack(alignment: .top, spacing: 8) {
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(
                                 systemName: event.kind == .roamingFailure
                                     ? "exclamationmark.triangle" : "arrow.triangle.2.circlepath"
                             )
                             .foregroundColor(event.kind == .roamingFailure ? .red : .secondary)
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(event.detail).font(.caption2)
                                 Text(event.at.formatted(date: .abbreviated, time: .standard))
                                     .font(.caption2)
@@ -357,7 +357,7 @@ struct RoamingTestToolView: View {
                             Spacer()
                         }
                         .padding(.horizontal, DesignToken.Spacing.card)
-                        .padding(.vertical, 3)
+                        .padding(.vertical, DesignToken.Spacing.tight)
                     }
                     .padding(.bottom, DesignToken.Spacing.compact)
                 }

@@ -23,7 +23,7 @@ struct BlankPlanSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
             Text("New blank plan").font(.title3.bold())
             Text(
                 "A metre grid you can draw on: add walls and rooms, place predictive APs and click to record signal. No floor-plan image needed."
@@ -72,7 +72,6 @@ struct BlankPlanSheet: View {
                 .disabled(!isValid)
             }
         }
-        .padding(DesignToken.Layout.sheetPadding)
-        .frame(width: DesignToken.Layout.sheetWidthCompact)
+        .appSheet(width: DesignToken.Layout.sheetWidthCompact)
     }
 }

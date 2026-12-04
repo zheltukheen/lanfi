@@ -67,8 +67,13 @@ actor WiFiScanner {
 
         let noiseValue = Int(network.noiseMeasurement)
         let noise = noiseValue == 0 ? nil : noiseValue
-        let rssi = Int(network.rssiValue)
-        let snr = noise.map { rssi - $0 }
+        let rawRSSI = Int(network.rssiValue)
+        // CoreWLAN reports 0 when RSSI is unavailable, not a real 0 dBm.
+        // Passing that through scored the network as perfect (100), sorted it
+        // as the strongest AP and even made it a roaming target. Use a
+        // clearly-unusable value and leave SNR unknown.
+        let rssi = rawRSSI == 0 ? -100 : rawRSSI
+        let snr = rawRSSI == 0 ? nil : noise.map { rssi - $0 }
         let beaconInterval = network.beaconInterval == 0 ? nil : Int(network.beaconInterval)
         let countryCode = network.countryCode
         let ieData = network.informationElementData

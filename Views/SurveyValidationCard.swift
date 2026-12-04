@@ -16,7 +16,7 @@ struct SurveyValidationCard: View {
 
     var body: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 SectionLabel("Pass/fail")
                 Toggle("Validate against requirement", isOn: binding(\.isEnabled))
                     .font(.caption2)

@@ -14,8 +14,7 @@ struct SpectrumExportMenu: View {
         } label: {
             Image(systemName: "square.and.arrow.up")
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
+        .appMenuStyle()
         .help("Export spectrum")
         .accessibilityLabel("Export spectrum")
     }

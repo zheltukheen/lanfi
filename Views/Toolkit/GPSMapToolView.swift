@@ -81,6 +81,7 @@ struct GPSMapToolView: View {
             } label: {
                 Label("Export", systemImage: "square.and.arrow.up")
             }
+            .appMenuStyle()
             .disabled(recorder.displayedTrip == nil)
         }
     }
@@ -113,7 +114,7 @@ struct GPSMapToolView: View {
                 value: String(format: "%.0f m", GeoMath.spanMeters(recorder.displayedTrip?.track ?? [])),
                 label: "Distance walked")
             Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: DesignToken.Spacing.hairline) {
                 Text(location.statusDescription)
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -211,7 +212,7 @@ struct GPSMapToolView: View {
                                     ? "largecircle.fill.circle" : "circle"
                             )
                             .foregroundColor(.accentColor)
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(trip.name).font(.callout)
                                 Text(
                                     "\(trip.pins.count) networks · \(String(format: "%.0f m", GeoMath.spanMeters(trip.track))) · \(trip.startedAt.formatted(date: .abbreviated, time: .shortened))"
@@ -227,7 +228,7 @@ struct GPSMapToolView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .padding(.vertical, 3)
+                    .padding(.vertical, DesignToken.Spacing.tight)
                     .accessibilityLabel(
                         "\(trip.name), \(trip.pins.count) networks")
                 }

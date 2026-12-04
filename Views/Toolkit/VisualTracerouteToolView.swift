@@ -8,12 +8,12 @@ struct VisualTracerouteToolView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
             controls
             if let error = model.errorMessage {
                 ToolkitErrorBanner(message: error)
             }
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
                 map
                 hopList
             }
@@ -31,7 +31,7 @@ struct VisualTracerouteToolView: View {
     private var controls: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                HStack(spacing: 10) {
+                HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
                         text: $model.host, placeholder: "Host or IP address",
                         onSubmit: { model.run() })
@@ -52,7 +52,7 @@ struct VisualTracerouteToolView: View {
                 }
                 // The classic Traceroute screen's controls live here now, so the
                 // merged view can probe as often and as long as it used to.
-                HStack(spacing: 16) {
+                HStack(spacing: DesignToken.Spacing.large) {
                     Stepper("Probes: \(model.probes)", value: $model.probes, in: 1...3)
                         .font(.caption)
                         .fixedSize()
@@ -178,7 +178,7 @@ struct VisualTracerouteToolView: View {
     private var map: some View {
         ZStack(alignment: .topLeading) {
             RouteMapView(nodes: mapNodes, links: mapLinks, focusToken: model.startedAt)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 progressCard
                 Spacer(minLength: 0)
                 legend
@@ -193,8 +193,8 @@ struct VisualTracerouteToolView: View {
     }
 
     private var progressCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
+            HStack(spacing: DesignToken.Spacing.micro) {
                 if model.isRunning {
                     ProgressView()
                         .controlSize(.small)
@@ -250,7 +250,7 @@ struct VisualTracerouteToolView: View {
     }
 
     private var legend: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: DesignToken.Spacing.compact) {
             legendItem(color: .systemGreen, text: "< 40 ms")
             legendItem(color: .systemYellow, text: "< 120 ms")
             legendItem(color: .systemOrange, text: "≥ 120 ms")
@@ -261,10 +261,10 @@ struct VisualTracerouteToolView: View {
     }
 
     private func legendItem(color: NSColor, text: String) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: DesignToken.Spacing.tight) {
             Circle()
                 .fill(Color(nsColor: color))
-                .frame(width: 7, height: 7)
+                .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             Text(text)
                 .font(.caption2.monospaced())
                 .foregroundColor(.secondary)
@@ -272,7 +272,7 @@ struct VisualTracerouteToolView: View {
     }
 
     private var emptyHint: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: DesignToken.Spacing.micro) {
             Image(systemName: "map")
                 .font(.title2)
                 .foregroundColor(.secondary)
@@ -383,7 +383,7 @@ struct VisualTracerouteToolView: View {
     }
 
     private var waitingRow: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
             ProgressView()
                 .controlSize(.small)
                 .frame(width: 20)
@@ -400,14 +400,14 @@ struct VisualTracerouteToolView: View {
 
     private func hopRow(_ hop: VisualTracerouteHop) -> some View {
         let isCurrent = hop.id == model.currentTTL
-        return HStack(alignment: .top, spacing: 8) {
+        return HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
             Text("\(hop.id)")
                 .font(.caption.monospacedDigit())
                 .foregroundColor(.secondary)
                 .frame(width: 20, alignment: .trailing)
             Text(hop.geo?.flag ?? "•")
                 .frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text(locationTitle(hop))
                     .font(.caption.weight(.medium))
                     .lineLimit(1)

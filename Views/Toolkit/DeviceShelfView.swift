@@ -32,7 +32,7 @@ struct DeviceShelfView: View {
         // and an unbounded child used to push the whole tool header off-screen.
         // Scrolling here keeps every sibling at its intrinsic height.
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 header
                 if model.devices.isEmpty {
                     ToolkitCard {
@@ -48,11 +48,11 @@ struct DeviceShelfView: View {
                                 AppButton("Scan now", tone: .primary, action: onScanRequested)
                                 Spacer()
                             }
-                            .padding(.bottom, 30)
+                            .padding(.bottom, DesignToken.Spacing.section)
                         }
                     }
                 } else {
-                    HStack(alignment: .top, spacing: 12) {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
                         table
                         inspector
                             .frame(width: 290)
@@ -119,7 +119,7 @@ struct DeviceShelfView: View {
 
     private var header: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 // Filter, search and export share one row: they all narrow or
                 // act on the same list, and stacked on separate lines the filter
                 // looked like a section of its own with a stray divider.
@@ -142,7 +142,7 @@ struct DeviceShelfView: View {
                     exportMenu
                 }
 
-                HStack(spacing: 22) {
+                HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(title: "Devices", value: "\(model.devices.count)")
                     ToolkitMetric(title: "Online", value: "\(model.onlineCount)", tint: .green)
                     ToolkitMetric(
@@ -173,7 +173,7 @@ struct DeviceShelfView: View {
     }
 
     private var searchField: some View {
-        HStack(spacing: DesignToken.Spacing.hairline + 2) {
+        HStack(spacing: DesignToken.Spacing.tight) {
             Image(systemName: "magnifyingglass")
                 .font(.caption)
                 .foregroundColor(.secondary)
@@ -223,8 +223,7 @@ struct DeviceShelfView: View {
             Label(String(localized: "Export"), systemImage: "square.and.arrow.up")
                 .font(.caption)
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
+        .appMenuStyle()
         .help("Export the shelf")
     }
 
@@ -266,25 +265,25 @@ struct DeviceShelfView: View {
                             id: "device", title: "Device", minWidth: 180,
                             value: { .text($0.displayName) }
                         ) { device in
-                            HStack(spacing: 6) {
+                            HStack(spacing: DesignToken.Spacing.micro) {
                                 Circle()
                                     .fill(
                                         device.isOnline
                                             ? Color.green : Color.secondary.opacity(0.35)
                                     )
-                                    .frame(width: 6, height: 6)
+                                    .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                                 Image(systemName: device.category.icon)
                                     .font(.caption2)
                                     .foregroundColor(.secondary)
-                                    .frame(width: 14)
+                                    .frame(width: DesignToken.Layout.rowIconSlot)
                                 Text(device.displayName)
                                     .font(.caption)
                                     .lineLimit(1)
                                 if device.isNew {
                                     Text("NEW")
-                                        .font(.system(size: 8, weight: .bold))
+                                        .font(DesignToken.Typography.micro)
                                         .padding(.horizontal, DesignToken.Spacing.tight)
-                                        .padding(.vertical, 1)
+                                        .padding(.vertical, DesignToken.Spacing.hairline)
                                         .background(Color.orange.opacity(0.2), in: Capsule())
                                 }
                             }
@@ -441,13 +440,13 @@ struct DeviceShelfView: View {
 
     private var inspector: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 if let device = model.selectedDevice {
-                    HStack(spacing: 8) {
+                    HStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: device.category.icon)
                             .font(.title3)
                             .foregroundColor(.accentColor)
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(device.displayName)
                                 .font(.headline)
                                 .lineLimit(2)
@@ -467,7 +466,7 @@ struct DeviceShelfView: View {
                         .accessibilityLabel(favouriteActionLabel(isFavourite: device.isFavourite))
                     }
 
-                    HStack(spacing: 6) {
+                    HStack(spacing: DesignToken.Spacing.micro) {
                         StatusPill(
                             text: device.isOnline
                                 ? String(localized: "Online") : String(localized: "Offline"),
@@ -511,23 +510,23 @@ struct DeviceShelfView: View {
                     }
                     .font(.caption)
 
-                    inspectorRow("Manufacturer", device.makeLabel)
+                    InspectorRow("Manufacturer", device.makeLabel)
                     if let model = device.model, !model.isEmpty {
-                        inspectorRow("Model", model)
+                        InspectorRow("Model", model)
                     }
                     if let version = device.version, !version.isEmpty {
-                        inspectorRow("Version", version)
+                        InspectorRow("Version", version)
                     }
                     if let role = device.role, !role.isEmpty {
-                        inspectorRow("Role", role)
+                        InspectorRow("Role", role)
                     }
-                    inspectorRow("Hostname", device.hostname ?? "—")
-                    inspectorRow("MAC", device.mac ?? "—")
-                    inspectorRow("Source", model.lastScanSubnet ?? "—")
-                    inspectorRow(
+                    InspectorRow("Hostname", device.hostname ?? "—")
+                    InspectorRow("MAC", device.mac ?? "—")
+                    InspectorRow("Source", model.lastScanSubnet ?? "—")
+                    InspectorRow(
                         "First seen",
                         device.firstSeen.formatted(date: .abbreviated, time: .shortened))
-                    inspectorRow(
+                    InspectorRow(
                         "Last seen",
                         device.lastSeen.formatted(date: .abbreviated, time: .shortened))
 
@@ -539,10 +538,10 @@ struct DeviceShelfView: View {
                             StatusPill(text: device.warranty.title, tone: .warning)
                         }
                     }
-                    inspectorRow("Asset tag", device.assetTag ?? "—")
+                    InspectorRow("Asset tag", device.assetTag ?? "—")
                     assetField("Serial number", text: $serialDraft)
                     assetField("Location", text: $locationDraft)
-                    HStack(spacing: 6) {
+                    HStack(spacing: DesignToken.Spacing.micro) {
                         Text("Purchased").font(.caption2).foregroundColor(.secondary)
                         Spacer()
                         DatePicker(
@@ -559,7 +558,7 @@ struct DeviceShelfView: View {
                                 .font(.caption2)
                         }
                     }
-                    HStack(spacing: 6) {
+                    HStack(spacing: DesignToken.Spacing.micro) {
                         Text("Warranty ends").font(.caption2).foregroundColor(.secondary)
                         Spacer()
                         DatePicker(
@@ -581,7 +580,7 @@ struct DeviceShelfView: View {
                             .font(.caption2)
                             .foregroundColor(device.warranty.needsAttention ? .orange : .secondary)
                     }
-                    HStack(spacing: 8) {
+                    HStack(spacing: DesignToken.Spacing.small) {
                         Button {
                             showingQR = true
                         } label: {
@@ -637,16 +636,17 @@ struct DeviceShelfView: View {
                             .foregroundColor(.secondary)
                     } else {
                         ForEach(risks) { risk in
-                            VStack(alignment: .leading, spacing: 1) {
-                                HStack(spacing: 5) {
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                                HStack(spacing: DesignToken.Spacing.tight) {
                                     Circle()
                                         .fill(color(for: risk.severity))
-                                        .frame(width: 6, height: 6)
+                                        .frame(
+                                            width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                                     Text("\(risk.port)/tcp · \(risk.title)")
                                         .font(.caption2.weight(.medium))
                                     Spacer()
                                     Text(risk.severity.title)
-                                        .font(.system(size: 9, weight: .semibold))
+                                        .font(DesignToken.Typography.badge)
                                         .foregroundColor(color(for: risk.severity))
                                 }
                                 Text(risk.advice)
@@ -685,12 +685,12 @@ struct DeviceShelfView: View {
                         Divider()
                         SectionLabel("History")
                         ForEach(device.events.suffix(5).reversed()) { event in
-                            HStack(alignment: .top, spacing: 6) {
+                            HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
                                 Image(systemName: icon(for: event.kind))
-                                    .font(.system(size: 9))
+                                    .font(DesignToken.Typography.captionSmall)
                                     .foregroundColor(.secondary)
                                     .frame(width: 10)
-                                VStack(alignment: .leading, spacing: 1) {
+                                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                     Text(event.detail)
                                         .font(.caption2)
                                     Text(event.date.formatted(date: .abbreviated, time: .shortened))
@@ -722,31 +722,18 @@ struct DeviceShelfView: View {
         let rows = stride(from: 0, to: ports.count, by: 4).map {
             Array(ports[$0..<min($0 + 4, ports.count)])
         }
-        return VStack(alignment: .leading, spacing: 3) {
+        return VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             ForEach(rows, id: \.self) { row in
-                HStack(spacing: 4) {
+                HStack(spacing: DesignToken.Spacing.tight) {
                     ForEach(row, id: \.self) { port in
                         Text("\(port)")
                             .font(.caption2.monospacedDigit())
                             .padding(.horizontal, DesignToken.Spacing.tight)
-                            .padding(.vertical, 1)
-                            .background(Color.secondary.opacity(0.10), in: Capsule())
+                            .padding(.vertical, DesignToken.Spacing.hairline)
+                            .background(DesignToken.Surface.controlFill, in: Capsule())
                     }
                 }
             }
-        }
-    }
-
-    private func inspectorRow(_ title: LocalizedStringKey, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title)
-                .font(.caption2)
-                .foregroundColor(.secondary)
-            Spacer()
-            Text(value)
-                .font(.caption2.monospaced())
-                .lineLimit(2)
-                .multilineTextAlignment(.trailing)
         }
     }
 
@@ -780,7 +767,7 @@ struct DeviceShelfView: View {
     // MARK: - Asset register
 
     private func assetField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: DesignToken.Spacing.micro) {
             Text(title).font(.caption2).foregroundColor(.secondary)
             Spacer()
             TextField("", text: text)
@@ -808,7 +795,7 @@ struct DeviceShelfView: View {
     }
 
     private var qrSheet: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: DesignToken.Spacing.medium) {
             if let device = model.selectedDevice, let tag = device.assetTag,
                 let image = QRCode.image(for: DeviceShelfAsset.deepLink(for: tag), scale: 12)
             {

@@ -40,7 +40,7 @@ struct SurveyPlanRenderer {
             grid.move(to: CGPoint(x: rect.minX, y: y))
             grid.addLine(to: CGPoint(x: rect.maxX, y: y))
         }
-        context.stroke(grid, with: .color(.secondary.opacity(0.16)), lineWidth: 0.5)
+        context.stroke(grid, with: .color(ChartStyle.gridColor), lineWidth: 0.5)
 
         var border = Path(rect)
         border.closeSubpath()
@@ -49,13 +49,13 @@ struct SurveyPlanRenderer {
         for column in stride(from: 0, through: columns, by: 2) {
             let x = rect.minX + CGFloat(Double(column) / planWidthMeters) * rect.width
             context.draw(
-                Text("\(column) m").font(.system(size: 8)).foregroundColor(.secondary),
+                Text("\(column) m").font(DesignToken.Typography.annotation).foregroundColor(.secondary),
                 at: CGPoint(x: x, y: rect.maxY + 7))
         }
         for row in stride(from: 0, through: rows, by: 2) {
             let y = rect.minY + CGFloat(Double(row) / planHeightMeters) * rect.height
             context.draw(
-                Text("\(row) m").font(.system(size: 8)).foregroundColor(.secondary),
+                Text("\(row) m").font(DesignToken.Typography.annotation).foregroundColor(.secondary),
                 at: CGPoint(x: rect.minX - 12, y: y), anchor: .trailing)
         }
     }
@@ -151,7 +151,7 @@ struct SurveyPlanRenderer {
                         cluster.accessPoints[0].displayName(index: $0)
                     } ?? "AP")
                 context.draw(
-                    Text(label).font(.system(size: 8, weight: .semibold))
+                    Text(label).font(DesignToken.Typography.micro)
                         .foregroundColor(.primary),
                     at: CGPoint(x: point.x, y: point.y - radius - 6))
             }

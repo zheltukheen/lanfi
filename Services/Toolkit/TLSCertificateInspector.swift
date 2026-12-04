@@ -157,11 +157,15 @@ private final class TLSSessionDelegate: NSObject, URLSessionDelegate, @unchecked
     }
 
     private func date(from value: Any?) -> Date? {
-        guard
-            let dictionary = value as? [String: Any],
-            let number = dictionary["value"] as? NSNumber
-        else { return nil }
-        return Date(timeIntervalSinceReferenceDate: number.doubleValue)
+        guard let dictionary = value as? [String: Any] else { return nil }
+        // `SecCertificateCopyValues` returns validity as a CFDate, not an
+        // NSNumber. Casting to NSNumber silently failed, so the SSL tool never
+        // showed "Not after" and never warned about an expiring certificate.
+        if let date = dictionary["value"] as? Date { return date }
+        if let number = dictionary["value"] as? NSNumber {
+            return Date(timeIntervalSinceReferenceDate: number.doubleValue)
+        }
+        return nil
     }
 }
 

@@ -75,7 +75,7 @@ struct SpectrumHubView: View {
                 .frame(width: 20)
                 .foregroundColor(source.isReady ? .accentColor : .secondary)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 Text(title(for: source.kind))
                     .font(.subheadline.weight(.semibold))
                 Text(detail(for: source))

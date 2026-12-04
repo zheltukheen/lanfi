@@ -56,8 +56,17 @@ struct DNSResolverBlock: Equatable, Sendable {
     let interface: String?
     let nameservers: [String]
     let isDefault: Bool
+    /// `Supplemental` blocks answer only extra domains and are never the
+    /// system resolver; `Scoped` blocks (`.local`, reverse lookups) are
+    /// likewise not what a normal lookup uses.
+    var isSupplemental: Bool = false
+    var isScoped: Bool = false
 
     var isTunnel: Bool { interface.map(TunnelInterface.isTunnel) ?? false }
+    /// A block that can actually be the resolver macOS uses by default.
+    var canBeSystemResolver: Bool {
+        !isSupplemental && !isScoped && !nameservers.isEmpty
+    }
 }
 
 enum SCUtilDNSOutput {
@@ -67,17 +76,22 @@ enum SCUtilDNSOutput {
         var interface: String?
         var servers: [String] = []
         var isDefault = false
+        var isSupplemental = false
+        var isScoped = false
         var inBlock = false
 
         func flush() {
             guard inBlock else { return }
             blocks.append(
                 DNSResolverBlock(
-                    index: index, interface: interface, nameservers: servers, isDefault: isDefault)
+                    index: index, interface: interface, nameservers: servers, isDefault: isDefault,
+                    isSupplemental: isSupplemental, isScoped: isScoped)
             )
             interface = nil
             servers = []
             isDefault = false
+            isSupplemental = false
+            isScoped = false
         }
 
         for rawLine in text.split(separator: "\n", omittingEmptySubsequences: false) {
@@ -104,7 +118,16 @@ enum SCUtilDNSOutput {
                     interface = String(line[line.index(after: open)..<close])
                 }
             } else if line.hasPrefix("flags") {
-                isDefault = line.lowercased().contains("default")
+                let flags = line.lowercased()
+                isDefault = isDefault || flags.contains("default")
+                isSupplemental = isSupplemental || flags.contains("supplemental")
+                // `scutil --dns` prints `domain` before `flags`, so assigning
+                // here dropped the suffix scope of a `.local` resolver whose
+                // flags line says only `Request A records`.
+                isScoped = isScoped || flags.contains("scoped")
+            } else if line.hasPrefix("domain") {
+                // A resolver with a domain only answers that suffix.
+                isScoped = true
             }
         }
         flush()
@@ -144,7 +167,12 @@ struct DNSLeakVerdict: Equatable, Sendable {
 enum VPNDNSIntegrity {
     static func evaluate(vpn: VPNDetection, blocks: [DNSResolverBlock]) -> DNSLeakVerdict {
         let tunnelResolvers = unique(blocks.filter(\.isTunnel).flatMap(\.nameservers))
-        let defaultBlock = blocks.first(where: \.isDefault) ?? blocks.first
+        // `scutil --dns` often has no block marked `Default`; picking the first
+        // one then chose a Supplemental resolver or a scoped `.local` block.
+        // Only a general-purpose resolver can be the system resolver.
+        let defaultBlock =
+            blocks.first(where: { $0.isDefault && $0.canBeSystemResolver })
+            ?? blocks.first(where: \.canBeSystemResolver)
         let used = unique(defaultBlock?.nameservers ?? [])
 
         guard vpn.isUp, !tunnelResolvers.isEmpty, !used.isEmpty else {
@@ -198,16 +226,25 @@ enum VPNIPv6Integrity {
 // MARK: - Route table
 
 enum RouteTableOutput {
-    /// Returns the interface of the `default` route, if the table has one.
+    /// Returns the interface of the effective `default` route, if any.
+    ///
+    /// A VPN adds a second default route, so the table order is not a tie
+    /// breaker: picking the first line could call a full tunnel split or a
+    /// split tunnel full. When a tunnel default exists it is the one traffic
+    /// follows, so prefer it; otherwise return the first usable interface
+    /// instead of rejecting anything that is not `en*` or `utun*`.
     static func defaultInterface(_ text: String) -> String? {
+        var fallback: String?
         for rawLine in text.split(separator: "\n") {
             let fields = rawLine.split(whereSeparator: { $0 == " " || $0 == "\t" })
             guard let first = fields.first, first == "default" else { continue }
             guard let last = fields.last else { continue }
             let name = String(last)
-            if name.hasPrefix("en") || TunnelInterface.isTunnel(name) { return name }
+            guard name != "lo0", !name.hasPrefix("link#") else { continue }
+            if TunnelInterface.isTunnel(name) { return name }
+            if fallback == nil { fallback = name }
         }
-        return nil
+        return fallback
     }
 }
 

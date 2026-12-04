@@ -34,7 +34,7 @@ struct OfflineCaptureView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Offline packet analysis")
                         .font(.title3.bold())
                     Text("Open a pcap or pcapng capture with radiotap or 802.11 frames.")
@@ -54,7 +54,7 @@ struct OfflineCaptureView: View {
                 ProgressView("Parsing capture…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let errorMessage {
-                VStack(spacing: 8) {
+                VStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(Theme.Typography.emptyStateIcon)
                         .foregroundColor(.orange)
@@ -66,7 +66,7 @@ struct OfflineCaptureView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(DesignToken.Spacing.emptyState)
             } else if beacons.isEmpty {
-                VStack(spacing: 8) {
+                VStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "waveform.badge.magnifyingglass")
                         .font(Theme.Typography.emptyStateIcon)
                         .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -114,8 +114,7 @@ struct OfflineCaptureView: View {
                         } label: {
                             Label("Export", systemImage: "square.and.arrow.up")
                         }
-                        .menuStyle(.borderlessButton)
-                        .fixedSize()
+                        .appMenuStyle()
                     }
                     .padding(DesignToken.Spacing.compact)
                     AppTable(
@@ -188,7 +187,7 @@ struct OfflineCaptureView: View {
 
                     if let selectedBeacon {
                         Divider()
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                             HStack {
                                 Text("Information elements · \(selectedBeacon.informationElements.count)")
                                     .font(.caption.bold())
@@ -206,14 +205,14 @@ struct OfflineCaptureView: View {
                                     .controlSize(.mini)
                             }
                             ScrollView {
-                                LazyVStack(alignment: .leading, spacing: 3) {
+                                LazyVStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                                     ForEach(selectedBeacon.informationElements) { element in
-                                        HStack(alignment: .top, spacing: 6) {
+                                        HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
                                             Text("\(element.elementId)")
                                                 .font(.caption2.monospaced())
                                                 .foregroundColor(.secondary)
                                                 .frame(width: 26, alignment: .trailing)
-                                            VStack(alignment: .leading, spacing: 1) {
+                                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                                 Text(element.name).font(.caption2.bold())
                                                 Text(element.summary)
                                                     .font(.caption2)
@@ -255,7 +254,7 @@ struct OfflineCaptureView: View {
     // MARK: - Clients
 
     private var clientsSheet: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             HStack {
                 Text("Clients").font(.headline)
                 Text("\(filteredClients.count) of \(clients.count)").font(.caption).foregroundColor(.secondary)
@@ -337,7 +336,7 @@ struct OfflineCaptureView: View {
     // MARK: - Security
 
     private var securitySheet: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             HStack {
                 Text("Capture security").font(.headline)
                 Text(
@@ -359,7 +358,7 @@ struct OfflineCaptureView: View {
             }
 
             if security.findings.isEmpty {
-                VStack(spacing: 6) {
+                VStack(spacing: DesignToken.Spacing.micro) {
                     Image(systemName: "shield.checkerboard")
                         .font(Theme.Typography.emptyStateIcon)
                         .foregroundColor(Theme.Surface.emptyStateGlyph)
@@ -370,13 +369,13 @@ struct OfflineCaptureView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 8) {
+                    LazyVStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                         ForEach(security.findings) { finding in
-                            HStack(alignment: .top, spacing: 8) {
+                            HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                                 Image(systemName: finding.severity.symbol)
                                     .foregroundColor(color(for: finding.severity))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
+                                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                                    HStack(spacing: DesignToken.Spacing.micro) {
                                         Text(finding.title).font(.caption.bold())
                                         if let bssid = finding.bssid {
                                             Text(bssid)
@@ -522,7 +521,7 @@ struct OfflineCaptureView: View {
     // MARK: - MLO
 
     private var mloSheet: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             HStack {
                 Text("MLO groups").font(.headline)
                 Spacer()
@@ -535,12 +534,12 @@ struct OfflineCaptureView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                         ForEach(mloGroups) { group in
                             GroupBox {
                                 VStack(spacing: 0) {
                                     ForEach(group.links) { link in
-                                        HStack(spacing: 8) {
+                                        HStack(spacing: DesignToken.Spacing.small) {
                                             Text(link.linkID.map { "Link \($0)" } ?? "Link ?")
                                                 .font(.caption2)
                                                 .foregroundColor(.secondary)
@@ -561,13 +560,13 @@ struct OfflineCaptureView: View {
                                                 .foregroundColor(link.seenInCapture ? .green : .orange)
                                                 .frame(width: 86, alignment: .trailing)
                                         }
-                                        .padding(.vertical, 3)
+                                        .padding(.vertical, DesignToken.Spacing.tight)
                                         if link.id != group.links.last?.id { Divider() }
                                     }
                                 }
                                 .padding(DesignToken.Spacing.tight)
                             } label: {
-                                HStack(spacing: 8) {
+                                HStack(spacing: DesignToken.Spacing.small) {
                                     Text("AP MLD \(group.apMLD)")
                                         .font(.caption.bold().monospaced())
                                     Text(group.ssid)

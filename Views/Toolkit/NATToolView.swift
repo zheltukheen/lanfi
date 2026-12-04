@@ -67,7 +67,7 @@ struct NATToolView: View {
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Divider()
-                HStack(alignment: .top, spacing: 28) {
+                HStack(alignment: .top, spacing: DesignToken.Spacing.section) {
                     fact("Local address", report.localEndpoint.label)
                     fact("External address", report.externalEndpoint?.label ?? "—")
                     fact("Mapping", report.mapping.label)
@@ -121,7 +121,7 @@ struct NATToolView: View {
     }
 
     private func fact(_ title: LocalizedStringKey, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             Text(title)
                 .font(.caption2)
                 .foregroundColor(.secondary)

@@ -138,20 +138,29 @@ struct ICMPPingProbe: PingProbing {
                     descriptor, &buffer, buffer.count, 0, socketAddress, &sourceLength)
             }
         }
-        guard received >= 28 else {
-            return PingSample(
-                sequence: sequence, rttMilliseconds: nil, error: "Short ICMP reply")
+        // A datagram ICMP socket returns the IPv4 header on some macOS
+        // builds and a bare ICMP message on others. The old code assumed the
+        // header was always there, so on a stripped reply byte 0 was the type
+        // (0), the header length computed as 0 and every answer became
+        // "Malformed ICMP reply" — 100% loss on a working link.
+        var offset = 0
+        if buffer[0] >> 4 == 4 {
+            let headerLength = Int(buffer[0] & 0x0f) * 4
+            guard headerLength >= 20, received >= headerLength + 8 else {
+                return PingSample(
+                    sequence: sequence, rttMilliseconds: nil, error: "Malformed ICMP reply")
+            }
+            offset = headerLength
+        } else {
+            guard received >= 8 else {
+                return PingSample(
+                    sequence: sequence, rttMilliseconds: nil, error: "Short ICMP reply")
+            }
         }
-
-        let headerLength = Int(buffer[0] & 0x0f) * 4
-        guard headerLength >= 20, received >= headerLength + 8 else {
-            return PingSample(
-                sequence: sequence, rttMilliseconds: nil, error: "Malformed ICMP reply")
-        }
-        let type = buffer[headerLength]
-        let code = buffer[headerLength + 1]
+        let type = buffer[offset]
+        let code = buffer[offset + 1]
         let replySequence =
-            UInt16(buffer[headerLength + 6]) << 8 | UInt16(buffer[headerLength + 7])
+            UInt16(buffer[offset + 6]) << 8 | UInt16(buffer[offset + 7])
         guard type == 0, code == 0, replySequence == sequenceNumber else {
             return PingSample(
                 sequence: sequence, rttMilliseconds: nil, error: "Unexpected ICMP reply")

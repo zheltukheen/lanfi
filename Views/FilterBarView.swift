@@ -37,7 +37,7 @@ struct FilterBarView: View {
     private let signalPresets: [Double] = [-100, -90, -80, -70, -60, -50]
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: DesignToken.Spacing.compact) {
             bandChips
             Divider().frame(height: 20)
             signalMenu
@@ -65,7 +65,7 @@ struct FilterBarView: View {
     }
 
     private var bandChips: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignToken.Spacing.small) {
             BandFilterChip(title: "2.4", color: .blue, isOn: $viewModel.filterBand24)
             BandFilterChip(title: "5", color: .purple, isOn: $viewModel.filterBand5)
             BandFilterChip(title: "6", color: .teal, isOn: $viewModel.filterBand6)
@@ -103,7 +103,7 @@ struct FilterBarView: View {
     }
 
     private var sortMenu: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: DesignToken.Spacing.hairline) {
             Menu {
                 ForEach(sortOptions) { option in
                     Button {
@@ -210,7 +210,7 @@ struct FilterBarView: View {
 
     private var categoryPopover: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
                     Text("Quick Filters")
                         .font(.caption.bold())
@@ -261,55 +261,42 @@ private struct FilterCategorySection: View {
     let column: FilterColumn
     let options: [(value: String, count: Int)]
     @Binding var selection: Set<String>
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded = false
 
     var body: some View {
-        VStack(spacing: 2) {
-            Button {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.16)) { expanded.toggle() }
-            } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: expanded ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundColor(.secondary)
-                        .frame(width: 10)
-                    Image(systemName: column.systemImage)
-                        .font(.caption)
-                        .foregroundColor(selection.isEmpty ? .secondary : .accentColor)
-                        .frame(width: 15)
-                    Text(column.title)
-                        .font(.caption.weight(.medium))
-                        .lineLimit(1)
-                    Spacer()
-                    if !selection.isEmpty {
-                        Text("\(selection.count)")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundColor(.accentColor)
-                    }
+        AppDisclosureGroup(isExpanded: $expanded) {
+            HStack(spacing: DesignToken.Spacing.micro) {
+                Image(systemName: column.systemImage)
+                    .font(.caption)
+                    .foregroundColor(selection.isEmpty ? .secondary : .accentColor)
+                    .frame(width: 15)
+                Text(column.title)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                Spacer()
+                if !selection.isEmpty {
+                    Text("\(selection.count)")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundColor(.accentColor)
                 }
-                .padding(.vertical, DesignToken.Spacing.tight)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-
-            if expanded {
-                VStack(spacing: 1) {
-                    row("All", count: nil, isSelected: selection.isEmpty) {
-                        selection.removeAll()
-                    }
-                    ForEach(options, id: \.value) { option in
-                        row(option.value, count: option.count, isSelected: selection.contains(option.value)) {
-                            if selection.contains(option.value) {
-                                selection.remove(option.value)
-                            } else {
-                                selection.insert(option.value)
-                            }
+            .padding(.vertical, DesignToken.Spacing.tight)
+        } content: {
+            VStack(spacing: DesignToken.Spacing.hairline) {
+                row("All", count: nil, isSelected: selection.isEmpty) {
+                    selection.removeAll()
+                }
+                ForEach(options, id: \.value) { option in
+                    row(option.value, count: option.count, isSelected: selection.contains(option.value)) {
+                        if selection.contains(option.value) {
+                            selection.remove(option.value)
+                        } else {
+                            selection.insert(option.value)
                         }
                     }
                 }
-                .padding(.leading, DesignToken.Spacing.sheet)
             }
+            .padding(.leading, DesignToken.Spacing.tight)
         }
     }
 
@@ -320,9 +307,9 @@ private struct FilterCategorySection: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 5) {
+            HStack(spacing: DesignToken.Spacing.tight) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 9))
+                    .font(DesignToken.Typography.captionSmall)
                     .foregroundColor(isSelected ? .accentColor : .secondary.opacity(0.35))
                     .frame(width: 11)
                 Text(label)
@@ -335,7 +322,7 @@ private struct FilterCategorySection: View {
                         .foregroundColor(.secondary)
                 }
             }
-            .padding(.vertical, 3)
+            .padding(.vertical, DesignToken.Spacing.tight)
             .padding(.horizontal, DesignToken.Spacing.tight)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
