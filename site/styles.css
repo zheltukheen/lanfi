@@ -1351,3 +1351,28 @@ h2 {
     font-size: 12px;
   }
 }
+
+.lang-switch {
+  position: fixed;
+  top: 14px;
+  right: 18px;
+  z-index: 50;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.06em;
+}
+.lang-switch a { color: inherit; text-decoration: none; opacity: 0.55; }
+.lang-switch a:hover { opacity: 1; }
+.lang-switch span { color: inherit; opacity: 1; }
+@media (prefers-color-scheme: dark) {
+  .lang-switch { background: rgba(18, 20, 24, 0.7); border-color: rgba(255, 255, 255, 0.14); }
+}
+

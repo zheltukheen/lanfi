@@ -1,11 +1,15 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LanFi — Wi-Fi analyzer for Mac</title>
   <meta name="description" content="LanFi is a free native macOS Wi-Fi analyzer built on CoreWLAN: quality scores for every network, channel recommendations, a security audit, protocols, diagnostics and a heat map. No accounts, no telemetry.">
   <link rel="canonical" href="https://zheltukheen.github.io/lanfi/">
+  <link rel="alternate" hreflang="en" href="https://zheltukheen.github.io/lanfi/">
+  <link rel="alternate" hreflang="ru" href="https://zheltukheen.github.io/lanfi/ru/">
+  <link rel="alternate" hreflang="x-default" href="https://zheltukheen.github.io/lanfi/">
+
   <meta property="og:title" content="LanFi — Wi-Fi analyzer for Mac">
   <meta property="og:description" content="Quality scores for every network, free-channel recommendations and a security audit — native, local and telemetry-free.">
   <meta property="og:url" content="https://zheltukheen.github.io/lanfi/">
@@ -24,26 +28,28 @@
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script>document.documentElement.classList.add('js');</script>
+  <script>try{if(!localStorage.getItem('lanfi-lang')&&/^ru/i.test(navigator.language||''))location.replace('ru/')}catch(e){}</script>
 </head>
 <body>
-  <a class="skip-link" href="#content">Перейти к содержимому</a>
+  <nav class="lang-switch" aria-label="Language"><span aria-current="true">EN</span><a href="ru/" hreflang="ru" onclick="try{localStorage.setItem('lanfi-lang','ru')}catch(e){}">RU</a></nav>
+  <a class="skip-link" href="#content">Skip to content</a>
   <div class="site-canvas">
     <main id="content">
       <section class="hero" id="top">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <img class="app-icon" src="assets/lanfi-icon.png" alt="Иконка LanFi" width="126" height="126" fetchpriority="high" decoding="async">
-            <div class="hero-requirements" aria-label="Системные требования">
-              <span class="eyebrow">macOS&nbsp;13 и&nbsp;новее</span>
-              <span class="eyebrow">Apple&nbsp;Silicon и&nbsp;Intel</span>
+            <img class="app-icon" src="assets/lanfi-icon.png" alt="LanFi icon" width="126" height="126" fetchpriority="high" decoding="async">
+            <div class="hero-requirements" aria-label="System requirements">
+              <span class="eyebrow">macOS&nbsp;13 or&nbsp;later</span>
+              <span class="eyebrow">Apple&nbsp;Silicon and&nbsp;Intel</span>
             </div>
-            <h1>Встречайте LanFi.</h1>
+            <h1>Meet LanFi.</h1>
             <div class="hero-description">
-              <p class="section-description">Нативный <span class="hl">анализатор Wi‑Fi</span> для&nbsp;Mac на&nbsp;<span class="hl">CoreWLAN</span>. Оценивает качество каждой сети, подсказывает свободный канал и&nbsp;проверяет безопасность — без&nbsp;Electron, аккаунтов и&nbsp;телеметрии.</p>
-              <p class="section-description hl">При первом запуске понадобится доступ к&nbsp;геолокации.</p>
+              <p class="section-description">A native <span class="hl">Wi‑Fi analyzer</span> for&nbsp;Mac on&nbsp;<span class="hl">CoreWLAN</span>. It scores every network, recommends a free channel and audits security — no&nbsp;Electron, accounts or&nbsp;telemetry.</p>
+              <p class="section-description hl">On first launch it asks for location access.</p>
             </div>
             <div class="hero-actions">
-              <a class="button button-primary button-large" href="https://github.com/zheltukheen/lanfi/releases/latest/download/LanFi.dmg">Скачать для&nbsp;Mac</a>
+              <a class="button button-primary button-large" href="https://github.com/zheltukheen/lanfi/releases/latest/download/LanFi.dmg">Download for&nbsp;Mac</a>
               <a class="button button-secondary button-large" href="https://github.com/zheltukheen/lanfi">
                 <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.49 0-.24-.01-1.05-.01-1.91-2.78.62-3.37-1.2-3.37-1.2-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.95c.85 0 1.69.12 2.49.34 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"></path></svg>
                 GitHub
@@ -52,7 +58,7 @@
           </div>
           <div class="demo-frame">
             <div class="demo-shot">
-              <img src="assets/lanfi-toolkit-ping.webp" alt="LanFi Network Toolkit: живой график Ping с задержкой, потерями и джиттером" width="2360" height="1520" decoding="async">
+              <img src="assets/lanfi-toolkit-ping.webp" alt="LanFi Network Toolkit: live ping chart with latency, loss and jitter" width="2360" height="1520" decoding="async">
             </div>
           </div>
         </div>
@@ -63,16 +69,16 @@
       <section class="section" aria-labelledby="analysis-title">
         <div class="container">
           <div class="section-heading section-heading--center">
-            <p class="eyebrow">Анализ</p>
-            <h2 id="analysis-title">Не столбцы, а&nbsp;диагноз.</h2>
-            <p class="section-description">Каждая сеть получает оценку от&nbsp;0 до&nbsp;100 по&nbsp;сигналу, шуму, загруженности эфира и&nbsp;безопасности. LanFi сам решает, какие веса применить, и&nbsp;объясняет, что именно тянет сеть вниз.</p>
+            <p class="eyebrow">Analysis</p>
+            <h2 id="analysis-title">Not columns — a&nbsp;diagnosis.</h2>
+            <p class="section-description">Every network gets a score from&nbsp;0 to&nbsp;100 based on signal, noise, airtime and security. LanFi decides which weights to apply and explains what is pulling the network down.</p>
           </div>
 
           <div class="demo-grid">
             <article class="demo-card" data-reveal>
               <div class="demo-card-copy">
-                <h3>Оценка 0–100</h3>
-                <p class="card-description">Сигнал, SNR, перекрытие каналов, утилизация и&nbsp;безопасность складываются в&nbsp;одну цифру. Недостающие метрики убираются, а&nbsp;оставшиеся веса пересчитываются — оценка остаётся честной.</p>
+                <h3>Score 0–100</h3>
+                <p class="card-description">Signal, SNR, channel overlap, utilization and security add up to one number. Missing metrics are dropped and the remaining weights are recalculated — the score stays honest.</p>
               </div>
               <div class="demo-card-media">
                 <div class="ui-panel" aria-hidden="true">
@@ -96,8 +102,8 @@
 
             <article class="demo-card" data-reveal>
               <div class="demo-card-copy">
-                <h3>Тихий канал</h3>
-                <p class="card-description">Для каждого диапазона — ранжированный список каналов, включая 20, 40 и&nbsp;80&nbsp;МГц. Перекрытие, загруженность и&nbsp;DFS учитываются, чтобы совет работал в&nbsp;реальном эфире.</p>
+                <h3>Quiet channel</h3>
+                <p class="card-description">For every band, a ranked list of channels including 20, 40 and&nbsp;80&nbsp;MHz. Overlap, utilization and DFS are taken into account so the advice works in the real air.</p>
               </div>
               <div class="demo-card-media">
                 <div class="ui-panel" aria-hidden="true">
@@ -134,9 +140,9 @@
       <section class="section" aria-labelledby="security-title">
         <div class="container">
           <div class="section-heading section-heading--center">
-            <p class="eyebrow">Аудит</p>
-            <h2 id="security-title">Видно, что не&nbsp;так — и&nbsp;что делать.</h2>
-            <p class="section-description">Открытые сети, WEP, устаревший WPA, WPS и&nbsp;отсутствие защиты управляющих кадров получают уровень серьёзности и&nbsp;подсказку по&nbsp;исправлению. Блоки протоколов показывают PHY, безопасность, роуминг и&nbsp;эфир по&nbsp;каждой сети — без чтения сырых кадров.</p>
+            <p class="eyebrow">Audit</p>
+            <h2 id="security-title">See what is wrong — and what to do.</h2>
+            <p class="section-description">Open networks, WEP, legacy WPA, WPS and missing management-frame protection get a severity level and a fix hint. Protocol blocks show PHY, security, roaming and airtime for each network — no raw frames required.</p>
           </div>
 
         </div>
@@ -145,36 +151,36 @@
       <section class="section" aria-labelledby="path-title">
         <div class="container">
           <div class="section-heading">
-            <p class="eyebrow">Диагностика</p>
-            <h2 id="path-title">Весь путь, а&nbsp;не&nbsp;только эфир.</h2>
-            <p class="section-description">LanFi проверяет Wi‑Fi, адреса, шлюз, DNS, captive portal, HTTPS и&nbsp;задержку до&nbsp;интернета. Смотрит все интерфейсы Mac, а&nbsp;не&nbsp;только беспроводной, и&nbsp;строит тепловую карту помещения по&nbsp;замерам.</p>
+            <p class="eyebrow">Diagnostics</p>
+            <h2 id="path-title">The whole path, not just the air.</h2>
+            <p class="section-description">LanFi checks Wi‑Fi, addresses, gateway, DNS, captive portal, HTTPS and internet latency. It looks at every interface on your Mac, not only the wireless one, and builds an indoor heat map from your measurements.</p>
           </div>
 
           <div class="path-grid">
             <article class="path-card" data-reveal>
               <div class="path-card-copy">
-                <h3>Диагностика в&nbsp;один запуск</h3>
-                <p class="card-description">Ссылка, шлюз, DNS, перехват портала, HTTPS и&nbsp;задержка — с&nbsp;понятным «прошло» или «внимание» и&nbsp;историей мониторинга каждые 60&nbsp;секунд.</p>
+                <h3>Diagnostics in one run</h3>
+                <p class="card-description">Link, gateway, DNS, captive portal, HTTPS and latency — with a clear pass or warning and monitoring history every 60&nbsp;seconds.</p>
               </div>
               <div class="path-card-media">
-                <img src="assets/lanfi-toolkit-uptime.webp" alt="LanFi Uptime Monitor: проверки доступности, задержка и история" width="2360" height="1520" loading="lazy" decoding="async">
+                <img src="assets/lanfi-toolkit-uptime.webp" alt="LanFi Uptime Monitor: availability checks, latency and history" width="2360" height="1520" loading="lazy" decoding="async">
               </div>
             </article>
 
             <article class="path-card" data-reveal>
               <div class="path-card-copy">
-                <h3>Сетевые инструменты</h3>
-                <p class="card-description">Port Scan, Path Check, DNS Lookup, SSL, iperf3 и&nbsp;монитор интерфейсов — в&nbsp;одном окне, без терминала.</p>
+                <h3>Network tools</h3>
+                <p class="card-description">Port Scan, Path Check, DNS Lookup, SSL, iperf3 and an interface monitor — in one window, no terminal.</p>
               </div>
               <div class="path-card-media">
-                <img src="assets/lanfi-toolkit-ports.webp" alt="LanFi Port Scan: список портов, сервисов и состояний" width="2360" height="1520" loading="lazy" decoding="async">
+                <img src="assets/lanfi-toolkit-ports.webp" alt="LanFi Port Scan: list of ports, services and states" width="2360" height="1520" loading="lazy" decoding="async">
               </div>
             </article>
 
             <article class="path-card path-card--wide" data-reveal>
               <div class="path-card-copy">
-                <h3>Тепловая карта помещения</h3>
-                <p class="card-description">Импортируйте план, отметьте точки замера RSSI и&nbsp;расставьте стены. Интерполяция покажет, где сигнал проваливается, а&nbsp;отчёт сохранится в&nbsp;PDF.</p>
+                <h3>Indoor heat map</h3>
+                <p class="card-description">Import a floor plan, mark RSSI measurements and draw walls. Interpolation shows where signal drops, and the report saves to&nbsp;PDF.</p>
               </div>
             </article>
           </div>
@@ -184,16 +190,16 @@
       <section class="section" aria-labelledby="details-title">
         <div class="container">
           <div class="section-heading section-heading--center">
-            <p class="eyebrow">Больше возможностей</p>
-            <h2 id="details-title">Продуман в&nbsp;деталях.</h2>
-            <p class="section-description">Мелочи, которые замечаешь, только когда их&nbsp;нет.</p>
+            <p class="eyebrow">More features</p>
+            <h2 id="details-title">Thought through in detail.</h2>
+            <p class="section-description">The details you notice only when they are missing.</p>
           </div>
 
           <div class="details-grid">
             <article class="details-card details-card--featured" data-reveal>
               <div class="details-card-copy">
-                <h3>Нативно на&nbsp;Swift</h3>
-                <p class="card-description">SwiftUI и&nbsp;AppKit, без Electron. Таблица на&nbsp;NSTableView, графики на&nbsp;Swift Charts. Сканирование идёт в&nbsp;фоне и&nbsp;не&nbsp;подвешивает окно.</p>
+                <h3>Native Swift</h3>
+                <p class="card-description">SwiftUI and AppKit, no Electron. NSTableView for the table, Swift Charts for graphs. Scanning runs in the background and never freezes the window.</p>
               </div>
               <div class="details-card-media">
                 <img class="details-icon" src="assets/lanfi-icon.png" alt="" width="150" height="150" loading="lazy" decoding="async" aria-hidden="true">
@@ -203,96 +209,96 @@
             <article class="details-card details-card--sea" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5a15 15 0 0 1 19 0M5.5 12a10.5 10.5 0 0 1 13 0M8.5 15.5a6 6 0 0 1 7 0"></path><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"></circle></svg>
               <div class="details-card-compact-copy">
-                <h3>Только публичные API</h3>
-                <p class="card-description">Работает на&nbsp;CWWiFiClient и&nbsp;CWNetwork. Приватные фреймворки не&nbsp;нужны, вывод airport разбирать тоже не&nbsp;приходится.</p>
+                <h3>Public APIs only</h3>
+                <p class="card-description">Built on CWWiFiClient and CWNetwork. No private frameworks and no parsing airport output.</p>
               </div>
             </article>
 
             <article class="details-card details-card--tide" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.3 3 8.1 7.5 9.5 4.5-1.4 7.5-5.2 7.5-9.5V6L12 3Z"></path><path d="m8.8 12 2.2 2.2 4.2-4.4"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>Без телеметрии</h3>
-                <p class="card-description">Ни&nbsp;аналитики, ни&nbsp;аккаунтов, ни&nbsp;облака. В&nbsp;сеть уходит только проверка обновлений и&nbsp;диагностика, которую вы&nbsp;запустили сами.</p>
+                <h3>No telemetry</h3>
+                <p class="card-description">No analytics, no accounts, no cloud. The only network traffic is update checks and diagnostics you start yourself.</p>
               </div>
             </article>
 
             <article class="details-card details-card--fog" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"></ellipse><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>58 000 префиксов OUI</h3>
-                <p class="card-description">База IEEE и&nbsp;Wireshark лежит внутри приложения, так что производитель находится без интернета. Рандомизированные MAC LanFi узнаёт и&nbsp;помечает.</p>
+                <h3>58,000 OUI prefixes</h3>
+                <p class="card-description">The IEEE and Wireshark database ships inside the app, so vendors resolve offline. Randomized MACs are detected and labelled.</p>
               </div>
             </article>
 
             <article class="details-card details-card--sea" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"></path><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>CSV, JSON и&nbsp;PCAP</h3>
-                <p class="card-description">Скан выгружается в&nbsp;CSV или JSON. Для Wireshark есть генератор beacon‑pcap, а&nbsp;чужие pcap и&nbsp;pcapng можно открыть и&nbsp;разобрать офлайн.</p>
+                <h3>CSV, JSON and&nbsp;PCAP</h3>
+                <p class="card-description">Export a scan to CSV or JSON. A beacon-pcap generator is included for Wireshark, and third-party pcap and pcapng files open offline.</p>
               </div>
             </article>
 
             <article class="details-card details-card--tide" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect><circle cx="9.5" cy="12" r="2.6"></circle><path d="M14.5 9.5h3.5M14.5 12h3.5M14.5 14.5h3.5"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>Живой захват PCAP</h3>
-                <p class="card-description">Трафик можно писать, пока идёт скан. Файл сразу открывается в&nbsp;Wireshark.</p>
+                <h3>Live PCAP capture</h3>
+                <p class="card-description">Capture traffic while a scan runs. The file opens in Wireshark right away.</p>
               </div>
             </article>
 
             <article class="details-card details-card--fog" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2.5"></rect><path d="M3 8h18M7 12h5M7 15h3"></path><path d="M8 21h8"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>Меню‑бар под рукой</h3>
-                <p class="card-description">В&nbsp;строке меню видно, что происходит со&nbsp;связью. Оттуда же можно запустить скан, не&nbsp;разыскивая окно приложения.</p>
+                <h3>Menu bar at hand</h3>
+                <p class="card-description">The menu bar shows what is happening with your connection. Start a scan from there without hunting for the app window.</p>
               </div>
             </article>
 
             <article class="details-card details-card--sea" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H19v14H6.5A2.5 2.5 0 0 0 4 20.5V6.5Z"></path><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v2H6.5"></path><path d="M9 8h6"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>Сканы и&nbsp;пометки</h3>
-                <p class="card-description">Сессии, псевдонимы, теги и&nbsp;заметки сохраняются на&nbsp;вашем Mac и&nbsp;никуда не&nbsp;уходят.</p>
+                <h3>Scans and notes</h3>
+                <p class="card-description">Sessions, aliases, tags and notes stay on your Mac and go nowhere.</p>
               </div>
             </article>
 
             <article class="details-card details-card--tide" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"></path><path d="M20 4v4h-4"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>Обновления Sparkle</h3>
-                <p class="card-description">Appcast подписан и&nbsp;лежит в&nbsp;GitHub Releases. Обновление ставится из&nbsp;приложения, переустанавливать вручную не&nbsp;нужно.</p>
+                <h3>Sparkle updates</h3>
+                <p class="card-description">The appcast is signed and hosted in GitHub Releases. Updates install from the app, no manual reinstall.</p>
               </div>
             </article>
 
             <article class="details-card details-card--fog" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="m7 9 3 3-3 3M12.5 15H17"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>CLI и&nbsp;URL‑схема</h3>
-                <p class="card-description">lanfi-cli разбирает scan.json в&nbsp;скриптах, а&nbsp;ссылка lanfi://tab/protocols открывает нужную вкладку из&nbsp;шортката или терминала.</p>
+                <h3>CLI and URL scheme</h3>
+                <p class="card-description">lanfi-cli parses scan.json in scripts, and lanfi://tab/protocols opens the right tab from a shortcut or the terminal.</p>
               </div>
             </article>
 
             <article class="details-card details-card--sea" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="14" width="18" height="6" rx="2"></rect><path d="M7 7.5h.01M7 17h.01"></path><path d="M11 7.5h6M11 17h6"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>Удалённые сенсоры</h3>
-                <p class="card-description">До&nbsp;точки не&nbsp;дотянуться? Снимите скан с&nbsp;другого Mac по&nbsp;SSH. Нужен только авторизованный ключ.</p>
+                <h3>Remote sensors</h3>
+                <p class="card-description">Can't reach the spot? Capture a scan from another Mac over SSH. An authorized key is all you need.</p>
               </div>
             </article>
 
             <article class="details-card details-card--tide" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M3.5 12h17M12 3.5c2.3 2.3 3.5 5.3 3.5 8.5S14.3 18.2 12 20.5c-2.3-2.3-3.5-5.3-3.5-8.5S9.7 5.8 12 3.5Z"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>Пять языков</h3>
-                <p class="card-description">Английский, немецкий, французский, русский и&nbsp;упрощённый китайский.</p>
+                <h3>Five languages</h3>
+                <p class="card-description">English, German, French, Russian and Simplified Chinese.</p>
               </div>
             </article>
 
             <article class="details-card details-card--fog" data-reveal>
               <svg class="details-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"></path></svg>
               <div class="details-card-compact-copy">
-                <h3>Тёмная и&nbsp;светлая</h3>
-                <p class="card-description">Тема берётся из&nbsp;системы. Таблица и&nbsp;графики читаются в&nbsp;обеих.</p>
+                <h3>Dark and light</h3>
+                <p class="card-description">The theme follows the system. Tables and charts stay readable in both.</p>
               </div>
             </article>
           </div>
@@ -303,11 +309,11 @@
         <div class="container final-cta-inner">
           <img class="final-cta-icon" src="assets/lanfi-icon.png" alt="" width="126" height="126" loading="lazy" decoding="async" aria-hidden="true">
           <div class="final-cta-copy">
-            <h2 id="cta-title">Попробуйте LanFi<br>на&nbsp;своём Mac.</h2>
-            <p class="section-description">Скачайте образ или поставьте через Homebrew — аккаунт не&nbsp;нужен, телеметрии нет. Сборки ad‑hoc, поэтому при&nbsp;первом запуске может понадобиться «Открыть» из&nbsp;контекстного меню.</p>
+            <h2 id="cta-title">Try LanFi<br>on&nbsp;your Mac.</h2>
+            <p class="section-description">Download the image or install with Homebrew — no account, no telemetry. Builds are ad-hoc signed, so the first launch may need Open from the context menu.</p>
           </div>
           <div class="final-actions">
-            <a class="button button-primary button-large" href="https://github.com/zheltukheen/lanfi/releases/latest/download/LanFi.dmg">Скачать для&nbsp;Mac</a>
+            <a class="button button-primary button-large" href="https://github.com/zheltukheen/lanfi/releases/latest/download/LanFi.dmg">Download for&nbsp;Mac</a>
             <a class="button button-secondary button-large" href="https://github.com/zheltukheen/lanfi">
               <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.49 0-.24-.01-1.05-.01-1.91-2.78.62-3.37-1.2-3.37-1.2-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.95c.85 0 1.69.12 2.49.34 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"></path></svg>
               GitHub
@@ -315,24 +321,24 @@
           </div>
           <div class="install-grid">
             <article class="install-card">
-              <h3>Образ .dmg</h3>
-              <p>Скачайте, перенесите LanFi в&nbsp;«Программы» и&nbsp;разрешите доступ к&nbsp;геолокации — без него macOS скрывает имена сетей.</p>
-              <p class="install-meta">Универсальная сборка · SHA‑256 в&nbsp;релизе</p>
+              <h3>.dmg image</h3>
+              <p>Download, move LanFi to Applications and allow location access — without it macOS hides network names.</p>
+              <p class="install-meta">Universal build · SHA‑256 in the release</p>
               <a class="install-link" href="https://github.com/zheltukheen/lanfi/releases/latest/download/LanFi.dmg">
-                Скачать .dmg
+                Download .dmg
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0 4-4m-4 4-4-4"></path><path d="M5 19h14"></path></svg>
               </a>
             </article>
             <article class="install-card">
               <h3>Homebrew</h3>
-              <p>Если Homebrew уже установлен — три команды в&nbsp;терминале.</p>
+              <p>If Homebrew is installed, three commands in the terminal.</p>
               <pre class="install-code"><code>brew tap zheltukheen/lanfi \
   https://github.com/zheltukheen/lanfi
 brew trust zheltukheen/lanfi
 brew install --cask lanfi</code></pre>
             </article>
           </div>
-          <p class="final-requirement">Требуется macOS&nbsp;13+ · Apple&nbsp;Silicon и&nbsp;Intel · FSL‑1.1‑ALv2</p>
+          <p class="final-requirement">Requires macOS&nbsp;13+ · Apple&nbsp;Silicon and&nbsp;Intel · FSL‑1.1‑ALv2</p>
         </div>
       </section>
     </main>
@@ -341,34 +347,34 @@ brew install --cask lanfi</code></pre>
       <div class="footer-inner">
         <div class="footer-main">
           <div class="footer-group">
-            <h2 class="footer-heading">Проект</h2>
+            <h2 class="footer-heading">Project</h2>
             <a class="footer-link" href="https://github.com/zheltukheen/lanfi">GitHub</a>
-            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/releases/latest">Релизы</a>
-            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/issues">Проблемы</a>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/releases/latest">Releases</a>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/issues">Issues</a>
             <a class="footer-link" href="https://github.com/zheltukheen/lanfi/pulls">Pull requests</a>
           </div>
           <div class="footer-group">
-            <h2 class="footer-heading">Документы</h2>
+            <h2 class="footer-heading">Documents</h2>
             <a class="footer-link" href="https://github.com/zheltukheen/lanfi#readme">README</a>
-            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/PRIVACY.md">Конфиденциальность</a>
-            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/LICENSE">Лицензия</a>
-            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/CHANGELOG.md">Изменения</a>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/PRIVACY.md">Privacy</a>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/LICENSE">License</a>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/CHANGELOG.md">Changelog</a>
           </div>
           <div class="footer-group">
-            <h2 class="footer-heading">Установка</h2>
-            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/releases/latest/download/LanFi.dmg">Скачать .dmg</a>
+            <h2 class="footer-heading">Install</h2>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/releases/latest/download/LanFi.dmg">Download .dmg</a>
             <a class="footer-link" href="https://github.com/zheltukheen/lanfi#install">Homebrew</a>
             <a class="footer-link" href="https://github.com/zheltukheen/lanfi#cli-and-automation">CLI</a>
-            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/docs/DISTRIBUTION.md">Подпись и нотаризация</a>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/docs/DISTRIBUTION.md">Signing and notarization</a>
           </div>
           <div class="footer-group footer-group--author">
             <img class="footer-wordmark" src="assets/lanfi-icon.png" alt="" width="43" height="43" loading="lazy" decoding="async" aria-hidden="true">
-            <a class="footer-link" href="https://github.com/zheltukheen">Автор</a>
+            <a class="footer-link" href="https://github.com/zheltukheen">Author</a>
           </div>
         </div>
         <div class="footer-legal">
-          <p><span>LanFi</span> — 2025–2026, zheltukheen и&nbsp;участники проекта.</p>
-          <p>Apple, Mac и&nbsp;macOS — товарные знаки Apple Inc. Wi‑Fi, WPA2 и&nbsp;WPA3 — товарные знаки соответствующих владельцев. LanFi — независимый проект и&nbsp;не&nbsp;связан с&nbsp;Apple и&nbsp;Wi‑Fi Alliance.</p>
+          <p><span>LanFi</span> — 2025–2026, zheltukheen and project contributors.</p>
+          <p>Apple, Mac and macOS are trademarks of Apple Inc. Wi‑Fi, WPA2 and WPA3 are trademarks of their respective owners. LanFi is an independent project and is not affiliated with Apple or the Wi‑Fi Alliance.</p>
         </div>
       </div>
     </footer>
