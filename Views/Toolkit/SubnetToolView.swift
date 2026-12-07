@@ -88,10 +88,10 @@ struct SubnetToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Details")
-                detailRow("Total addresses", "\(subnet.totalAddresses)")
-                detailRow("Usable hosts", "\(subnet.usableHosts)")
-                detailRow("Prefix length", "/\(subnet.prefixLength)")
-                detailRow("Network class", classLabel(subnet))
+                InspectorRow("Total addresses", "\(subnet.totalAddresses)")
+                InspectorRow("Usable hosts", "\(subnet.usableHosts)")
+                InspectorRow("Prefix length", "/\(subnet.prefixLength)")
+                InspectorRow("Network class", classLabel(subnet))
                 Divider()
                 Text(
                     "A /31 is treated as a point-to-point link with two usable addresses; a /32 has one."
@@ -99,18 +99,6 @@ struct SubnetToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
             }
-        }
-    }
-
-    private func detailRow(_ title: LocalizedStringKey, _ value: String) -> some View {
-        HStack {
-            Text(title)
-                .font(.caption)
-                .foregroundColor(.secondary)
-            Spacer()
-            Text(value)
-                .font(.caption.monospaced())
-                .textSelection(.enabled)
         }
     }
 

@@ -2475,6 +2475,15 @@
 "Minimum signal" = "Mindestsignal";
 "Quick Filters" = "Schnellfilter";
 "Saved filter rules" = "Gespeicherte Filterregeln";
+"Filter query" = "Filterabfrage";
+"Type field:value conditions joined with AND/OR; parentheses group them. Example: band:5G AND rssi:>-60" = "field:value-Bedingungen mit AND/OR verknüpfen; Klammern gruppieren sie. Beispiel: band:5G AND rssi:>-60";
+"Save query as a filter" = "Abfrage als Filter sichern";
+"Only a query with one connective can be saved as rows." = "Nur eine Abfrage mit einer Verknüpfung lässt sich als Regeln sichern.";
+"Unknown filter field “%@” at character %ld" = "Unbekanntes Filterfeld „%@“ an Zeichen %ld";
+"Missing value for “%@” at character %ld" = "Wert für „%@“ an Zeichen %ld fehlt";
+"Unexpected “%@” at character %ld" = "Unerwartet: „%@“ an Zeichen %ld";
+"Expected a condition at character %ld" = "Bedingung an Zeichen %ld erwartet";
+"Unbalanced parenthesis at character %ld" = "Klammer an Zeichen %ld nicht geschlossen";
 "Visible networks / networks in the scan" = "Sichtbare Netze / Netze im Scan";
 
 "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one." = "Speichern Sie den sichtbaren Scan unter einem Namen und vergleichen Sie zwei davon. A ist der ältere Scan, B der neuere.";
@@ -3296,3 +3305,113 @@
 "Switch bottom panel" = "Untere Leiste wechseln";
 "Live capture" = "Live-Erfassung";
 "Open help" = "Hilfe öffnen";
+"Starting LanFi..." = "LanFi wird gestartet...";
+"What's New" = "Was ist neu";
+"What's new in this build" = "Neu in dieser Version";
+"Open source" = "Open Source";
+"Bundled with this build" = "In dieser Version enthalten";
+"Provided by macOS" = "Von macOS bereitgestellt";
+"settings.keywords.openSource" = "lizenzen, lizenz, drittanbieter, namensnennung, sparkle, wireless-regdb";
+"Gateway latency" = "Gateway-Latenz";
+"No reference yet" = "Noch keine Referenz";
+"Stale reference" = "Veraltete Referenz";
+"Within reference" = "Innerhalb der Referenz";
+"Outside reference" = "Außerhalb der Referenz";
+"A reading inside the reference is not a general network-health verdict." = "Ein Wert innerhalb der Referenz ist kein allgemeines Urteil über die Netzwerkgesundheit.";
+"A reference needs %lld readings on this network; the comparison appears once they are recorded." = "Eine Referenz braucht %lld Messungen in diesem Netzwerk; der Vergleich erscheint, sobald sie erfasst sind.";
+"The reference is %@ old; a newer reading starts a new one." = "Die Referenz ist %@ alt; eine neuere Messung beginnt eine neue.";
+"Reference %@–%@ ms · %lld readings · %@ old" = "Referenz %@–%@ ms · %lld Messungen · %@ alt";
+"Recurring · %lld days" = "Wiederkehrend · %lld Tage";
+"Problem history" = "Problemverlauf";
+"Check next" = "Als Nächstes prüfen";
+"No problems recorded yet." = "Noch keine Probleme erfasst.";
+"%lld samples · %lld events" = "%lld Messungen · %lld Ereignisse";
+"Diagnostics report recorded" = "Diagnosebericht erfasst";
+"Follow-up: %lld samples, %lld events" = "Nachbeobachtung: %lld Messungen, %lld Ereignisse";
+"Follow-up pending" = "Nachbeobachtung läuft";
+"AP Radar" = "AP-Radar";
+"Pulse audio" = "Pulston";
+"Stale — no reading for %@" = "Veraltet — seit %@ keine Messung";
+"One pulse every %@ s" = "Ein Impuls alle %@ s";
+"Radar" = "Radar";
+"Track this access point with the radar" = "Diesen Zugangspunkt mit dem Radar verfolgen";
+"Signal smoothing" = "Signalglättung";
+"Exponential average" = "Exponentieller Mittelwert";
+"Hysteresis EMA" = "Hysterese-EMA";
+"Kalman filter" = "Kalman-Filter";
+"Smooths the RSSI readout in the AP radar and the client locator. The exponential average reacts fastest; hysteresis ignores small wobble but follows a real move; the Kalman filter is the steadiest and lags a step change." = "Glättet den RSSI-Wert im AP-Radar und im Client-Locator. Der exponentielle Mittelwert reagiert am schnellsten; die Hysterese ignoriert kleines Zittern, folgt aber einer echten Bewegung; der Kalman-Filter ist am ruhigsten und hinkt einem Sprung hinterher.";
+
+"Change" = "Änderung";
+
+"Changed" = "Geändert";
+
+"Compare Networks…" = "Netzwerke vergleichen…";
+
+"Compare networks" = "Netzwerke vergleichen";
+
+"Could not export the Markdown report" = "Markdown-Bericht konnte nicht exportiert werden";
+
+"Device %lld" = "Gerät %lld";
+
+"Differences" = "Unterschiede";
+
+"Export Anonymized Report as Markdown…" = "Anonymisierten Bericht als Markdown exportieren…";
+
+"Export Combined Report as Markdown…" = "Gesamtbericht als Markdown exportieren…";
+
+"Export aggregate heatmap…" = "Aggregat-Heatmap exportieren…";
+
+"Field" = "Feld";
+
+"Marginal" = "Grenzwertig";
+
+"Network %lld" = "Netzwerk %lld";
+
+"Network A" = "Netzwerk A";
+
+"Network B" = "Netzwerk B";
+
+"No decoded-field differences between these networks." = "Keine Unterschiede bei dekodierten Feldern zwischen diesen Netzwerken.";
+
+"Not enough data yet: enable the connectivity check or run a speed test." = "Noch nicht genug Daten: Aktivieren Sie die Verbindungsprüfung oder führen Sie einen Geschwindigkeitstest aus.";
+
+"Only A" = "Nur A";
+
+"Only B" = "Nur B";
+
+"Only fields whose values differ are listed." = "Nur Felder mit unterschiedlichen Werten werden angezeigt.";
+
+"Pick two networks to compare." = "Wählen Sie zwei Netzwerke zum Vergleichen.";
+
+"Save where the energy sits across frequency and signal strength" = "Speichert, wo die Energie über Frequenz und Signalstärke liegt";
+
+"Suits" = "Geeignet";
+
+"Workload" = "Auslastung";
+
+"Network Compare" = "Netzwerkvergleich";
+
+"Create rule…" = "Regel erstellen…";
+
+"Advisory" = "Hinweis";
+"Advisory rules" = "Hinweisregeln";
+"No advisory rules" = "Keine Hinweisregeln";
+"Marks matching sockets; does not filter packets." = "Markiert passende Sockets; filtert keine Pakete.";
+
+"%lld sockets match an advisory rule" = "%lld Sockets entsprechen einer Hinweisregel";
+"%lld processes match an advisory rule" = "%lld Prozesse entsprechen einer Hinweisregel";
+
+"Create an advisory rule from this row" = "Hinweisregel aus dieser Zeile erstellen";
+
+"Block application “%@”" = "App „%@“ blockieren";
+"Block process “%@”" = "Prozess „%@“ blockieren";
+"Block PID %lld" = "PID %lld blockieren";
+"Block port %@" = "Port %@ blockieren";
+"Block host %@" = "Host %@ blockieren";
+"Block user “%@”" = "Benutzer „%@“ blockieren";
+"Added rule: %@ %@" = "Regel hinzugefügt: %@ %@";
+
+"Export pf anchor…" = "pf-Anker exportieren…";
+"Exported %lld pf rules (%lld stay advisory)" = "%lld pf-Regeln exportiert (%lld bleiben Hinweise)";
+"Could not write the pf anchor file." = "Die pf-Ankerdatei konnte nicht geschrieben werden.";
+"pf can match hosts, ports and users, not applications. The file is loaded by you, not by LanFi." = "pf kann Hosts, Ports und Benutzer abgleichen, keine Apps. Die Datei laden Sie selbst, nicht LanFi.";

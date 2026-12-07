@@ -3,12 +3,24 @@ import SwiftUI
 
 struct NetworkInspectorView: View {
     @ObservedObject var viewModel: AnalyzerViewModel
+    /// G24: the access point the radar sheet is following, if any.
+    @State private var radarTarget: RadarTarget?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Network Details").font(.headline)
+                Text("Network Details").font(Theme.Typography.cardTitle)
                 Spacer()
+                Button {
+                    guard let network = viewModel.selectedNetwork else { return }
+                    radarTarget = RadarTarget(
+                        bssid: network.bssid, ssid: viewModel.displayName(for: network))
+                } label: {
+                    Label("Radar", systemImage: "dot.radiowaves.left.and.right")
+                }
+                .controlSize(.small)
+                .disabled((viewModel.selectedNetwork?.bssid.isEmpty ?? true))
+                .help("Track this access point with the radar")
             }
             .padding()
             .background(Material.bar)
@@ -50,7 +62,7 @@ struct NetworkInspectorView: View {
 
                                     if network.bssid == viewModel.currentConnectedBSSID {
                                         Image(systemName: "checkmark.circle.fill")
-                                            .foregroundColor(.green)
+                                            .foregroundColor(AppPalette.ok)
                                             .help("Currently Connected")
                                     }
                                 }
@@ -277,6 +289,9 @@ struct NetworkInspectorView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+        }
+        .sheet(item: $radarTarget) { target in
+            RadarView(target: target) { radarTarget = nil }
         }
     }
 

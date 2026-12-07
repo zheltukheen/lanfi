@@ -200,11 +200,12 @@ extension AnalyzerViewModel {
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 22))
         field.stringValue = "Workspace"
         let alert = NSAlert()
-        alert.messageText = "Save workspace profile"
-        alert.informativeText = "Save filters, bands, columns, coloring rules and custom filters."
+        alert.messageText = String(localized: "Save workspace profile")
+        alert.informativeText = String(
+            localized: "Save filters, bands, columns, coloring rules and custom filters.")
         alert.accessoryView = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Save"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         if alert.runModal() == .alertFirstButtonReturn {
             saveWorkspaceProfile(named: field.stringValue)
         }

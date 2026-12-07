@@ -13,7 +13,7 @@ struct RemoteCaptureSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-            Text("Remote capture · \(sensor.name)").font(.headline)
+            Text("Remote capture · \(sensor.name)").font(Theme.Typography.cardTitle)
             Text("Runs tcpdump on the remote Mac over SSH. Requires key-based login and passwordless sudo for tcpdump.")
                 .font(.caption)
                 .foregroundColor(.secondary)
@@ -31,12 +31,12 @@ struct RemoteCaptureSheet: View {
             }
             .formStyle(.grouped)
             if let errorMessage {
-                Text(errorMessage).font(.caption).foregroundColor(.red).textSelection(.enabled)
+                Text(errorMessage).font(.caption).foregroundColor(AppPalette.danger).textSelection(.enabled)
             }
             if let savedURL {
                 Label("Saved \(savedURL.lastPathComponent)", systemImage: "checkmark.circle.fill")
                     .font(.caption)
-                    .foregroundColor(.green)
+                    .foregroundColor(AppPalette.ok)
                 Button("Reveal") { NSWorkspace.shared.activateFileViewerSelecting([savedURL]) }
             }
             HStack {

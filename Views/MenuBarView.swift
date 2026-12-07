@@ -37,7 +37,7 @@ struct MenuBarView: View {
             alerts
 
             HStack(alignment: .firstTextBaseline) {
-                Text("LanFi").font(.headline)
+                Text("LanFi").font(Theme.Typography.cardTitle)
                 Spacer()
                 Text("\(viewModel.networks.count) networks")
                     .font(.caption)
@@ -122,31 +122,20 @@ struct MenuBarView: View {
         if !viewModel.menuBarAlerts.isEmpty {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 ForEach(viewModel.menuBarAlerts.prefix(3)) { alert in
-                    HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
-                        Image(
-                            systemName: alert.severity == .critical
-                                ? "exclamationmark.triangle.fill"
-                                : alert.severity == .warning
-                                    ? "exclamationmark.circle.fill" : "info.circle.fill"
-                        )
-                        .foregroundColor(
-                            alert.severity == .critical
-                                ? AppPalette.danger
-                                : alert.severity == .warning ? AppPalette.warning : AppPalette.info)
-                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                            Text(alert.title).font(.caption.bold())
-                            Text(alert.detail)
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                                .lineLimit(2)
-                        }
-                    }
+                    AppBanner(
+                        Text(alert.detail),
+                        title: Text(alert.title),
+                        tone: alert.severity == .critical
+                            ? BannerTone.danger
+                            : alert.severity == .warning ? .warning : .info,
+                        icon: alert.severity == .critical
+                            ? "exclamationmark.triangle.fill"
+                            : alert.severity == .warning
+                                ? "exclamationmark.circle.fill" : "info.circle.fill"
+                    )
                 }
             }
             .padding(DesignToken.Spacing.small)
-            .background(
-                DesignToken.Surface.warningFill,
-                in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
         }
     }
 

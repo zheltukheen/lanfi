@@ -58,7 +58,7 @@ struct ProtocolsView: View {
                     .foregroundColor(.accentColor)
                 HStack(spacing: DesignToken.Spacing.small) {
                     Text(profile.title)
-                        .font(.title3.bold())
+                        .font(Theme.Typography.heading)
                         .lineLimit(1)
                     bandBadge(profile.band)
                 }
@@ -91,24 +91,14 @@ struct ProtocolsView: View {
     }
 
     private func warningsView(_ warnings: [String]) -> some View {
-        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-            Label(
-                "\(warnings.count) protocol warning\(warnings.count == 1 ? "" : "s")",
-                systemImage: "exclamationmark.triangle"
-            )
-            .font(.caption.bold())
-            .foregroundColor(.orange)
-            ForEach(warnings.prefix(3), id: \.self) { warning in
-                Text(warning)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-            }
-        }
-        .padding(DesignToken.Spacing.compact)
+        AppBanner(
+            Text(warnings.prefix(3).joined(separator: "\n")),
+            title: Text("\(warnings.count) protocol warning\(warnings.count == 1 ? "" : "s")"),
+            tone: .warning,
+            icon: "exclamationmark.triangle",
+            actions: { EmptyView() }
+        )
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DesignToken.Surface.warningFill)
-        .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
     }
 
     // MARK: - No selection
@@ -118,7 +108,7 @@ struct ProtocolsView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Protocols overview")
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                     Text(
                         "All \(coverage.networkCount) visible networks are summarised here. Select a row to inspect one network in seven protocol blocks."
                     )
@@ -128,14 +118,16 @@ struct ProtocolsView: View {
 
                 HStack(spacing: DesignToken.Spacing.compact) {
                     coverageCard("Networks", value: "\(coverage.networkCount)", tint: .accentColor)
-                    coverageCard("6 GHz", value: "\(coverage.sixGHzCount)", tint: .purple)
-                    coverageCard("Wi-Fi 7", value: "\(coverage.wiFi7Count)", tint: .blue)
-                    coverageCard("PMF", value: "\(coverage.pmfCount)", tint: .green)
-                    coverageCard("WPS", value: "\(coverage.wpsCount)", tint: coverage.wpsCount > 0 ? .orange : .green)
+                    coverageCard("6 GHz", value: "\(coverage.sixGHzCount)", tint: AppPalette.info)
+                    coverageCard("Wi-Fi 7", value: "\(coverage.wiFi7Count)", tint: AppPalette.info)
+                    coverageCard("PMF", value: "\(coverage.pmfCount)", tint: AppPalette.ok)
+                    coverageCard(
+                        "WPS", value: "\(coverage.wpsCount)",
+                        tint: coverage.wpsCount > 0 ? AppPalette.warning : AppPalette.ok)
                     coverageCard(
                         "Open networks",
                         value: "\(coverage.openCount)",
-                        tint: coverage.openCount > 0 ? .red : .green
+                        tint: coverage.openCount > 0 ? AppPalette.danger : AppPalette.ok
                     )
                 }
 
@@ -144,36 +136,29 @@ struct ProtocolsView: View {
                         title: "PHY generations",
                         subtitle: "Highest advertised 802.11 mode",
                         values: coverage.generationCounts,
-                        tint: .blue
+                        tint: AppPalette.info
                     )
                     distributionCard(
                         title: "Security modes",
                         subtitle: "Networks by advertised security",
                         values: coverage.securityCounts,
-                        tint: .green
+                        tint: AppPalette.ok
                     )
                     distributionCard(
                         title: "Bands",
                         subtitle: "Observed spectrum",
                         values: coverage.bandCounts,
-                        tint: .orange
+                        tint: AppPalette.warning
                     )
                 }
 
-                VStack(spacing: DesignToken.Spacing.small) {
-                    Image(systemName: "square.stack.3d.up")
-                        .font(Theme.Typography.emptyStateIcon)
-                        .foregroundColor(Theme.Surface.emptyStateGlyph)
-                    Text("Select a network to inspect its protocol blocks")
-                        .font(.headline)
-                    Text(
+                AppEmptyState(
+                    icon: "square.stack.3d.up",
+                    title: Text("Select a network to inspect its protocol blocks"),
+                    message: Text(
                         "Radio, security, roaming, spectrum, network format and vendor capabilities are decoded separately."
                     )
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 480)
-                }
+                )
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, DesignToken.Layout.contentPadding)
             }
@@ -187,7 +172,7 @@ struct ProtocolsView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
             Text(value)
-                .font(.title3.bold())
+                .font(Theme.Typography.heading)
                 .foregroundColor(tint)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -232,20 +217,14 @@ struct ProtocolsView: View {
     }
 
     private func bandBadge(_ band: WiFiBand) -> some View {
-        Text(band.label)
-            .font(.caption2.bold())
-            .padding(.horizontal, DesignToken.Spacing.tight)
-            .padding(.vertical, DesignToken.Spacing.hairline)
-            .foregroundColor(bandColor(band))
-            .background(bandColor(band).opacity(0.12))
-            .clipShape(Capsule())
+        AppBadge(text: band.label, color: bandColor(band), style: .pill)
     }
 
     private func bandColor(_ band: WiFiBand) -> Color {
         switch band {
-        case .band24: return .orange
-        case .band5: return .blue
-        case .band6: return .purple
+        case .band24: return AppPalette.warning
+        case .band5: return AppPalette.info
+        case .band6: return AppPalette.info
         case .unknown: return .gray
         }
     }
@@ -261,7 +240,7 @@ private struct ProtocolBlockCard: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack(spacing: DesignToken.Spacing.micro) {
                 Text(String(format: "%02d", index))
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .font(Theme.Typography.codeSmall)
                     .foregroundColor(.secondary)
                 Image(systemName: block.systemImage)
                     .foregroundColor(statusColor)
@@ -317,20 +296,20 @@ private struct ProtocolBlockCard: View {
 
     private var statusColor: Color {
         switch block.status {
-        case .good: return .green
-        case .info: return .blue
-        case .warning: return .orange
-        case .critical: return .red
+        case .good: return AppPalette.ok
+        case .info: return AppPalette.info
+        case .warning: return AppPalette.warning
+        case .critical: return AppPalette.danger
         case .unknown: return .gray
         }
     }
 
     private func factColor(_ status: ProtocolFactStatus) -> Color {
         switch status {
-        case .good: return .green
-        case .info: return .blue
-        case .warning: return .orange
-        case .critical: return .red
+        case .good: return AppPalette.ok
+        case .info: return AppPalette.info
+        case .warning: return AppPalette.warning
+        case .critical: return AppPalette.danger
         case .unknown: return .gray
         }
     }

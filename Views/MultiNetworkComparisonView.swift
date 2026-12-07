@@ -9,7 +9,7 @@ struct MultiNetworkComparisonView: View {
             HStack {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("\(selected.count) networks selected")
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                     Text("Side-by-side comparison of the current selection.")
                         .font(.caption)
                         .foregroundColor(.secondary)

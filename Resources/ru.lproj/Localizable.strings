@@ -2512,6 +2512,15 @@
 "Minimum signal" = "Минимальный сигнал";
 "Quick Filters" = "Быстрые фильтры";
 "Saved filter rules" = "Сохранённые правила фильтра";
+"Filter query" = "Запрос фильтра";
+"Type field:value conditions joined with AND/OR; parentheses group them. Example: band:5G AND rssi:>-60" = "Условия field:value через AND/OR; скобки группируют их. Пример: band:5G AND rssi:>-60";
+"Save query as a filter" = "Сохранить запрос как фильтр";
+"Only a query with one connective can be saved as rows." = "Сохранить как правила можно только запрос с одной связкой.";
+"Unknown filter field “%@” at character %ld" = "Неизвестное поле фильтра «%@», символ %ld";
+"Missing value for “%@” at character %ld" = "Нет значения для «%@», символ %ld";
+"Unexpected “%@” at character %ld" = "Неожиданный фрагмент «%@», символ %ld";
+"Expected a condition at character %ld" = "Ожидалось условие, символ %ld";
+"Unbalanced parenthesis at character %ld" = "Незакрытая скобка, символ %ld";
 "Visible networks / networks in the scan" = "Видимые сети / сети в сканировании";
 
 "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one." = "Сохраните видимое сканирование под именем, затем сравните два. A — более старый, B — более новый.";
@@ -3333,3 +3342,113 @@
 "Switch bottom panel" = "Переключить нижнюю панель";
 "Live capture" = "Живой захват";
 "Open help" = "Открыть справку";
+"Starting LanFi..." = "Запуск LanFi...";
+"What's New" = "Что нового";
+"What's new in this build" = "Что нового в этой сборке";
+"Open source" = "Открытый код";
+"Bundled with this build" = "Входит в эту сборку";
+"Provided by macOS" = "Предоставляется macOS";
+"settings.keywords.openSource" = "лицензии, лицензия, сторонние, атрибуция, sparkle, wireless-regdb";
+"Gateway latency" = "Задержка шлюза";
+"No reference yet" = "Эталона пока нет";
+"Stale reference" = "Эталон устарел";
+"Within reference" = "В пределах эталона";
+"Outside reference" = "Вне эталона";
+"A reading inside the reference is not a general network-health verdict." = "Значение в пределах эталона — не общий вердикт о состоянии сети.";
+"A reference needs %lld readings on this network; the comparison appears once they are recorded." = "Эталону нужно %lld измерений в этой сети; сравнение появится, когда они накопятся.";
+"The reference is %@ old; a newer reading starts a new one." = "Эталону %@; более новое измерение начнёт новый.";
+"Reference %@–%@ ms · %lld readings · %@ old" = "Эталон %@–%@ мс · %lld измерений · %@ назад";
+"Recurring · %lld days" = "Повторяется · %lld дней";
+"Problem history" = "История проблем";
+"Check next" = "Что проверить";
+"No problems recorded yet." = "Проблем пока не зафиксировано.";
+"%lld samples · %lld events" = "%lld замеров · %lld событий";
+"Diagnostics report recorded" = "Есть отчёт диагностики";
+"Follow-up: %lld samples, %lld events" = "Наблюдение: %lld замеров, %lld событий";
+"Follow-up pending" = "Наблюдение идёт";
+"AP Radar" = "Радар точки доступа";
+"Pulse audio" = "Звуковой пульс";
+"Stale — no reading for %@" = "Нет данных %@";
+"One pulse every %@ s" = "Пульс каждые %@ с";
+"Radar" = "Радар";
+"Track this access point with the radar" = "Отслеживать эту точку доступа радаром";
+"Signal smoothing" = "Сглаживание сигнала";
+"Exponential average" = "Экспоненциальное среднее";
+"Hysteresis EMA" = "EMA с гистерезисом";
+"Kalman filter" = "Фильтр Калмана";
+"Smooths the RSSI readout in the AP radar and the client locator. The exponential average reacts fastest; hysteresis ignores small wobble but follows a real move; the Kalman filter is the steadiest and lags a step change." = "Сглаживает показания RSSI в радаре AP и локаторе клиента. Экспоненциальное среднее реагирует быстрее всех; гистерезис игнорирует мелкое дрожание, но отслеживает реальное перемещение; фильтр Калмана самый плавный и запаздывает на ступеньке.";
+
+"Change" = "Изменение";
+
+"Changed" = "Изменено";
+
+"Compare Networks…" = "Сравнить сети…";
+
+"Compare networks" = "Сравнение сетей";
+
+"Could not export the Markdown report" = "Не удалось экспортировать отчёт Markdown";
+
+"Device %lld" = "Устройство %lld";
+
+"Differences" = "Различия";
+
+"Export Anonymized Report as Markdown…" = "Экспорт анонимного отчёта в Markdown…";
+
+"Export Combined Report as Markdown…" = "Экспорт сводного отчёта в Markdown…";
+
+"Export aggregate heatmap…" = "Экспорт агрегатной тепловой карты…";
+
+"Field" = "Поле";
+
+"Marginal" = "На грани";
+
+"Network %lld" = "Сеть %lld";
+
+"Network A" = "Сеть A";
+
+"Network B" = "Сеть B";
+
+"No decoded-field differences between these networks." = "Нет различий в декодированных полях между этими сетями.";
+
+"Not enough data yet: enable the connectivity check or run a speed test." = "Пока недостаточно данных: включите проверку подключения или запустите тест скорости.";
+
+"Only A" = "Только A";
+
+"Only B" = "Только B";
+
+"Only fields whose values differ are listed." = "Показаны только поля с различными значениями.";
+
+"Pick two networks to compare." = "Выберите две сети для сравнения.";
+
+"Save where the energy sits across frequency and signal strength" = "Сохранить распределение энергии по частоте и уровню сигнала";
+
+"Suits" = "Подходит";
+
+"Workload" = "Нагрузка";
+
+"Network Compare" = "Сравнение сетей";
+
+"Create rule…" = "Создать правило…";
+
+"Advisory" = "Справочно";
+"Advisory rules" = "Справочные правила";
+"No advisory rules" = "Нет справочных правил";
+"Marks matching sockets; does not filter packets." = "Помечает подходящие сокеты; не фильтрует пакеты.";
+
+"%lld sockets match an advisory rule" = "%lld сокетов соответствуют справочному правилу";
+"%lld processes match an advisory rule" = "%lld процессов соответствуют справочному правилу";
+
+"Create an advisory rule from this row" = "Создать справочное правило из этой строки";
+
+"Block application “%@”" = "Заблокировать приложение «%@»";
+"Block process “%@”" = "Заблокировать процесс «%@»";
+"Block PID %lld" = "Заблокировать PID %lld";
+"Block port %@" = "Заблокировать порт %@";
+"Block host %@" = "Заблокировать хост %@";
+"Block user “%@”" = "Заблокировать пользователя «%@»";
+"Added rule: %@ %@" = "Правило добавлено: %@ %@";
+
+"Export pf anchor…" = "Экспортировать pf-anchor…";
+"Exported %lld pf rules (%lld stay advisory)" = "Экспортировано правил pf: %lld (справочными остались %lld)";
+"Could not write the pf anchor file." = "Не удалось записать файл pf-anchor.";
+"pf can match hosts, ports and users, not applications. The file is loaded by you, not by LanFi." = "pf умеет сопоставлять хосты, порты и пользователей, но не приложения. Файл загружаете вы, а не LanFi.";

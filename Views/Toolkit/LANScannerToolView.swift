@@ -166,21 +166,15 @@ struct LANScannerToolView: View {
     }
 
     private var newDevicesBanner: some View {
-        HStack(spacing: DesignToken.Spacing.small) {
-            Image(systemName: "bell.badge.fill")
-                .foregroundColor(.orange)
+        AppBanner(
             Text(
                 String(
                     format: String(localized: "%lld new devices since the last guarded scan"),
                     model.newMACs.count)
-            )
-            .font(.caption)
-            Spacer()
-        }
-        .padding(DesignToken.Spacing.compact)
-        .background(
-            DesignToken.Surface.warningFill,
-            in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
+            ),
+            tone: .warning,
+            icon: "bell.badge.fill"
+        )
     }
 
     private func summary(_ result: LANScanResult) -> some View {
@@ -220,7 +214,7 @@ struct LANScannerToolView: View {
                 ToolkitCard {
                     HStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: unverified > 0 ? "shield.lefthalf.filled" : "questionmark.circle")
-                            .foregroundColor(.orange)
+                            .foregroundColor(AppPalette.warning)
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             if unverified > 0 {
                                 Text(
@@ -252,30 +246,23 @@ struct LANScannerToolView: View {
     }
 
     private var localNetworkGate: some View {
-        VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
-            HStack(spacing: DesignToken.Spacing.micro) {
-                Image(systemName: "lock.shield.fill")
-                    .foregroundColor(.orange)
-                Text("Local Network access may be off")
-                    .font(.caption.weight(.semibold))
-            }
+        AppBanner(
             Text(
                 "An empty ARP table usually means macOS is hiding it. Without this permission the sweep can only return bare addresses. Allow LanFi under Privacy & Security → Local Network, then rescan."
-            )
-            .font(.caption2)
-            .foregroundColor(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: DesignToken.Spacing.small) {
-                AppButton("Open Settings") { LocalNetworkAccess.openSettings() }
-                AppButton("Request access") { LocalNetworkAccess.request() }
-                AppButton("Rescan", tone: .primary, isEnabled: !model.isScanning) { model.scan() }
+            ),
+            title: Text("Local Network access may be off"),
+            tone: .warning,
+            icon: "lock.shield.fill",
+            actions: {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    AppButton("Open Settings") { LocalNetworkAccess.openSettings() }
+                    AppButton("Request access") { LocalNetworkAccess.request() }
+                    AppButton("Rescan", tone: .primary, isEnabled: !model.isScanning) {
+                        model.scan()
+                    }
+                }
             }
-        }
-        .padding(DesignToken.Spacing.compact)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            DesignToken.Surface.warningFill,
-            in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
+        )
     }
 
     private func devicesTable(_ result: LANScanResult) -> some View {
@@ -382,10 +369,8 @@ struct LANScannerToolView: View {
                     .font(.caption)
                     .lineLimit(1)
                 if device.isNew {
-                    Text("NEW")
-                        .font(DesignToken.Typography.micro)
-                        .padding(.horizontal, DesignToken.Spacing.tight)
-                        .background(DesignToken.Surface.tintFill(AppPalette.warning), in: Capsule())
+                    AppBadge(
+                        text: String(localized: "NEW"), color: AppPalette.warning, style: .pill)
                 }
             }
         case "hostname":
@@ -460,23 +445,19 @@ struct LANScannerToolView: View {
                 SectionLabel("Device")
                 if let device {
                     Text(device.displayName)
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                     Text(device.ip)
                         .font(.caption.monospaced())
                         .foregroundColor(.secondary)
                     if device.isGateway {
-                        Text("Gateway")
-                            .font(.caption2)
-                            .padding(.horizontal, DesignToken.Spacing.tight)
-                            .padding(.vertical, DesignToken.Spacing.hairline)
-                            .background(DesignToken.Surface.selectionFill, in: Capsule())
+                        AppBadge(
+                            text: String(localized: "Gateway"), color: .accentColor, style: .pill,
+                            labelColor: .primary)
                     }
                     if device.isThisMac {
-                        Text("This Mac")
-                            .font(.caption2)
-                            .padding(.horizontal, DesignToken.Spacing.tight)
-                            .padding(.vertical, DesignToken.Spacing.hairline)
-                            .background(DesignToken.Surface.tintFill(AppPalette.ok), in: Capsule())
+                        AppBadge(
+                            text: String(localized: "This Mac"), color: AppPalette.ok, style: .pill,
+                            labelColor: .primary)
                     }
                     Divider()
                     InspectorRow(
@@ -508,7 +489,7 @@ struct LANScannerToolView: View {
                                     ? "checkmark.shield.fill" : "shield.lefthalf.filled"
                             )
                             .font(.caption2)
-                            .foregroundColor(model.isAuthorized(device) ? AppPalette.ok : .orange)
+                            .foregroundColor(model.isAuthorized(device) ? AppPalette.ok : AppPalette.warning)
                             Text(
                                 model.isAuthorized(device)
                                     ? "Trusted device" : "Not verified yet"

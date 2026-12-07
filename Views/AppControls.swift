@@ -167,7 +167,7 @@ struct AppListRow: View {
                         .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                 } else if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 12))
+                        .font(Theme.Typography.caption)
                         .frame(width: 17)
                 }
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
@@ -191,13 +191,11 @@ struct AppListRow: View {
                         .accessibilityHidden(true)
                 }
                 if let trailingText {
-                    Text(trailingText)
-                        .font(DesignToken.Typography.badge)
-                        .padding(.horizontal, DesignToken.Spacing.tight)
-                        .padding(.vertical, DesignToken.Spacing.hairline)
-                        .background(
-                            (isSelected ? Color.white.opacity(0.2) : Color.secondary.opacity(0.12)),
-                            in: Capsule())
+                    AppBadge(
+                        text: trailingText,
+                        color: isSelected ? .white : .secondary,
+                        style: .pill,
+                        labelColor: isSelected ? .white : .secondary)
                 }
             }
             .padding(.horizontal, DesignToken.Spacing.small)
@@ -275,15 +273,34 @@ struct AppDisclosureGroup<Label: View, Content: View>: View {
 struct AppSearchField: View {
     let placeholder: LocalizedStringKey
     @Binding var text: String
+    /// The screen's own focus state, so a palette or a toolbar can focus the
+    /// field without rebuilding it.
+    var focus: FocusState<Bool>.Binding?
+    /// A single toolbar row instead of a 44 pt sidebar field.
+    var isCompact: Bool
+    var onSubmit: (() -> Void)?
+
+    init(
+        placeholder: LocalizedStringKey,
+        text: Binding<String>,
+        focus: FocusState<Bool>.Binding? = nil,
+        isCompact: Bool = false,
+        onSubmit: (() -> Void)? = nil
+    ) {
+        self.placeholder = placeholder
+        self._text = text
+        self.focus = focus
+        self.isCompact = isCompact
+        self.onSubmit = onSubmit
+    }
 
     var body: some View {
         HStack(spacing: DesignToken.Spacing.tight) {
             Image(systemName: "magnifyingglass")
                 .font(.caption)
                 .foregroundColor(.secondary)
-            TextField(placeholder, text: $text)
-                .textFieldStyle(.plain)
-                .font(.callout)
+                .accessibilityHidden(true)
+            input
             if !text.isEmpty {
                 Button {
                     text = ""
@@ -295,11 +312,27 @@ struct AppSearchField: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, DesignToken.Spacing.small)
-        .frame(height: DesignToken.Toolbar.height)
+        .padding(.horizontal, isCompact ? DesignToken.Spacing.tight : DesignToken.Spacing.small)
+        .frame(height: isCompact ? DesignToken.Layout.compactFieldHeight : DesignToken.Toolbar.height)
         .background(
             DesignToken.Surface.controlFill,
             in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
+    }
+
+    @ViewBuilder
+    private var input: some View {
+        if let focus {
+            field.focused(focus)
+        } else {
+            field
+        }
+    }
+
+    private var field: some View {
+        TextField(placeholder, text: $text)
+            .textFieldStyle(.plain)
+            .font(.callout)
+            .onSubmit { onSubmit?() }
     }
 }
 
@@ -310,10 +343,19 @@ struct AppSearchField: View {
 /// no longer build their own `HStack` + `Divider`, which is why Connections and
 /// Network Monitor used to read as two different apps.
 struct ToolkitHeaderBar<Content: View, Trailing: View>: View {
+    private let title: Text?
+    private let subtitle: Text?
     private let content: Content
     private let trailing: Trailing
 
-    init(@ViewBuilder content: () -> Content, @ViewBuilder trailing: () -> Trailing) {
+    init(
+        title: LocalizedStringKey? = nil,
+        subtitle: Text? = nil,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title.map { Text($0) }
+        self.subtitle = subtitle
         self.content = content()
         self.trailing = trailing()
     }
@@ -321,6 +363,18 @@ struct ToolkitHeaderBar<Content: View, Trailing: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: DesignToken.Spacing.small) {
+                if let title {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                        title.font(Theme.Typography.cardTitle)
+                        if let subtitle {
+                            subtitle
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                    }
+                }
                 content
                 Spacer(minLength: 0)
                 trailing
@@ -339,5 +393,25 @@ struct ToolkitHeaderBar<Content: View, Trailing: View>: View {
 extension ToolkitHeaderBar where Trailing == EmptyView {
     init(@ViewBuilder content: () -> Content) {
         self.init(content: content, trailing: { EmptyView() })
+    }
+}
+
+extension ToolkitHeaderBar where Content == EmptyView {
+    init(
+        title: LocalizedStringKey,
+        subtitle: Text? = nil,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.init(
+            title: title, subtitle: subtitle,
+            content: { EmptyView() }, trailing: trailing)
+    }
+}
+
+extension ToolkitHeaderBar where Content == EmptyView, Trailing == EmptyView {
+    init(title: LocalizedStringKey, subtitle: Text? = nil) {
+        self.init(
+            title: title, subtitle: subtitle,
+            content: { EmptyView() }, trailing: { EmptyView() })
     }
 }

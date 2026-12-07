@@ -91,7 +91,7 @@ struct SurveyValidationCard: View {
                     if let report {
                         Text(report.verdict)
                             .font(.caption.weight(.semibold))
-                            .foregroundColor(report.isPassing ? .green : .orange)
+                            .foregroundColor(report.isPassing ? AppPalette.ok : AppPalette.warning)
                         if let worst = report.worstRegion {
                             Text("Worst: \(worst)")
                                 .font(.caption2)

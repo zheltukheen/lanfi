@@ -16,7 +16,7 @@ struct GPSMapToolView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            headerBar
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                     map
@@ -51,11 +51,9 @@ struct GPSMapToolView: View {
 
     /// The same header strip every toolkit screen uses: controls on the left,
     /// export on the right, one height and one inset.
-    private var header: some View {
-        ToolkitHeaderBar {
+    private var headerBar: some View {
+        ToolkitHeaderBar(title: "GPS map") {
             HStack(spacing: DesignToken.Spacing.small) {
-                Text("GPS map")
-                    .font(.headline)
                 TextField("Trip name", text: $tripName)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 200)
@@ -342,7 +340,7 @@ private struct GPSNetworkMap: NSViewRepresentable {
                     mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
                     as? MKMarkerAnnotationView
                     ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: identifier)
-                view.markerTintColor = .systemBlue
+                view.markerTintColor = NSColor(AppPalette.info)
                 view.glyphImage = NSImage(systemSymbolName: "location.fill", accessibilityDescription: nil)
                 view.annotation = annotation
                 return view

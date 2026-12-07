@@ -66,10 +66,11 @@ struct SSLToolView: View {
             HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
                 Image(systemName: report.expired ? "xmark.shield.fill" : "lock.shield.fill")
                     .font(Theme.Typography.verdictGlyph)
-                    .foregroundColor(report.expired ? .red : (report.trusted ? .green : .orange))
+                    .foregroundColor(
+                        report.expired ? AppPalette.danger : (report.trusted ? AppPalette.ok : AppPalette.warning))
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text(report.trusted ? "Certificate chain is trusted" : "Certificate chain is not trusted")
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                     Text(
                         "\(report.host):\(report.port) · \(report.certificates.count) certificate\(report.certificates.count == 1 ? "" : "s")"
                     )
@@ -78,7 +79,9 @@ struct SSLToolView: View {
                     if let days = report.daysRemaining {
                         Text(days >= 0 ? "\(days) days until expiry" : "Expired \(-days) days ago")
                             .font(.caption.weight(.medium))
-                            .foregroundColor(report.expired ? .red : (report.expiresSoon ? .orange : .secondary))
+                            .foregroundColor(
+                                report.expired
+                                    ? AppPalette.danger : (report.expiresSoon ? AppPalette.warning : .secondary))
                     }
                 }
                 Spacer()

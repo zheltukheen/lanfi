@@ -165,6 +165,14 @@ class AnalyzerViewModel: ObservableObject {
     @Published var filterWiFi7 = true { didSet { requestFilterUpdate(); savePreferences() } }
     @Published var minSignalThreshold: Double = -100 { didSet { requestFilterUpdate(); savePreferences() } }
     @Published var searchText: String = ""
+    /// The structured query typed in the filter bar. It is parsed once per edit
+    /// and applied as its own refinement layer, next to the band chips, the
+    /// signal threshold and the active rule.
+    @Published var filterQueryText: String = "" { didSet { applyFilterQuery() } }
+    @Published var filterQueryError: FilterQueryError?
+    /// Set by `applyFilterQuery` and read by `applyFilters`; it is the parsed
+    /// form of `filterQueryText` for the current edit.
+    var filterQueryExpression: FilterExpression?
     @Published var supportedChannels: [SupportedChannel] = []  // Обрабатывается через debounce в init
 
     @Published var removeAfterInterval: NetworkRemovalInterval = .twoMinutes {

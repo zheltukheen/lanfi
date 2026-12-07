@@ -52,7 +52,7 @@ struct ToolkitMetric: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
             Text(value)
-                .font(.system(.callout, design: .rounded).weight(.semibold))
+                .font(Theme.Typography.metricSmall)
                 .foregroundColor(tint)
                 .textSelection(.enabled)
                 .lineLimit(1)
@@ -67,26 +67,16 @@ struct ToolkitMetric: View {
 
 // MARK: - Empty and error
 
+/// The toolkit's spelling of the app's one empty state. It stays a named type
+/// because 27 tools call it with `LocalizedStringKey`; the layout, glyph size
+/// and message width now come from `AppEmptyState`.
 struct ToolkitEmptyState: View {
     let icon: String
     let title: LocalizedStringKey
     let message: LocalizedStringKey
 
     var body: some View {
-        VStack(spacing: DesignToken.Spacing.medium) {
-            Image(systemName: icon)
-                .font(Theme.Typography.emptyStateIcon)
-                .foregroundColor(Theme.Surface.emptyStateGlyph)
-            Text(title)
-                .font(.headline)
-            Text(message)
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 420)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, DesignToken.Layout.emptyStatePadding)
+        AppEmptyState(icon: icon, title: Text(title), message: Text(message))
     }
 }
 
@@ -94,18 +84,12 @@ struct ToolkitErrorBanner: View {
     let message: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundColor(.orange)
-            Text(message)
-                .font(.caption)
-                .textSelection(.enabled)
-            Spacer()
-        }
-        .padding(DesignToken.Spacing.compact)
-        .background(
-            DesignToken.Surface.warningFill,
-            in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
+        AppBanner(
+            Text(verbatim: message),
+            tone: .danger,
+            icon: "exclamationmark.triangle.fill"
+        )
+        .textSelection(.enabled)
     }
 }
 
@@ -118,13 +102,7 @@ struct ToolkitChips: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             ForEach(items, id: \.self) { item in
-                Text(item)
-                    .font(.caption2)
-                    .textSelection(.enabled)
-                    .padding(.horizontal, DesignToken.Spacing.small)
-                    .padding(.vertical, DesignToken.Spacing.hairline)
-                    .background(Color.accentColor.opacity(0.12), in: Capsule())
-                    .foregroundColor(.primary)
+                AppBadge(text: item, color: .accentColor, style: .pill, labelColor: .primary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -138,29 +116,21 @@ struct ToolkitTypeBadge: View {
     let color: Color
 
     var body: some View {
-        Text(text)
-            .font(.system(size: 10, weight: .semibold, design: .rounded))
-            .textSelection(.enabled)
-            .padding(.horizontal, DesignToken.Spacing.small)
-            .padding(.vertical, DesignToken.Spacing.hairline)
-            .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: DesignToken.Radius.badge))
-            .foregroundColor(color)
+        AppBadge(text: text, color: color, style: .rounded)
     }
 }
 
+/// DNS record badges are a category, not a status, so they stay one declared
+/// table — but every tone comes from `AppPalette`, like the rest of the app.
+/// Ten system hues became four measured roles; the type letter on the badge is
+/// what distinguishes a record, not a fifth shade of blue.
 enum ToolkitTypeColor {
     static func color(for type: DNSRecordType) -> Color {
         switch type {
-        case .a: return .blue
-        case .aaaa: return .cyan
-        case .cname: return .purple
-        case .mx: return .pink
-        case .txt: return .orange
-        case .ns: return .green
-        case .soa: return .red
-        case .srv: return .indigo
-        case .caa: return .brown
-        case .ptr: return .teal
+        case .a, .aaaa, .srv, .ptr: return AppPalette.info
+        case .cname, .ns: return AppPalette.ok
+        case .mx, .txt: return AppPalette.warning
+        case .soa, .caa: return AppPalette.danger
         }
     }
 }

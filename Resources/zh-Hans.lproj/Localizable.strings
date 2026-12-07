@@ -2475,6 +2475,15 @@
 "Minimum signal" = "最低信号";
 "Quick Filters" = "快速筛选";
 "Saved filter rules" = "已保存的筛选规则";
+"Filter query" = "筛选查询";
+"Type field:value conditions joined with AND/OR; parentheses group them. Example: band:5G AND rssi:>-60" = "用 AND/OR 连接 field:value 条件，括号用于分组。例如：band:5G AND rssi:>-60";
+"Save query as a filter" = "将查询保存为筛选器";
+"Only a query with one connective can be saved as rows." = "只有使用一种连接词的查询才能保存为规则。";
+"Unknown filter field “%@” at character %ld" = "未知的筛选字段“%@”，第 %ld 个字符";
+"Missing value for “%@” at character %ld" = "“%@”缺少值，第 %ld 个字符";
+"Unexpected “%@” at character %ld" = "第 %ld 个字符处出现意外的“%@”";
+"Expected a condition at character %ld" = "第 %ld 个字符处应有条件";
+"Unbalanced parenthesis at character %ld" = "第 %ld 个字符处的括号未闭合";
 "Visible networks / networks in the scan" = "可见网络 / 扫描中的网络";
 
 "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one." = "为当前可见扫描命名保存，然后比较其中两个。A 是较早的扫描，B 是较新的。";
@@ -3296,3 +3305,113 @@
 "Switch bottom panel" = "切换底部面板";
 "Live capture" = "实时抓包";
 "Open help" = "打开帮助";
+"Starting LanFi..." = "正在启动 LanFi...";
+"What's New" = "新功能";
+"What's new in this build" = "此版本的新功能";
+"Open source" = "开源";
+"Bundled with this build" = "此版本包含";
+"Provided by macOS" = "由 macOS 提供";
+"settings.keywords.openSource" = "许可证, 第三方, 署名, sparkle, wireless-regdb";
+"Gateway latency" = "网关延迟";
+"No reference yet" = "暂无参考";
+"Stale reference" = "参考已过时";
+"Within reference" = "在参考范围内";
+"Outside reference" = "超出参考范围";
+"A reading inside the reference is not a general network-health verdict." = "参考范围内的读数并不代表整体网络健康状况。";
+"A reference needs %lld readings on this network; the comparison appears once they are recorded." = "参考需要此网络上的 %lld 次测量；记录后才会显示比较。";
+"The reference is %@ old; a newer reading starts a new one." = "参考已 %@；新的读数将开始新的参考。";
+"Reference %@–%@ ms · %lld readings · %@ old" = "参考 %@–%@ 毫秒 · %lld 次测量 · %@前";
+"Recurring · %lld days" = "重复出现 · %lld 天";
+"Problem history" = "问题历史";
+"Check next" = "接下来检查";
+"No problems recorded yet." = "尚未记录问题。";
+"%lld samples · %lld events" = "%lld 次采样 · %lld 个事件";
+"Diagnostics report recorded" = "已记录诊断报告";
+"Follow-up: %lld samples, %lld events" = "后续观察：%lld 次采样，%lld 个事件";
+"Follow-up pending" = "后续观察进行中";
+"AP Radar" = "AP 雷达";
+"Pulse audio" = "脉冲音频";
+"Stale — no reading for %@" = "已过时 — 已 %@ 没有读数";
+"One pulse every %@ s" = "每 %@ 秒一次脉冲";
+"Radar" = "雷达";
+"Track this access point with the radar" = "用雷达跟踪此接入点";
+"Signal smoothing" = "信号平滑";
+"Exponential average" = "指数平均";
+"Hysteresis EMA" = "滞回 EMA";
+"Kalman filter" = "卡尔曼滤波";
+"Smooths the RSSI readout in the AP radar and the client locator. The exponential average reacts fastest; hysteresis ignores small wobble but follows a real move; the Kalman filter is the steadiest and lags a step change." = "平滑 AP 雷达和客户端定位器中的 RSSI 读数。指数平均反应最快；滞回会忽略小幅抖动但跟随真实移动；卡尔曼滤波最平稳，但对阶跃变化有滞后。";
+
+"Change" = "更改";
+
+"Changed" = "已更改";
+
+"Compare Networks…" = "比较网络…";
+
+"Compare networks" = "比较网络";
+
+"Could not export the Markdown report" = "无法导出 Markdown 报告";
+
+"Device %lld" = "设备 %lld";
+
+"Differences" = "差异";
+
+"Export Anonymized Report as Markdown…" = "将匿名报告导出为 Markdown…";
+
+"Export Combined Report as Markdown…" = "将合并报告导出为 Markdown…";
+
+"Export aggregate heatmap…" = "导出聚合热力图…";
+
+"Field" = "字段";
+
+"Marginal" = "临界";
+
+"Network %lld" = "网络 %lld";
+
+"Network A" = "网络 A";
+
+"Network B" = "网络 B";
+
+"No decoded-field differences between these networks." = "这两个网络的解码字段没有差异。";
+
+"Not enough data yet: enable the connectivity check or run a speed test." = "数据还不够：请启用连接检查或运行速度测试。";
+
+"Only A" = "仅 A";
+
+"Only B" = "仅 B";
+
+"Only fields whose values differ are listed." = "仅列出值不同的字段。";
+
+"Pick two networks to compare." = "选择两个网络进行比较。";
+
+"Save where the energy sits across frequency and signal strength" = "保存能量在频率和信号强度上的分布";
+
+"Suits" = "适合";
+
+"Workload" = "负载";
+
+"Network Compare" = "网络比较";
+
+"Create rule…" = "创建规则…";
+
+"Advisory" = "提示";
+"Advisory rules" = "提示规则";
+"No advisory rules" = "没有提示规则";
+"Marks matching sockets; does not filter packets." = "标记匹配的套接字；不过滤数据包。";
+
+"%lld sockets match an advisory rule" = "%lld 个套接字匹配提示规则";
+"%lld processes match an advisory rule" = "%lld 个进程匹配提示规则";
+
+"Create an advisory rule from this row" = "从此行创建提示规则";
+
+"Block application “%@”" = "阻止应用“%@”";
+"Block process “%@”" = "阻止进程“%@”";
+"Block PID %lld" = "阻止 PID %lld";
+"Block port %@" = "阻止端口 %@";
+"Block host %@" = "阻止主机 %@";
+"Block user “%@”" = "阻止用户“%@”";
+"Added rule: %@ %@" = "已添加规则：%@ %@";
+
+"Export pf anchor…" = "导出 pf 锚点…";
+"Exported %lld pf rules (%lld stay advisory)" = "已导出 %lld 条 pf 规则（%lld 条仍为提示）";
+"Could not write the pf anchor file." = "无法写入 pf 锚点文件。";
+"pf can match hosts, ports and users, not applications. The file is loaded by you, not by LanFi." = "pf 可以匹配主机、端口和用户，但不能匹配应用。文件由你自行加载，LanFi 不会加载。";

@@ -12,7 +12,7 @@ struct MultiSelectionInspector: View {
                 Image(systemName: "square.stack.3d.up.fill")
                     .foregroundColor(.accentColor)
                 Text("\(viewModel.selectedNetworkIds.count) networks selected")
-                    .font(.headline)
+                    .font(Theme.Typography.cardTitle)
             }
             Text("Use ⌘-click or ⇧-click in the table to extend the selection.")
                 .font(.caption)
@@ -122,7 +122,7 @@ struct QualityInspectorSection: View {
                         Spacer()
                         Text("\(recommendation.score)")
                             .font(.caption.bold())
-                            .foregroundColor(.green)
+                            .foregroundColor(AppPalette.ok)
                     }
                     if recommendation.isPreferredScanningChannel {
                         Label(
@@ -140,7 +140,7 @@ struct QualityInspectorSection: View {
                             systemName: issue.severity == .critical
                                 ? "xmark.octagon.fill" : "exclamationmark.triangle.fill"
                         )
-                        .foregroundColor(issue.severity == .critical ? .red : .orange)
+                        .foregroundColor(issue.severity == .critical ? AppPalette.danger : AppPalette.warning)
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(issue.title).font(.caption.bold())
                             Text(issue.detail).font(.caption2).foregroundColor(.secondary)
@@ -171,19 +171,19 @@ struct ChannelAdviceSection: View {
                 if advice.shouldChange, let target = advice.recommendation {
                     HStack(spacing: DesignToken.Spacing.micro) {
                         Image(systemName: "arrow.triangle.2.circlepath")
-                            .foregroundColor(.orange)
+                            .foregroundColor(AppPalette.warning)
                         Text("Change to channel \(target.channel) · \(target.widthMHz) MHz")
                             .font(.caption.bold())
                         Spacer()
-                        Text("\(target.score)/100").font(.caption.bold()).foregroundColor(.green)
+                        Text("\(target.score)/100").font(.caption.bold()).foregroundColor(AppPalette.ok)
                     }
                     if target.isDFS {
                         Label("DFS channel — verify router/region support", systemImage: "exclamationmark.triangle")
-                            .font(.caption2).foregroundColor(.orange)
+                            .font(.caption2).foregroundColor(AppPalette.warning)
                     }
                 } else {
                     Label("Keep current channel", systemImage: "checkmark.circle.fill")
-                        .font(.caption.bold()).foregroundColor(.green)
+                        .font(.caption.bold()).foregroundColor(AppPalette.ok)
                 }
                 Text(advice.reason).font(.caption2).foregroundColor(.secondary)
                 if let model = advice.routerModel {
@@ -203,7 +203,13 @@ struct SignalBadge: View {
     let unit: String
 
     var color: Color {
-        if rssi > -50 { return .green } else if rssi > -70 { return .yellow } else { return .red }
+        if rssi > -50 {
+            return AppPalette.ok
+        } else if rssi > -70 {
+            return AppPalette.warning
+        } else {
+            return AppPalette.danger
+        }
     }
 
     var body: some View {

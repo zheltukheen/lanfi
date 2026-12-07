@@ -31,9 +31,25 @@ final class NetworkBaselineService: ObservableObject {
 
     var isSeeded: Bool { state.seededAt != nil }
 
+    #if DEBUG
+        private var demoOverride = false
+
+        /// Snapshot harness only: present a synthetic baseline without reading
+        /// or replacing the reviewer's stored one.
+        func loadDemoBaseline(knownCount: Int) {
+            demoOverride = true
+            pending = []
+            self.knownCount = knownCount
+            seededAt = Date()
+        }
+    #endif
+
     /// Folds one scan into the baseline. The first call seeds; later calls add
     /// unseen BSSIDs and post one security event per BSSID.
     func observe(_ networks: [NetworkModel], now: Date = Date()) {
+        #if DEBUG
+            if demoOverride { return }
+        #endif
         guard !networks.isEmpty else { return }
         if state.seededAt == nil {
             var seeded = state
@@ -74,6 +90,9 @@ final class NetworkBaselineService: ObservableObject {
 
     /// Moves every pending BSSID into the known baseline.
     func acceptPending(now: Date = Date()) {
+        #if DEBUG
+            if demoOverride { return }
+        #endif
         guard !state.pending.isEmpty else { return }
         var updated = state
         for (bssid, entry) in updated.pending {
@@ -87,6 +106,9 @@ final class NetworkBaselineService: ObservableObject {
 
     /// Forgets everything. The next scan seeds a fresh baseline silently.
     func reset() {
+        #if DEBUG
+            if demoOverride { return }
+        #endif
         state = .empty
         persist()
     }

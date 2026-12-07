@@ -74,7 +74,7 @@ struct LiveCaptureView: View {
                 if !embedded {
                     VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                         Text("Live packet capture")
-                            .font(.title3.bold())
+                            .font(Theme.Typography.heading)
                         Text("Writes a standard pcap using macOS tcpdump and BPF.")
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -97,7 +97,10 @@ struct LiveCaptureView: View {
 
             Divider()
 
-            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 10) {
+            Grid(
+                alignment: .leading, horizontalSpacing: DesignToken.Spacing.card,
+                verticalSpacing: DesignToken.Spacing.compact
+            ) {
                 GridRow {
                     Text("Interface").foregroundColor(.secondary)
                     Picker("", selection: $selectedInterface) {
@@ -106,7 +109,7 @@ struct LiveCaptureView: View {
                         }
                     }
                     .labelsHidden()
-                    .frame(width: 220)
+                    .frame(width: DesignToken.Layout.controlWidthWide)
                 }
                 GridRow {
                     Text("Channels").foregroundColor(.secondary)
@@ -146,7 +149,7 @@ struct LiveCaptureView: View {
                                     }
                                 }
                                 .labelsHidden()
-                                .frame(width: 100)
+                                .frame(width: DesignToken.Layout.controlWidthSmall)
                             }
                         }
                     }
@@ -162,7 +165,7 @@ struct LiveCaptureView: View {
                         Text("5 minutes").tag(300)
                     }
                     .labelsHidden()
-                    .frame(width: 220)
+                    .frame(width: DesignToken.Layout.controlWidthWide)
                 }
                 GridRow {
                     Text("File size").foregroundColor(.secondary)
@@ -174,7 +177,7 @@ struct LiveCaptureView: View {
                             }
                         }
                         .labelsHidden()
-                        .frame(width: 220)
+                        .frame(width: DesignToken.Layout.controlWidthWide)
                         .disabled(streamToWireshark)
                         Text(
                             streamToWireshark
@@ -201,7 +204,7 @@ struct LiveCaptureView: View {
                             }
                         }
                         .labelsHidden()
-                        .frame(width: 220)
+                        .frame(width: DesignToken.Layout.controlWidthWide)
                         .disabled(streamToWireshark)
                         Text(
                             "Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run."
@@ -222,7 +225,7 @@ struct LiveCaptureView: View {
                             }
                         }
                         .labelsHidden()
-                        .frame(width: 220)
+                        .frame(width: DesignToken.Layout.controlWidthWide)
                         .disabled(rotationSeconds != nil || maxFileSizeMB == nil || streamToWireshark)
                         Text(
                             rotationSeconds != nil
@@ -245,7 +248,7 @@ struct LiveCaptureView: View {
                             }
                         }
                         .labelsHidden()
-                        .frame(width: 220)
+                        .frame(width: DesignToken.Layout.controlWidthWide)
                         Text(
                             "Truncates data-frame payloads after the capture; management and control frames stay whole, so IE decoding is unaffected."
                         )
@@ -282,7 +285,7 @@ struct LiveCaptureView: View {
                         Text("30 seconds").tag(30)
                     }
                     .labelsHidden()
-                    .frame(width: 220)
+                    .frame(width: DesignToken.Layout.controlWidthWide)
                 }
                 GridRow {
                     Text("BPF filter").foregroundColor(.secondary)
@@ -338,12 +341,12 @@ struct LiveCaptureView: View {
             if let errorMessage {
                 Text(errorMessage)
                     .font(.caption)
-                    .foregroundColor(.red)
+                    .foregroundColor(AppPalette.danger)
                     .textSelection(.enabled)
             }
             if completedURL != nil {
                 HStack(spacing: DesignToken.Spacing.micro) {
-                    Image(systemName: "checkmark.circle.fill").foregroundColor(.green)
+                    Image(systemName: "checkmark.circle.fill").foregroundColor(AppPalette.ok)
                     Text("Saved \(savedURL.lastPathComponent)")
                         .font(.caption)
                     Button("Analyze capture") {
@@ -413,7 +416,7 @@ struct LiveCaptureView: View {
                 .help("EAPOL-Key frames")
             if snapshot.completeHandshakes > 0 {
                 Label("\(snapshot.completeHandshakes)", systemImage: "exclamationmark.triangle")
-                    .foregroundColor(.orange)
+                    .foregroundColor(AppPalette.warning)
                     .help("Complete EAPOL handshakes")
             }
             Text("live")
@@ -566,10 +569,10 @@ struct LiveCaptureView: View {
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 22))
         field.stringValue = "Capture profile"
         let alert = NSAlert()
-        alert.messageText = "Save capture profile"
+        alert.messageText = String(localized: "Save capture profile")
         alert.accessoryView = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Save"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
@@ -593,7 +596,7 @@ struct LiveCaptureView: View {
 
     private func chooseOutput() {
         let panel = NSSavePanel()
-        panel.title = "Save packet capture"
+        panel.title = String(localized: "Save packet capture")
         panel.nameFieldStringValue = outputURL.lastPathComponent
         panel.allowedContentTypes = [.init(filenameExtension: "pcap") ?? .data]
         if panel.runModal() == .OK, let url = panel.url {

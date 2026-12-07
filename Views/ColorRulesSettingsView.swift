@@ -46,7 +46,11 @@ struct ColorRulesSettingsView: View {
                 ColorPicker(
                     "",
                     selection: Binding(
-                        get: { Color(nsColor: ColorHex.color(from: rules[index].colorHex) ?? .orange) },
+                        get: {
+                            let fallback = NSColor(AppPalette.warning)
+                            let hex = ColorHex.color(from: rules[index].colorHex)
+                            return Color(nsColor: hex ?? fallback)
+                        },
                         set: {
                             rules[index].colorHex = ColorHex.hex(from: NSColor($0))
                             save()

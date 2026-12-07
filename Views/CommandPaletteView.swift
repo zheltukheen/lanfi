@@ -53,23 +53,11 @@ struct CommandPaletteView: View {
 
     private var searchField: some View {
         HStack(spacing: DesignToken.Spacing.small) {
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(.secondary)
-            TextField("Search tools, settings and screens", text: $query)
-                .textFieldStyle(.plain)
-                .font(.system(size: 15))
-                .focused($isSearchFocused)
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help("Clear")
-                .accessibilityLabel("Clear search")
-            }
+            AppSearchField(
+                placeholder: "Search tools, settings and screens",
+                text: $query,
+                focus: $isSearchFocused
+            )
             Text(verbatim: "↑↓ · return · esc")
                 .font(.caption2.monospaced())
                 .foregroundColor(.secondary)
@@ -86,9 +74,9 @@ struct CommandPaletteView: View {
             VStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "questionmark.circle")
                     .font(Theme.Typography.emptyStateIconSmall)
-                    .foregroundColor(.secondary.opacity(0.4))
+                    .foregroundColor(DesignToken.Surface.emptyStateGlyph)
                 Text("No matches")
-                    .font(.headline)
+                    .font(Theme.Typography.cardTitle)
                 Text("Try a tool name, a setting or a Wi-Fi panel.")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -101,7 +89,7 @@ struct CommandPaletteView: View {
                         ForEach(groups, id: \.category) { group in
                             Text(group.category.uppercased())
                                 .font(DesignToken.Typography.badge)
-                                .tracking(0.8)
+                                .tracking(Theme.Tracking.badge)
                                 .foregroundColor(.secondary)
                                 .padding(.horizontal, DesignToken.Spacing.medium)
                                 .padding(.top, DesignToken.Spacing.small)
@@ -128,9 +116,9 @@ struct CommandPaletteView: View {
         VStack(spacing: DesignToken.Spacing.small) {
             Image(systemName: "command")
                 .font(Theme.Typography.emptyStateIconSmall)
-                .foregroundColor(.secondary.opacity(0.4))
+                .foregroundColor(DesignToken.Surface.emptyStateGlyph)
             Text("Type a tool, setting or panel name")
-                .font(.headline)
+                .font(Theme.Typography.cardTitle)
             Text("↑↓ moves the highlight, Return opens it, Esc closes the palette.")
                 .font(.caption)
                 .foregroundColor(.secondary)

@@ -23,7 +23,7 @@ struct SettingsView: View {
         NavigationSplitView {
             List(selection: selection) {
                 Section("Application") {
-                    rows([.general, .alerts, .wifi, .privacy])
+                    rows([.general, .alerts, .wifi, .privacy, .openSource])
                 }
                 Section("Analysis") {
                     rows([.vendors, .colors, .columns, .diagnostics, .hardware, .toolkit])
@@ -80,6 +80,7 @@ struct SettingsView: View {
         case .mcp: MCPSettingsView()
         case .privacy: PrivacySettingsPage()
         case .toolkit: ToolkitSettingsPage()
+        case .openSource: OpenSourceLicensesView()
         }
     }
 }
@@ -113,6 +114,8 @@ private struct AlertSettingsView: View {
 private struct WiFiSettingsView: View {
     @EnvironmentObject private var analyzer: AnalyzerViewModel
     @AppStorage(AppSettingsKey.scanReduceInBackground.rawValue) private var reduceInBackground = true
+    @AppStorage(AppSettingsKey.signalSmoothing.rawValue)
+    private var smoothingRaw = SignalSmoothingMode.exponential.rawValue
 
     var body: some View {
         Form {
@@ -162,6 +165,18 @@ private struct WiFiSettingsView: View {
                     }
                 }
             }
+            Section("Signal smoothing") {
+                Picker("Method", selection: $smoothingRaw) {
+                    Text("Exponential average").tag(SignalSmoothingMode.exponential.rawValue)
+                    Text("Hysteresis EMA").tag(SignalSmoothingMode.hysteresis.rawValue)
+                    Text("Kalman filter").tag(SignalSmoothingMode.kalman.rawValue)
+                }
+                Text(
+                    "Smooths the RSSI readout in the AP radar and the client locator. The exponential average reacts fastest; hysteresis ignores small wobble but follows a real move; the Kalman filter is the steadiest and lags a step change."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+            }
         }
         .formStyle(.grouped)
         .padding(DesignToken.Spacing.large)
@@ -205,7 +220,7 @@ private struct VendorSettingsView: View {
                     }
                 }
                 if let errorMessage {
-                    Text(errorMessage).font(.caption).foregroundColor(.red)
+                    Text(errorMessage).font(.caption).foregroundColor(AppPalette.danger)
                 }
             }
 
@@ -215,7 +230,7 @@ private struct VendorSettingsView: View {
                         Text("Prefix").font(.caption2).foregroundColor(.secondary)
                         TextField("", text: $prefix, prompt: Text("AA:BB:CC"))
                             .textFieldStyle(.roundedBorder)
-                            .frame(width: 140)
+                            .frame(width: DesignToken.Layout.controlWidthComfortable)
                     }
                     VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                         Text("Vendor").font(.caption2).foregroundColor(.secondary)

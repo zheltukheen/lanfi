@@ -222,7 +222,7 @@ struct UptimeToolView: View {
             let state = monitor.state(for: target)
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
-                    header(target, state: state)
+                    targetHeader(target, state: state)
                     metrics(state)
                     chartCard(target, state: state)
                     checksTable(state)
@@ -239,27 +239,19 @@ struct UptimeToolView: View {
         }
     }
 
-    private func header(_ target: UptimeTarget, state: UptimeTargetState) -> some View {
-        ToolkitCard {
-            HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
-                Image(systemName: target.kindIcon)
-                    .font(Theme.Typography.verdictGlyph)
-                    .foregroundColor(tone(for: state.isUp).color)
-                    .frame(width: Theme.Typography.verdictGlyphWidth)
-                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                    Text(target.name)
-                        .font(.title3.bold())
-                    Text(target.address)
-                        .font(.caption.monospaced())
+    private func targetHeader(_ target: UptimeTarget, state: UptimeTargetState) -> some View {
+        ResultHeader(
+            title: Text(verbatim: target.name),
+            subtitle: Text(verbatim: target.address),
+            glyph: .symbol(target.kindIcon, tone(for: state.isUp).color),
+            details: {
+                if let detail = state.lastCheck?.detail {
+                    Text(verbatim: detail)
+                        .font(.caption2)
                         .foregroundColor(.secondary)
-                        .textSelection(.enabled)
-                    if let detail = state.lastCheck?.detail {
-                        Text(detail)
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
                 }
-                Spacer()
+            },
+            trailing: {
                 VStack(alignment: .trailing, spacing: DesignToken.Spacing.micro) {
                     StatusPill(
                         text: state.isUp.map { $0 ? String(localized: "Up") : String(localized: "Down") }
@@ -277,7 +269,7 @@ struct UptimeToolView: View {
                     .labelsHidden()
                 }
             }
-        }
+        )
     }
 
     private func metrics(_ state: UptimeTargetState) -> some View {
@@ -286,7 +278,7 @@ struct UptimeToolView: View {
                 ToolkitMetric(
                     title: "Uptime",
                     value: state.uptimePercent.map { String(format: "%.2f%%", $0) } ?? "—",
-                    tint: (state.uptimePercent ?? 100) >= 99 ? .green : .orange)
+                    tint: (state.uptimePercent ?? 100) >= 99 ? AppPalette.ok : AppPalette.warning)
                 ToolkitMetric(
                     title: "Average latency",
                     value: ToolkitFormat.milliseconds(state.averageLatencyMilliseconds))
@@ -351,7 +343,7 @@ struct UptimeToolView: View {
                                     x: .value("Time", check.at),
                                     y: .value("Latency", 0)
                                 )
-                                .foregroundStyle(.red)
+                                .foregroundStyle(AppPalette.danger)
                                 .symbolSize(22)
                             }
                         }
@@ -418,7 +410,7 @@ struct UptimeToolView: View {
                             ) { check in
                                 HStack(spacing: DesignToken.Spacing.tight) {
                                     Circle()
-                                        .fill(check.isUp ? Color.green : Color.red)
+                                        .fill(check.isUp ? AppPalette.ok : AppPalette.danger)
                                         .frame(
                                             width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                                     Text(
@@ -518,9 +510,11 @@ private struct UptimeAddTargetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
-            Text("Add Target")
-                .font(.title3.bold())
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
+            AppSheetHeader(icon: "plus.circle", title: "Add Target")
+            Grid(
+                alignment: .leading, horizontalSpacing: DesignToken.Spacing.compact,
+                verticalSpacing: DesignToken.Spacing.compact
+            ) {
                 GridRow {
                     Text("Name").font(.caption).foregroundColor(.secondary)
                     TextField("API Server", text: $name)
@@ -552,13 +546,13 @@ private struct UptimeAddTargetView: View {
                         Text("1 day").tag(1_440)
                     }
                     .labelsHidden()
-                    .frame(width: 150)
+                    .frame(width: DesignToken.Layout.controlWidthComfortable)
                 }
             }
             if let errorMessage {
                 Text(errorMessage)
                     .font(.caption)
-                    .foregroundColor(.red)
+                    .foregroundColor(AppPalette.danger)
             }
             Spacer()
             HStack {
@@ -575,7 +569,6 @@ private struct UptimeAddTargetView: View {
                 .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
-        .appContentPadding()
-        .frame(width: 460, height: 300)
+        .appSheet(width: DesignToken.Layout.sheetWidthCompact, minHeight: 300)
     }
 }

@@ -32,7 +32,8 @@ enum NetworkFilterField: String, Codable, CaseIterable, Identifiable {
 }
 
 enum NetworkFilterOperator: String, Codable, CaseIterable, Identifiable {
-    case equals, notEquals, contains, notContains, greaterThan, lessThan, matchesRegex
+    case equals, notEquals, contains, notContains, greaterThan, greaterOrEqual, lessThan, lessOrEqual,
+        matchesRegex
 
     var id: String { rawValue }
     var title: String {
@@ -42,7 +43,9 @@ enum NetworkFilterOperator: String, Codable, CaseIterable, Identifiable {
         case .contains: return "contains"
         case .notContains: return "not contains"
         case .greaterThan: return ">"
+        case .greaterOrEqual: return "≥"
         case .lessThan: return "<"
+        case .lessOrEqual: return "≤"
         case .matchesRegex: return "matches regex"
         }
     }
@@ -127,9 +130,15 @@ enum NetworkFilterEngine {
         case .greaterThan:
             guard let expectedNumber = Double(expected), let number else { return false }
             return number > expectedNumber
+        case .greaterOrEqual:
+            guard let expectedNumber = Double(expected), let number else { return false }
+            return number >= expectedNumber
         case .lessThan:
             guard let expectedNumber = Double(expected), let number else { return false }
             return number < expectedNumber
+        case .lessOrEqual:
+            guard let expectedNumber = Double(expected), let number else { return false }
+            return number <= expectedNumber
         case .matchesRegex:
             guard let regex = try? NSRegularExpression(pattern: expected, options: [.caseInsensitive]) else {
                 return false
@@ -141,6 +150,15 @@ enum NetworkFilterEngine {
 }
 
 extension CustomFilter {
+    /// The row form of a query, so the query field and the row editor produce the
+    /// same predicate. Nil when the tree mixes `AND` with `OR`.
+    init?(query: String, name: String) {
+        guard let expression = try? FilterQueryParser.parse(query),
+            let rows = expression.flatRows
+        else { return nil }
+        self.init(id: UUID().uuidString, name: name, matchAll: rows.matchAll, rules: rows.rules)
+    }
+
     static let automatic: [CustomFilter] = [
         CustomFilter(
             id: "auto-open", name: "Open networks", matchAll: true,

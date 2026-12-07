@@ -14,18 +14,14 @@ struct CustomFiltersView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                    Text("Custom filters")
-                        .font(.title3.bold())
-                    Text("Combine field conditions with all/any logic, or apply automatic rules.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                Spacer()
+            AppSheetHeader(
+                icon: "line.3.horizontal.decrease.circle",
+                title: "Custom filters",
+                subtitle: "Combine field conditions with all/any logic, or apply automatic rules."
+            ) {
                 Button("Close") { dismiss() }
             }
-            .padding(DesignToken.Spacing.card)
+            .padding(.bottom, DesignToken.Spacing.compact)
             Divider()
 
             HStack(spacing: 0) {
@@ -34,7 +30,7 @@ struct CustomFiltersView: View {
                 editor.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(width: 760, height: 540)
+        .appSheet(width: DesignToken.Layout.sheetWidthWide, minHeight: 540)
         .onAppear {
             if selectedId == nil { selectedId = viewModel.activeFilterId ?? filters.first?.id }
             draft = selected
@@ -105,7 +101,7 @@ struct CustomFiltersView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                     HStack {
-                        Text(filter.name).font(.headline)
+                        Text(filter.name).font(Theme.Typography.cardTitle)
                         if filter.isBuiltIn {
                             Text("AUTOMATIC")
                                 .font(DesignToken.Typography.micro)
@@ -158,7 +154,7 @@ struct CustomFiltersView: View {
                         if viewModel.activeFilterId == filter.id {
                             Label("Active", systemImage: "checkmark.circle.fill")
                                 .font(.caption)
-                                .foregroundColor(.green)
+                                .foregroundColor(AppPalette.ok)
                         }
                     }
                 }
@@ -169,7 +165,7 @@ struct CustomFiltersView: View {
                 Image(systemName: "line.3.horizontal.decrease.circle")
                     .font(Theme.Typography.emptyStateIcon)
                     .foregroundColor(Theme.Surface.emptyStateGlyph)
-                Text("Select or create a filter").font(.headline)
+                Text("Select or create a filter").font(Theme.Typography.cardTitle)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

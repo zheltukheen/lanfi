@@ -8,10 +8,7 @@ struct MonitorAlertSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-            HStack {
-                Label("Monitor alerts", systemImage: "bell.badge")
-                    .font(.title3.bold())
-                Spacer()
+            AppSheetHeader(icon: "bell.badge", title: "Monitor alerts") {
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
@@ -85,7 +82,7 @@ struct MonitorAlertSettingsView: View {
                                 .font(.caption)
                                 .foregroundColor(
                                     permissionMessage.hasPrefix("Notifications are allowed")
-                                        ? .green : .orange
+                                        ? AppPalette.ok : AppPalette.warning
                                 )
                         }
                     }

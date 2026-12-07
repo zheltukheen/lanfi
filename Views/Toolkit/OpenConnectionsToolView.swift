@@ -126,7 +126,7 @@ struct OpenConnectionsToolView: View {
         .sheet(item: $ruleDraft) { draft in
             BlockRuleEditorSheet(draft: draft) { rule in
                 rules.add(rule)
-                notice = String(localized: "Added rule: \(rule.scope.title) \(rule.value)")
+                notice = ConnectionBlockRule.addedNotice(for: rule)
             }
         }
     }
@@ -221,33 +221,21 @@ struct OpenConnectionsToolView: View {
     }
 
     private var ruleBanner: some View {
-        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
-            Image(systemName: "shield.lefthalf.filled")
-                .foregroundColor(AppPalette.warning)
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                Text("\(matchingConnections.count) sockets match a block rule")
-                    .font(.caption.weight(.semibold))
-                Text("A rule marks sockets; terminating them ends the owning processes.")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            }
-            Spacer()
-            AppButton("Terminate matches") {
-                let pids = Array(Set(matchingConnections.map(\.pid))).sorted()
-                killTarget = KillTarget(
-                    pids: pids,
-                    label: pids.count == 1
-                        ? String(localized: "1 process")
-                        : String(localized: "\(pids.count) processes"))
-                showKillConfirmation = true
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+        RuleMatchBanner(
+            title: String(
+                format: String(localized: "%lld sockets match an advisory rule"),
+                matchingConnections.count),
+            message: String(
+                localized: "A rule marks sockets; terminating them ends the owning processes.")
+        ) {
+            let pids = Array(Set(matchingConnections.map(\.pid))).sorted()
+            killTarget = KillTarget(
+                pids: pids,
+                label: pids.count == 1
+                    ? String(localized: "1 process")
+                    : String(localized: "\(pids.count) processes"))
+            showKillConfirmation = true
         }
-        .padding(DesignToken.Spacing.compact)
-        .background(
-            DesignToken.Surface.warningFill,
-            in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
     }
 
     private var table: some View {
@@ -377,18 +365,48 @@ struct OpenConnectionsToolView: View {
                 copyToPasteboard(lines.joined(separator: "\t"))
             }
             Divider()
-            blockMenu(row)
+            ruleActions(connection: primary(row))
+            Divider()
             Button("Terminate \(group.displayProcess)", role: .destructive) {
                 prepareKill(row)
             }
         case .connection(let connection):
             Button("Copy socket") { copyToPasteboard(connection.contextText) }
             Divider()
-            blockMenu(row)
+            ruleActions(connection: connection)
+            Divider()
             Button("Terminate \(connection.process)", role: .destructive) {
                 prepareKill(row)
             }
         }
+    }
+
+    /// Rule actions sit directly in the row menu. The in-cell shield Menu is
+    /// fine for the compact affordance, but a right-click on any socket should
+    /// offer "create a rule" without a submenu, and the editor should open
+    /// pre-filled from that connection rather than from the app alone.
+    @ViewBuilder
+    private func ruleActions(connection: OpenConnection?) -> some View {
+        if let connection {
+            ConnectionRuleActions(
+                target: ruleTarget(connection), rules: rules,
+                onDraft: { ruleDraft = $0 },
+                onNotice: { notice = $0 })
+        }
+    }
+
+    private func ruleTarget(_ connection: OpenConnection) -> ConnectionRuleActionTarget {
+        ConnectionRuleActionTarget(
+            application: connection.applicationName,
+            process: connection.process,
+            pid: connection.pid,
+            port: connection.remotePort ?? connection.localPort,
+            host: connection.remote == "—" ? nil : connection.remoteHost,
+            user: connection.user,
+            note: String(
+                localized:
+                    "From \(connection.process) (\(connection.pid)) · \(connection.local) → \(connection.remote)"
+            ))
     }
 
     private func activate(_ row: TableRow) {
@@ -640,42 +658,10 @@ struct OpenConnectionsToolView: View {
     @ViewBuilder
     private func blockMenu(_ row: TableRow) -> some View {
         if let connection = primary(row) {
-            Menu {
-                Button("Block application “\(connection.applicationName)”") {
-                    add(.application, connection.applicationName)
-                }
-                Button("Block process “\(connection.process)”") {
-                    add(.process, connection.process)
-                }
-                if let port = connection.remotePort ?? connection.localPort {
-                    Button("Block port \(port)") { add(.port, port) }
-                }
-                if connection.remote != "—" {
-                    Button("Block host \(connection.remoteHost)") {
-                        add(.remoteHost, connection.remoteHost)
-                    }
-                }
-                Button("Block user “\(connection.user)”") { add(.user, connection.user) }
-                Divider()
-                Button("Custom rule…") {
-                    ruleDraft = BlockRuleDraft(
-                        scope: .application, value: connection.applicationName,
-                        note: "From \(connection.process) (\(connection.pid))")
-                }
-            } label: {
-                Image(systemName: "shield")
+            RuleShieldMenu {
+                ruleActions(connection: connection)
             }
-            .appMenuStyle()
-            .menuIndicator(.hidden)
-            .help("Create a block rule from this row")
-            .accessibilityLabel("Create a block rule from this row")
         }
-    }
-
-    private func add(_ scope: BlockRuleScope, _ value: String) {
-        let rule = ConnectionBlockRule(scope: scope, value: value)
-        rules.add(rule)
-        notice = String(localized: "Added rule: \(scope.title) \(value)")
     }
 
     // MARK: Data
@@ -793,8 +779,13 @@ struct BlockRuleEditorSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-            Text(isEditing ? LocalizedStringKey("Edit block rule") : LocalizedStringKey("New block rule"))
-                .font(.title3.weight(.semibold))
+            AppSheetHeader(
+                icon: "nosign",
+                title: isEditing ? "Edit block rule" : "New block rule",
+                subtitle: LocalizedStringKey(RuleEnforcement.advisory.summary)
+            ) {
+                RuleEnforcementBadge(enforcement: RuleEnforcement.advisory)
+            }
 
             AppTabBar(
                 sections: [
@@ -876,7 +867,7 @@ struct BlockRuleEditorSheet: View {
                     .frame(maxWidth: .infinity, minHeight: 120)
                 } else if filteredTargets.isEmpty {
                     VStack(spacing: DesignToken.Spacing.tight) {
-                        Image(systemName: "magnifyingglass")
+                        Image(systemName: "questionmark.circle")
                             .font(.title3)
                             .foregroundColor(.secondary)
                         Text("Nothing matches")

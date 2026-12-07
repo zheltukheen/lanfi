@@ -54,6 +54,15 @@ final class DiagnosticsViewModel: ObservableObject {
         }
     }
 
+    #if DEBUG
+        /// Snapshot harness only: show the synthetic report without touching the
+        /// reviewer's stored history.
+        func loadDemoReport() {
+            report = DemoData.diagnosticsReport()
+            errorMessage = nil
+        }
+    #endif
+
     func run() async {
         guard !isRunning else { return }
         isRunning = true
@@ -64,6 +73,9 @@ final class DiagnosticsViewModel: ObservableObject {
         history.append(result)
         if history.count > 12 { history.removeFirst(history.count - 12) }
         historyStore.save(history)
+        // G22: a report that ran after a finding becomes that finding's
+        // diagnostics evidence.
+        ProblemRecordService.shared.attach(result)
         errorMessage = nil
     }
 

@@ -180,6 +180,10 @@ enum CommandIndex {
             return String(
                 localized: "settings.keywords.toolkit",
                 defaultValue: "default target, analysis target, toolkit settings")
+        case .openSource:
+            return String(
+                localized: "settings.keywords.openSource",
+                defaultValue: "licences, licenses, third party, attribution, sparkle, wireless-regdb")
         }
     }
 }

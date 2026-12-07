@@ -48,6 +48,10 @@ an app bundle.
 
 - `LanFiApp.swift` — `@main`, single `AnalyzerViewModel` and
   `AppUIState`, main `WindowGroup(id: "main")`, `MenuBarExtra`, app commands.
+  `Services/SingleInstanceGuard.swift` runs before AppKit starts and hands a second
+  launch to the running copy (`LANFI_ALLOW_MULTIPLE_INSTANCES=1` opts out); the
+  window paints `Views/StartupShellView.swift` for the first update and builds
+  the workspace on the next.
 - `Models/NetworkModel.swift` — immutable `NetworkModel` and `InformationElement`
   value types plus `WiFiBand`/`WiFiStandard` enums and display helpers.
 - `Models/ScanModePlan.swift` — P0.2 scan modes (`active`, `passive`,
@@ -251,7 +255,10 @@ an app bundle.
 - `Models/VisibilityAdvice.swift` — plain-language PSC/DFS/hidden-SSID hints used
   by the inspector and the empty workspace.
 - `Views/FilterBarView.swift` — band chips, signal threshold, sort, grouping,
-  saved rules and quick filters in the window's top row.
+  saved rules, quick filters and the typed query field in the window's top row.
+  `Models/FilterQuery.swift` parses that text (`field:value` predicates with
+  `AND`/`OR`, parentheses and a comparator) into a `FilterExpression` and can
+  flatten it into `CustomFilter` rows when both connectives are not mixed.
 - `Views/InsightsView.swift` — summary cards, channel recommendations, grouped
   security findings, occupancy chart.
 - `Views/ProtocolsView.swift` — block cards and all-network protocol coverage.

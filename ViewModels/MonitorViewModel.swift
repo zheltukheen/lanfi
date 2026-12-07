@@ -69,8 +69,24 @@ final class MonitorViewModel: ObservableObject {
         }
     }
 
-    var samples: [MonitorSample] { snapshot.samples }
-    var events: [MonitorEvent] { snapshot.events }
+    #if DEBUG
+        /// Snapshot harness only: hides the live log from documentation images
+        /// without clearing the reviewer's stored history.
+        var isDemoMasked = false
+    #endif
+
+    var samples: [MonitorSample] {
+        #if DEBUG
+            if isDemoMasked { return [] }
+        #endif
+        return snapshot.samples
+    }
+    var events: [MonitorEvent] {
+        #if DEBUG
+            if isDemoMasked { return [] }
+        #endif
+        return snapshot.events
+    }
     var peers: [MonitorPeer] {
         snapshot.peers.values.sorted { $0.averageRSSI > $1.averageRSSI }
     }
@@ -88,6 +104,16 @@ final class MonitorViewModel: ObservableObject {
                 }
             })
     }
+    /// G20: networks present in the stored history, for the per-network picker.
+    var reliabilityScopes: [ReliabilityNetworkScope] {
+        ReliabilityScopeAssessor.scopes(in: snapshot)
+    }
+
+    /// The same assessment scoped to one network or to everything recorded.
+    func reliability(for scope: ReliabilityScope) -> NetworkReliabilityAssessment {
+        ReliabilityScopeAssessor.assess(scope, snapshot: snapshot)
+    }
+
     var csv: String { MonitorCSV.make(samples: snapshot.samples) }
     var peersCSV: String { MonitorCSV.make(peers: peers) }
 
@@ -103,7 +129,10 @@ final class MonitorViewModel: ObservableObject {
         for event in updated.events where !previousEventIDs.contains(event.id) {
             notifier.notify(event, settings: alerts)
         }
-        if changed { scheduleSave() }
+        if changed {
+            scheduleSave()
+            ProblemRecordService.shared.rebuild(snapshot: snapshot)
+        }
     }
 
     func ingestCapture(_ report: CaptureSecurityReport) {

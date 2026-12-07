@@ -109,7 +109,7 @@ struct SurveyView: View {
                         Text(project.name).tag(project.id)
                     }
                 }
-                .frame(width: 150)
+                .frame(width: DesignToken.Layout.controlWidthComfortable)
                 .controlSize(.small)
 
                 ToolbarIconButton(
@@ -331,7 +331,7 @@ struct SurveyView: View {
             y: rect.minY + failure.y * rect.height)
         context.stroke(
             Path(ellipseIn: CGRect(x: point.x - 7, y: point.y - 7, width: 14, height: 14)),
-            with: .color(.red), lineWidth: 2)
+            with: .color(AppPalette.danger), lineWidth: 2)
     }
 
     private var networkCard: some View {
@@ -351,7 +351,7 @@ struct SurveyView: View {
                 } else {
                     Text("No Wi-Fi networks visible. Start a scan in the Wi-Fi Analyzer.")
                         .font(.caption2)
-                        .foregroundColor(.orange)
+                        .foregroundColor(AppPalette.warning)
                 }
             }
         }

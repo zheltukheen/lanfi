@@ -11,7 +11,7 @@ struct SurveyReportSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-            Text("Survey report").font(.headline)
+            AppSheetHeader(icon: "doc.text", title: "Survey report")
             Form {
                 TextField("Report title", text: $title)
                 TextField("Client / site", text: $client)

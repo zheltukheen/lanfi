@@ -5,6 +5,75 @@ G5, G6, G7, G8, G9, G10, G15 and G3 shipped on 2026-11-26/27 and are marked
 below; the last scheduled slice, G11 (spectrum recording and replay), shipped on
 2026-11-28. G12 was closed as **not planned** on 2026-12-01 (decision, not a
 blocker — see its section), so nothing here is waiting on a helper any more.
+The 6 December sweep (G30–G37) is delivered except G32, which needs a Zigbee
+adapter, and G35, which now covers the scheduled-check and delivery loop that
+used to be split across G35 and G36 — see
+[Backlog shape](#backlog-shape--consolidated-6-december-2026).
+
+> **5 December 2026.** A third read — this time of the v2.1.0 product site and
+> the public repository — added
+> [G20–G29 at the end](#research-update-5-december-2026--wifi-lens-210-site-and-repository)
+> and the matching rows in the capability matrix. Baseline for that read is
+> LanFi 5.10.0.
+>
+> **6 December 2026.** A competitor release sweep — WiFi Explorer Pro 3,
+> WiFi Lens 1.6/2.x, Airtool 2, NetSpot 6.1, inSSIDer/MetaGeek, WiFi Signal 4.5,
+> AirRadar 8.2, PeakHour 6.2, Fing Desktop 4.1, LanScan, Network Radar,
+> PingPlotter 5.28, Little Snitch 6.5, TripMode, Link-Live 9.5 — added
+> [G30–G37](#research-update-6-december-2026--competitor-release-sweep) and the
+> matching matrix rows. Baseline: LanFi 5.10.0 (125). The new entries were
+> checked against the code, so two candidates (Wake-on-LAN and BLE proximity
+> beacons) turned out to be shipped and are recorded as parity instead. G30,
+> G31, G33, G34 and G37 are delivered the same day (see their sections); the
+> open remainder was consolidated into three workstreams — G35 now absorbs G36,
+> and G32 stays a hardware-bound slice of the spectrum work.
+
+## Backlog shape — consolidated 6 December 2026
+
+The list grew one finding at a time, and by the third research pass several
+letters described two halves of the same workflow. Nothing was deleted: the
+sections keep their evidence and delivery notes, but the backlog is now read as
+workstreams, and the open remainder is three items instead of five.
+
+| Workstream | Items | State |
+| --- | --- | --- |
+| Capture pipeline | G1, G2, G3, G3b | done |
+| Scan, fields and inventory | G4, G4b, G6, G8, G15, G17, G19 | done |
+| Compare and switch context | G5, G28, G30, G31 | done |
+| Connection verdicts | G10, G20, G21, G22, G37 | done |
+| Survey and evidence | G9, G13, G17, G19, G29, G34 | done except the G9 residue |
+| Spectrum | G11, G32, G33 | G33 done; G32 open (hardware) |
+| Unattended monitoring | G16, G35 (+ G36) | open |
+| Platform and distribution | G12, G14, G25–G27; P0.1, P1.6, P4.1 | decisions or external |
+
+**Open work after consolidation**
+
+1. **G35 — Unattended monitoring and delivery (P2, M/L).** One scheduled
+   pass/fail check that tells someone when it fails; absorbs G36.
+2. **G32 — Spectrum: Zigbee network inspector (P3, M, hardware).** The only open
+   spectrum slice; G33 shipped as the third spectrum view.
+3. **G9 residue — latency and issue heat layers (P2, S/M).** The last two
+   survey layers; everything else in G9 shipped.
+
+Outside this document: G13's capacity scope is a product decision, G14 is
+scoped out, G12 is not planned, and notarization, the capture helper, the MAS
+build and live-capture Shortcuts/widgets live in `GAP_ANALYSIS_2026-11.md`.
+
+**Why these are one item, not two**
+
+- **G35 + G36.** A scheduled check, its pass/fail record and the delivery of a
+  failure are one loop. Shipping either half alone leaves the user with a
+  scheduler that nobody hears or a webhook with nothing to send. The existing
+  scheduled-report timer becomes the same scheduler, so there is one schedule
+  model in the app.
+- **G30 + G31.** Both answer “show me the differences that matter right now”:
+  a diff of decoded fields and a saved set of columns. They share the field
+  catalogue and the table, and are reviewed as one analysis-views workstream.
+- **G37 with G10/G20/G21/G22.** All are verdicts over the same stored samples.
+  A separate workload score would have been a second scoring engine for numbers
+  the reliability card already owns.
+- **G33 with G11.** The aggregate heatmap is the third spectrum view (trace,
+  waterfall, aggregate), not a separate product area.
 
 This is the second pass. [`COMMERCIAL_GAP.md`](COMMERCIAL_GAP.md) asked *"can we
 sell this?"*; [`GAP_ANALYSIS_2026-11.md`](GAP_ANALYSIS_2026-11.md) asked *"what
@@ -77,6 +146,12 @@ code and `CHANGELOG.md`, not against the marketing table.
 | 20+ heatmap visualisations (SNR, noise, SIR, AP count, band) | NetSpot, iBwave, NetAlly AirMapper | ✅ signal, noise, SNR, AP count, SIR, band and throughput layers + pass/fail overlay; not the full 20-layer set | partly delivered (G9), latency and issue layers open |
 | User-defined pass/fail validation profiles | NetAlly AutoTest, Sidos, Ekahau, iBwave, LanFi | ✅ per-floor profile (RSSI, throughput, latency) with PDF/HTML verdict | delivered |
 | Network reliability score and problem history | WiFi Lens Pro | ✅ score, grade and ranked problems over the monitor window, also in the report | delivered (G10) |
+| Per-network reliability with recurrence and coverage | WiFi Lens Pro 2.x | ◐ score, coverage and observation gaps, but assessed over the whole monitor window | **G20** |
+| Historical gateway-latency baseline | WiFi Lens Pro 2.x | — (live gateway latency only, nothing stored) | **G21** |
+| Saved problem records with evidence and follow-up | WiFi Lens Pro 2.x | ◐ problems derived per window; no saved record and no later-window follow-up | **G22** |
+| Structured filter query (`band:5G AND rssi:>-60`) | WiFi Lens 2.x, LanFi | ✅ query field with AND/OR, parentheses, aliases and inline errors; a flat query saves as rows | delivered (G23) |
+| AP radar for one access point, with signal audio | WiFi Lens 2.x | ◐ smoothed RSSI locator, silent | **G24** |
+| App UI languages | WiFi Lens 7, LanFi 5 | ✅ en/de/fr/ru/zh-Hans/es/ja, 2961 keys each | delivered (G25) |
 | Spectrum recording and replay | WiFi Lens Pro, Chanalyzer | ✅ bounded sweep recording, cadence replay with a scrubber, CSV export of the displayed frame | delivered (G11) |
 | Continuous observation while the app is closed | WiFi Lens Pro | — (menu-bar app must run; see G12) | **not planned** (decision 2026-12-01) |
 | AP placement optimisation, capacity planning, BOM | Ekahau AI Pro, Hamina, iBwave | ◐ wall-aware optimiser + bill of materials; capacity scoped to measured throughput and channel headroom (G13 decision) | partly delivered (G13), no client-count claim |
@@ -91,6 +166,14 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Plain-language network insights (security, weak signal, overlap, busy channel) | WiFi Explorer Pro 3.11 | ✅ five insight cards per BSSID, busy channel proven from repeated BSS Load samples | delivered (2026-12-02) |
 | Per-link Wi-Fi 7 multi-link detail | WiFi Explorer Pro 3.11 | ✅ link IDs and BSSIDs, plus band/channel/signal when the link BSSID is in the scan | delivered (2026-12-02) |
 | Interactive browser report with clickable APs | Hamina, Link-Live | ✅ self-contained HTML + PDF; each placed AP opens on click (native `<details>`, no script) | delivered (2026-12-02) |
+| BLE proximity beacons (iBeacon/Eddystone) | WiFi Explorer Pro, WiFi Lens | ✅ CoreBluetooth advertisement scan, read-only | parity |
+| Zigbee network inspector | WiFi Explorer Pro, Airtool 2 (capture) | ◐ adapter identity only; no frames read | **G32** |
+| Side-by-side information-element comparison | WiFi Explorer Pro 3 | ✅ decoded-field diff sheet | delivered |
+| Named column profiles | WiFi Explorer Pro 3 | ✅ save, apply and delete named profiles | delivered |
+| Aggregate spectrum heatmap (frequency × signal) | WiFi Lens 1.6 | ✅ PNG export from a recording | delivered |
+| Markdown / plain-text report export | WiFi Lens Pro 1.6 | ✅ plain and anonymized Markdown | delivered |
+| Scheduled pass/fail checks delivered to Slack, Teams, email or a webhook | NetAlly AutoTest + Link-Live, PingPlotter Cloud, Network Radar | ◐ per-target uptime checks and report files; local notifications only | **G35** (absorbs G36) |
+| Workload suitability verdict (calls, gaming, streaming) | PeakHour 6 | ✅ three workload verdicts on the dashboard | delivered |
 | Cloud collaboration and shared workspaces | Link-Live, Hamina, Ekahau Cloud | — | non-goal |
 | Notarized distribution | WiFi Explorer Pro, NetSpot, WiFi Signal | — | already P0.1 |
 
@@ -984,11 +1067,15 @@ hardware-free items on 2026-11-27, and G3 (multi-sensor capture merged into one
 trace) followed, and G11 (bounded spectrum recording with cadence replay)
 closed the last scheduled slice on 2026-11-28 and the part-naming fix on
 2026-11-29; the AP optimiser, the bill of materials (G13) and sensor discovery
-(G3b) followed. Nothing in this document is now waiting on a hardware-free
-slice: the remaining items are G12 (closed as not planned on 2026-12-01 — see
-its section above), G13's capacity model (product-sized, and deliberately not
-invented), G14 (not scheduled) and the “not delivered” notes under the shipped
-gaps, which are depth rather than parity.
+(G3b) followed. The reads of 5 and 6 December 2026 added G20–G29 and G30–G37 at the end of this
+document. G30, G31, G33, G34 and G37 are delivered, G35 now absorbs G36, and
+the open remainder is the three workstreams in
+[Backlog shape](#backlog-shape--consolidated-6-december-2026), in this order:
+G35 (unattended monitoring and delivery — the only open item that closes a
+loop), the G9 residue (latency and issue survey layers, small), and G32 (Zigbee
+inspector, hardware-bound). G13's capacity model and G14 remain product
+decisions, G12 is not planned, and the “not delivered” notes under shipped gaps
+are depth rather than parity.
 
 ## Research update, 28 November 2026
 
@@ -1060,6 +1147,799 @@ remains the only product-sized slice left.
 
 Read 28 November 2026.
 
+## Research update, 5 December 2026 — WiFi Lens 2.1.0, site and repository
+
+A third read of WiFi Lens, this time of the v2.1.0 product site **and** the public
+repository. Read on 5 December 2026: the site's 86 sitemap pages (home,
+`/features/`, `/faq/`, `/compare/`, `/ai-mcp/`, `/codex-claude-wifi-lens/`,
+`/changelog/`, the 15 blog posts and the markdown alternates), the
+Apache-2.0 repository at `master` (457 files, 296 Swift files, 105 test files,
+one 27-file Rust crate), its `docs/` and release notes for v1.0.0–v2.1.0.
+Nothing was reverse-engineered, no competitor app was run, and every "LanFi
+today" below is the code at HEAD (5.10.0), not the marketing table.
+
+### What the repository adds to the picture
+
+- **The public repo is the OSS edition, not Pro.** `WiFiLensCore` (224 files)
+  plus a thin app shell; the Pro tree stays outside and reaches the app through
+  an edition-neutral composition contract. `scripts/check-public-project-boundary.py`
+  enforces the target/scheme allowlist, source-path shape and package ownership,
+  so a public clone builds without the missing edition.
+- **A portable Rust core.** One Apache-2.0 crate with no third-party Rust
+  dependencies owns channel block geometry, information-element parsing,
+  channel-quality scoring, regulatory inference and recommendation reasons,
+  link interpretation and diagnostic stage aggregation; Swift keeps acquisition,
+  localisation and presentation. `cargo test --locked` runs on macOS, Linux and
+  Windows; the Swift/C bridge and CoreWLAN do not.
+- **Signal processing beyond a moving average.** `ExponentialMovingAverage`,
+  `HysteresisEMA` and `KalmanFilter1D`, and a Metal shader
+  (`SpectrumHeatmap.metal`) for the spectrum heatmap.
+- **An observation pipeline**, not a single store:
+  `Observation/{Adapters,Analyzers,Models,Pipeline,Providers,Runtime,Store}`.
+  The OSS app itself still keeps signal history in memory at 20 points (their
+  `docs/ISSUES.md`), so persistence is the Pro differentiator.
+- **Agent-oriented project scaffolding**: `.agents/references/project/` with
+  nine task-scoped references (architecture, testing, accessibility, charts,
+  BLE, MCP, regulatory, windowing), collaboration rules, SHA-256 integrity
+  hashes for protected assets, and an `i18n-completer` skill with
+  `scan_i18n.py`/`apply_i18n.py`. Tracking is `docs/TODO.md` +
+  `docs/ISSUES.md` with dated decisions inside the entries.
+- **Release discipline**: 18 tagged releases since 2026-05-18, each with prose
+  notes, a DMG and an appcast; v2.0.0 restructured the app and added Russian,
+  v2.0.1 changed behaviour to show "Unknown" instead of stale values, v2.1.0
+  hardened gateway-evidence attribution.
+- **Community**: 134 stars, 11 forks, Discord + X, one outside contributor
+  merged in v2.0.0.
+
+**Confirmations, nothing to re-open.** G12 is their Pro "Continuous Observation",
+still off by default and paused on sleep — the agent/permission decision of
+2026-12-01 stands. G17 (Wi-Fi Calling) shipped here on 28 November and remains
+Pro-only there. MCP is still not a gap: theirs is deliberately four read-only
+tools (`scan_networks`, `get_network_detail`, `get_channel_occupancy`,
+`get_scan_metadata`) with the analysis left to the AI client; ours has live
+actions. Bluetooth LE scanning, channel heatmaps, chart export and menu-bar
+status are parity, not gaps.
+
+**Where LanFi is ahead, recorded so nobody "closes" it.** Their own
+`/compare/` table marks site-survey heatmaps and wireless planning "—" and
+the same page says outright "WiFi Lens does not provide raw RF spectrum
+analysis". There is no capture/PCAP work, no LAN device discovery (their TODO
+lists it as out of scope), no MTR/DNS console/iperf3/port scan/HAR, stored
+monitor history is capped at 20 in-memory points against our 30-day retention,
+and they require macOS 14.6+ against our 13. Their compare page does not
+mention LanFi at all — they benchmark against NetSpot and inSSIDer, which is a
+distribution question, not a feature gap.
+
+### G20 — Reliability for one selected network, with recurrence (P2, S/M)
+
+**Evidence.** The features page: "Choose a network and time range to review
+observed reliability… whether problems recurred, and how much of the period was
+observed", over 24 hours, 7 days or 30 days, with insufficient coverage
+explicitly *not* treated as a healthy network.
+
+**LanFi today.** The reliability card assesses the whole monitor snapshot
+(`MonitorViewModel.reliability` passes `snapshot.samples` unfiltered), and
+`MonitorRetention` already offers 1 h/24 h/7 d/30 d. Coverage and gaps are
+already modelled (`ReliabilityObservationGap`, `coverage`), and every
+`MonitorSample` carries `ssid`, so per-network scoping is a filter and a
+grouping, not new acquisition.
+
+**What ships.** A network picker over the stored samples (SSID with the BSSIDs
+under it), the same assessment over the chosen retention window, a recurrence
+count (the same signal on two or more separate days is labelled "recurring"),
+and the coverage caveat kept per network instead of global. The current
+all-networks card stays as the default so nothing regresses.
+
+**Delivered 2026-12-05.** `ReliabilityScopeAssessor` turns the stored
+`MonitorSnapshot` into per-network scopes (SSID, its BSSIDs, sample count) and
+scores one of them with the existing `ReliabilityAssessor`; samples and events
+are filtered by SSID first, so coverage, gaps and the weak sample share belong
+to the chosen network and the all-networks assessment is unchanged.
+`NetworkReliabilityAssessment` adds the recurrence half: a signal recorded on
+two or more calendar days inside the window is `recurring`, with the day count
+kept for every signal. The Monitor card gained a network picker (all networks
+by default, disabled while there is only one network) and a "Recurring · N
+days" label on the affected problem rows. `Tests/PerNetworkReliabilityTests`
+covers score isolation with a second SSID, a per-network gap and coverage, a
+problem recurring across two days versus twice on one day, and an empty
+history.
+
+**Acceptance.** The fixture with two SSIDs, one Home gap and two Home
+disconnects on separate days scores Home only, reports Home's gap, and marks
+disconnected as recurring with two days; Cafe's same-day repeats are not
+recurring. Pure tests; the picker was not opened in the app.
+
+### G21 — Historical Baseline: saved gateway-latency reference (P2, M)
+
+**Evidence.** Home page and `/features/`: "Historical Baseline is a view within
+Network Experience. It compares saved gateway-latency measurements with a
+compatible historical reference for the same network", and "a result within that
+reference is not a general network-health verdict". Their Release 2.1.0 goes
+further and binds every gateway probe to the selected interface, discarding a
+measurement when the interface, network identity, gateway target or connection
+state changed mid-probe.
+
+**LanFi today.** Gateway latency exists only as a live value in
+`ConnectivityWatchdogService`; `NetworkBaselineService` is an AP-presence
+baseline, not a metric, and grepping for a stored latency history finds nothing.
+This is the one "assurance" surface we have no half of.
+
+**What ships.** Persist bounded gateway-latency samples (timestamp, interface,
+SSID/BSSID, RTT, gateway address) next to `monitor.json`; derive a reference per
+network (median plus MAD over a quiet window); compare the current measurement
+against it and show the reference's own sample count and age; say "no reference"
+or "stale reference" instead of inventing a verdict. Attribution follows their
+2026-11-30 lesson: a sample taken across a network change is dropped, not
+re-attributed.
+
+**Acceptance.** Fixtures with a reference, an in-range sample and an outlier;
+a network change drops attribution; no comparison is shown below N reference
+samples. One card, one store, no new network calls.
+
+**Delivered 2026-12-05.** `GatewayLatencyMonitor` samples the default gateway
+once a minute (three ICMP echoes through `NativePing`, local only) and stores
+`GatewayLatencySample` (at, interface, SSID, BSSID, gateway, RTT) in
+`gateway-latency.json` through `GatewayLatencyStore`. A probe is attributed
+only when the link identity read before and after it matches
+(`GatewayLatencyIdentity.matches`), so a roam, a gateway change or a different
+interface drops the reading instead of re-labelling it. `GatewayLatencyBaseline`
+builds a reference per identity from the 24 h that end with its newest reading:
+median and MAD, so a single spike cannot widen the range, with a 1 ms floor; it
+needs twelve readings and declares a reference older than twelve hours stale.
+`GatewayLatencyAssessor` returns `noReference`, `stale`, `within` or `outside`,
+and the Monitor gained one card showing the reading, the reference range, its
+sample count and age, and the sentence that a reading inside the reference is
+not a network-health verdict. `Tests/GatewayLatencyTests` covers the reference
+maths, the verdicts, the stale cutoff, retention and the sampler's drop rule.
+
+**Acceptance.** Fixtures with a reference, an in-range sample and an outlier
+pass; a network change between the two identity reads drops the sample; a link
+below twelve readings shows no comparison. The card was not opened in the
+running app, so its layout is unverified.
+
+### G22 — Problem records with evidence and follow-up (P2, M)
+
+**Evidence.** Home and `/features/`: Problem History keeps "saved findings, the
+evidence attached to each one, bounded diagnostic suggestions, and what was
+observed in a later time window"; the FAQ adds that a suggestion "may open an
+existing check or show recorded evidence; it does not run checks automatically".
+
+**LanFi today.** Reliability problems are derived on the fly from the current
+window; events are persisted and `DiagnosticsHistoryStore` keeps the last 12
+runs, but no record ties a finding to both kinds of evidence, and nothing shows
+what happened in the following hours.
+
+**What ships.** A finding record (network, signal, first/last seen, count,
+evidence: sample ids, event ids, the diagnostic report id when one ran) written
+when a reliability problem crosses the threshold; a follow-up comparison over
+the next N hours; a "check next" link that opens the Diagnostics or Toolkit
+surface without starting it.
+
+**Acceptance.** A synthetic snapshot plus a diagnostic report yields one finding
+carrying both evidence kinds; the follow-up window shows only later samples; the
+suggestion action opens the check and the check does not run. Pure tests.
+
+**Delivered 2026-12-05.** `ProblemRecordBuilder` folds the monitor snapshot into
+`ProblemRecord`s: a signal recorded twice on one SSID becomes a record with its
+network and BSSID, first/last sighting, count, and the ids of up to 20 samples
+and 20 events that back it. Records keep their identity across rebuilds, so a
+third event extends the same record instead of creating another.
+`ProblemRecordBuilder.matchingReport` attaches a diagnostics run that started
+after the problem and looked at the same SSID, and `DiagnosticsViewModel`
+feeds every finished run to `ProblemRecordService.attach`, which also re-runs
+the builder. `followUp(for:snapshot:now:)` reports the six hours after the last
+sighting — samples observed, weak share, new events, complete or still running
+— and never looks earlier, so a record cannot be "explained" by the samples
+that produced it. Each signal names the surface `Check next` opens
+(`internetCheck` for diagnostics, `wifiAnalyzer` for the workspace); the button
+only navigates. Records live in `problem-records.json` and the Monitor shows
+the five newest with their evidence counts. `Tests/ProblemRecordTests` covers
+the threshold, the evidence ids, report matching by network and time, rebuild
+identity, the follow-up cut-off and the suggestion map; `ProblemRecordServiceTests`
+covers attaching a report.
+
+**Acceptance.** A synthetic snapshot plus a diagnostics report yields one
+record carrying both evidence kinds; the follow-up window counts only samples
+and events after the last sighting and inside six hours; `Check next` only
+selects a tool. Pure tests; the card was not opened in the app.
+
+### G23 — Structured filter query (P2, S)
+
+**Evidence.** Their `APFilterQueryParser`/`APFilterService` accept
+`band:5G AND rssi:>-60`; their TODO records it as shelved pending a product
+decision, with the parser and the strict comparators already written.
+
+**LanFi today.** Filters are GUI rows (`CustomFilter`, `FilterProfile`) with
+no textual grammar; a search for a query parser or a predicate string finds
+nothing.
+
+**What ships.** A text field in the filter bar that parses a bounded grammar
+(`field:op value`, AND/OR, parentheses, quoted SSID, numeric comparators) into
+the existing filter/predicate model, reports the parse error inline, and
+round-trips into the GUI rows so the row editor stays the source of truth.
+
+**Acceptance.** Parser tests for precedence, quoted strings, unknown field and a
+bad comparator; the GUI editor and the text produce the same predicate.
+
+**Delivered 2026-12-05.** `FilterQueryParser` (in `Models/FilterQuery.swift`)
+turns the text into a `FilterExpression` tree: `predicate := field ":" comparator?
+value`, `AND` binding tighter than `OR`, parentheses over either, quoted values
+with escapes, and a bare value that runs until whitespace so a BSSID keeps its
+colons. Comparators are `=`, `!=`, `>`, `>=`, `<`, `<=`, `~`, `!~` and `=~`; a
+missing one means `=` for a numeric field and `~` (contains) for a text field.
+Spellings are normalised before the rule is built — `band:5` → `5GHz`,
+`connected:yes` → `true` — because a rule compares against the value the table
+shows. `NetworkFilterOperator` gained `≥` and `≤`, so the query and the row
+picker speak the same seven comparators. The filter bar's query field refines
+whatever the chips and the active rule left (it composes rather than replaces),
+turns red with the reason and the character position when the text does not
+parse, and offers to save a query as a filter: `CustomFilter(query:name:)`
+writes the flat row list (`matchAll` true for a conjunction, false for a
+disjunction), giving the row editor and the text one predicate. A tree that
+mixes `AND` with `OR` has no flat equivalent, so it stays in the field and the
+save control says why. Error text and the field's help are translated into all
+five locales. `Tests/FilterQueryTests` covers precedence, parentheses, quoting
+and escapes, aliases, the comparator defaults, every error case and the
+row-bridge parity; the field itself was not opened in a GUI session here.
+
+### G24 — AP Radar: one access point, tracked, with signal-following audio (P3, S)
+
+**Evidence.** Their features page ships AP Radar as "track one access point as
+you move… stronger, weaker, stable, or signal-lost states… optional pulse audio
+follows signal strength", and the 2.0.1 notes say the pulse stops once the
+signal data goes stale.
+
+**LanFi today.** `SignalLocator` in the client detail smooths RSSI and prints
+proximity advice; there is no dedicated single-AP screen and no audio (the only
+`NSSound` in the project is a click in the client card).
+
+**What ships.** A Radar screen that follows a picked BSSID using the existing
+smoothing and proximity bands, a soft pulse whose interval tracks the smoothed
+RSSI, silence plus a visible "stale" state when the reading ages out, and a stop
+that stops the audio too.
+
+**Acceptance.** Pure tests on the pulse-interval mapping and the stale cut-off;
+the audio itself is a manual check.
+
+**Delivered 2026-12-05.** `RadarView` opens from the network inspector's
+header for the selected BSSID and scans with `WiFiScanner` at its own cadence,
+feeding `SignalLocator` (the same EMA, trend and lost timer the client detail
+uses). When the BSSID is missing from a scan the locator is ticked, so the
+reading ages out instead of freezing; `RadarPulse.isStale` marks it stale after
+three seconds and shows how long the last reading is ago. `RadarPulse.interval`
+maps the smoothed RSSI to a cadence between 1.4 s at −90 dBm and 0.18 s at
+−45 dBm with exact pinned ends; `RadarPulsePlayer` plays one lowered-volume
+system sound on that cadence and stops on stale, on toggle-off, on Stop and on
+leaving the sheet. `Tests/RadarPulseTests` covers the mapping, the ends, the
+monotonic band and the stale cut-off.
+
+**Acceptance.** The interval mapping and the stale cut-off are unit-tested;
+the audio and the sheet layout are a manual check that was not run here.
+
+### G25 — Localisation: Spanish and Japanese (P2, L)
+
+**Evidence.** Their site publishes all six locales as real pages (86 URLs, with
+per-page hreflang and og:locale), v2.0.0 added Russian to the app, and the
+README additionally carries a zh-Hant translation.
+
+**LanFi today.** Five locales — en, de, fr, ru, zh-Hans — at 2820 keys each,
+audited by `scripts/localization_audit.py`.
+
+**What ships.** `es` and `ja` catalogues in `Resources/` plus
+`CFBundleLocalizations`, translated against the same key set, with the audit
+green for seven locales and a layout spot check on the longer strings.
+
+**Acceptance.** `localization_audit.py --strict` passes with seven locales and
+reports no missing, extra or duplicated keys. Effort is one language ≈ 2820
+strings; machine translation needs review, so this is budget-dependent.
+
+**Delivered 2026-12-06.** `Resources/es.lproj` and `Resources/ja.lproj` carry
+the full catalogue at 2961 keys each, `CFBundleLocalizations` lists seven
+locales, and `scripts/localization_audit.py` checks them all: zero missing,
+extra or duplicated keys, and the 29 pre-existing source literals are unchanged.
+The first pass is machine translation, run in batches from the English values
+with format specifiers, `\(…)` interpolations and a technical glossary (SSID,
+BSSID, RSSI, SNR, dBm, WPA2/3, RSN, MLO, DNS/DoH/DoT, MCP, OUI, …) masked as
+tokens and verified afterwards: every output must still contain each token or
+the line keeps its English value, and no catalogue line lost a placeholder.
+A curated override layer replaced the short labels where a word out of context
+is translated in the wrong sense — `Save` became “Ahorrar”, the verb for
+saving money, `Open` the adjective, `History` “Historia”, `Deauth` “muerte”,
+`Hop` “Lúpulo”, `TX` “Texas”, `Stations` the train stations — and a small
+post-pass fixed systematic
+terms (`洞察` → `インサイト`, `基本料金` → `基本レート`, `Tarifa básica` →
+`Tasa básica`). What this does not claim: native review. The wording is a
+baseline a reviewer can improve, and `docs/LOCALIZATION.md` says so. The two
+catalogues were validated by `plutil -lint` and the audit; no UI session was
+run in Spanish or Japanese.
+
+### G26 — In-app "What's new" sheet and an open-source licences page (P3, S)
+
+**Evidence.** Their `WhatsNew/` coordinator, state store, sheet and a
+`MarkdownRenderer`, and the 2.1.0 "Open Source Licenses" page under
+Settings → About built from `OpenSourceLicenseCatalog` (component versions,
+licences, notices, repository links, full licence texts).
+
+**LanFi today.** `FirstRunView` exists, `AboutView` shows version and build
+only, release notes live in `CHANGELOG.md` and the Sparkle appcast, and there
+is no in-app licence surface.
+
+**What ships.** A What's New sheet shown once per build, rendered from a
+checked-in markdown excerpt of the release notes, plus an "Open source" page
+listing what we actually bundle (OUI database, regulatory table, fonts, any
+package) with licence text. Both read local files; no network.
+
+**Acceptance.** The sheet appears once for a new build and not again; the
+licence page lists exactly the components in the shipped bundle.
+
+**Delivered 2026-12-05.** `ReleaseNotes` parses the checked-in
+`Resources/whats-new.md` into headings, bullets and paragraphs (tiny on
+purpose; inline markdown is left to `AttributedString`), `LanFiApp` presents
+`WhatsNewView` once per `CFBundleVersion` after the first run finished, and
+stores the build it showed in `LanFi.whatsNew.build`. Settings gained
+`SettingsSection.openSource` — reachable from the sidebar, from ⌘K with its own
+keyword string in all five locales — and `OpenSourceLicensesView` reads
+`OpenSourceLicenseCatalog`: LanFi, Sparkle (MIT, full text), the bundled
+wireless-regdb table (ISC, full text) and the OUI database (IEEE registry data
+plus the Wireshark manuf notice), with Apple frameworks listed separately as
+provided by macOS. `OpenSourceLicenseTests` fails when a bundled data file has
+no component, when an identifier repeats or when a licence/notice is empty;
+`ReleaseNotesTests` covers the parser and the per-build rule.
+
+**Acceptance.** Covered by unit tests for the decision and the listing. The
+sheet and the Settings page were not opened in the running app.
+
+### G27 — Single instance and a startup placeholder (P3, S)
+
+**Evidence.** Their `ApplicationInstanceLock` and the 2.1.0 note: launching
+again "activates the existing application instance instead of starting another
+copy", plus "the main window now appears earlier while application preparation
+completes".
+
+**LanFi today.** No instance-lock handling anywhere in the app: a second launch
+is not redirected to the already-running copy and opens its own stores.
+
+**What ships.** On launch, activate an already-running copy (same bundle id)
+instead of continuing, and draw the window shell before the scanner, stores and
+toolkit finish loading.
+
+**Delivered 2026-12-05.** `SingleInstanceGuard.activateExistingInstance()` runs
+in `LanFiMain.main()` before `LanFiApp.main()` and before `CrashLogger`: it
+looks up the bundle id among `NSRunningApplication`s, skips its own pid, brings
+the existing copy forward and exits the new process, so the second launch
+never reaches the view models or the stores. `LANFI_ALLOW_MULTIPLE_INSTANCES=1`
+keeps several copies alive for UI tests and side-by-side development builds.
+The `WindowGroup` renders `StartupShellView` (window background, brand glyph,
+"Starting LanFi...") on the first update and swaps in `NetworkToolkitView`
+from a `.task`, so the shell is committed before the workspace's view models,
+onAppear work and first scan build. `SingleInstanceGuardTests` covers the
+escape hatch and the do-nothing paths.
+
+**Acceptance.** Launching twice ends with one window focused and one process
+(unit-tested decision; the hand-off itself was not exercised by launching the
+app twice). A cold start paints the shell before the first scan completes —
+this half is still a visual check and was not run.
+
+### G28 — Smoothing and heatmap rendering depth (P3, M)
+
+**Evidence.** Their `SignalProcessing/` ships EMA, hysteresis EMA and a 1-D
+Kalman filter over the RSSI series, and the spectrum heatmap is drawn by a Metal
+shader.
+
+**LanFi today.** RSSI already uses a fixed-factor EMA (0.25) with a least-squares
+trend and a lost-after timer in `SignalLocator`; throughput has a moving
+average. There is no Kalman filter and no hysteresis/adaptive factor, and every
+heatmap is Canvas/Core Graphics (no Metal in the project).
+
+**What ships.** An optional Kalman or hysteresis EMA on the RSSI series behind a
+setting (the smoothing half alone is S), and a Metal path for the survey or
+spectrum heatmap only if profiling shows the Canvas cost.
+
+**Acceptance.** Smoothing tests on synthetic step and noise series; any Metal
+work quotes the measured cost before and after in the commit.
+
+**Delivered in part 2026-12-06 — the smoothing half.** `LanFiCore` gained
+`HysteresisEMA` and `KalmanFilter1D` and a `SignalSmoothingMode`; `SignalLocator`
+takes the mode as an init parameter and defaults to the fixed-factor EMA it
+shipped with, so an existing install reads identically. The Kalman filter is a
+scalar random-walk model (`q` = 0.8 dBm²/s, `r` = 16 dBm²), its gain falling
+from near one towards the 0.2 steady state, and a long gap between samples
+widens the prediction so the next reading is trusted more. Hysteresis uses 0.15
+inside 6 dBm and 0.5 outside it. Wi-Fi settings gained a **Signal smoothing**
+section (`LanFi.signal.smoothing`, five locales); the AP radar and the client
+locator build their locator from that key, and `tick`/`reset` clear the filter
+with the samples. `Tests/SignalSmoothingTests` covers a step response, the
+spread of alternating noise against the input, one spike against the fixed EMA,
+the effect of a long gap, small wobble against the EMA's, a real move, the
+default-equivalence check for the exponential mode, and the reset after a lost
+reading; all nine pass, and the `LanFiCore` package suite stays at 159 passing.
+
+**Not delivered.** The Metal shader for the spectrum or survey heat map is not
+started: there is no profile showing the Canvas cost, and the acceptance for
+that half requires one. Nothing here claims a rendering speedup. The settings
+picker was not opened in the running app either, so the section is verified by
+compilation and tests only.
+
+### G29 — Site and SEO parity (P2, M, separate track)
+
+**Evidence.** Their site: sitemap index with 86 pages, 15 blog posts, a
+`/compare/` page plus per-product alternative pages, `/changelog/`,
+`/ai-mcp/` and `/codex-claude-wifi-lens/`, JSON-LD on every page
+(`SoftwareApplication`, `FAQPage`, `BreadcrumbList`), markdown alternates
+(`/index.md`) for crawlers and LLMs, RSS, an OG image, and six hreflang locales.
+They also ship a third-party analytics script on the site while the app README
+advertises "No telemetry" — a positioning point for us, not something to copy.
+
+**LanFi today.** `site/index.html` plus `site/ru`, zero `ld+json` blocks, no
+sitemap, no RSS, no blog and two hreflang values.
+
+**What ships.** `sitemap.xml` and `robots.txt`; a JSON-LD block per page
+(`SoftwareApplication` on the landing page, `FAQPage` wherever the FAQ is
+repeated); markdown alternates under the same paths; a changelog page generated
+from `CHANGELOG.md`; and one honest comparison page that includes the rows where
+we do less (no continuous observation agent, no 20-point signal session).
+
+**Acceptance.** The sitemap lists every published page, each page has one
+canonical URL and JSON-LD that validates, and every markdown alternate returns
+200. No analytics script.
+
+**Delivered 2026-12-06.** `scripts/generate_site.py` reads this repository's
+`CHANGELOG.md`, takes the twelve newest released sections and writes
+`site/changelog/index.html` and `site/changelog/index.md`; the same script
+writes `site/sitemap.xml` (four pages: `/`, `/ru/`, `/compare/`, `/changelog/`)
+and `site/robots.txt` from one page list, so a new page is either in both or in
+neither. `site/compare/` compares LanFi 5.10.0 with WiFi Lens 2.1.0 row by row
+from the competitor's public site and repository read on 5 December 2026, and
+keeps the three rows where they do more — observation after quit, seven app
+languages, hysteresis/Kalman smoothing with a Metal spectrum heat map. Their
+column says "not documented" where our research found nothing, instead of
+claiming absence. Both landing pages gained a `SoftwareApplication` + `WebSite`
+JSON-LD graph, the two new pages a `BreadcrumbList`, every page one canonical
+URL and a `text/markdown` alternate (`site/index.md`, `site/ru/index.md`,
+`site/compare/index.md`, and the generated changelog markdown), and the footers
+link to the new pages. `scripts/site_audit.py` enforces the acceptance: exactly
+one canonical per page, a JSON-LD block that parses as schema.org, an alternate
+that exists on disk, a sitemap that matches the published pages, and no
+analytics markers; the Pages workflow runs the generator and the audit before
+uploading. No FAQ page exists, so no `FAQPage` block was invented. The pages
+were checked by the audit and by reading the generated markup, not in a
+browser, and the live 200s depend on the next Pages deploy.
+
+### Process notes worth copying (no product claim)
+
+- Dated decisions recorded **inside** the TODO/ISSUES entry that they concern,
+  and completed items deleted rather than archived — cheap and it survives
+  context loss.
+- Task-scoped agent references (`.agents/references/project/*.md`) instead of
+  one giant guide, plus SHA-256 integrity hashes for files agents must not edit.
+- A structural guard script for the public boundary, run in CI, so an edition
+  split cannot rot silently.
+- String Catalogs (`.xcstrings`) instead of legacy `.strings`; LanFi has no
+  `.xcstrings` yet and 2820 keys per locale to migrate.
+- Prose release notes per version, and a public changelog page built from them.
+
+### Recommended order
+
+1. ~~**G23** (S)~~ Delivered 2026-12-05. ~~**G27** (S)~~ Delivered 2026-12-05.
+   ~~**G26** (S)~~ Delivered 2026-12-05.
+2. ~~**G21** (M)~~ Delivered 2026-12-05. ~~**G20** (M)~~ Delivered 2026-12-05.
+3. ~~**G22** (M)~~ Delivered 2026-12-05.
+4. ~~**G24** (S)~~ Delivered 2026-12-05. ~~**G29** (M)~~ Delivered
+   2026-12-06 as its own track. ~~**G28** smoothing half~~ Delivered
+   2026-12-06; the Metal path waits for profiling. ~~**G25**~~ Delivered
+   2026-12-06 with a machine-translated baseline; native review still open.
+
+Nothing here re-opens G12, and nothing here is blocked on hardware.
+
+### Sources for this update
+
+- WiFi Lens site — <https://wifi-lens.shiinalabs.com/> (home, `/features/`,
+  `/faq/`, `/compare/`, `/changelog/`, `/ai-mcp/`, `/codex-claude-wifi-lens/`,
+  sitemap index, markdown alternates), read 5 December 2026, v2.1.0.
+- WiFi Lens repository — <https://github.com/ShiinaLabs/wifi-lens> (README,
+  `docs/`, `.agents/`, `rust-core/`, file tree), releases
+  <https://github.com/ShiinaLabs/wifi-lens/releases> v1.0.0–v2.1.0, read
+  5 December 2026.
+
+## Research update, 6 December 2026 — competitor release sweep
+
+The consolidated reading of the whole list is in
+[Backlog shape](#backlog-shape--consolidated-6-december-2026) at the top;
+G30, G31, G33, G34 and G37 are delivered, G35 absorbs G36, and G32 remains the
+only hardware-bound item.
+
+Same rules as the two earlier reads: a capability is listed only where the
+vendor documents it, and every "LanFi today" column was checked against the
+code on 6 December 2026, not against this document's own history. Two
+candidates from the sweep — Wake-on-LAN and BLE proximity beacons — were
+already shipped (`DeviceShelfView`/`WakeOnLANTests`, `BLEScanner`) and are
+recorded as parity instead of gaps. The sweep covered desktop analyzers,
+capture tools, survey suites, menu-bar monitors and LAN-inventory utilities;
+cloud-only, Windows-only and hardware-locked capabilities are marked as such
+rather than folded into software work.
+
+What moved since the 5 December read: WiFi Explorer Pro's 3.11 release (seen in
+a third-party listing; Intuitibits' own release-notes page still ends at 3.10.2)
+and its documented BLE/Zigbee inspectors and IE comparison; WiFi Lens 1.6's
+aggregate spectrum heatmap and anonymized Markdown timeline export; PeakHour
+6.1–6.2's workload Advisor; Fing Desktop 4.1's cross-network workspaces and the
+new read-only Cloud API; PingPlotter 5.28.2's Slack/Teams/email alert delivery;
+and Link-Live 9.5's topology comparison and SVG export. NetSpot 6.1 and
+inSSIDer 5.6.1 add nothing beyond what G9/G17 already cover.
+
+### G30 — Side-by-side information-element comparison (P2, S/M)
+
+**Evidence.** WiFi Explorer Pro 3 documents a side-by-side comparison of two
+networks' information elements next to its 950-field catalogue (vendor docs,
+read 2026-12-06). Acrylic and NetSpot present one network at a time.
+
+**LanFi today.** The inspector shows one network's decoded fields at a time.
+Snapshots can be diffed (G5) and monitor windows compared, but nothing puts two
+networks' IEs next to each other, which is the common question after a firmware
+update: what changed on this AP?
+
+**Why it matters.** LanFi already owns the expensive half — a typed field
+catalogue (G4) with stable keys — so the comparison is a rendering of data the
+app has. It also turns the existing decoded-field catalogue into a
+configuration-diff tool instead of a lookup table.
+
+**What ships.** A compare sheet: pick A and B from the scan table (or A from a
+snapshot and B live), list every field key with both values, collapse identical
+rows behind a toggle, highlight added/removed/changed elements, and export the
+diff through the existing decoded-fields CSV writer.
+
+**Acceptance.** A pure `DecodedFieldDiff` is unit-tested with two fixtures: one
+changed value, one element present only on A and one only on B produce exactly
+three findings with stable keys; equal networks produce an empty diff. No
+session YAML is written for the comparison.
+
+**Delivered 2026-12-06.** `DecodedFieldDiff` compares the catalogue's stable
+keys — changed values first, then fields only one side carries — and the
+`NetworkCompareView` window shows the result from Data → Compare Networks…,
+collapsing identical values. `DecodedFieldDiffTests` covers the changed, one-sided and
+ordering cases.
+
+### G33 — Aggregate spectrum heatmap (P2, S/M)
+
+**Evidence.** WiFi Lens 1.6 (OSS, changelog 2026-09-09) adds an aggregate
+spectrum heatmap that shows where Wi-Fi activity is concentrated across
+frequency and signal strength for 2.4, 5 and 6 GHz. Chanalyzer and WiFi
+Explorer's spectrum integration show a live trace and a waterfall over time.
+
+**LanFi today.** Live spectrum traces, a recorded waterfall PNG (time ×
+frequency, G11), RF Overview spans and channel guides. Nothing aggregates a
+recording or a sweep window by signal strength, so "the neighbour is loud but
+far" and "an AP is loud and close" look the same on the trace.
+
+**What ships.** An aggregate view of a spectrum recording (or the live window):
+x = frequency, y = dBm, colour = share of frames/sweeps in a cell, with band and
+channel guides and a measured legend. Export the rendered image to PNG through
+the existing waterfall exporter path.
+
+**Acceptance.** A renderer test with synthetic sweeps asserts the cell counts,
+the measured range and an empty-recording message; the live window and the
+picture are GUI checks and stay unverified in CI.
+
+**Delivered 2026-12-06.** `SpectrumAggregateHeatmapRenderer` bins recorded
+samples by frequency and level, clamps a reading outside the measured window to
+the nearest edge instead of dropping it, and exports the PNG from the replay
+bar. `SpectrumAggregateHeatmapTests` pins the cell counts, the peak cell and the
+empty after-recording case.
+
+### G34 — Markdown report export (P2, S)
+
+**Evidence.** WiFi Lens Pro 1.6 (changelog 2026-09-09) exports an anonymized
+Markdown report from its timeline; Hamina and Link-Live export documents, but
+not as paste-ready plain text.
+
+**LanFi today.** The combined report is HTML and therefore PDF (G17), with CSV
+exports for scans, surveys and traffic; there is no Markdown or plain-text
+variant and no anonymizer.
+
+**Why it matters.** The artefact that travels furthest is the one that can be
+pasted into a ticket, a wiki or a chat. An anonymized Markdown report also lets
+a user share evidence without exposing SSIDs, BSSIDs and MAC addresses, which
+is the same privacy line the app already draws for captures.
+
+**What ships.** "Export report as Markdown…" next to the existing HTML/PDF
+choice, producing headings, tables and verdicts from the same `CombinedReport`
+model; an "Anonymize" toggle replaces SSID, BSSID and MAC with stable labels
+(`Network 1`, `AP 1`, `Device 1`) that stay consistent within one export.
+
+**Acceptance.** Golden-file tests for a fixed report (containing a failing
+requirement, a reliability verdict and a scan table) in both plain and
+anonymized modes; the anonymizer maps each identifier to one label and the
+mapping never leaks the original value.
+
+**Delivered 2026-12-06.** Data → “Export Combined Report as Markdown…” and
+“Export Anonymized Report as Markdown…” render the same `CombinedReport`. The
+anonymizer maps SSIDs, BSSIDs and MACs to stable `Network n` / `AP n` /
+`Device n` labels across every section, so one AP keeps one label. Covered by
+`CombinedReportMarkdownTests`, including the pipe/newline escaping and the
+empty report.
+
+### G37 — Workload suitability verdict (P2, S)
+
+**Evidence.** PeakHour 6.1–6.2 (vendor changelog, October 2026) adds an Advisor
+that says whether a connection suits video calls, gaming and streaming, next to
+its Wi-Fi signal and speed-test cards.
+
+**LanFi today.** Latency, jitter and loss are measured in Ping, MTR and the
+diagnostics engine, and throughput tests exist, but the user has to interpret
+the numbers. Reliability scores the network overall, not a specific workload.
+
+**What ships.** A pure `WorkloadAssessment` over recent gateway latency, jitter,
+loss and measured throughput with three named profiles (video call, gaming,
+streaming), each with documented thresholds; shown as a small card on the
+Overview dashboard and in the menu bar, and "not enough data" below a sample
+floor instead of a green verdict.
+
+**Acceptance.** Fixtures for a clean connection, a high-jitter one and a sparse
+one produce pass / fail / insufficient for each profile; thresholds live in one
+table and a change to it is covered by the test.
+
+**Delivered 2026-12-06.** `WorkloadAssessor` judges video calls, gaming and
+streaming from latency and downlink rate (jitter and loss when measured)
+against one threshold table; the Overview dashboard shows the three verdicts
+and says “not enough data” instead of guessing. `WorkloadAssessmentTests` pins
+the clean, marginal, poor and insufficient cases.
+
+### G31 — Named column profiles (P3, S)
+
+**Evidence.** WiFi Explorer Pro 3 documents custom column profiles built from
+more than 950 fields (vendor site and docs, read 2026-12-06).
+
+**LanFi today.** 48 built-in columns plus promoted decoded fields; columns can
+be shown and hidden, but there is no saved, named set that can be switched as a
+whole for a task (survey, security audit, roaming).
+
+**What ships.** Save the current visible columns, widths and sort as a named
+profile, switch profiles from the View menu, and import/export a profile as
+JSON beside filters and coloring rules. A profile that names a field this build
+no longer decodes keeps its other columns and reports the skipped key.
+
+**Acceptance.** Round-trip and apply tests, plus a stale-field test; the active
+profile is restored after relaunch.
+
+**Delivered 2026-12-06.** Named column profiles (save, apply, delete, persisted)
+landed with the session/column work in `Models/ColumnProfile.swift` and
+`AnalyzerViewModel+Sessions.swift`; `ColumnProfileTests` covers the round trip.
+
+### G35 — Unattended monitoring: scheduled checks and alert delivery (P2, M/L)
+
+**Evidence.** NetAlly AutoTest documents profiles of test targets with
+pass/fail thresholds and a Periodic AutoTest mode from 1 minute to 24 hours
+that sends results to Link-Live (AirCheck G3/CyberScope guides, 2026).
+PingPlotter Cloud delivers alerts to Slack, Teams and email and exposes a REST
+API (vendor manual, 2026); Network Radar rules can send email on a device
+change; Fing Desktop 4.1 adds cross-network workspaces and a read-only Cloud
+API (November 2026). *Formerly G35 + G36.*
+
+**LanFi today.** The connectivity watchdog (P3.3) already probes internet
+reachability every 15 s–5 min with a tri-state verdict and notifications; the
+Uptime Monitor checks one target per row; Automation settings can write a CSV,
+PDF or HTML report file on a timer; monitor events and uptime failures post
+local notifications only. There is no named set of checks with thresholds, no
+one pass/fail row recorded per run, and no outbound channel.
+
+**Why it matters.** A watchdog that only speaks while someone is looking at the
+Mac misses the case it exists for — an outage on a machine left unattended. The
+scheduled report already proves the timer; the missing half is the verdict and
+the delivery.
+
+**What ships.** (a) A `ConnectivityCheckProfile` (gateway, DNS, one HTTP target,
+optional speed) with thresholds, a schedule and a recorded pass/fail row per
+run, built on the watchdog's probes and timer and the existing report timer —
+one monitoring loop, not a third; (b) results in the monitor timeline, the combined report and,
+optionally, the scheduled report; (c) optional, off-by-default delivery per
+alert kind to a generic JSON webhook (with Slack and Teams incoming-webhook
+shapes) and SMTP email, with a test button, cooldown batching, Keychain storage
+and retry backoff. Payloads carry the event, metric and timestamp, never a full
+scan.
+
+**Acceptance.** Pure tests for next-run arithmetic and the pass/fail mapping (a
+failing target fails the run, a skipped test does not); two simulated runs
+produce two records and one trend row; a local HTTP test server receives
+exactly one batched payload per burst with the expected shape, a 500 is retried
+and surfaced, and the settings screen refuses a non-http(s) URL. Email uses a
+transport fake, not a live SMTP run.
+
+### G36 — merged into G35
+
+G36 (scheduled AutoTest profiles) and G35 (alert delivery) were two halves of
+one loop: a check runs, records pass/fail, and tells someone when it fails.
+Scheduling without delivery, or delivery without a scheduled check, leaves the
+user with half a feature. Both now ship as **G35**, with one schedule model and
+one result model; the scheduling evidence and acceptance are folded into G35
+above.
+
+### G32 — Zigbee network inspector (P3, M, hardware)
+
+**Evidence.** WiFi Explorer Pro documents a Zigbee inspector; Airtool 2 captures
+Zigbee traffic through compatible USB dongles (vendor docs, read 2026-12-06).
+
+**LanFi today.** `ZigbeeAdapterProbe` opens a CC2652/CC2531-class adapter and
+reads `SYS_VERSION` and `UTIL_GET_DEVICE_INFO`, so the Spectrum Hub can name the
+adapter. It deliberately reads no frames, and the hub says so.
+
+**What ships.** A read-only ZNP network scan through the adapter already listed
+in the hub: active scan per channel, then PAN ID, channel, coordinator, device
+count and RSSI per network in a small inspector. No sniffer firmware is
+flashed, nothing is joined and no frames are stored. Without a compatible
+adapter the inspector stays absent, exactly like the hub's other sources.
+
+**Acceptance.** ZNP frame parsing and the scan request/response mapping are
+covered by fixture frames; the no-adapter state is a pure test. The hardware
+run is recorded as not exercised.
+
+### Considered and not added
+
+- **Wake-on-LAN** — already shipped (`WakeOnLANTests`, Device Shelf), so it is
+  parity, not a gap.
+- **Per-app data quota and schedule** (TripMode) — per-app/domain accounting and
+  block rules already exist; a quota is a policy tool, not a diagnostic, and
+  would need a background enforcer.
+- **Network topology diagram with SVG export** (Link-Live 9.5) — needs a full L2
+  topology; G15 gives one path, not a graph, and the honest version is a
+  Link-Live-shaped artefact the project does not host.
+- **iCloud sync of labels and ranges** (LanScan) — conflicts with the local-only
+  storage rule every other store follows.
+- **Cloud workspaces, remote agents, hosted baseline history** (Fing, Link-Live)
+  — non-goal, same reason as the existing cloud rows.
+- **REST API for scripts** (Fing Cloud API, PingPlotter Cloud API) — MCP 2.0
+  already exposes the same data and actions with a local, account-free
+  transport; a second HTTP surface would add auth without a new capability.
+- **BLE/Zigbee packet capture through USB dongles** (Airtool 2) — hardware and
+  sniffer-firmware bound; the BLE advertisement scanner already covers the
+  inspector use case, and G32 scopes Zigbee to a read-only network scan.
+- **Menu-bar trend histograms** (PeakHour, AirRadar) — the menu bar already
+  carries a sparkline, alerts and the recommended channel; a histogram would
+  duplicate the Monitor window.
+- **"Size All Columns to Fit" shortcut** (WiFi Explorer 3.10.2) — the analyzer
+  table already has Auto Size All Columns; only the command shortcut differs.
+
+### Sources for this update
+
+Read 6 December 2026.
+
+- WiFi Explorer Pro 3 — <https://docs.intuitibits.com/wifiexplorerpro3/about>
+  (inspectors for BLE proximity beacons, Zigbee, history, channel utilization
+  and clients; side-by-side IE comparison), official release notes
+  <https://www.intuitibits.com/release-notes/wifiexplorerpro3/> (3.10.2, July
+  2026: Aruba CSV fields, Size All Columns to Fit), third-party 3.11 listing
+  <https://macbed.com/wifi-explorer-pro> (Network Insights, 25–26 Nov 2026).
+- WiFi Lens — <https://wifi-lens.shiinalabs.com/changelog> (v1.6.0 OSS,
+  2026-09-09: aggregate spectrum heatmap, AP Radar, switchable panels; Pro
+  1.6.0: anonymized Markdown timeline export),
+  <https://github.com/ShiinaLabs/wifi-lens> (feature table, continuous
+  observation).
+- Airtool 2 — <https://www.intuitibits.com/products/airtool2>,
+  <https://docs.intuitibits.com/airtool2/about-packet-captures> (BLE/Zigbee
+  capture via compatible dongles; Hamina Clip, Oscium Nomad, WiFi Coconut),
+  release notes <https://www.intuitibits.com/release-notes/airtool2>.
+- NetSpot 6.1 — <https://www.netspotapp.com/help/netspot-6-1-for-windows-and-macos-minor-update>.
+- PeakHour 6.2 — <https://peakhour.app/changelog/> (Wi-Fi Advisor, alerts,
+  speed-test comparison), <https://peakhour.app/mac-network-monitor>.
+- AirRadar 8.2.4 — <https://www.koingosw.com/products/airradar> (channel
+  statistics, saved history, PNG graph/room export).
+- WiFi Signal 4.5 — <https://www.intuitibits.com/release-notes/wifisignal>
+  (AP-name support; menu-bar monitor).
+- TripMode — <https://tripmode.ch/> (per-app limits, scheduler, reports).
+- Fing Desktop 4.1 — <https://help.fing.com/hc/en-us/articles/4418318615442-Fing-Desktop-Release-Notes>,
+  Cloud API <https://help.fing.com/hc/en-us/articles/30982839048220-Use-the-Fing-Cloud-API-with-your-own-scripts-and-tools>.
+- LanScan — <https://apps.apple.com/us/app/lanscan/id472226235>,
+  <https://iwaxx.com/> (presence, labels, iCloud sync).
+- Network Radar — <https://witt-software.com/en/networkradar/> (change rules,
+  notifications, email).
+- PingPlotter 5.28.2 — <https://www.pingplotter.com/download/release-notes>,
+  alert integrations <https://www.pingplotter.com/cloud/manual/alert-integrations/>,
+  Cloud API <https://www.pingplotter.com/cloud/manual/api>.
+- Little Snitch 6.5 — <https://www.obdev.at/products/littlesnitch/releasenotes.html>.
+- NetAlly Link-Live 9.5 — <https://netally.com/user-guides/link-live/Content/RNs/Latest-LL-release-notes.htm>,
+  monitoring/topology <https://www.netally.com/user-guides/link-live/Content/monitoring.htm>,
+  reports <https://www.netally.com/user-guides/link-live/Content/reports.htm>;
+  periodic AutoTest <https://www.netally.com/products/aircheckg3>.
+
 ## Sources
 
 Read 2026-11-26.
@@ -1093,4 +1973,6 @@ Read 2026-11-26.
 - WiFi Signal — <https://www.intuitibits.com/products/wifisignal>,
   <https://docs.intuitibits.com/wifisignal/about>.
 - WiFi Lens — <https://wifi-lens.shiinalabs.com/download>,
-  <https://github.com/ShiinaLabs/wifi-lens>, release v1.6.0.
+  <https://github.com/ShiinaLabs/wifi-lens>, release v1.6.0 (read 2026-11-26).
+  v2.1.0, the repository `docs/` and `.agents/` are covered by the research
+  update of 5 December 2026.

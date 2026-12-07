@@ -9,25 +9,19 @@ struct PrivacySettingsPage: View {
     private var anonymousStatistics = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.large) {
-                summaryCard
-                statisticsCard
-                boundariesCard
-                rightsCard
-            }
-            .padding(DesignToken.Spacing.large)
-            .frame(maxWidth: 680, alignment: .leading)
+        SettingsPage {
+            summaryCard
+            statisticsCard
+            boundariesCard
+            rightsCard
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private var summaryCard: some View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 Text("Privacy policy")
-                    .font(.title3.bold())
+                    .font(Theme.Typography.heading)
                 Text(
                     "LanFi runs on your Mac. It has no account, no cloud sync and no advertising SDK. Measurement data — networks, devices, captures, survey samples and traffic counters — stays in the app's own container until you delete it."
                 )
@@ -71,7 +65,7 @@ struct PrivacySettingsPage: View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 Text("What LanFi never collects")
-                    .font(.headline)
+                    .font(Theme.Typography.cardTitle)
                 policyRow(
                     "wifi.slash", "Network names, BSSIDs, channels and signal readings")
                 policyRow(
@@ -90,7 +84,7 @@ struct PrivacySettingsPage: View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 Text("Your data, your files")
-                    .font(.headline)
+                    .font(Theme.Typography.cardTitle)
                 Text(
                     "Everything LanFi stores lives in its Application Support folder and can be exported or removed from Settings → General → Data. Uninstalling the app and deleting that folder removes all of it; with anonymous statistics off, nothing needs to be requested from us."
                 )

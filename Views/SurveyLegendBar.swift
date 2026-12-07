@@ -35,7 +35,8 @@ struct SurveyLegendBar: View {
                 Text("\(Int(heatScale.lower))")
                     .font(.caption2).foregroundColor(.secondary)
                 LinearGradient(
-                    colors: [.red, .orange, .yellow, .green], startPoint: .leading,
+                    colors: [AppPalette.danger, AppPalette.warning, AppPalette.warning, AppPalette.ok],
+                    startPoint: .leading,
                     endPoint: .trailing
                 )
                 .frame(width: 110, height: 7)
@@ -64,9 +65,9 @@ struct SurveyLegendBar: View {
             .font(.caption2)
             .foregroundColor(.secondary)
             Text("· walls/rooms -8 dB").font(.caption2).foregroundColor(.secondary)
-            if isPredictive { Text("· predictive").font(.caption2).foregroundColor(.purple) }
+            if isPredictive { Text("· predictive").font(.caption2).foregroundColor(AppPalette.info) }
             if requirementEnabled {
-                Text("· red ring = fails requirement").font(.caption2).foregroundColor(.red)
+                Text("· red ring = fails requirement").font(.caption2).foregroundColor(AppPalette.danger)
             }
         }
         .padding(DesignToken.Spacing.small)

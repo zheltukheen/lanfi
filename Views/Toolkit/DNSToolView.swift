@@ -121,7 +121,7 @@ struct DNSToolView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(width: 220)
+                    .frame(width: DesignToken.Layout.controlWidthWide)
                     Picker("Resolver", selection: $model.resolverChoice) {
                         Text("System").tag("system")
                         Text("Cloudflare").tag("cloudflare")
@@ -157,7 +157,7 @@ struct DNSToolView: View {
                             }
                         }
                         .labelsHidden()
-                        .frame(width: 100)
+                        .frame(width: DesignToken.Layout.controlWidthSmall)
                     }
                     Text(note)
                         .font(.caption2)
@@ -256,7 +256,7 @@ struct DNSToolView: View {
                     AnyView(
                         Text("\(row.failures)")
                             .font(.caption2.monospacedDigit())
-                            .foregroundColor(row.failures > 0 ? .orange : .secondary))
+                            .foregroundColor(row.failures > 0 ? AppPalette.warning : .secondary))
                 }),
             AppTableColumn(
                 id: "switch", title: "System", minWidth: 86, isSortable: false,
@@ -336,7 +336,7 @@ struct DNSToolView: View {
                     .foregroundColor(.accentColor)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(plan.isRevertToAutomatic ? "Restore automatic DNS" : "Switch DNS resolver")
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                     Text(plan.summary)
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -727,15 +727,15 @@ struct DNSToolView: View {
                 ToolkitMetric(
                     title: "Checks",
                     value: "\(report.passedChecks)/4",
-                    tint: report.passedChecks == 4 ? .green : .orange)
+                    tint: report.passedChecks == 4 ? AppPalette.ok : AppPalette.warning)
                 ToolkitMetric(title: "MX records", value: "\(report.mx.count)")
                 ToolkitMetric(
                     title: "DMARC",
                     value: report.dmarc?.policy.uppercased() ?? "—",
-                    tint: report.hasDMARC ? .green : .orange)
+                    tint: report.hasDMARC ? AppPalette.ok : AppPalette.warning)
                 ToolkitMetric(
                     title: "DKIM", value: "\(report.dkim.count)",
-                    tint: report.hasDKIM ? .green : .orange)
+                    tint: report.hasDKIM ? AppPalette.ok : AppPalette.warning)
                 Spacer()
             }
         }
@@ -748,7 +748,7 @@ struct DNSToolView: View {
                 if report.mx.isEmpty {
                     Text("None")
                         .font(.caption)
-                        .foregroundColor(.orange)
+                        .foregroundColor(AppPalette.warning)
                 } else {
                     ForEach(report.mx, id: \.self) { record in
                         Text(record)
@@ -781,7 +781,7 @@ struct DNSToolView: View {
     private func checkRow(_ title: String, _ passed: Bool, _ detail: String?) -> some View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
             Image(systemName: passed ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .foregroundColor(passed ? .green : .orange)
+                .foregroundColor(passed ? AppPalette.ok : AppPalette.warning)
                 .font(.caption)
             Text(title)
                 .font(.caption.weight(.medium))
@@ -802,7 +802,7 @@ struct DNSToolView: View {
                 ForEach(report.issues, id: \.self) { issue in
                     Label(issue, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
-                        .foregroundColor(.orange)
+                        .foregroundColor(AppPalette.warning)
                 }
             }
         }
@@ -829,28 +829,23 @@ struct DNSToolView: View {
     }
 
     private func reportHeader(_ report: DNSMailReport) -> some View {
-        ToolkitCard {
-            HStack(spacing: DesignToken.Spacing.large) {
-                Text("\(report.passedChecks)/4")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
-                    .foregroundColor(report.passedChecks == 4 ? .green : .orange)
-                    .frame(width: 90)
-                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                    Text(report.domain)
-                        .font(.title3.bold())
-                    Text(
-                        report.issues.isEmpty
-                            ? String(localized: "All core mail checks pass.")
-                            : String(
-                                format: String(localized: "%lld issues found."),
-                                report.issues.count)
-                    )
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                }
-                Spacer()
+        ResultHeader(
+            title: Text(verbatim: report.domain),
+            glyph: .score(
+                "\(report.passedChecks)/4",
+                report.passedChecks == 4 ? AppPalette.ok : AppPalette.warning),
+            details: {
+                Text(
+                    verbatim: report.issues.isEmpty
+                        ? String(localized: "All core mail checks pass.")
+                        : String(
+                            format: String(localized: "%lld issues found."),
+                            report.issues.count)
+                )
+                .font(.caption)
+                .foregroundColor(.secondary)
             }
-        }
+        )
     }
 
     private func reportChecks(_ report: DNSMailReport) -> some View {
@@ -868,13 +863,13 @@ struct DNSToolView: View {
     private func reportRow(_ title: String, _ passed: Bool) -> some View {
         HStack(spacing: DesignToken.Spacing.small) {
             Image(systemName: passed ? "checkmark.circle.fill" : "xmark.circle.fill")
-                .foregroundColor(passed ? .green : .orange)
+                .foregroundColor(passed ? AppPalette.ok : AppPalette.warning)
             Text(title)
                 .font(.callout)
             Spacer()
             Text(passed ? String(localized: "Pass") : String(localized: "Missing"))
                 .font(.caption)
-                .foregroundColor(passed ? .secondary : .orange)
+                .foregroundColor(passed ? .secondary : AppPalette.warning)
         }
     }
 

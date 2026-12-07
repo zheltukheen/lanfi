@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zheltukheen.github.io/lanfi/sitemap.xml

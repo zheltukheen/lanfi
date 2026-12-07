@@ -316,26 +316,32 @@ public struct SignalLocatorState: Equatable, Sendable {
     }
 }
 
-/// G8b: an exponential moving average over RSSI samples plus a signal-lost
-/// timer. The caller decides how often to sample (the UI aims for 4 Hz, but a
-/// CoreWLAN scan decides the real cadence); this type only cares about the
-/// timestamps it is given.
+/// G8b: a smoothed RSSI series plus a signal-lost timer. The caller decides how
+/// often to sample (the UI aims for 4 Hz, but a CoreWLAN scan decides the real
+/// cadence); this type only cares about the timestamps it is given.
+///
+/// G28: the filter is chosen by `smoothing` and defaults to the fixed-factor
+/// EMA this type always used, so the default reading is unchanged.
 public struct SignalLocator: Equatable, Sendable {
     public let smoothingFactor: Double
     public let lostAfter: TimeInterval
     public let trendWindow: TimeInterval
+    public let smoothing: SignalSmoothingMode
 
     private var samples: [SignalLocatorSample] = []
     private var smoothed: Double?
+    private var hysteresis = HysteresisEMA()
+    private var kalman = KalmanFilter1D()
     public private(set) var state = SignalLocatorState()
 
     public init(
         smoothingFactor: Double = 0.25, lostAfter: TimeInterval = 3,
-        trendWindow: TimeInterval = 8
+        trendWindow: TimeInterval = 8, smoothing: SignalSmoothingMode = .exponential
     ) {
         self.smoothingFactor = min(max(smoothingFactor, 0.01), 1)
         self.lostAfter = max(lostAfter, 0.5)
         self.trendWindow = max(trendWindow, 1)
+        self.smoothing = smoothing
     }
 
     /// Adds one reading. Values outside the possible RSSI range are ignored so
@@ -343,10 +349,18 @@ public struct SignalLocator: Equatable, Sendable {
     @discardableResult
     public mutating func ingest(rssi: Int, at timestamp: Date) -> SignalLocatorState {
         guard rssi < 0, rssi >= -120 else { return state }
-        if let current = smoothed {
-            smoothed = smoothingFactor * Double(rssi) + (1 - smoothingFactor) * current
-        } else {
-            smoothed = Double(rssi)
+        let elapsed = state.lastSampleAt.map { max(timestamp.timeIntervalSince($0), 0) } ?? 1
+        switch smoothing {
+        case .exponential:
+            if let current = smoothed {
+                smoothed = smoothingFactor * Double(rssi) + (1 - smoothingFactor) * current
+            } else {
+                smoothed = Double(rssi)
+            }
+        case .hysteresis:
+            smoothed = hysteresis.add(Double(rssi))
+        case .kalman:
+            smoothed = kalman.add(Double(rssi), elapsed: elapsed)
         }
         samples.append(SignalLocatorSample(rssi: rssi, timestamp: timestamp))
         let window = trendWindow
@@ -367,6 +381,8 @@ public struct SignalLocator: Equatable, Sendable {
         // A recovered reading starts a fresh average: blending it with a
         // minutes-old value would report a signal that does not exist.
         smoothed = nil
+        hysteresis.reset()
+        kalman.reset()
         samples = []
         state = SignalLocatorState(
             smoothedRSSI: nil, latestRSSI: state.latestRSSI, sampleCount: state.sampleCount,
@@ -377,6 +393,8 @@ public struct SignalLocator: Equatable, Sendable {
     public mutating func reset() {
         samples = []
         smoothed = nil
+        hysteresis.reset()
+        kalman.reset()
         state = SignalLocatorState()
     }
 

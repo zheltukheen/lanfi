@@ -143,10 +143,7 @@ struct ToolbarView: View {
     private var refreshMenuContent: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             Text("Refresh interval")
-                .font(.caption2.weight(.semibold))
-                .foregroundColor(.secondary)
-                .textCase(.uppercase)
-                .tracking(0.6)
+                .appSectionLabel()
                 .padding(.horizontal, DesignToken.Spacing.compact)
                 .padding(.bottom, DesignToken.Spacing.hairline)
             ForEach(Self.presetIntervals, id: \.self) { value in
@@ -369,16 +366,13 @@ struct ToolbarView: View {
 
             // 3. Search
             if showSearch {
-                HStack {
-                    Image(systemName: "magnifyingglass").foregroundColor(.secondary)
-                    TextField("Search...", text: $viewModel.searchText)
-                        .textFieldStyle(.plain)
-                        .focused($isSearchFocused)
-                        .frame(minWidth: 80, maxWidth: 120)
-                }
-                .padding(DesignToken.Spacing.tight)
-                .background(Color(nsColor: .controlBackgroundColor))
-                .cornerRadius(DesignToken.Radius.control)
+                AppSearchField(
+                    placeholder: "Search...",
+                    text: $viewModel.searchText,
+                    focus: $isSearchFocused,
+                    isCompact: true
+                )
+                .frame(minWidth: 80, maxWidth: 120)
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignToken.Radius.control).stroke(
                         Color.secondary.opacity(DesignToken.Toolbar.strokeOpacity),
@@ -388,7 +382,7 @@ struct ToolbarView: View {
             Spacer()
             if let connected = viewModel.connectedNetwork {
                 HStack(spacing: DesignToken.Spacing.tight) {
-                    Image(systemName: "wifi").font(.caption2).foregroundColor(.green).accessibilityHidden(true)
+                    Image(systemName: "wifi").font(.caption2).foregroundColor(AppPalette.ok).accessibilityHidden(true)
                     Text(connected.displayName).font(.caption2).lineLimit(1)
                     Text("\(connected.signal) dBm").font(.caption2).foregroundColor(.secondary)
                 }
@@ -447,7 +441,10 @@ struct ToolbarView: View {
         }
         .padding(DesignToken.Spacing.compact)
         .background(Material.bar)
-        .overlay(Rectangle().frame(height: 1).foregroundColor(Color(nsColor: .separatorColor)), alignment: .bottom)
+        .overlay(
+            Rectangle().frame(height: Theme.Stroke.hairline).foregroundColor(Color(nsColor: .separatorColor)),
+            alignment: .bottom
+        )
         .onReceive(NotificationCenter.default.publisher(for: .lanfiFocusSearch)) { _ in
             isSearchFocused = true
         }

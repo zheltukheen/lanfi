@@ -51,7 +51,7 @@ struct ControllersSettingsView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 if let selected {
                     HStack {
-                        Text(selected.name).font(.headline)
+                        Text(selected.name).font(Theme.Typography.cardTitle)
                         Spacer()
                         Button("Fetch APs") { fetch(selected) }
                             .disabled(loading)
@@ -60,7 +60,7 @@ struct ControllersSettingsView: View {
                     Text("\(selected.kind.title) · \(selected.baseURL) · \(selected.siteOrOrg)")
                         .font(.caption2).foregroundColor(.secondary)
                     if let errorMessage {
-                        Text(errorMessage).font(.caption).foregroundColor(.red).textSelection(.enabled)
+                        Text(errorMessage).font(.caption).foregroundColor(AppPalette.danger).textSelection(.enabled)
                     }
                     HStack {
                         Spacer()
@@ -162,7 +162,7 @@ private struct ControllerEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
-            Text("Controller account").font(.headline)
+            AppSheetHeader(icon: "server.rack", title: "Controller account")
             Picker("Type", selection: $kind) { ForEach(ControllerKind.allCases) { Text($0.title).tag($0) } }
             TextField("Name", text: $name)
             TextField("Base URL", text: $baseURL)

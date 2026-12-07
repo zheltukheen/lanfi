@@ -228,7 +228,7 @@ struct SpectrumView: View {
         let dbm = -10 - Double((point.y - plotRect.minY) / max(plotRect.height, 1)) * 90
         return AnyView(
             Text("\(lane.label) · ch \(channel) · \(Int(dbm.rounded())) dBm")
-                .font(.system(size: 9, weight: .medium, design: .monospaced))
+                .font(Theme.Typography.codeSmall)
                 .chartTooltipSurface()
                 .padding(DesignToken.Spacing.small)
         )
@@ -301,7 +301,7 @@ struct SpectrumView: View {
         var axis = Path()
         axis.move(to: CGPoint(x: plotRect.minX, y: plotRect.minY))
         axis.addLine(to: CGPoint(x: plotRect.minX, y: plotRect.maxY))
-        context.stroke(axis, with: .color(ChartStyle.axisLabelColor.opacity(0.45)), lineWidth: 1)
+        context.stroke(axis, with: .color(ChartStyle.axisLabelColor.opacity(0.45)), lineWidth: Theme.Stroke.hairline)
 
         for level in levels {
             let y =
@@ -331,7 +331,7 @@ struct SpectrumView: View {
             var divider = Path()
             divider.move(to: CGPoint(x: startX, y: plotRect.minY))
             divider.addLine(to: CGPoint(x: startX, y: plotRect.maxY + 14))
-            context.stroke(divider, with: .color(ChartStyle.gridColor), lineWidth: 1)
+            context.stroke(divider, with: .color(ChartStyle.gridColor), lineWidth: Theme.Stroke.hairline)
             context.draw(
                 Text(lane.label).font(ChartStyle.axisLabelFont).bold()
                     .foregroundColor(ChartStyle.axisLabelColor),
@@ -344,7 +344,7 @@ struct SpectrumView: View {
                 var tick = Path()
                 tick.move(to: CGPoint(x: x, y: plotRect.maxY))
                 tick.addLine(to: CGPoint(x: x, y: plotRect.maxY + 4))
-                context.stroke(tick, with: .color(ChartStyle.gridColor), lineWidth: 1)
+                context.stroke(tick, with: .color(ChartStyle.gridColor), lineWidth: Theme.Stroke.hairline)
                 context.draw(
                     Text("\(channel)").font(ChartStyle.axisLabelFont).foregroundColor(
                         active.contains(channel) ? .primary : ChartStyle.axisLabelColor),

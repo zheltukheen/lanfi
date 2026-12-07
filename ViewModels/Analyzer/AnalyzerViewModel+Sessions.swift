@@ -28,7 +28,11 @@ extension AnalyzerViewModel {
             sessionMessage = "Saved session “\(session.displayName)”"
             return true
         } catch {
-            presentError("Could not save the session: \(error.localizedDescription)")
+            presentError(
+                String(
+                    format: String(localized: "Could not save the session: %@"),
+                    error.localizedDescription),
+                title: String(localized: "Could not save the session"))
             return false
         }
     }
@@ -69,11 +73,12 @@ extension AnalyzerViewModel {
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 22))
         field.stringValue = "Scan \(Date().formatted(date: .abbreviated, time: .shortened))"
         let alert = NSAlert()
-        alert.messageText = "Save scan session"
-        alert.informativeText = "Sessions are stored locally and can be reopened without scanning."
+        alert.messageText = String(localized: "Save scan session")
+        alert.informativeText = String(
+            localized: "Sessions are stored locally and can be reopened without scanning.")
         alert.accessoryView = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Save"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         if alert.runModal() == .alertFirstButtonReturn {
             _ = saveSession(named: field.stringValue)
         }
@@ -91,11 +96,12 @@ extension AnalyzerViewModel {
             popup.addItem(withTitle: "\(session.displayName) · \(session.networkCount) networks")
         }
         let alert = NSAlert()
-        alert.messageText = "Open scan session"
-        alert.informativeText = "Live scanning pauses while a saved session is open."
+        alert.messageText = String(localized: "Open scan session")
+        alert.informativeText = String(
+            localized: "Live scanning pauses while a saved session is open.")
         alert.accessoryView = popup
-        alert.addButton(withTitle: "Open")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Open"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         if alert.runModal() == .alertFirstButtonReturn {
             let index = popup.indexOfSelectedItem
             guard sessions.indices.contains(index) else { return }
@@ -175,6 +181,7 @@ extension AnalyzerViewModel {
             || minSignalThreshold > -100
             || !quickFilters.isEmpty
             || activeFilterId != nil
+            || !filterQueryText.isEmpty
     }
 
     func clearAllFilters() {
@@ -185,6 +192,7 @@ extension AnalyzerViewModel {
         filterOther = true
         filterWiFi7 = true
         minSignalThreshold = -100
+        filterQueryText = ""
         clearQuickFilters()
     }
 
@@ -225,11 +233,12 @@ extension AnalyzerViewModel {
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 22))
         field.stringValue = "My layout"
         let alert = NSAlert()
-        alert.messageText = "Save column profile"
-        alert.informativeText = "Store the current column order, widths and visibility."
+        alert.messageText = String(localized: "Save column profile")
+        alert.informativeText = String(
+            localized: "Store the current column order, widths and visibility.")
         alert.accessoryView = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Save"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         if alert.runModal() == .alertFirstButtonReturn {
             saveCurrentColumnsAsProfile(named: field.stringValue)
         }

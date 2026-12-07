@@ -39,6 +39,8 @@ public enum AppSettingsKey: String, CaseIterable, Sendable {
     case toolbarExport = "LanFi.toolbar.export"
     case historyChartMode = "LanFi.historyChart.mode"
     case signalUnit = "LanFi.signalUnit"
+    /// G28: which filter smooths the RSSI readout (radar and client locator).
+    case signalSmoothing = "LanFi.signal.smoothing"
     case highlightConnected = "LanFi.highlightConnected"
     case groupMode = "LanFi.groupMode"
 

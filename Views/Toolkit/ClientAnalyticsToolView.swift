@@ -99,7 +99,7 @@ struct ClientAnalyticsToolView: View {
                         ForEach(interfaces, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: DesignToken.Layout.controlWidthSmall + 60)
+                    .frame(width: DesignToken.Layout.controlWidthComfortable)
                     AppButton(
                         isCapturing ? "Capturing…" : "Capture 10 s of client frames",
                         systemImage: "dot.radiowaves.left.and.right", tone: .primary,

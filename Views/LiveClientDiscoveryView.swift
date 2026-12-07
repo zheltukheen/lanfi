@@ -14,7 +14,7 @@ struct LiveClientDiscoveryView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             HStack {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                    Text("Discover clients").font(.headline)
+                    Text("Discover clients").font(Theme.Typography.cardTitle)
                     Text("Short monitor capture, then MAC extraction. CoreWLAN cannot list clients live.")
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -33,7 +33,7 @@ struct LiveClientDiscoveryView: View {
                         Text(bssid).tag(bssid)
                     }
                 }
-                .frame(width: 220)
+                .frame(width: DesignToken.Layout.controlWidthWide)
                 .disabled(clients.isEmpty)
                 Button("Capture 10 seconds") { start() }
                     .buttonStyle(.borderedProminent)
@@ -41,7 +41,7 @@ struct LiveClientDiscoveryView: View {
                 if isCapturing { ProgressView().controlSize(.small) }
             }
             if let errorMessage {
-                Text(errorMessage).font(.caption).foregroundColor(.red).textSelection(.enabled)
+                Text(errorMessage).font(.caption).foregroundColor(AppPalette.danger).textSelection(.enabled)
             }
             if clients.isEmpty {
                 Text(

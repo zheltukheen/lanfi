@@ -43,6 +43,65 @@ enum BlockRuleScope: String, CaseIterable, Identifiable, Codable, Equatable {
     }
 }
 
+/// What a row offers when it is turned into a rule.
+///
+/// Sockets know the endpoints and the owner; traffic rows only know the
+/// process and its PID. Missing facts stay nil, and the shared action list
+/// hides the buttons that cannot be built, so the two screens never grow two
+/// slightly different menus.
+struct ConnectionRuleActionTarget: Equatable {
+    let application: String
+    let process: String
+    let pid: Int?
+    let port: String?
+    let host: String?
+    let user: String?
+    let note: String
+
+    /// The most specific match the row can offer: peer address, then port,
+    /// then the application. The editor still lets the scope be changed.
+    var preferredScope: BlockRuleScope {
+        if host != nil { return .remoteHost }
+        if port != nil { return .port }
+        return .application
+    }
+
+    var preferredValue: String { host ?? port ?? application }
+}
+
+/// What a LanFi connection rule can actually do.
+///
+/// LanFi has no packet filter, no root helper and no kernel extension, so a
+/// rule never drops traffic by itself: it marks matching sockets and feeds the
+/// termination action. The UI reads this instead of repeating the limitation
+/// in several places, and a real enforcement path can add cases later without
+/// rewriting the copy at every call site.
+enum RuleEnforcement: String, CaseIterable, Identifiable, Equatable {
+    case advisory
+
+    var id: String { rawValue }
+
+    var title: String { String(localized: "Advisory") }
+
+    var summary: String {
+        String(localized: "Marks matching sockets; does not filter packets.")
+    }
+
+    /// The full explanation lives next to the summary so Settings, Help and
+    /// future onboarding can reuse one paragraph instead of restating it.
+    var detail: String {
+        String(
+            localized:
+                "LanFi has no root helper and installs no packet filter. A rule marks every matching socket in Sockets and Traffic, and you can terminate the processes that own them. macOS will not let LanFi kill processes owned by other users."
+        )
+    }
+
+    var icon: String { "hand.raised" }
+
+    /// The tooltip on the shield that opens a rule menu from a row.
+    var menuHelp: String { String(localized: "Create an advisory rule from this row") }
+}
+
 struct ConnectionBlockRule: Identifiable, Codable, Equatable {
     let id: UUID
     var scope: BlockRuleScope
@@ -83,6 +142,15 @@ struct ConnectionBlockRule: Identifiable, Codable, Equatable {
     }
 
     var displayValue: String { value.isEmpty ? "—" : value }
+
+    /// Every rule is advisory today; see `RuleEnforcement`.
+    var enforcement: RuleEnforcement { .advisory }
+
+    /// One sentence for the confirmation banner both screens show; the copy
+    /// used to be duplicated at each call site.
+    static func addedNotice(for rule: ConnectionBlockRule) -> String {
+        String(localized: "Added rule: \(rule.scope.title) \(rule.value)")
+    }
 
     func matches(_ connection: OpenConnection) -> Bool {
         switch scope {

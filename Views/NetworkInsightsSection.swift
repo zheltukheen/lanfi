@@ -34,7 +34,7 @@ struct NetworkInsightsSection: View {
                 Spacer()
                 Text("\(insights.attentionCount)")
                     .font(.caption2)
-                    .foregroundColor(insights.attentionCount > 0 ? .orange : .secondary)
+                    .foregroundColor(insights.attentionCount > 0 ? AppPalette.warning : .secondary)
             }
         }
     }
@@ -50,10 +50,10 @@ struct NetworkInsightsSection: View {
 
     private func color(_ tone: NetworkInsights.Tone) -> Color {
         switch tone {
-        case .good: return .green
-        case .info: return .blue
-        case .warning: return .orange
-        case .critical: return .red
+        case .good: return AppPalette.ok
+        case .info: return AppPalette.info
+        case .warning: return AppPalette.warning
+        case .critical: return AppPalette.danger
         }
     }
 }

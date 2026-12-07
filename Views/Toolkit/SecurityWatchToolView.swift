@@ -295,12 +295,10 @@ struct SecurityWatchToolView: View {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     HStack(spacing: DesignToken.Spacing.micro) {
                         Text(alert.kind.title).font(.callout.bold())
-                        Text(alert.severity.label)
-                            .font(DesignToken.Typography.badge)
-                            .padding(.horizontal, DesignToken.Spacing.tight)
-                            .padding(.vertical, DesignToken.Spacing.hairline)
-                            .background(
-                                tint(for: alert.severity).opacity(0.12), in: Capsule())
+                        AppBadge(
+                            text: alert.severity.label,
+                            color: tint(for: alert.severity),
+                            style: .pill)
                     }
                     Text("\(alert.ssid) · \(alert.bssid)")
                         .font(.caption2.monospaced())

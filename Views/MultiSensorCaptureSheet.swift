@@ -32,7 +32,7 @@ struct MultiSensorCaptureSheet: View {
                     HStack(spacing: DesignToken.Spacing.small) {
                         TextField("Interface", text: $interfaceName)
                             .textFieldStyle(.roundedBorder)
-                            .frame(width: 110)
+                            .frame(width: DesignToken.Layout.controlWidthMedium)
                         Picker("Duration", selection: $duration) {
                             Text("10 seconds").tag(10)
                             Text("20 seconds").tag(20)
@@ -40,7 +40,7 @@ struct MultiSensorCaptureSheet: View {
                             Text("60 seconds").tag(60)
                         }
                         .labelsHidden()
-                        .frame(width: 140)
+                        .frame(width: DesignToken.Layout.controlWidthComfortable)
                         Toggle("Monitor mode / radiotap", isOn: $monitorMode)
                             .toggleStyle(.switch)
                             .controlSize(.small)
@@ -108,7 +108,7 @@ struct MultiSensorCaptureSheet: View {
             if let url = result.mergedURL {
                 HStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
+                        .foregroundColor(AppPalette.ok)
                     Text(
                         String(
                             format: String(localized: "Merged %lld frames from %lld sensors."),
@@ -135,7 +135,7 @@ struct MultiSensorCaptureSheet: View {
                     HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.caption2)
-                            .foregroundColor(.orange)
+                            .foregroundColor(AppPalette.warning)
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(failure.sensor).font(.caption.bold())
                             Text(failure.message)

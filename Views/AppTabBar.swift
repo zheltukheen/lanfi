@@ -33,8 +33,8 @@ struct AppTabBar: View {
                     if showsGroupTitles, let title = section.title {
                         Text(title)
                             .font(Theme.Typography.micro)
-                            .tracking(0.8)
-                            .foregroundColor(.secondary.opacity(0.75))
+                            .tracking(Theme.Tracking.badge)
+                            .foregroundColor(.secondary)
                     }
                     HStack(spacing: 0) {
                         ForEach(section.items) { item in

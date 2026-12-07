@@ -73,15 +73,15 @@ struct SwitchPortLookupView: View {
                         Text("v3").tag(true)
                     }
                     .labelsHidden()
-                    .frame(width: 100)
+                    .frame(width: DesignToken.Layout.controlWidthSmall)
                     if useV3 {
                         TextField("User name", text: $v3User)
                             .textFieldStyle(.roundedBorder)
-                            .frame(width: 150)
+                            .frame(width: DesignToken.Layout.controlWidthComfortable)
                     } else {
                         SecureField("Community", text: $community)
                             .textFieldStyle(.roundedBorder)
-                            .frame(width: 150)
+                            .frame(width: DesignToken.Layout.controlWidthComfortable)
                     }
                     AppButton(
                         "Read switch", systemImage: "arrow.down.doc", tone: .primary,

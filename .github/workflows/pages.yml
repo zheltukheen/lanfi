@@ -28,6 +28,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Generate and check the site
+        run: |
+          python3 scripts/generate_site.py
+          python3 scripts/site_audit.py
+
       - name: Configure Pages
         uses: actions/configure-pages@v6
 

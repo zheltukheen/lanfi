@@ -20,6 +20,9 @@ struct OverviewDashboardView: View {
     @StateObject private var vpn = VPNGuard.shared
     @StateObject private var automation = LinkAutomation.shared
     @StateObject private var locationAccess = LocationAccessCenter.shared
+    /// The newest stored speed test feeds the workload card; nothing new is
+    /// sampled here.
+    @State private var latestSpeed: ThroughputReport?
 
     var body: some View {
         ScrollView {
@@ -28,11 +31,15 @@ struct OverviewDashboardView: View {
                 heroRow
                 keyMetrics
                 liveRow
+                workloadCard
                 wifiRow
                 actionRow
                 footer
             }
             .appContentPadding()
+        }
+        .task {
+            latestSpeed = ThroughputHistoryStore().load().last?.report
         }
     }
 
@@ -224,7 +231,7 @@ struct OverviewDashboardView: View {
 
                 if let network = connected {
                     Text(analyzer.displayName(for: network))
-                        .font(.system(size: 22, weight: .semibold, design: .rounded))
+                        .font(Theme.Typography.metricLarge)
                         .lineLimit(1)
                         .truncationMode(.middle)
 
@@ -260,7 +267,7 @@ struct OverviewDashboardView: View {
                     .lineLimit(1)
                 } else {
                     Text("No Wi-Fi connection")
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                     Text(
                         "Ethernet may be carrying traffic, or Location access is off so SSIDs are hidden."
                     )
@@ -302,7 +309,7 @@ struct OverviewDashboardView: View {
 
                 HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.tight) {
                     Text(latencyLine)
-                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                        .font(Theme.Typography.displayNumber)
                         .monospacedDigit()
                 }
 
@@ -466,6 +473,83 @@ struct OverviewDashboardView: View {
         guard let last = analyzer.lastScanDate else { return String(localized: "No scan yet") }
         return String(localized: "Last scan") + " "
             + last.formatted(date: .omitted, time: .shortened)
+    }
+
+    // MARK: - Workload suitability
+
+    private var workloadInput: WorkloadInput {
+        WorkloadInput(
+            latencyMilliseconds: connectivity.latencyMilliseconds.map(Double.init)
+                ?? latestSpeed?.latencyMilliseconds,
+            jitterMilliseconds: nil,
+            lossPercent: nil,
+            downloadMbps: latestSpeed?.downloadMbps)
+    }
+
+    /// G37: whether the measured latency and downlink rate suit calls, gaming
+    /// and streaming, with the same thresholds the tests pin.
+    private var workloadCard: some View {
+        let results = WorkloadAssessor.assess(workloadInput)
+        return ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack {
+                    SectionLabel("Workload")
+                    Spacer()
+                    if let download = latestSpeed?.downloadMbps {
+                        Text(String(format: String(localized: "%.0f Mbps down"), download))
+                            .font(.caption2.monospacedDigit())
+                            .foregroundColor(.secondary)
+                    }
+                }
+                if results.allSatisfy({ $0.verdict == .insufficient }) {
+                    Text(
+                        "Not enough data yet: enable the connectivity check or run a speed test."
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    ForEach(results) { result in
+                        HStack(spacing: DesignToken.Spacing.small) {
+                            Text(title(for: result.profile))
+                                .font(.caption)
+                            Spacer(minLength: DesignToken.Spacing.small)
+                            StatusPill(
+                                text: verdictText(result.verdict),
+                                tone: verdictTone(result.verdict))
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .dashboardLink { toolkit.select(.speedTest) }
+    }
+
+    private func title(for profile: WorkloadProfile) -> LocalizedStringKey {
+        switch profile {
+        case .videoCall: return "Video calls"
+        case .gaming: return "Gaming"
+        case .streaming: return "Streaming"
+        }
+    }
+
+    private func verdictText(_ verdict: WorkloadVerdict) -> String {
+        switch verdict {
+        case .suits: return String(localized: "Suits")
+        case .marginal: return String(localized: "Marginal")
+        case .poor: return String(localized: "Poor")
+        case .insufficient: return String(localized: "Not enough data")
+        }
+    }
+
+    private func verdictTone(_ verdict: WorkloadVerdict) -> StatusTone {
+        switch verdict {
+        case .suits: return .good
+        case .marginal: return .warning
+        case .poor: return .bad
+        case .insufficient: return .neutral
+        }
     }
 
     // MARK: - Live throughput and uptime
@@ -915,7 +999,7 @@ private struct DashboardSparkline: View {
                     }
                 }
             }
-            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: Theme.Stroke.emphasis, lineJoin: .round))
         }
         .accessibilityHidden(true)
     }
@@ -939,7 +1023,7 @@ private struct DashboardLink: ViewModifier {
                 RoundedRectangle(cornerRadius: Theme.Radius.card)
                     .strokeBorder(
                         isHovering ? Theme.Surface.tintStroke(.accentColor) : .clear,
-                        lineWidth: 1.5
+                        lineWidth: Theme.Stroke.emphasis
                     )
                     .allowsHitTesting(false)
             )

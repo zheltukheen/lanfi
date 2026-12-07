@@ -33,7 +33,7 @@ struct DeviceShelfView: View {
         // Scrolling here keeps every sibling at its intrinsic height.
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-                header
+                controlShelf
                 if model.devices.isEmpty {
                     ToolkitCard {
                         ToolkitEmptyState(
@@ -117,7 +117,7 @@ struct DeviceShelfView: View {
 
     // MARK: - Header
 
-    private var header: some View {
+    private var controlShelf: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 // Filter, search and export share one row: they all narrow or
@@ -144,15 +144,15 @@ struct DeviceShelfView: View {
 
                 HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(title: "Devices", value: "\(model.devices.count)")
-                    ToolkitMetric(title: "Online", value: "\(model.onlineCount)", tint: .green)
+                    ToolkitMetric(title: "Online", value: "\(model.onlineCount)", tint: AppPalette.ok)
                     ToolkitMetric(
-                        title: "Favourites", value: "\(model.favouriteCount)", tint: .yellow)
+                        title: "Favourites", value: "\(model.favouriteCount)", tint: AppPalette.warning)
                     ToolkitMetric(
                         title: "With risks", value: "\(model.riskyDeviceCount)",
-                        tint: model.riskyDeviceCount > 0 ? .orange : .primary)
+                        tint: model.riskyDeviceCount > 0 ? AppPalette.warning : .primary)
                     ToolkitMetric(
                         title: "Warranty", value: "\(model.warrantyAttentionCount)",
-                        tint: model.warrantyAttentionCount > 0 ? .orange : .primary)
+                        tint: model.warrantyAttentionCount > 0 ? AppPalette.warning : .primary)
                     Spacer()
                     if let merged = model.lastMergedAt {
                         Text(
@@ -173,40 +173,13 @@ struct DeviceShelfView: View {
     }
 
     private var searchField: some View {
-        HStack(spacing: DesignToken.Spacing.tight) {
-            Image(systemName: "magnifyingglass")
-                .font(.caption)
-                .foregroundColor(.secondary)
-            TextField(
-                String(localized: "Search name, IP, vendor, MAC…"), text: $model.searchText
+        AppSearchField(placeholder: "Search name, IP, vendor, MAC…", text: $model.searchText)
+            .frame(minWidth: 180, maxWidth: 320, alignment: .leading)
+            .overlay(
+                RoundedRectangle(cornerRadius: DesignToken.Radius.control)
+                    .stroke(Theme.Surface.border, lineWidth: Theme.Stroke.hairline)
             )
-            .textFieldStyle(.plain)
-            .frame(minWidth: 140, maxWidth: .infinity)
-            if !model.searchText.isEmpty {
-                Button {
-                    model.searchText = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help("Clear search")
-                .accessibilityLabel("Clear search")
-            }
-        }
-        .padding(.horizontal, DesignToken.Spacing.small)
-        .padding(.vertical, DesignToken.Spacing.tight)
-        .frame(minWidth: 180, maxWidth: 320, alignment: .leading)
-        .background(
-            Theme.Surface.controlFill,
-            in: RoundedRectangle(cornerRadius: DesignToken.Radius.control)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignToken.Radius.control)
-                .stroke(Theme.Surface.border, lineWidth: Theme.Stroke.hairline)
-        )
-        .layoutPriority(1)
+            .layoutPriority(1)
     }
 
     private var exportMenu: some View {
@@ -255,7 +228,7 @@ struct DeviceShelfView: View {
                                 Image(systemName: device.isFavourite ? "star.fill" : "star")
                                     .font(.caption2)
                                     .foregroundColor(
-                                        device.isFavourite ? .yellow : .secondary.opacity(0.5))
+                                        device.isFavourite ? AppPalette.warning : .secondary.opacity(0.5))
                             }
                             .buttonStyle(.plain)
                             .help(favouriteActionLabel(isFavourite: device.isFavourite))
@@ -269,7 +242,7 @@ struct DeviceShelfView: View {
                                 Circle()
                                     .fill(
                                         device.isOnline
-                                            ? Color.green : Color.secondary.opacity(0.35)
+                                            ? AppPalette.ok : DesignToken.Surface.inactive
                                     )
                                     .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                                 Image(systemName: device.category.icon)
@@ -280,11 +253,9 @@ struct DeviceShelfView: View {
                                     .font(.caption)
                                     .lineLimit(1)
                                 if device.isNew {
-                                    Text("NEW")
-                                        .font(DesignToken.Typography.micro)
-                                        .padding(.horizontal, DesignToken.Spacing.tight)
-                                        .padding(.vertical, DesignToken.Spacing.hairline)
-                                        .background(Color.orange.opacity(0.2), in: Capsule())
+                                    AppBadge(
+                                        text: String(localized: "NEW"), color: AppPalette.warning,
+                                        style: .pill, labelColor: .primary)
                                 }
                             }
                         },
@@ -368,11 +339,11 @@ struct DeviceShelfView: View {
                             case .expiring(let days):
                                 Text(days == 0 ? String(localized: "today") : "\(days) d")
                                     .font(.caption2.monospacedDigit())
-                                    .foregroundColor(.orange)
+                                    .foregroundColor(AppPalette.warning)
                             case .expired:
                                 Text(String(localized: "expired"))
                                     .font(.caption2)
-                                    .foregroundColor(.red)
+                                    .foregroundColor(AppPalette.danger)
                             }
                         },
                         AppTableColumn(
@@ -448,7 +419,7 @@ struct DeviceShelfView: View {
                             .foregroundColor(.accentColor)
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(device.displayName)
-                                .font(.headline)
+                                .font(Theme.Typography.cardTitle)
                                 .lineLimit(2)
                             Text(device.ip)
                                 .font(.caption2.monospaced())
@@ -459,7 +430,7 @@ struct DeviceShelfView: View {
                             model.toggleFavourite(device.id)
                         } label: {
                             Image(systemName: device.isFavourite ? "star.fill" : "star")
-                                .foregroundColor(device.isFavourite ? .yellow : .secondary)
+                                .foregroundColor(device.isFavourite ? AppPalette.warning : .secondary)
                         }
                         .buttonStyle(.plain)
                         .help(favouriteActionLabel(isFavourite: device.isFavourite))
@@ -578,7 +549,7 @@ struct DeviceShelfView: View {
                     if device.warranty.isKnown {
                         Text(device.warranty.title)
                             .font(.caption2)
-                            .foregroundColor(device.warranty.needsAttention ? .orange : .secondary)
+                            .foregroundColor(device.warranty.needsAttention ? AppPalette.warning : .secondary)
                     }
                     HStack(spacing: DesignToken.Spacing.small) {
                         Button {
@@ -628,7 +599,7 @@ struct DeviceShelfView: View {
                         .font(.caption2.monospacedDigit())
                         .foregroundColor(
                             DeviceRiskCatalog.score(for: risks) >= 80
-                                ? .green : (risks.isEmpty ? .secondary : .orange))
+                                ? AppPalette.ok : (risks.isEmpty ? .secondary : AppPalette.warning))
                     }
                     if risks.isEmpty {
                         Text("No risky ports detected on the probed set.")
@@ -739,9 +710,9 @@ struct DeviceShelfView: View {
 
     private func color(for severity: DeviceRiskFinding.Severity) -> Color {
         switch severity {
-        case .high: return .red
-        case .medium: return .orange
-        case .low: return .yellow
+        case .high: return AppPalette.danger
+        case .medium: return AppPalette.warning
+        case .low: return AppPalette.warning
         case .info: return .secondary
         }
     }
@@ -773,7 +744,7 @@ struct DeviceShelfView: View {
             TextField("", text: text)
                 .textFieldStyle(.roundedBorder)
                 .font(.caption2)
-                .frame(width: 150)
+                .frame(width: DesignToken.Layout.controlWidthComfortable)
                 .onSubmit { commitAssetFields() }
                 .onChange(of: text.wrappedValue) { _ in commitAssetFields() }
         }
@@ -799,7 +770,7 @@ struct DeviceShelfView: View {
             if let device = model.selectedDevice, let tag = device.assetTag,
                 let image = QRCode.image(for: DeviceShelfAsset.deepLink(for: tag), scale: 12)
             {
-                Text(device.displayName).font(.headline)
+                Text(device.displayName).font(Theme.Typography.cardTitle)
                 Image(nsImage: image)
                     .interpolation(.none)
                     .resizable()
@@ -914,7 +885,7 @@ struct LatencySparkline: View {
                     }
                 }
             }
-            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: Theme.Stroke.emphasis, lineJoin: .round))
         }
         .background(
             DesignToken.Surface.subtleFill,

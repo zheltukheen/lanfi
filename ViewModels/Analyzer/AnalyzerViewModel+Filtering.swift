@@ -39,37 +39,94 @@ extension AnalyzerViewModel {
         }
         let url = URL(fileURLWithPath: folder, isDirectory: true)
             .appendingPathComponent("LanFi-Report-\(Self.fileTimestamp()).\(ext)")
-        if format == "Combined HTML" {
-            let report = CombinedReportBuilder.make(
-                networks: networks,
-                analysis: analysis,
-                survey: SurveyStore().latestProject(),
-                diagnostics: nil,
-                speedTests: ThroughputHistoryStore().load(),
-                events: monitor.events,
-                annotations: annotations
-            )
-            try? CombinedReportExporter.html(for: report)
-                .write(to: url, atomically: true, encoding: .utf8)
-        } else if format == "PDF" {
-            let data = ScanReportExporter.makePDF(
-                title: "LanFi scan report", networks: networks, columns: columnDefinitions
-            ) { [weak self] id, network in
-                self?.textForColumn(id: id, net: network) ?? ""
+        do {
+            if format == "Combined HTML" {
+                let report = CombinedReportBuilder.make(
+                    networks: networks,
+                    analysis: analysis,
+                    survey: SurveyStore().latestProject(),
+                    diagnostics: nil,
+                    speedTests: ThroughputHistoryStore().load(),
+                    events: monitor.events,
+                    annotations: annotations
+                )
+                let html = try CombinedReportExporter.html(for: report)
+                try html.write(to: url, atomically: true, encoding: .utf8)
+            } else if format == "PDF" {
+                let data = ScanReportExporter.makePDF(
+                    title: "LanFi scan report", networks: networks, columns: columnDefinitions
+                ) { [weak self] id, network in
+                    self?.textForColumn(id: id, net: network) ?? ""
+                }
+                try data.write(to: url, options: .atomic)
+            } else {
+                let exporter = ScanCSVExporter(
+                    columns: columnDefinitions, formatter: columnFormatter,
+                    expressions: expressionColumns, metrics: analysis.metricsByNetworkId)
+                let csv = try exporter.make(networks: networks)
+                try csv.write(to: url, atomically: true, encoding: .utf8)
             }
-            try? data.write(to: url, options: .atomic)
-        } else {
-            let exporter = ScanCSVExporter(
-                columns: columnDefinitions, formatter: columnFormatter,
-                expressions: expressionColumns, metrics: analysis.metricsByNetworkId)
-            try? exporter.make(networks: networks).write(to: url, atomically: true, encoding: .utf8)
+            sessionMessage = String(
+                format: String(localized: "Scheduled report saved: %@"),
+                url.lastPathComponent)
+        } catch {
+            // A scheduled export runs on a timer with nobody watching the folder:
+            // saying "saved" after a failed write hid the only signal there was.
+            presentError(
+                String(
+                    format: String(localized: "Could not save the scheduled report: %@"),
+                    error.localizedDescription),
+                title: String(localized: "Could not save the scheduled report"))
         }
-        sessionMessage = "Scheduled report saved: \(url.lastPathComponent)"
     }
 
     func requestFilterUpdate() {
         // Простой debounce не нужен здесь, так как toggles нажимаются редко.
         // Выполняем сразу.
+        applyFilters()
+    }
+
+    /// Parses the query field. A blank field removes the layer; a query that does
+    /// not parse keeps the layer off and publishes the error for the field to
+    /// show inline, so a half-typed condition never filters the table silently.
+    func applyFilterQuery() {
+        let text = filterQueryText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            filterQueryExpression = nil
+            filterQueryError = nil
+            applyFilters()
+            return
+        }
+        do {
+            filterQueryExpression = try FilterQueryParser.parse(text)
+            filterQueryError = nil
+        } catch let error as FilterQueryError {
+            filterQueryExpression = nil
+            filterQueryError = error
+        } catch {
+            filterQueryExpression = nil
+            filterQueryError = .missingOperand(position: 0)
+        }
+        applyFilters()
+    }
+
+    /// True when the query can become a row list, which is what decides whether
+    /// the bar offers to save it as a filter.
+    var canSaveFilterQuery: Bool {
+        guard !filterQueryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return false
+        }
+        return filterQueryExpression?.flatRows != nil
+    }
+
+    /// Saves a flat query through the same model the row editor edits, so the
+    /// text and the rows can never hold two different predicates.
+    func saveFilterQueryAsFilter() {
+        let text = filterQueryText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let filter = CustomFilter(query: text, name: String(text.prefix(48))) else { return }
+        saveCustomFilter(filter)
+        activeFilterId = filter.id
+        filterQueryText = ""
         applyFilters()
     }
 
@@ -105,6 +162,17 @@ extension AnalyzerViewModel {
         if let activeFilter {
             baseFiltered = baseFiltered.filter {
                 activeFilter.matches(
+                    $0,
+                    metrics: analysis.metrics(for: $0.id),
+                    connectedBSSID: currentConnectedBSSID
+                )
+            }
+        }
+        // 2b. The query field refines whatever the chips and the rule left, so a
+        // typed condition composes with them instead of replacing them.
+        if let filterQueryExpression {
+            baseFiltered = baseFiltered.filter {
+                filterQueryExpression.matches(
                     $0,
                     metrics: analysis.metrics(for: $0.id),
                     connectedBSSID: currentConnectedBSSID

@@ -24,7 +24,7 @@ struct RFOverviewView: View {
             HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.small) {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("All bands")
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                     Text("Every nearby access point drawn on its own band.")
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -75,7 +75,7 @@ private struct RFOverviewHelp: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             Text("Reading the All Bands chart")
-                .font(.headline)
+                .font(Theme.Typography.cardTitle)
             Text(
                 "Each band has its own frequency axis. A bar is one access point: it starts at the access point's channel, is as wide as the channel it occupies, and its height is signal strength."
             )
@@ -121,7 +121,7 @@ private struct RFOverviewHelp: View {
                             width: DesignToken.Layout.legendSwatchWidth, height: DesignToken.Layout.legendSwatchHeight)
                 case .dashed(let color):
                     Rectangle()
-                        .stroke(style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .stroke(style: StrokeStyle(lineWidth: Theme.Stroke.hairline, dash: [3, 3]))
                         .foregroundColor(color)
                         .frame(
                             width: DesignToken.Layout.legendSwatchWidth, height: DesignToken.Layout.legendSwatchHeight)
@@ -415,7 +415,7 @@ private struct RFOverviewLegend: View {
             Group {
                 if dashed {
                     Rectangle()
-                        .stroke(style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .stroke(style: StrokeStyle(lineWidth: Theme.Stroke.hairline, dash: [3, 3]))
                         .foregroundColor(color)
                         .frame(
                             width: DesignToken.Layout.legendSwatchWidth, height: DesignToken.Layout.legendSwatchHeight)

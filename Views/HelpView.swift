@@ -34,18 +34,9 @@ struct HelpView: View {
     var body: some View {
         NavigationSplitView {
             VStack(spacing: 0) {
-                HStack(spacing: DesignToken.Spacing.micro) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundColor(.secondary)
-                        .accessibilityHidden(true)
-                    TextField("Search tasks", text: $query)
-                        .textFieldStyle(.plain)
-                        .accessibilityLabel("Search help")
-                }
-                .padding(DesignToken.Spacing.small)
-                .background(Color(nsColor: .controlBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
-                .padding(DesignToken.Spacing.compact)
+                AppSearchField(placeholder: "Search tasks", text: $query)
+                    .accessibilityLabel("Search help")
+                    .padding(DesignToken.Spacing.compact)
 
                 List(filtered, selection: $selection) { topic in
                     Label(topic.title, systemImage: topic.icon)
@@ -60,7 +51,7 @@ struct HelpView: View {
                     VStack(alignment: .leading, spacing: DesignToken.Spacing.large) {
                         HStack(spacing: DesignToken.Spacing.compact) {
                             Image(systemName: selectedTopic.icon)
-                                .font(.system(size: 24))
+                                .font(Theme.Typography.emptyStateIconSmall)
                                 .foregroundColor(.accentColor)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
@@ -75,7 +66,7 @@ struct HelpView: View {
 
                         ForEach(selectedTopic.sections) { section in
                             VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                                Text(section.heading).font(.headline)
+                                Text(section.heading).font(Theme.Typography.cardTitle)
                                 ForEach(section.lines, id: \.self) { line in
                                     Text(line)
                                         .font(.callout)
@@ -119,7 +110,7 @@ struct HelpView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             ZStack {
                 Image(systemName: topic.icon)
-                    .font(.system(size: 34, weight: .light))
+                    .font(Theme.Typography.verdictGlyph)
                     .foregroundColor(.accentColor)
             }
             .frame(maxWidth: .infinity)
@@ -135,7 +126,7 @@ struct HelpView: View {
 
     private var shortcuts: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-            Text("Keyboard shortcuts").font(.headline)
+            Text("Keyboard shortcuts").font(Theme.Typography.cardTitle)
             shortcut("⌘R", "Refresh scan")
             shortcut("⌘F", "Search networks")
             shortcut("⌘1…⌘9", "Switch bottom panel")

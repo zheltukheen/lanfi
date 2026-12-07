@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LanFi and WiFi Lens — comparison</title>
+  <meta name="description" content="A row-by-row comparison of LanFi and WiFi Lens 2.1.0 for macOS, including the rows where WiFi Lens does more: observation after quit, seven languages, Kalman smoothing and a Metal heat map.">
+  <link rel="canonical" href="https://zheltukheen.github.io/lanfi/compare/">
+  <link rel="alternate" type="text/markdown" href="index.md" title="Markdown">
+  <link rel="alternate" hreflang="en" href="https://zheltukheen.github.io/lanfi/compare/">
+  <link rel="alternate" hreflang="x-default" href="https://zheltukheen.github.io/lanfi/compare/">
+
+  <meta property="og:title" content="LanFi and WiFi Lens — comparison">
+  <meta property="og:description" content="What each native macOS Wi-Fi analyzer documents, including the rows where WiFi Lens does more.">
+  <meta property="og:url" content="https://zheltukheen.github.io/lanfi/compare/">
+  <meta property="og:site_name" content="LanFi">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://zheltukheen.github.io/lanfi/assets/lanfi-toolkit-ping.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LanFi and WiFi Lens — comparison">
+  <meta name="twitter:description" content="What each native macOS Wi-Fi analyzer documents, including the rows where WiFi Lens does more.">
+  <meta name="twitter:image" content="https://zheltukheen.github.io/lanfi/assets/lanfi-toolkit-ping.webp">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" sizes="180x180">
+  <link rel="preload" href="../assets/fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "LanFi", "item": "https://zheltukheen.github.io/lanfi/" },
+      { "@type": "ListItem", "position": 2, "name": "Comparison with WiFi Lens", "item": "https://zheltukheen.github.io/lanfi/compare/" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="site-canvas">
+    <main id="content">
+      <section class="page-head">
+        <div class="container">
+          <nav class="crumbs" aria-label="Breadcrumb"><a href="../">LanFi</a><span aria-hidden="true">/</span><span>Comparison</span></nav>
+          <h1 class="page-title">LanFi and WiFi Lens</h1>
+          <p class="page-lede">Two native macOS Wi-Fi analyzers reading the same CoreWLAN data. This page compares what each one documents — including the rows where WiFi Lens does more.</p>
+        </div>
+      </section>
+
+      <section class="page-body">
+        <div class="container">
+          <div class="prose">
+            <p>The WiFi Lens column is built from its public site and its Apache-2.0 repository, both read on 5 December 2026 at version 2.1.0. Nothing was reverse-engineered and no WiFi Lens build was run. The LanFi column is the shipped app at 5.10.0, checked against the code rather than the marketing copy. Where a claim could not be verified, the row says so instead of guessing.</p>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">What</th>
+                  <th scope="col">LanFi 5.10.0</th>
+                  <th scope="col">WiFi Lens 2.1.0</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Price and source</th>
+                  <td>Free. LanFi's own source is under FSL-1.1-ALv2.</td>
+                  <td>An Apache-2.0 OSS app plus a separate Pro edition built from a private tree.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Minimum macOS</th>
+                  <td>macOS 13</td>
+                  <td>macOS 14.6</td>
+                </tr>
+                <tr class="is-behind">
+                  <th scope="row">App languages</th>
+                  <td>Five: English, German, French, Russian and Simplified Chinese.</td>
+                  <td>Seven: the same set plus Spanish and Japanese.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Reliability per network</th>
+                  <td>Score, grade, coverage and observation gaps for one chosen network, with a recurrence count and a 1&nbsp;h–30&nbsp;d window. "All networks" stays the default.</td>
+                  <td>A network's reliability review over 24 hours, 7 days or 30 days, with coverage stated and insufficient coverage not treated as a healthy network.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Gateway-latency baseline</th>
+                  <td>A median and MAD reference saved per link, with its sample count and age; a reading taken across a network change is dropped.</td>
+                  <td>Historical Baseline compares saved gateway-latency readings with a compatible reference for the same network, and binds each probe to its interface.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Problems kept as records</th>
+                  <td>Records on disk with the samples and events behind them, plus what happened in the six hours after the last sighting.</td>
+                  <td>A problem list per network and period on the site's reliability view. Saved records with a follow-up window are not documented.</td>
+                </tr>
+                <tr class="is-behind">
+                  <th scope="row">Observation after you quit the app</th>
+                  <td>The menu-bar app keeps observing with the window closed and starts at login, but nothing runs after you quit.</td>
+                  <td>Pro's Continuous Observation keeps observing after quit. It is optional, and the notes say it pauses when the Mac sleeps.</td>
+                </tr>
+                <tr>
+                  <th scope="row">AP radar, with signal audio</th>
+                  <td>Follows one BSSID: a smoothed reading, proximity advice, a stale state after three seconds, and a pulse that speeds up as signal rises.</td>
+                  <td>AP Radar tracks one access point with stronger, weaker, stable and signal-lost states, plus optional pulse audio that stops once the data goes stale.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Structured filter query</th>
+                  <td><code>band:5G AND rssi:&gt;-60</code>, with parentheses, aliases and the parse error printed inline. A flat query saves as filter rows.</td>
+                  <td>Not documented on the site. Their public TODO describes the parser as shelved pending a product decision.</td>
+                </tr>
+                <tr class="is-behind">
+                  <th scope="row">Signal smoothing and heat-map rendering</th>
+                  <td>An exponential moving average at a fixed 0.25, a least-squares trend, and Canvas heat maps.</td>
+                  <td>An EMA, a hysteresis EMA, a 1-D Kalman filter, and a Metal shader for the spectrum heat map.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Raw RF spectrum</th>
+                  <td>Sweep recording and cadence replay over the channels the radio can hear — not raw RF.</td>
+                  <td>Their compare page says WiFi Lens does not provide raw RF spectrum analysis.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Packet capture</th>
+                  <td>Live capture with profiles, BPF and a BSSID trigger, rotation and slicing, remote sensors over SSH, and several sensors merged into one trace — all opening in Wireshark.</td>
+                  <td>No capture or PCAP work in the public tree.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Site-survey heat maps</th>
+                  <td>Multi-floor plans, wall materials and antenna patterns, pass/fail profiles, and a PDF verdict.</td>
+                  <td>Their own compare table marks site-survey heat maps and wireless planning as "—".</td>
+                </tr>
+                <tr>
+                  <th scope="row">Network tools</th>
+                  <td>Port scan, path check, DNS lookup, SSL, iperf3, MTR, HAR export and an interface monitor, plus bridge and VLAN port path over SNMP.</td>
+                  <td>Not documented.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Stored monitor history</th>
+                  <td>On disk, 30 days by default; the reliability card reads a 1&nbsp;h to 30&nbsp;d window.</td>
+                  <td>20 readings in memory for the live session, per their <code>docs/ISSUES.md</code>; persisted history is a Pro difference.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Agent access</th>
+                  <td>MCP 2.0 with live actions, so an agent can start a check as well as read one.</td>
+                  <td>Four read-only tools: scan, network detail, channel occupancy and scan metadata.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Analytics</th>
+                  <td>None in the app and none on this site.</td>
+                  <td>The app's README advertises no telemetry; the product site loads a third-party analytics script.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="prose">
+            <h2>Where WiFi Lens does more</h2>
+            <ul>
+              <li><strong>Observation after quit.</strong> LanFi's menu-bar app keeps recording while it runs, but a quit stops it. Their Pro edition keeps observing, and says so.</li>
+              <li><strong>Spanish and Japanese.</strong> Seven app languages against our five. Adding a language is a translation budget, not a feature argument, but it is a real difference.</li>
+              <li><strong>Smoothing and the spectrum heat map.</strong> A hysteresis EMA, a 1-D Kalman filter and a Metal shader are more than our fixed-factor EMA and Canvas.</li>
+            </ul>
+
+            <h2>Where LanFi does more</h2>
+            <p>Capture and Wireshark hand-off, site surveys with pass/fail profiles, the network toolbox, 30-day stored history and live MCP actions are all in the free app here. Their public tree has none of the first four, and their comparison page does not mention LanFi at all.</p>
+
+            <h2>Both, honestly</h2>
+            <p>Neither app sees raw RF: both read what CoreWLAN exposes, so both are honest about adapter limits, channel widths and the difference between airtime estimates and measurement. If you need a spectrum analyser, neither replaces a radio with a hardware analyser attached.</p>
+
+            <p>Something in a row you think is wrong? <a href="https://github.com/zheltukheen/lanfi/issues">Open an issue</a> — the page gets corrected with the source, not with a marketing claim.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-main">
+          <div class="footer-group">
+            <h2 class="footer-heading">LanFi</h2>
+            <a class="footer-link" href="../">Home</a>
+            <a class="footer-link" href="../ru/" hreflang="ru">Русская версия</a>
+            <a class="footer-link" href="../changelog/">Changelog</a>
+          </div>
+          <div class="footer-group">
+            <h2 class="footer-heading">Project</h2>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi">GitHub</a>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/releases/latest">Releases</a>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/issues">Issues</a>
+          </div>
+          <div class="footer-group">
+            <h2 class="footer-heading">Documents</h2>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/CHANGELOG.md">Full changelog</a>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/PRIVACY.md">Privacy</a>
+            <a class="footer-link" href="https://github.com/zheltukheen/lanfi/blob/main/LICENSE">License</a>
+          </div>
+          <div class="footer-group footer-group--author">
+            <img class="footer-wordmark" src="../assets/lanfi-icon.png" alt="" width="43" height="43" loading="lazy" decoding="async" aria-hidden="true">
+            <a class="footer-link" href="https://github.com/zheltukheen">Author</a>
+          </div>
+        </div>
+        <div class="footer-legal">
+          <p><span>LanFi</span> — 2025–2026, zheltukheen and project contributors.</p>
+          <p>Apple, Mac and macOS are trademarks of Apple Inc. Wi‑Fi, WPA2 and WPA3 are trademarks of their respective owners. LanFi is an independent project and is not affiliated with Apple or the Wi‑Fi Alliance. WiFi Lens is a product of ShiinaLabs; this page is not affiliated with it either.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

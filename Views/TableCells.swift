@@ -44,9 +44,9 @@ final class TableMicroVisualView: NSView {
 
     static func color(for tint: MicroVisualTint) -> NSColor? {
         switch tint {
-        case .ok: return .systemGreen
-        case .warning: return .systemOrange
-        case .danger: return .systemRed
+        case .ok: return NSColor(AppPalette.ok)
+        case .warning: return NSColor(AppPalette.warning)
+        case .danger: return NSColor(AppPalette.danger)
         }
     }
 }
@@ -176,7 +176,7 @@ final class WiFiTableCellView: NSTableCellView {
 
         if highlightConnected && isConnected {
             textFieldLabel.font = NSFont.boldSystemFont(ofSize: fontSize)
-            textFieldLabel.textColor = NSColor.systemBlue
+            textFieldLabel.textColor = NSColor(AppPalette.info)
         }
 
         if let columnWidth {

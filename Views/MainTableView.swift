@@ -82,17 +82,16 @@ struct MainTableView: View {
                             }
 
                             if let session = viewModel.loadedSession {
-                                HStack(spacing: DesignToken.Spacing.small) {
-                                    Label("Session: \(session.displayName)", systemImage: "clock.arrow.circlepath")
-                                        .foregroundColor(.orange)
-                                    Button("Resume Live") { viewModel.resumeLiveScan() }
-                                        .buttonStyle(.link)
-                                    Spacer()
-                                }
-                                .font(.caption)
-                                .padding(.horizontal, DesignToken.Spacing.compact)
-                                .padding(.vertical, DesignToken.Spacing.tight)
-                                .background(DesignToken.Surface.warningFill)
+                                AppBanner(
+                                    Text("Session: \(session.displayName)"),
+                                    tone: .warning,
+                                    icon: "clock.arrow.circlepath",
+                                    style: .strip,
+                                    actions: {
+                                        Button("Resume Live") { viewModel.resumeLiveScan() }
+                                            .buttonStyle(.link)
+                                    }
+                                )
                             }
 
                             VStack(spacing: 0) {
@@ -182,7 +181,7 @@ struct MainTableView: View {
                             case 4: SpectrumView(viewModel: viewModel)
                             case 5: SignalHistoryView(viewModel: viewModel)
                             case 7: LiveCaptureView(viewModel: viewModel, embedded: true)
-                            case 8: MonitorView(monitor: viewModel.monitor)
+                            case 8: MonitorView(monitor: viewModel.monitor, gateway: GatewayLatencyMonitor.shared)
                             case 9: RFOverviewView(viewModel: viewModel)
                             default: InsightsView(viewModel: viewModel)
                             }

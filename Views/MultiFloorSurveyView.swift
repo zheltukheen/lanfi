@@ -16,7 +16,7 @@ struct MultiFloorSurveyView: View {
         VStack(spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                    Text("Multi-floor 3D view").font(.title3.bold())
+                    Text("Multi-floor 3D view").font(Theme.Typography.heading)
                     Text("\(floors.count) floors · click a floor to open it").font(.caption).foregroundColor(.secondary)
                 }
                 Spacer()
@@ -28,7 +28,7 @@ struct MultiFloorSurveyView: View {
                 Label("Tilt", systemImage: "rotate.3d")
                 Slider(value: $tilt, in: 0...75).frame(width: 180)
                 Label("Spacing", systemImage: "square.3.layers.3d")
-                Slider(value: $spacing, in: 40...180).frame(width: 160)
+                Slider(value: $spacing, in: 40...180).frame(width: DesignToken.Layout.controlWidthComfortable)
                 Toggle("Coverage", isOn: $showPrediction)
                     .toggleStyle(.switch)
                     .controlSize(.small)
@@ -99,7 +99,7 @@ struct MultiFloorSurveyView: View {
                         if let delta = comparison.delta {
                             Text(String(format: "%+d dB", delta))
                                 .font(.caption2.monospacedDigit())
-                                .foregroundColor(abs(delta) > 6 ? .orange : .green)
+                                .foregroundColor(abs(delta) > 6 ? AppPalette.warning : AppPalette.ok)
                         }
                     }
                     .padding(.horizontal, DesignToken.Spacing.small)
@@ -208,7 +208,7 @@ struct MultiFloorSurveyView: View {
                 RoundedRectangle(cornerRadius: DesignToken.Radius.control)
                     .fill(Color.secondary.opacity(0.12))
                     .frame(width: 300, height: 180)
-                    .overlay(Text(floor.name).font(.headline))
+                    .overlay(Text(floor.name).font(Theme.Typography.cardTitle))
             }
             HStack(spacing: DesignToken.Spacing.small) {
                 Text("\(floor.samples.count) pts")

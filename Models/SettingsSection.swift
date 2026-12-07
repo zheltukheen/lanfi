@@ -17,6 +17,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case mcp
     case privacy
     case toolkit
+    case openSource
 
     var id: String { rawValue }
 
@@ -35,6 +36,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .mcp: return String(localized: "MCP")
         case .privacy: return String(localized: "Privacy")
         case .toolkit: return String(localized: "Toolkit")
+        case .openSource: return String(localized: "Open source")
         }
     }
 
@@ -53,6 +55,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .mcp: return "sparkles"
         case .privacy: return "hand.raised"
         case .toolkit: return "wrench.and.screwdriver"
+        case .openSource: return "doc.text"
         }
     }
 }

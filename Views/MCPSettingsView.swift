@@ -97,7 +97,7 @@ struct MCPSettingsView: View {
                     )
                     .font(.caption)
                     .foregroundColor(
-                        FileManager.default.isExecutableFile(atPath: cliPath) ? .green : .orange)
+                        FileManager.default.isExecutableFile(atPath: cliPath) ? AppPalette.ok : AppPalette.warning)
                 }
                 TextField("Client name", text: $clientName)
                     .font(.caption)

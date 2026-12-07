@@ -13,6 +13,8 @@ struct ClientDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var locator = SignalLocator()
+    @AppStorage(AppSettingsKey.signalSmoothing.rawValue)
+    private var smoothingRaw = SignalSmoothingMode.exponential.rawValue
     @State private var history: [Int] = []
     @State private var isLocating = false
     @State private var pingOnRise = false
@@ -23,7 +25,7 @@ struct ClientDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.large) {
-            header
+            sheetHeader
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.large) {
                     identityCard
@@ -37,7 +39,7 @@ struct ClientDetailView: View {
         .onDisappear { isLocating = false }
     }
 
-    private var header: some View {
+    private var sheetHeader: some View {
         AppSheetHeader(
             icon: "person.crop.circle",
             title: LocalizedStringKey(displayName),
@@ -62,22 +64,26 @@ struct ClientDetailView: View {
                     columns: [GridItem(.flexible()), GridItem(.flexible())],
                     alignment: .leading, spacing: DesignToken.Spacing.small
                 ) {
-                    detailRow("SSID", network?.displaySSID ?? "—")
-                    detailRow("BSSID", bssid.isEmpty ? "—" : bssid)
-                    detailRow("Vendor", observation.vendor.isEmpty ? "Unknown" : observation.vendor)
-                    detailRow("Strongest RSSI", observation.rssi.map { "\($0) dBm" } ?? "—")
-                    detailRow("Frames", "\(observation.frames)")
-                    detailRow(
-                        "Retries",
+                    InspectorRow(verbatim: "SSID", network?.displaySSID ?? "—")
+                    InspectorRow(verbatim: "BSSID", bssid.isEmpty ? "—" : bssid)
+                    InspectorRow(verbatim: "Vendor", observation.vendor.isEmpty ? "Unknown" : observation.vendor)
+                    InspectorRow(verbatim: "Strongest RSSI", observation.rssi.map { "\($0) dBm" } ?? "—")
+                    InspectorRow(verbatim: "Frames", "\(observation.frames)")
+                    InspectorRow(
+                        verbatim:
+                            "Retries",
                         observation.frames > 0
                             ? "\(observation.retries) (\(Int((Double(observation.retries) / Double(observation.frames) * 100).rounded()))%)"
                             : "—")
-                    detailRow("Airtime", "\(observation.airtimeMicroseconds / 1000) ms")
-                    detailRow("Probes", observation.probes.isEmpty ? "—" : observation.probes.joined(separator: ", "))
-                    detailRow("First seen", formatted(observation.firstSeen))
-                    detailRow("Last seen", formatted(observation.lastSeen))
-                    detailRow(
-                        "Captured span",
+                    InspectorRow(verbatim: "Airtime", "\(observation.airtimeMicroseconds / 1000) ms")
+                    InspectorRow(
+                        verbatim: "Probes",
+                        observation.probes.isEmpty ? "—" : observation.probes.joined(separator: ", "))
+                    InspectorRow(verbatim: "First seen", formatted(observation.firstSeen))
+                    InspectorRow(verbatim: "Last seen", formatted(observation.lastSeen))
+                    InspectorRow(
+                        verbatim:
+                            "Captured span",
                         spanLabel(observation.firstSeen, observation.lastSeen))
                 }
             }
@@ -109,14 +115,15 @@ struct ClientDetailView: View {
                         columns: [GridItem(.flexible()), GridItem(.flexible())],
                         alignment: .leading, spacing: DesignToken.Spacing.small
                     ) {
-                        detailRow("PHY", capabilities.generationLabel)
-                        detailRow(
-                            "MIMO",
+                        InspectorRow(verbatim: "PHY", capabilities.generationLabel)
+                        InspectorRow(
+                            verbatim:
+                                "MIMO",
                             capabilities.streams.map { "\($0)×\($0)" } ?? "Not advertised")
-                        detailRow("Basic rates", capabilities.ratesLabel ?? "—")
-                        detailRow("802.11r FT", capabilities.fastTransition ? "Yes" : "—")
-                        detailRow("PMF", capabilities.pmfCapable ? "Capable" : "—")
-                        detailRow("Source", capabilities.source.label)
+                        InspectorRow(verbatim: "Basic rates", capabilities.ratesLabel ?? "—")
+                        InspectorRow(verbatim: "802.11r FT", capabilities.fastTransition ? "Yes" : "—")
+                        InspectorRow(verbatim: "PMF", capabilities.pmfCapable ? "Capable" : "—")
+                        InspectorRow(verbatim: "Source", capabilities.source.label)
                     }
                     Text(capabilityFootnote(capabilities))
                         .font(.caption2)
@@ -165,12 +172,12 @@ struct ClientDetailView: View {
                 if canLocate {
                     HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.large) {
                         Text(locator.state.smoothedRSSI.map { "\(Int($0.rounded()))" } ?? "—")
-                            .font(.system(size: 54, weight: .semibold, design: .rounded))
+                            .font(Theme.Typography.readingValue)
                             .monospacedDigit()
                             .foregroundColor(locatorTint)
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(locator.state.proximity.label)
-                                .font(.headline)
+                                .font(Theme.Typography.cardTitle)
                                 .foregroundColor(locatorTint)
                             if let trend = locator.state.trendLabel {
                                 Text("\(trend) · \(locator.state.sampleCount) samples")
@@ -276,10 +283,14 @@ struct ClientDetailView: View {
 
     // MARK: - Sampling
 
+    private var smoothing: SignalSmoothingMode {
+        SignalSmoothingMode(rawValue: smoothingRaw) ?? .exponential
+    }
+
     private func toggleLocator() {
         isLocating.toggle()
         if isLocating {
-            locator.reset()
+            locator = SignalLocator(smoothing: smoothing)
             history = []
             statusMessage = nil
         }
@@ -323,20 +334,6 @@ struct ClientDetailView: View {
     }
 
     // MARK: - Formatting
-
-    private func detailRow(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.small) {
-            Text(verbatim: label)
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .frame(width: 96, alignment: .leading)
-            Text(verbatim: value)
-                .font(.caption.monospaced())
-                .textSelection(.enabled)
-                .lineLimit(2)
-            Spacer(minLength: 0)
-        }
-    }
 
     private func formatted(_ date: Date?) -> String {
         guard let date, date != .distantFuture, date != .distantPast else { return "—" }

@@ -26,7 +26,7 @@ import io
 import re
 import sys
 
-LOCALES = ["en", "de", "fr", "ru", "zh-Hans"]
+LOCALES = ["en", "de", "fr", "ru", "zh-Hans", "es", "ja"]
 ROOT = "Resources"
 ENTRY = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*=\s*"(?:[^"\\]|\\.)*";\s*$')
 

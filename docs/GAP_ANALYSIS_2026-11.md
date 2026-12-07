@@ -29,11 +29,11 @@ of this snapshot.
 
 A second, competitor-driven pass (2026-11-26) lives in
 [`COMPETITOR_GAP_2026-11-26.md`](COMPETITOR_GAP_2026-11-26.md): it compares the
-2026 shipping products feature by feature and tracks its own C-series backlog
-(capture rotation/frame slicing, live Wireshark streaming, named scan snapshots
-with a diff, and an environment baseline with a new-AP alert delivered
-2026-11-26; multi-sensor merge, field catalogue, airtime attribution, validation
-profiles and discovery path remain). It does not reopen anything closed below.
+2026 shipping products feature by feature and tracks its own G-series backlog.
+Its early C-series findings are delivered or folded into that list, and the
+6 December consolidation left three open workstreams there — unattended
+monitoring with delivery, Zigbee inspection, and the latency/issue survey
+layers. It does not reopen anything closed below.
 
 Everything below is the original analysis; dates in item notes say when a
 sub-item was delivered.

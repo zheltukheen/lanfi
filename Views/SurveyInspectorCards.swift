@@ -12,7 +12,7 @@ struct SurveyHeaderCard: View {
                     Image(systemName: "map")
                         .foregroundColor(.accentColor)
                     Text(project.name)
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                         .lineLimit(1)
                     Spacer()
                 }
@@ -58,10 +58,10 @@ struct SurveyMetricsCard: View {
                     ToolkitMetric(
                         title: "Average",
                         value: average.map { "\($0) dBm" } ?? "—",
-                        tint: average.map { $0 >= -65 ? Color.green : .orange } ?? .primary)
+                        tint: average.map { $0 >= -65 ? AppPalette.ok : AppPalette.warning } ?? .primary)
                     ToolkitMetric(
                         title: "Best", value: best.map { "\($0) dBm" } ?? "—",
-                        tint: best.map { $0 >= -55 ? Color.green : .primary } ?? .primary)
+                        tint: best.map { $0 >= -55 ? AppPalette.ok : .primary } ?? .primary)
                 }
                 HStack(spacing: DesignToken.Spacing.medium) {
                     ToolkitMetric(title: "Walls", value: "\(walls)")
@@ -96,7 +96,7 @@ struct SurveyTipsCard: View {
     private func tipRow(_ number: String, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
             Text(number)
-                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .font(Theme.Typography.badge)
                 .frame(width: 15, height: 15)
                 .background(DesignToken.Surface.selectionFill, in: Circle())
             Text(text)

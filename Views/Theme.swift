@@ -42,6 +42,16 @@ enum Theme {
         static let emphasis: CGFloat = 1.5
     }
 
+    /// Letterspacing for uppercased labels. An uppercased heading is tracked so
+    /// the small letters do not collapse; screens picked 0.4, 0.5, 0.6 and 0.8
+    /// by hand for the two sizes this role has.
+    enum Tracking {
+        /// A section header, as `appSectionLabel` draws it.
+        static let sectionLabel: CGFloat = 0.6
+        /// A badge or a palette group title: smaller type, so it needs more.
+        static let badge: CGFloat = 0.8
+    }
+
     /// Shared geometry. Screens used to hard-code `.padding(DesignToken.Spacing.sheet)` and
     /// `.frame(minWidth: 600, minHeight: 420)` independently; these values keep
     /// sheets, panels and windows on one rhythm.
@@ -58,6 +68,11 @@ enum Theme {
         static let sheetWidthCompact: CGFloat = 470
         static let sheetWidthWide: CGFloat = 900
         static let emptyStatePadding: CGFloat = 36
+        /// The reading width of an empty state's explanation. Screens used
+        /// 380, 420, 460 and 480 pt for the same paragraph.
+        static let emptyStateMessageWidth: CGFloat = 420
+        /// A search field that sits in a toolbar row rather than a sidebar.
+        static let compactFieldHeight: CGFloat = 22
         static let sheetMinHeight: CGFloat = 430
         static let settingsWidth: CGFloat = 880
         static let settingsHeight: CGFloat = 660
@@ -71,8 +86,18 @@ enum Theme {
         static let controlWidthSmall: CGFloat = 100
         /// Compact picker, segmented control or narrow field on a tool row.
         static let controlWidthMedium: CGFloat = 120
+        /// A picker, short field or slider that needs a little more room than
+        /// the medium width because its longest option is a word ("10 seconds",
+        /// "1 hour", "2.4 GHz", an interface name, a MAC prefix). The toolkit
+        /// asked for 140, 150 and 160 pt by hand for this one role.
+        static let controlWidthComfortable: CGFloat = 150
         static let controlWidth: CGFloat = 240
         static let controlWidthLarge: CGFloat = 320
+        /// A picker or segmented control whose options are whole words
+        /// ("5 minutes", "Single file", a DNS mode). At the medium width they
+        /// truncate; the capture grid, the DNS mode switch and the host filter
+        /// all settled on this one value.
+        static let controlWidthWide: CGFloat = 220
         /// Diameter of a status dot in a legend, a list row or the menu strip.
         /// Screens drew the same dot at 6 and at 7 pt.
         static let statusDot: CGFloat = 7
@@ -107,6 +132,11 @@ enum Theme {
     enum Typography {
         /// Section headers inside cards and panels.
         static let sectionLabel = Font.system(size: 10, weight: .semibold)
+        /// The title of a card or a named block inside one: Settings cards,
+        /// inspector sections, toolkit panels, empty states. Sheets and result
+        /// headers use the larger `heading`; a small uppercased caption uses
+        /// `sectionLabel`.
+        static let cardTitle = Font.headline
         /// Inline “key” text beside a value.
         static let caption = Font.caption
         /// Table column headers. Larger than a section label because a header
@@ -128,6 +158,14 @@ enum Theme {
         static let chip = Font.system(size: 11, weight: .semibold, design: .rounded)
         /// Large numbers: stat tiles and summary blocks.
         static let metric = Font.system(size: 17, weight: .semibold, design: .rounded)
+        /// The same number in a dense header row (toolkit metrics).
+        static let metricSmall = Font.system(.callout, design: .rounded).weight(.semibold)
+        /// A card-level number: the connected network name or a grade.
+        static let metricLarge = Font.system(size: 22, weight: .semibold, design: .rounded)
+        /// A long machine value at reading size (an address block).
+        static let codeLarge = Font.system(size: 22, weight: .semibold, design: .monospaced)
+        /// A glyph that leads a row: an interface, a topic, a node.
+        static let rowGlyph = Font.system(size: 18)
         /// Addresses, MACs, ports and other machine text.
         static let code = Font.system(size: 11, design: .monospaced)
         /// The glyph at the centre of an empty state. Every screen drew its own
@@ -156,6 +194,16 @@ enum Theme {
         /// A value in the menu-bar strip. The strip drew 11 pt rounded text by
         /// hand in three places, each slightly differently.
         static let menuBarValue = Font.system(size: 11, weight: .medium, design: .rounded)
+        /// A sheet heading or the title of a result card. Sheets and result
+        /// headers both picked `title3.bold()` by hand in 27 places before the
+        /// role was named.
+        static let heading = Font.title3.bold()
+        /// The leading score of a result card: a mail-check count, a bufferbloat
+        /// grade. Drawn at 40 and 42 pt by hand in two tools.
+        static let resultScore = Font.system(size: 40, weight: .bold, design: .rounded)
+        /// A large reading inside a card, such as the locator's RSSI, which was
+        /// a literal 54 pt before this role existed.
+        static let readingValue = Font.system(size: 54, weight: .semibold, design: .rounded)
         /// The headline number of a page or a status panel.
         static let displayNumber = Font.system(size: 30, weight: .bold, design: .rounded)
     }
@@ -194,6 +242,11 @@ enum Theme {
         /// Empty-state glyphs and other intentional placeholders. One opacity,
         /// where screens used 0.2, 0.3, 0.35 and 0.4.
         static let emptyStateGlyph = Color.secondary.opacity(0.3)
+        /// A control or marker that is off: an unselected filter row, a clear
+        /// button with nothing to clear, the dot of a down interface or an
+        /// offline device. Screens drew it at 0.35 and at 0.4, so the same
+        /// "off" read differently a tab apart.
+        static let inactive = Color.secondary.opacity(0.35)
         /// Fill of a card tinted with a band, status or category colour.
         static func tintFill(_ color: Color) -> Color { color.opacity(0.12) }
         /// Hairline of a tinted card.
@@ -311,6 +364,6 @@ extension View {
         font(Theme.Typography.sectionLabel)
             .foregroundColor(.secondary)
             .textCase(.uppercase)
-            .tracking(0.6)
+            .tracking(Theme.Tracking.sectionLabel)
     }
 }

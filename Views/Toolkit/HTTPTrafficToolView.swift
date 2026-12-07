@@ -94,7 +94,7 @@ struct HTTPTrafficToolView: View {
                         }
                     }
                     .labelsHidden()
-                    .frame(width: 220)
+                    .frame(width: DesignToken.Layout.controlWidthWide)
                     Spacer()
                     Toggle("Redact credentials", isOn: $model.redactExports)
                         .toggleStyle(.checkbox)
@@ -114,7 +114,7 @@ struct HTTPTrafficToolView: View {
                 ToolkitMetric(title: "Requests", value: "\(insights.requestCount)")
                 ToolkitMetric(
                     title: "Failures", value: "\(insights.failureCount)",
-                    tint: insights.failureCount > 0 ? .red : .primary)
+                    tint: insights.failureCount > 0 ? AppPalette.danger : .primary)
                 ToolkitMetric(
                     title: "Transferred", value: HARTrafficAnalyzer.bytes(insights.transferBytes))
                 ToolkitMetric(
@@ -213,7 +213,7 @@ struct HTTPTrafficToolView: View {
                     VStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: "sidebar.right")
                             .font(Theme.Typography.emptyStateIconSmall)
-                            .foregroundColor(.secondary.opacity(0.4))
+                            .foregroundColor(DesignToken.Surface.emptyStateGlyph)
                         Text("Select a request")
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -231,7 +231,7 @@ struct HTTPTrafficToolView: View {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     HStack {
                         Text("\(entry.request.method) \(entry.statusLabel)")
-                            .font(.headline)
+                            .font(Theme.Typography.cardTitle)
                             .foregroundColor(statusColor(entry))
                         Spacer()
                         AppButton("Copy cURL", tone: .quiet) { copyCurl(entry) }
@@ -282,7 +282,7 @@ struct HTTPTrafficToolView: View {
 
                     Divider()
                     SectionLabel("Request headers")
-                    headerList(model.headers(for: entry.request.headers))
+                    requestHeaders(model.headers(for: entry.request.headers))
                     if let body = entry.request.postData?.text, !body.isEmpty {
                         SectionLabel("Request body")
                         Text(model.redactExports ? HARRedaction.body(body) : body)
@@ -293,7 +293,7 @@ struct HTTPTrafficToolView: View {
 
                     Divider()
                     SectionLabel("Response headers")
-                    headerList(model.headers(for: entry.response.headers))
+                    requestHeaders(model.headers(for: entry.response.headers))
                 }
             }
             .frame(maxHeight: 420)
@@ -350,7 +350,7 @@ struct HTTPTrafficToolView: View {
         }
     }
 
-    private func headerList(_ headers: [HARHeader]) -> some View {
+    private func requestHeaders(_ headers: [HARHeader]) -> some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             if headers.isEmpty {
                 Text("None")
@@ -390,7 +390,7 @@ struct HTTPTrafficToolView: View {
                         if host.failures > 0 {
                             Text("\(host.failures) failed")
                                 .font(.caption2)
-                                .foregroundColor(.red)
+                                .foregroundColor(AppPalette.danger)
                         }
                         Text(HARTrafficAnalyzer.bytes(host.bytes))
                             .font(.caption2)
@@ -414,15 +414,15 @@ struct HTTPTrafficToolView: View {
     }
 
     private func statusColor(_ entry: HAREntry) -> Color {
-        if entry.response.status == 0 || entry.response.status >= 500 { return .red }
-        if entry.response.status >= 400 { return .orange }
+        if entry.response.status == 0 || entry.response.status >= 500 { return AppPalette.danger }
+        if entry.response.status >= 400 { return AppPalette.warning }
         if entry.isRedirect { return .secondary }
-        return .green
+        return AppPalette.ok
     }
 
     private func open() {
         let panel = NSOpenPanel()
-        panel.title = "Open HAR archive"
+        panel.title = String(localized: "Open HAR archive")
         panel.allowedContentTypes = [
             UTType(filenameExtension: "har") ?? .json,
             UTType(filenameExtension: "json") ?? .json,

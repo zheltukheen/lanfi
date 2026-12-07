@@ -177,7 +177,7 @@ struct PassiveScanSheet: View {
         } label: {
             VStack(spacing: DesignToken.Spacing.hairline) {
                 Text(verbatim: "\(item.channel)")
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .font(Theme.Typography.code)
                 if let label = item.regulatoryLabel {
                     Text(verbatim: label)
                         .font(DesignToken.Typography.micro)
@@ -198,7 +198,7 @@ struct PassiveScanSheet: View {
                 RoundedRectangle(cornerRadius: DesignToken.Radius.control)
                     .stroke(
                         isSelected ? tint.opacity(0.6) : Color.secondary.opacity(0.18),
-                        lineWidth: 1)
+                        lineWidth: Theme.Stroke.hairline)
             )
         }
         .buttonStyle(.plain)

@@ -155,7 +155,7 @@ struct ProcessTrafficToolView: View {
         .sheet(item: $ruleDraft) { draft in
             BlockRuleEditorSheet(draft: draft) { rule in
                 rules.add(rule)
-                notice = String(localized: "Added rule: \(rule.scope.title) \(rule.value)")
+                notice = ConnectionBlockRule.addedNotice(for: rule)
             }
         }
     }
@@ -164,7 +164,7 @@ struct ProcessTrafficToolView: View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 Label("Per-process traffic is opt-in", systemImage: "hand.raised")
-                    .font(.headline)
+                    .font(Theme.Typography.cardTitle)
                 Text(
                     "LanFi runs Apple's read-only nettop about once every ten seconds and keeps only process names, PIDs and byte deltas in memory. Nothing is uploaded, stored or used to identify traffic."
                 )
@@ -250,33 +250,21 @@ struct ProcessTrafficToolView: View {
     }
 
     private var ruleBanner: some View {
-        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
-            Image(systemName: "shield.lefthalf.filled")
-                .foregroundColor(AppPalette.warning)
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                Text("\(matchingRows.count) processes match a block rule")
-                    .font(.caption.weight(.semibold))
-                Text("A rule marks processes; terminating them ends the process.")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            }
-            Spacer()
-            AppButton("Terminate matches") {
-                let pids = Array(Set(matchingRows.map(\.pid))).sorted()
-                killTarget = KillTarget(
-                    pids: pids,
-                    label: pids.count == 1
-                        ? String(localized: "1 process")
-                        : String(localized: "\(pids.count) processes"))
-                showKillConfirmation = true
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+        RuleMatchBanner(
+            title: String(
+                format: String(localized: "%lld processes match an advisory rule"),
+                matchingRows.count),
+            message: String(
+                localized: "A rule marks processes; terminating them ends the process.")
+        ) {
+            let pids = Array(Set(matchingRows.map(\.pid))).sorted()
+            killTarget = KillTarget(
+                pids: pids,
+                label: pids.count == 1
+                    ? String(localized: "1 process")
+                    : String(localized: "\(pids.count) processes"))
+            showKillConfirmation = true
         }
-        .padding(DesignToken.Spacing.compact)
-        .background(
-            DesignToken.Surface.warningFill,
-            in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
     }
 
     /// P3.6: host names per app, from HAR hints and cached reverse DNS.
@@ -569,7 +557,8 @@ struct ProcessTrafficToolView: View {
                     "\(group.name)\t\(group.rows.count)\t\(group.totalBytes)")
             }
             Divider()
-            blockMenu(row)
+            ruleActions(row)
+            Divider()
             Button("Terminate \(group.name)", role: .destructive) { prepareKill(row) }
         case .process(let process):
             Button("Copy row") {
@@ -577,9 +566,38 @@ struct ProcessTrafficToolView: View {
                     "\(process.process)\t\(process.pid)\t\(process.totalBytes)")
             }
             Divider()
-            blockMenu(row)
+            ruleActions(row)
+            Divider()
             Button("Terminate \(process.process)", role: .destructive) { prepareKill(row) }
         }
+    }
+
+    /// A right-click on any traffic row creates a rule without opening the
+    /// shield submenu; the generic editor starts from the process and its PID.
+    @ViewBuilder
+    private func ruleActions(_ row: TableRow) -> some View {
+        if let target = ruleTarget(row) {
+            ConnectionRuleActions(
+                target: target, rules: rules,
+                onDraft: { ruleDraft = $0 },
+                onNotice: { notice = $0 })
+        }
+    }
+
+    private func ruleTarget(_ row: TableRow) -> ConnectionRuleActionTarget? {
+        switch row {
+        case .group(let group):
+            guard let first = group.rows.first else { return nil }
+            return ruleTarget(pid: first.pid, process: group.name)
+        case .process(let process):
+            return ruleTarget(pid: process.pid, process: process.process)
+        }
+    }
+
+    private func ruleTarget(pid: Int, process: String) -> ConnectionRuleActionTarget {
+        ConnectionRuleActionTarget(
+            application: appName(pid, fallback: process), process: process, pid: pid,
+            port: nil, host: nil, user: nil, note: "From traffic row PID \(pid)")
     }
 
     private func copyToPasteboard(_ text: String) {
@@ -664,46 +682,18 @@ struct ProcessTrafficToolView: View {
 
     @ViewBuilder
     private func blockMenu(_ row: TableRow) -> some View {
-        let target: (process: String, pid: Int)? = {
-            switch row {
-            case .group(let group):
-                guard let first = group.rows.first else { return nil }
-                return (group.name, first.pid)
-            case .process(let process):
-                return (process.process, process.pid)
+        if let target = ruleTarget(row) {
+            RuleShieldMenu {
+                ConnectionRuleActions(
+                    target: target, rules: rules,
+                    onDraft: { ruleDraft = $0 },
+                    onNotice: { notice = $0 })
             }
-        }()
-        if let target {
-            Menu {
-                Button("Block application “\(appName(target.pid, fallback: target.process))”") {
-                    add(.application, appName(target.pid, fallback: target.process))
-                }
-                Button("Block process “\(target.process)”") { add(.process, target.process) }
-                Button("Block PID \(target.pid)") { add(.pid, "\(target.pid)") }
-                Divider()
-                Button("Custom rule…") {
-                    ruleDraft = BlockRuleDraft(
-                        scope: .process, value: target.process,
-                        note: "From traffic row PID \(target.pid)")
-                }
-            } label: {
-                Image(systemName: "shield")
-            }
-            .appMenuStyle()
-            .menuIndicator(.hidden)
-            .help("Create a block rule from this row")
-            .accessibilityLabel("Create a block rule from this row")
         }
     }
 
     private func appName(_ pid: Int, fallback: String) -> String {
         ConnectionControlService.applicationName(for: pid) ?? fallback
-    }
-
-    private func add(_ scope: BlockRuleScope, _ value: String) {
-        let rule = ConnectionBlockRule(scope: scope, value: value)
-        rules.add(rule)
-        notice = String(localized: "Added rule: \(scope.title) \(value)")
     }
 
     // MARK: Data

@@ -30,7 +30,7 @@ struct WiFiCallingToolView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.section) {
-                header
+                pageHeader
                 form
                 if !results.isEmpty { resultCard }
                 footer
@@ -41,7 +41,7 @@ struct WiFiCallingToolView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var header: some View {
+    private var pageHeader: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             Text("Wi-Fi Calling").font(.title2.bold())
             Text(
@@ -69,7 +69,7 @@ struct WiFiCallingToolView: View {
                     if customCarrier == nil, !customMCC.isEmpty || !customMNC.isEmpty {
                         Text("MCC is three digits, MNC two or three.")
                             .font(.caption2)
-                            .foregroundColor(.orange)
+                            .foregroundColor(AppPalette.warning)
                     }
                 }
             } else {
@@ -94,7 +94,7 @@ struct WiFiCallingToolView: View {
                 if isChecking { ProgressView().controlSize(.small) }
             }
             if let errorMessage {
-                Text(errorMessage).font(.caption).foregroundColor(.red)
+                Text(errorMessage).font(.caption).foregroundColor(AppPalette.danger)
             }
         }
         .padding(DesignToken.Spacing.card)
@@ -110,7 +110,7 @@ struct WiFiCallingToolView: View {
                             systemName: result.resolved
                                 ? "checkmark.circle.fill" : "xmark.circle.fill"
                         )
-                        .foregroundColor(result.resolved ? .green : .red)
+                        .foregroundColor(result.resolved ? AppPalette.ok : AppPalette.danger)
                         .font(.caption)
                         Text(result.host)
                             .font(.caption.monospaced())
@@ -126,7 +126,7 @@ struct WiFiCallingToolView: View {
                             .foregroundColor(.secondary)
                             .textSelection(.enabled)
                     } else if let error = result.error {
-                        Text(error).font(.caption2).foregroundColor(.orange)
+                        Text(error).font(.caption2).foregroundColor(AppPalette.warning)
                     }
                 }
                 .padding(.vertical, DesignToken.Spacing.hairline)

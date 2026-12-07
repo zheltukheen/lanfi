@@ -20,7 +20,7 @@ struct AboutView: View {
                 Text("LanFi")
                     .font(DesignToken.Typography.displayNumber)
                 Text("Native macOS Wi‑Fi diagnostician")
-                    .font(.headline)
+                    .font(Theme.Typography.cardTitle)
                     .foregroundColor(.secondary)
                 Text("Version \(version) (\(build))")
                     .font(.caption.monospaced())

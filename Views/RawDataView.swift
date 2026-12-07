@@ -28,13 +28,10 @@ struct RawDataView: View {
                     .padding(DesignToken.Spacing.small)
                 }
             } else {
-                VStack(spacing: DesignToken.Spacing.large) {
-                    Image(systemName: "list.bullet.rectangle")
-                        .font(Theme.Typography.emptyStateIcon)
-                        .foregroundColor(Theme.Surface.emptyStateGlyph)
-                    Text("Select a network to view raw data")
-                        .foregroundColor(.secondary)
-                }
+                AppEmptyState(
+                    icon: "list.bullet.rectangle",
+                    title: Text("Select a network to view raw data")
+                )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }

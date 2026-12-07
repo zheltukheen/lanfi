@@ -11,17 +11,17 @@ struct QualityScoreView: View {
 
     private var color: Color {
         switch score {
-        case 85...: return .green
+        case 85...: return AppPalette.ok
         case 65..<85: return .mint
-        case 40..<65: return .orange
-        default: return .red
+        case 40..<65: return AppPalette.warning
+        default: return AppPalette.danger
         }
     }
 
     var body: some View {
         HStack(spacing: DesignToken.Spacing.small) {
             Text("\(score)")
-                .font(compact ? .caption.bold() : .title3.bold())
+                .font(compact ? .caption.bold() : Theme.Typography.heading)
                 .foregroundColor(color)
                 .monospacedDigit()
             if !compact {
@@ -52,10 +52,10 @@ struct ScoreRow: View {
 
     private var color: Color {
         switch score {
-        case 85...: return .green
+        case 85...: return AppPalette.ok
         case 65..<85: return .mint
-        case 40..<65: return .orange
-        default: return .red
+        case 40..<65: return AppPalette.warning
+        default: return AppPalette.danger
         }
     }
 
@@ -121,9 +121,9 @@ struct RecommendationCard: View {
 
     private var tint: Color {
         switch recommendation.score {
-        case 85...: return .green
-        case 60..<85: return .orange
-        default: return .red
+        case 85...: return AppPalette.ok
+        case 60..<85: return AppPalette.warning
+        default: return AppPalette.danger
         }
     }
 
@@ -200,18 +200,12 @@ struct InsightsView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: DesignToken.Spacing.medium) {
-            Image(systemName: "sparkles")
-                .font(Theme.Typography.emptyStateIcon)
-                .foregroundColor(Theme.Surface.emptyStateGlyph)
-            Text("Insights appear after the first scan")
-                .font(.headline)
-            Text("LanFi scores every network, recommends the quietest channels and audits security.")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 380)
-        }
+        AppEmptyState(
+            icon: "sparkles",
+            title: Text("Insights appear after the first scan"),
+            message: Text(
+                "LanFi scores every network, recommends the quietest channels and audits security.")
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -255,7 +249,7 @@ struct InsightsView: View {
             if let connected = viewModel.connectedNetwork {
                 Label(connected.displaySSID, systemImage: "wifi")
                     .font(.caption2.bold())
-                    .foregroundColor(.green)
+                    .foregroundColor(AppPalette.ok)
                     .padding(.horizontal, DesignToken.Spacing.small)
                     .padding(.vertical, DesignToken.Spacing.tight)
                     .background(DesignToken.Surface.tintFill(AppPalette.ok))
@@ -281,13 +275,13 @@ struct InsightsView: View {
                 title: "Average quality",
                 value: "\(report.averageQuality)",
                 subtitle: QualityGrade(score: report.averageQuality).label,
-                tint: report.averageQuality >= 65 ? .green : .orange
+                tint: report.averageQuality >= 65 ? AppPalette.ok : AppPalette.warning
             )
             StatCard(
                 title: "Security findings",
                 value: "\(report.securityFindings.count)",
                 subtitle: "\(report.criticalFindingCount) critical",
-                tint: report.criticalFindingCount > 0 ? .red : .green
+                tint: report.criticalFindingCount > 0 ? AppPalette.danger : AppPalette.ok
             )
             StatCard(
                 title: "Best 5 GHz",
@@ -300,7 +294,7 @@ struct InsightsView: View {
     private var channelSection: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             Text("Channel Recommendations")
-                .font(.headline)
+                .font(Theme.Typography.cardTitle)
             Text("Weighted by overlapping airtime, signal strength and reported channel utilization.")
                 .font(.caption)
                 .foregroundColor(.secondary)
@@ -323,17 +317,17 @@ struct InsightsView: View {
     private var securitySection: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             Text("Security Audit")
-                .font(.headline)
+                .font(Theme.Typography.cardTitle)
 
             if report.securityFindings.isEmpty {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    Image(systemName: "checkmark.shield.fill").foregroundColor(.green)
+                    Image(systemName: "checkmark.shield.fill").foregroundColor(AppPalette.ok)
                     Text("No security issues detected in this scan.")
                         .font(.caption)
                 }
                 .padding(DesignToken.Spacing.compact)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .appCardSurface(radius: Theme.Radius.control, tint: .green)
+                .appCardSurface(radius: Theme.Radius.control, tint: AppPalette.ok)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(findingGroups.prefix(5).enumerated()), id: \.element.id) { index, group in
@@ -407,7 +401,7 @@ struct InsightsView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
                 Text("Channel Occupancy")
-                    .font(.headline)
+                    .font(Theme.Typography.cardTitle)
                 Spacer()
                 Picker("Band", selection: $occupancyBand) {
                     ForEach(availableBands, id: \.self) { band in
@@ -484,18 +478,18 @@ struct InsightsView: View {
 
     private func color(for band: WiFiBand) -> Color {
         switch band {
-        case .band24: return .orange
-        case .band5: return .blue
-        case .band6: return .purple
+        case .band24: return AppPalette.warning
+        case .band5: return AppPalette.info
+        case .band6: return AppPalette.info
         case .unknown: return .gray
         }
     }
 
     private func color(for severity: IssueSeverity) -> Color {
         switch severity {
-        case .critical: return .red
-        case .warning: return .orange
-        case .info: return .blue
+        case .critical: return AppPalette.danger
+        case .warning: return AppPalette.warning
+        case .info: return AppPalette.info
         }
     }
 

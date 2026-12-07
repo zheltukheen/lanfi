@@ -38,26 +38,20 @@ struct SpectrumHubView: View {
                         card(for: source)
                     }
                 }
-                .padding(DesignToken.Spacing.medium)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .frame(minWidth: 560, idealWidth: 620, minHeight: 440, idealHeight: 540)
+        .appSheet(width: DesignToken.Layout.sheetWidth, minHeight: 440)
     }
 
     private var header: some View {
-        HStack(spacing: DesignToken.Spacing.small) {
-            Label("Spectrum Hub", systemImage: "waveform.path.ecg")
-                .font(.headline)
-            Spacer()
+        AppSheetHeader(icon: "waveform.path.ecg", title: "Spectrum Hub") {
             Button("Refresh") { refresh() }
                 .controlSize(.small)
             Button("Close") { dismiss() }
                 .controlSize(.small)
                 .keyboardShortcut(.cancelAction)
         }
-        .padding(DesignToken.Spacing.compact)
-        .background(Material.bar)
     }
 
     private func refresh() {

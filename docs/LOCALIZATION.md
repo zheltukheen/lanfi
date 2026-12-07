@@ -2,9 +2,10 @@
 
 LanFi uses standard `.lproj/Localizable.strings` files. English source keys live in
 `Resources/en.lproj/Localizable.strings`; Russian is in
-`Resources/ru.lproj/Localizable.strings`. German, French and Simplified Chinese
-live alongside in `de.lproj`, `fr.lproj` and `zh-Hans.lproj`; all five locales
-are declared in `CFBundleLocalizations` in `project.yml`.
+`Resources/ru.lproj/Localizable.strings`. German, French, Simplified Chinese,
+Spanish and Japanese live alongside in `de.lproj`, `fr.lproj`, `zh-Hans.lproj`,
+`es.lproj` and `ja.lproj`; all seven locales are declared in
+`CFBundleLocalizations` in `project.yml`.
 
 ## Add a language
 
@@ -21,9 +22,20 @@ security or safety text without review.
 ## Current state
 
 Every locale lives in `Resources/<locale>.lproj/Localizable.strings` with the
-English string as the key. As of 1 December 2026 the catalogue holds 2820 keys
-in each of `en`, `de`, `fr`, `ru` and `zh-Hans`, with no missing, extra or
-duplicated keys.
+English string as the key. As of 6 December 2026 the catalogue holds 2961 keys
+in each of `en`, `de`, `fr`, `ru`, `zh-Hans`, `es` and `ja`, with no missing,
+extra or duplicated keys.
+
+`es` and `ja` were added on 6 December 2026 (G25). Their values came from a
+batch machine-translation pass, so the key set, the format specifiers and the
+protected technical terms (SSID, BSSID, RSSI, dBm, WPA3, DNS, MCP, …) are
+verified by the audit and by a placeholder check, but the wording has not been
+reviewed by a native speaker. Short ambiguous labels (`Save`, `Open`, `History`,
+`Deauth`, `Hop`, `BSS Load`…) carry hand-written replacements rather than the
+machine's first guess, because a single word out of context is exactly where
+machine translation picks the wrong sense. Treat the two catalogues as a
+baseline to review, not as finished copy: legal, security and safety text in
+particular should be reviewed before it is relied on.
 
 `python3 scripts/localization_audit.py` is the parity and coverage check: it
 compares key sets across locales, lists UI string literals in `*.swift` that

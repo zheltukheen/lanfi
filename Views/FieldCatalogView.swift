@@ -51,7 +51,7 @@ struct FieldCatalogView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             Text("Decoded fields")
-                .font(.title3.bold())
+                .font(Theme.Typography.heading)
             Text(
                 "Values LanFi decoded from the beacon but does not show in the table. Search one and add it as a column; the column id is the stable field key."
             )
@@ -78,16 +78,11 @@ struct FieldCatalogView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: DesignToken.Spacing.medium) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.largeTitle)
-                .foregroundColor(.secondary)
-            Text("No networks in this scan")
-                .font(.headline)
-            Text("Run a scan, then open the catalogue again.")
-                .font(.caption)
-                .foregroundColor(.secondary)
-        }
+        AppEmptyState(
+            icon: "list.bullet.rectangle",
+            title: Text("No networks in this scan"),
+            message: Text("Run a scan, then open the catalogue again.")
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

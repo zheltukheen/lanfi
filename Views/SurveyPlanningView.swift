@@ -123,7 +123,7 @@ struct SurveyPlanningView: View {
                             fieldLabel("Target RSSI")
                             HStack(spacing: DesignToken.Spacing.small) {
                                 Slider(value: $targetRSSI, in: -80 ... -50, step: 1)
-                                    .frame(width: 150)
+                                    .frame(width: DesignToken.Layout.controlWidthComfortable)
                                 Text("\(Int(targetRSSI)) dBm")
                                     .font(.caption.monospacedDigit())
                             }
@@ -136,7 +136,7 @@ struct SurveyPlanningView: View {
                                 Text("6 GHz").tag("6GHz")
                             }
                             .labelsHidden()
-                            .frame(width: DesignToken.Layout.controlWidthSmall + 40)
+                            .frame(width: DesignToken.Layout.controlWidthComfortable)
                         }
                         GridRow {
                             fieldLabel("Channel")

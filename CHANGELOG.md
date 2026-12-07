@@ -1,5 +1,285 @@
 # Changelog
 
+## 5.11.0 — 2026-12-07
+
+### Added
+
+- **pf anchor export.** The Rules file menu can write a deterministic `pf`
+  anchor for enabled host, port and user rules, with the generated `pfctl`
+  command in the header. Application, process and PID rules cannot be expressed
+  in pf and are reported as staying advisory; LanFi never runs `pfctl` itself.
+- **Connection rules are labelled advisory.** A rule never filtered packets —
+  it marks matching sockets and feeds the terminate action — so the Rules tab
+  now carries an “Advisory” badge and a one-line summary, and the rule editor
+  repeats it. The Sockets and Traffic banners say “advisory rule” too, and the
+  badge, summary and explanation all read `RuleEnforcement`, so the copy cannot
+  drift between screens. Both screens now render one `ConnectionRuleActions`
+  list, one `RuleMatchBanner` and one added-rule notice instead of three copies
+  of each; the menu actions and the notice are localized in all seven
+  languages.
+- **Create a block rule from any connection row.** Right-clicking a socket, a
+  socket group or a process-traffic row now offers “Create rule…” directly,
+  pre-filled with the connection's remote host, port or owning app, and the
+  quick block actions sit in the row menu itself instead of inside the shield
+  submenu.
+- **Competitor parity pass (G30, G33, G34, G37).** Data → Compare Networks…
+  diffs two networks' decoded fields and lists only what changed. A spectrum
+  recording can be exported as an aggregate frequency × signal-strength
+  heatmap. The combined report also exports as Markdown, plain or with SSIDs,
+  BSSIDs and MACs replaced by stable `Network n` / `AP n` / `Device n` labels.
+  The Overview dashboard judges the link for video calls, gaming and streaming
+  from the measured latency and downlink rate, and says “not enough data”
+  rather than guessing.
+- **Sheet chrome and badges finished (design review D11/D13).** The small
+  editors — survey report settings, monitor alerts, controller, remote sensor,
+  uptime target, blank plan, guest QR code, block rule, custom filters and the
+  Spectrum Hub — use `appSheet` with a width token instead of a hand-set frame,
+  and `AppSheetHeader` takes an optional subtitle with its `trailing` slot as
+  the Done/Close action. `AppBadge` gained a status glyph and dot, `StatusPill`
+  is a thin tone wrapper over it, and the remaining inline capsules (WHOIS
+  statuses, Security Watch, the LAN scanner, Device Shelf, the interface
+  status, toolkit chips, monitor verdicts and the list-row trailing label) are
+  badges now.
+- **Small drift pass (design review D9/D10/D13/D14).** The last 17 literal
+  `.font(.system(size:))` sites read typography roles (`metricSmall`,
+  `metricLarge`, `codeLarge`, `rowGlyph` added); `ToolkitMetric` and `StatTile`
+  both read the theme; `AppCard` defaults to the same 14 pt inset as
+  `ToolkitCard`; `AppBadge` replaces three hand-built badge spellings; and
+  `SettingsPage` owns the scroll/column/background frame that General, Privacy
+  and Toolkit rebuilt. Sheet chrome (D11) and the dot-bearing pills (D13)
+  followed in the entry above.
+- **One search field (design review D8).** `AppSearchField` now accepts an
+  optional focus binding, a submit closure and a compact toolbar height. Help,
+  the Command Palette, the Device Shelf and the Workspace toolbar use it instead
+  of hand-built magnifier rows, alongside the Network Toolkit and Connections.
+  Dense filter boxes (Field Catalog, capture SSID/BSSID, HTTP/Process filters,
+  the filter grammar) stay as filters. A lint rule fails on a new hand-built
+  magnifier search field.
+- **One toolkit header strip (design review D7).** `ToolkitHeaderBar` now takes
+  an optional title and subtitle, so Known Networks and GPS Map pass their title
+  into the strip instead of nesting another `VStack` inside it. The remaining
+  hand-written `header` members in the toolkit were not strips — a page intro
+  (Wi-Fi Calling), a sheet header (Client Detail), a filter/metrics card (Device
+  Shelf) and result headers (WHOIS, GeoIP, Uptime) — and are renamed for what
+  they are. A lint rule fails on a new private toolkit header.
+- **Three named heading roles (design review D6).** Card titles were written as
+  `.font(.headline)` in 64 places across 42 files, next to 136 `SectionLabel`
+  captions and the `heading` used by sheets. Card titles now use
+  `Theme.Typography.cardTitle`, so the scale is `sectionLabel` → `cardTitle` →
+  `heading` and a future adjustment is one token. A lint rule fails on a new
+  literal `.font(.headline)` in `Views/`.
+- **Status colour comes from the palette (design review D5).** About 60 rows
+  and badges drew `.orange`, `.red`, `.green`, `.blue`, `.pink` or `.purple`
+  directly, and the AppKit table bars, survey map, GPS marker and traceroute
+  used `NSColor.systemGreen/Orange/Red/Blue`. Those hues bypass
+  `ContrastAuditTests` and the colour-blind-safe palette. They now read
+  `AppPalette.warning/danger/ok/info` (and `AppPalette.band(…)` for band
+  swatches and spectrum guides); the DNS type badge table collapsed from ten
+  system hues to four measured roles. A new lint rule fails on a fresh system
+  status hue in `Views/`.
+- **One inspector row (design review D4).** WHOIS, GeoIP, Subnet and Client
+  Detail each carried a private label/value row, with caption vs caption2,
+  monospaced vs proportional values, fixed 92/96 pt label columns and three
+  different truncation rules. All 29 rows now use `InspectorRow`: one caption2
+  label, one monospaced two-line value, one dash for a missing value, and a new
+  `date:` initializer for the WHOIS dates. The four helpers are deleted.
+- **One banner (design review D3).** Warning, notice and error strips were
+  drawn by `ToolkitErrorBanner` (24 calls), `RuleNoticeBanner` (3),
+  `ErrorBanner`, `StaleDataBanner`, `ScanHealthBanner`, the location prompt and
+  a dozen hand-painted `warningFill` blocks, each with its own glyph opacity,
+  inset and corner radius. They now share `AppBanner`: a tone
+  (info/success/warning/danger) that picks the glyph and the palette colour, a
+  `block` or `strip` shape, an optional bold title and an action slot.
+  `ToolkitErrorBanner` and `RuleNoticeBanner` keep their names and call sites as
+  thin wrappers. The Tool Console and iperf3 install panels and the WHOIS status
+  chips stay as they are — they are panels and badges, not banners.
+- **One empty state (design review D2).** The Toolkit had `ToolkitEmptyState`,
+  the Wi-Fi workspace had `EmptyScanView`, and Monitor, Spectrum, Snapshot
+  Comparison, Interfaces, Insights, Field Catalog, Protocols, Raw Data and the
+  offline capture each rebuilt the same glyph-title-explanation stack. They now
+  share `AppEmptyState`, which owns the glyph size, the spacing and a single
+  message width (`Layout.emptyStateMessageWidth`, 420 pt — the screens had used
+  380, 420, 460 and 480). `ToolkitEmptyState` stays as the toolkit's spelling and
+  keeps its 27 call sites, and `EmptyScanView` keeps its per-placeholder icon
+  and actions but draws them through the shared block. `DesignTokenLintTests`
+  gained a rule against a literal 420/460/480 pt message width.
+- **One result header (design review D1).** The card that says "this is the
+  result" — a glyph, a title, a machine line and a verdict on the right — was
+  copied into GeoIP, Whois, Roaming Test, Internet Check, Uptime, Known
+  Networks, the DNS mail report, the speed grade, AP Radar and the Monitor's
+  current-link strip, each with its own glyph size (32, 40 or 42 pt), label gap
+  and title offset. `ResultHeader` in `Views/DesignSystem.swift` now owns that
+  layout: a fixed glyph slot (symbol, emoji or score), `Theme.Typography.heading`
+  for the title, a monospaced machine line, free details and a trailing slot,
+  with or without the card surface. Ten call sites moved onto it, the four
+  literal headings became `Theme.Typography.heading`, the locator's 54 pt RSSI
+  reading became `readingValue`, and AP Radar's sheet header reuses
+  `AppSheetHeader` with a verbatim subtitle. `DesignTokenLintTests` gained a
+  rule against a literal `title3.bold()`, so the next header cannot drift.
+- **Spanish and Japanese (G25).** The app now ships seven UI languages:
+  `Resources/es.lproj` and `Resources/ja.lproj` join the five existing
+  catalogues at the same 2961 keys, and both are declared in
+  `CFBundleLocalizations`, so macOS picks them up with no language picker of
+  our own. Machine translation supplied the first pass; every line was checked
+  to keep its format specifiers and protected terms (SSID, BSSID, RSSI, dBm,
+  WPA2/3, DNS, MCP, …), and the short labels where a word out of context picks
+  the wrong sense — `Save`, `Open`, `History`, `Deauth`, `Hop`, `BSS Load`,
+  `Basic Rates` — carry hand-written translations instead of the machine's
+  first guess. `localization_audit.py` now checks all seven locales: no missing,
+  extra or duplicated keys. The wording is a machine baseline and has not had a
+  native review yet.
+- **A typed filter query (G23).** The filter bar has a query field next to the
+  chips: `band:5G AND rssi:>-60`, `ssid:"Guest WiFi" OR ssid:Lab`,
+  `signal:>=-60`, `security:!=Open`, `ssid:=~^AX`, parentheses, and `AND`/`OR`
+  with `AND` binding tighter. Field aliases cover the common spellings (`rssi`
+  for signal, `ch` for channel, `bw` for width); `band:5` is read as `5GHz` and
+  `connected:yes` as `true`, so a query compares against what the table shows.
+  A query that does not parse turns the field red and prints the reason and the
+  character position instead of filtering silently. A flat query can be saved
+  as a filter, which writes real rows into `CustomFilter`, so the row editor
+  and the text produce the same predicate; a query that mixes `AND` with `OR`
+  stays in the field, because the editor's all/any list cannot express it.
+  `NetworkFilterOperator` gained `≥` and `≤`, and `FilterQueryTests` covers
+  precedence, quoting, aliases, the error cases and the row bridge.
+- **One instance, and a window before the work (G27).** A second launch of the
+  same bundle hands off now: `SingleInstanceGuard` runs before AppKit starts,
+  finds the running copy, brings it forward and exits, so a second set of
+  stores and capture sessions never begins. `LANFI_ALLOW_MULTIPLE_INSTANCES=1`
+  keeps the old behaviour for UI tests and side-by-side development builds. The
+  window also paints `StartupShellView` on the first update and builds the
+  workspace on the next, so a cold start shows the window and the brand while
+  the scanner, the stores and the toolkit finish loading.
+- **What's new, and what we ship (G26).** A new build opens a What's New sheet
+  once, rendered from the checked-in `Resources/whats-new.md` excerpt: headings,
+  bullets and paragraphs, with inline markdown kept, and no network and no
+  markdown engine. The build number that saw it is stored in
+  `LanFi.whatsNew.build`, so the same build never asks twice and an empty
+  excerpt never opens an empty sheet. Settings gained an **Open source** page
+  under Application: `OpenSourceLicenseCatalog` lists exactly what the bundle
+  redistributes — LanFi itself, Sparkle (MIT, full text), the bundled
+  wireless-regdb table (ISC, full text), and the OUI vendor database (IEEE
+  registry data, with the Wireshark manuf notice) — plus a separate section for
+  the Apple frameworks and SF Symbols macOS provides. A data file that ships
+  without a catalogue entry is a failing test, not a missing row.
+
+- **AP Radar (G24).** The network inspector's header gained a Radar button
+  that follows the selected access point in a sheet: the existing
+  `SignalLocator` smoothing and proximity bands, a large smoothed reading, the
+  trend and the proximity advice, and a stale state that appears once the
+  point has not been seen for three seconds. **Pulse audio** plays a soft
+  system sound whose interval falls from 1.4 s to 0.18 s as the smoothed RSSI
+  rises (`RadarPulse`); it goes silent while the reading is stale, and Stop,
+  the close button and leaving the sheet all silence it. `RadarPulseTests`
+  covers the interval mapping, its pinned ends and monotonicity, and the stale
+  cut-off; the sound itself is a manual check.
+- **Problem records with evidence and follow-up (G22).** A reliability signal
+  seen twice on one network becomes a `ProblemRecord` — network, signal, first
+  and last sighting, count, and the ids of the samples and events behind it —
+  stored in `problem-records.json` and updated rather than duplicated as more
+  events arrive. A diagnostics run started after the problem began is attached
+  to the matching record by its SSID, so one finding can carry both kinds of
+  evidence. Each record also reports what came next in the six hours after its
+  last sighting (samples observed, weak share, new events), stays marked
+  pending while that window runs, and its "Check next" button opens the
+  Diagnostics surface or the Wi-Fi workspace without starting anything. The
+  Monitor gained a problem-history card; `ProblemRecordTests` covers the
+  threshold, evidence ids, report matching, identity-stable rebuilds, the
+  follow-up window and the surface each signal suggests. The card was not
+  opened in a running app.
+- **Reliability for one selected network (G20).** The Monitor's reliability
+  card gained a network picker over the stored samples — "All networks" stays
+  the default, every SSID with its BSSIDs is one entry — and the same assessor
+  now scores only that network's samples and events. Coverage, gaps and the
+  weak-signal share are computed after filtering, so one network's silence is
+  never reported as another's, and a problem that appeared on two or more
+  calendar days inside the window is labelled "Recurring · N days". Nothing
+  new is recorded; `ReliabilityScopeAssessor` is a filter over the existing
+  snapshot, and `PerNetworkReliabilityTests` covers score isolation, the
+  per-network gap and coverage, the recurrence rule and the empty history. The
+  picker was not opened in a running app.
+- **A gateway-latency reference per network (G21).** The Wi-Fi Monitor now
+  samples the default gateway's round-trip time once a minute (three ICMP
+  echoes, local only) and stores the reading with the interface, SSID, BSSID
+  and gateway it was taken on, in `gateway-latency.json` next to
+  `monitor.json`. The reference for a link is the median and the median
+  absolute deviation of the quiet day ending with its newest reading, so one
+  spike cannot widen the band. A new card shows the latest reading against
+  that band with the reference's own sample count and age, says "No reference
+  yet" below twelve readings, marks a reference older than twelve hours as
+  stale, and states that a reading inside the reference is not a
+  network-health verdict. A probe that spans a change of interface, BSSID,
+  SSID or gateway is dropped instead of re-attributed; `GatewayLatencyTests`
+  covers the reference, the verdicts, the stale cutoff, the trim and the
+  sampler's drop rule. The card was not opened in a running app.
+- **The site became crawlable, and gained a changelog and a comparison (G29).**
+  `scripts/generate_site.py` builds the changelog page from this file — the
+  twelve newest released sections, each with its entries, plus a markdown
+  version of the same page — and writes `sitemap.xml` and `robots.txt` from a
+  page list, so a published page cannot be forgotten outside the sitemap.
+  `site/compare/` is a row-by-row comparison with WiFi Lens 2.1.0 taken from
+  its public site and Apache-2.0 repository, including the three rows where it
+  does more (observation after quit, Spanish and Japanese, Kalman smoothing and
+  a Metal heat map); their column says when something is not documented rather
+  than assuming it is absent. Every page now carries one canonical URL, a
+  JSON-LD block (`SoftwareApplication` and `WebSite` on the two landing pages,
+  `BreadcrumbList` on the new pages) and `<link rel="alternate"
+  type="text/markdown">` to an alternate that exists on disk, and the footers
+  link to the new pages. `scripts/site_audit.py` checks all of that plus the
+  sitemap and a no-analytics rule, and the Pages workflow runs the generator
+  and the audit before it uploads. The pages were not opened in a browser here;
+  the markup and the audit are what was verified.
+- **A choice of RSSI smoothing (G28, smoothing half).** `LanFiCore` gained
+  `HysteresisEMA` (a slow gain inside a threshold, a fast one outside it) and
+  `KalmanFilter1D` (a random-walk state whose gain follows the process and
+  measurement noise), and `SignalLocator` now picks its filter from
+  `SignalSmoothingMode`. The default is the fixed-factor EMA the app has always
+  used, so nothing changes until the new **Signal smoothing** section in
+  Wi-Fi settings asks for hysteresis or the Kalman filter; the AP radar and the
+  client locator rebuild their locator with the chosen mode, and a lost reading
+  or a reset clears the filter's state along with the samples. `SignalSmoothingTests`
+  covers a step response, alternating noise, a single spike against the fixed
+  EMA, a long sampling gap, small wobble against the EMA's, a real move, and
+  the reset after a lost reading. The Metal heat-map half of G28 was not
+  started: it waits for a profile that shows the Canvas cost. The picker was
+  not opened in the running app.
+
+### Changed
+- **Control widths and the dimmed glyph are tokens too.** Ten pickers and
+  segmented controls asked for 220 pt by hand (the capture grid, the DNS mode
+  switch, the host filter, the client-discovery network picker) and five more asked for 100 pt, so two lists of the
+  same kind could drift by a few points. They read
+  `Layout.controlWidthWide`/`controlWidthSmall` now. Four empty-state glyphs
+  still used their own 0.4 opacity instead of `Surface.emptyStateGlyph`; they
+  use the token, so the palette, the inspector, the remote-sensor sidebar and
+  the palette's "No matches" state dim alike.
+- **One "off" look.** The marker that means off — a down interface, an offline
+  device, an unselected filter row, a clear button with nothing to clear — was
+  drawn at 0.35 in some places and 0.4 in others. `Surface.inactive` is the one
+  value now. The tab strip's group title drops its own 0.75 and reads
+  `.secondary`, as the palette's identical group title already did.
+- **One width for the "a bit wider than medium" picker.** Pickers, short fields
+  and two sliders asked for 140, 150 or 160 pt by hand for the same role — the
+  band picker took 140 pt while the interval picker two tabs away took 150 —
+  and two sites computed it as `controlWidthSmall + 40` and `+ 60`. They read
+  `Layout.controlWidthComfortable` now, and three 110 pt pickers in Settings
+  and the known-networks toolbar read `controlWidthMedium`. A lint rule keeps
+  100/140/150/160 in `Views/` from coming back.
+- **Hairlines and emphasised strokes come from `Theme.Stroke`.** Six dividers
+  were drawn as `.frame(height: 1)` and twenty-two canvas strokes as
+  `lineWidth: 1` or `lineWidth: 1.5` — the spectrum, the RF overview, the plan
+  renderer, the MTR trace, the charts and the card hover ring — while
+  `Stroke.hairline` and `Stroke.emphasis` already named those two widths. They
+  read the tokens now, and a lint rule keeps 1/1.5 out of `Views/`; the finer
+  per-chart steps (0.5, 1.2, 1.6, 2, 2.5) stay literal.
+- **One section header, one letterspacing.** `appSectionLabel()` already drew
+  the uppercased header above tables and in cards, but four screens rebuilt it
+  by hand at 11 and 12 pt with 0.4, 0.5 and 0.6 tracking — so an "INTERFACES"
+  header outweighed the "RADIO" header two panels away. The interfaces list,
+  the Settings card title, the toolkit sidebar and the workspace refresh menu
+  call `appSectionLabel()` now, and the two remaining letterspacings live in
+  `Theme.Tracking` (`sectionLabel`, `badge`). Four `Grid` gaps written as 8, 10
+  and 14 pt read `Theme.Spacing`. Lint rules cover both.
+
 ## 5.10.0 — 2026-12-04
 
 ### Added

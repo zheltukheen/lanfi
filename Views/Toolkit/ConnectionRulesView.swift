@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The Rules tab: what LanFi considers blocked and why there is no packet
-/// filter behind it.
+/// The Rules tab: advisory rules, what they mark, and why there is no packet
+/// filter behind them.
 struct ConnectionRulesView: View {
     @ObservedObject var rules: ConnectionRulesModel
     @State private var editor: BlockRuleDraft?
@@ -39,14 +39,19 @@ struct ConnectionRulesView: View {
 
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    Label("Process-level blocking", systemImage: "hand.raised.fill")
-                        .font(.headline)
-                    Text(
-                        "LanFi has no root helper and installs no packet filter. A rule marks every matching socket in Sockets and Traffic, and you can terminate the processes that own them. macOS will not let LanFi kill processes owned by other users."
-                    )
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: DesignToken.Spacing.small) {
+                        Label("Advisory rules", systemImage: RuleEnforcement.advisory.icon)
+                            .font(Theme.Typography.cardTitle)
+                        RuleEnforcementBadge(enforcement: RuleEnforcement.advisory)
+                        Spacer(minLength: 0)
+                    }
+                    Text(verbatim: RuleEnforcement.advisory.summary)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text(verbatim: RuleEnforcement.advisory.detail)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -57,7 +62,7 @@ struct ConnectionRulesView: View {
             if rules.rules.isEmpty {
                 ToolkitEmptyState(
                     icon: "shield.lefthalf.filled",
-                    title: "No block rules",
+                    title: "No advisory rules",
                     message:
                         "Pick a running process or an installed application, or create one from any socket or process row."
                 )
@@ -81,7 +86,9 @@ struct ConnectionRulesView: View {
                                 Image(systemName: "shield.lefthalf.filled")
                                     .foregroundColor(
                                         rule.isEnabled
-                                            ? AppPalette.warning : .secondary.opacity(0.6))
+                                            ? AppPalette.warning : .secondary.opacity(0.6)
+                                    )
+                                    .help(rule.enforcement.summary)
                                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                     Text(rule.value)
                                         .font(.body.monospaced())
@@ -152,7 +159,7 @@ struct ConnectionRulesView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.tight) {
                     Label("Active connections without a rule", systemImage: "bolt.horizontal")
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                     if isLoadingSuggestions {
                         ProgressView().controlSize(.small)
                     }
@@ -163,6 +170,7 @@ struct ConnectionRulesView: View {
                         ForEach(suggestions) { target in
                             Button {
                                 rules.add(target.rule)
+                                notice = ConnectionBlockRule.addedNotice(for: target.rule)
                             } label: {
                                 HStack(spacing: DesignToken.Spacing.tight) {
                                     Image(systemName: "plus.circle")
@@ -208,6 +216,14 @@ struct ConnectionRulesView: View {
             Button(String(localized: "Import rules…"), systemImage: "square.and.arrow.down") {
                 importRules()
             }
+            Divider()
+            Button(String(localized: "Export pf anchor…"), systemImage: "doc.plaintext") {
+                exportPFAnchor()
+            }
+            .disabled(PFAnchorExporter.plan(for: rules.rules).isEmpty)
+            .help(
+                "pf can match hosts, ports and users, not applications. The file is loaded by you, not by LanFi."
+            )
         } label: {
             AppIconMenuLabel(systemImage: "doc.badge.gearshape")
         }
@@ -228,6 +244,27 @@ struct ConnectionRulesView: View {
                 format: String(localized: "Exported %lld rules"), rules.rules.count)
         } catch {
             notice = String(localized: "Could not write the rules file.")
+        }
+    }
+
+    /// pf has no application or PID match, so only host/port/user rules are
+    /// written. The app never runs `pfctl`: the user reviews the anchor and
+    /// loads it with administrator rights, exactly as macOS expects.
+    private func exportPFAnchor() {
+        let plan = PFAnchorExporter.plan(for: rules.rules)
+        guard !plan.isEmpty else { return }
+        let panel = NSSavePanel()
+        panel.canCreateDirectories = true
+        panel.nameFieldStringValue = "lanfi-pf-anchor.conf"
+        panel.allowedContentTypes = [.plainText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try plan.text.write(to: url, atomically: true, encoding: .utf8)
+            notice = String(
+                format: String(localized: "Exported %lld pf rules (%lld stay advisory)"),
+                plan.lines.count, plan.unsupportedCount)
+        } catch {
+            notice = String(localized: "Could not write the pf anchor file.")
         }
     }
 

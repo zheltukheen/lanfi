@@ -105,11 +105,11 @@ struct DNSPropagationToolView: View {
                     value: model.expected.isEmpty
                         ? "—" : "\(model.summary.matchingCount)/\(model.results.count)",
                     tint: model.expected.isEmpty
-                        ? .primary : (model.summary.allMatch ? .green : .orange))
+                        ? .primary : (model.summary.allMatch ? AppPalette.ok : AppPalette.warning))
                 ToolkitMetric(
                     title: "Consistent",
                     value: model.summary.consistent ? String(localized: "Yes") : String(localized: "No"),
-                    tint: model.summary.consistent ? .green : .orange)
+                    tint: model.summary.consistent ? AppPalette.ok : AppPalette.warning)
                 ToolkitMetric(title: "Record", value: model.type.label)
                 Spacer()
             }
@@ -138,7 +138,7 @@ struct DNSPropagationToolView: View {
                         ) { result in
                             HStack(spacing: DesignToken.Spacing.micro) {
                                 Circle()
-                                    .fill(result.isSuccess ? Color.green : Color.red)
+                                    .fill(result.isSuccess ? AppPalette.ok : AppPalette.danger)
                                     .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                                 Text(result.resolver.name)
                                     .font(.caption)
@@ -155,7 +155,7 @@ struct DNSPropagationToolView: View {
                                 if let error = result.error {
                                     Text(error)
                                         .font(.caption2)
-                                        .foregroundColor(.orange)
+                                        .foregroundColor(AppPalette.warning)
                                         .lineLimit(2)
                                 } else if result.values.isEmpty {
                                     Text("No records")
@@ -173,7 +173,7 @@ struct DNSPropagationToolView: View {
                                                     $0.caseInsensitiveCompare(model.expected)
                                                         == .orderedSame
                                                 })
-                                                ? .primary : .orange
+                                                ? .primary : AppPalette.warning
                                         )
                                 }
                             }

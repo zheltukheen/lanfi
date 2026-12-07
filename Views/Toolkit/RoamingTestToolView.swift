@@ -91,22 +91,16 @@ struct RoamingTestToolView: View {
     }
 
     private func currentLink(_ assessment: RoamingAssessment) -> some View {
-        ToolkitCard {
-            HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
-                Image(systemName: "wifi")
-                    .font(Theme.Typography.verdictGlyph)
-                    .foregroundColor(AppPalette.quality(quality(for: assessment.rssi)))
-                    .frame(width: Theme.Typography.verdictGlyphWidth)
-                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                    Text(assessment.ssid).font(.title3.bold())
-                    Text(assessment.bssid)
-                        .font(.caption.monospaced())
-                        .foregroundColor(.secondary)
-                    Text("\(assessment.rssi) dBm · \(samples.count) samples in window")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                }
-                Spacer()
+        ResultHeader(
+            title: Text(verbatim: assessment.ssid),
+            subtitle: Text(verbatim: assessment.bssid),
+            glyph: .symbol("wifi", AppPalette.quality(quality(for: assessment.rssi))),
+            details: {
+                Text("\(assessment.rssi) dBm · \(samples.count) samples in window")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            },
+            trailing: {
                 VStack(alignment: .trailing, spacing: DesignToken.Spacing.tight) {
                     StatusPill(
                         text: assessment.failureCount == 0
@@ -119,7 +113,7 @@ struct RoamingTestToolView: View {
                     }
                 }
             }
-        }
+        )
     }
 
     private func measuredImpact(_ assessment: RoamingAssessment) -> some View {
@@ -141,11 +135,11 @@ struct RoamingTestToolView: View {
                             value: averageLoss(assessment).map {
                                 String(format: "%.0f%%", $0)
                             } ?? "—",
-                            tint: (averageLoss(assessment) ?? 0) > 0 ? .orange : .green)
+                            tint: (averageLoss(assessment) ?? 0) > 0 ? AppPalette.warning : AppPalette.ok)
                         ToolkitMetric(
                             title: "Reconnect",
                             value: worstReconnect(assessment).map { "\($0) ms" } ?? "—",
-                            tint: (worstReconnect(assessment) ?? 0) > 1_000 ? .orange : .green)
+                            tint: (worstReconnect(assessment) ?? 0) > 1_000 ? AppPalette.warning : AppPalette.ok)
                         ToolkitMetric(
                             title: "Roams measured",
                             value: "\(assessment.impacts.count)")
@@ -190,13 +184,13 @@ struct RoamingTestToolView: View {
                 HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(
                         title: "802.11r", value: assessment.capabilities.fastTransition ? "Yes" : "No",
-                        tint: assessment.capabilities.fastTransition ? .green : .secondary)
+                        tint: assessment.capabilities.fastTransition ? AppPalette.ok : .secondary)
                     ToolkitMetric(
                         title: "802.11k", value: assessment.capabilities.radioMeasurements ? "Yes" : "No",
-                        tint: assessment.capabilities.radioMeasurements ? .green : .secondary)
+                        tint: assessment.capabilities.radioMeasurements ? AppPalette.ok : .secondary)
                     ToolkitMetric(
                         title: "802.11v", value: assessment.capabilities.bssTransition ? "Yes" : "No",
-                        tint: assessment.capabilities.bssTransition ? .green : .secondary)
+                        tint: assessment.capabilities.bssTransition ? AppPalette.ok : .secondary)
                     Spacer()
                 }
                 Text(
@@ -214,7 +208,7 @@ struct RoamingTestToolView: View {
                 SectionLabel("Verdicts")
                 if assessment.verdicts.isEmpty {
                     HStack(spacing: DesignToken.Spacing.micro) {
-                        Image(systemName: "checkmark.circle").foregroundColor(.green)
+                        Image(systemName: "checkmark.circle").foregroundColor(AppPalette.ok)
                         Text("The client is on a reasonable BSSID for this signal level.")
                             .font(.caption)
                     }
@@ -288,7 +282,7 @@ struct RoamingTestToolView: View {
                                 Text("\(transition.rssiBefore) → \(transition.rssiAfter) dBm")
                                     .font(.caption2.monospacedDigit())
                                     .foregroundColor(
-                                        transition.isFailure ? .red : .secondary)
+                                        transition.isFailure ? AppPalette.danger : .secondary)
                             },
                             AppTableColumn(
                                 id: "loss", title: "Loss", minWidth: 70,
@@ -297,7 +291,7 @@ struct RoamingTestToolView: View {
                                 let loss = assessment.impact(for: transition)?.packetLossPercent
                                 Text(loss.map { String(format: "%.0f%%", $0) } ?? "—")
                                     .font(.caption2.monospacedDigit())
-                                    .foregroundColor((loss ?? 0) > 0 ? .orange : .secondary)
+                                    .foregroundColor((loss ?? 0) > 0 ? AppPalette.warning : .secondary)
                             },
                             AppTableColumn(
                                 id: "reconnect", title: "Reconnect", minWidth: 90,
@@ -306,7 +300,7 @@ struct RoamingTestToolView: View {
                                 let reconnect = assessment.impact(for: transition)?.reconnectMilliseconds
                                 Text(reconnect.map { "\($0) ms" } ?? "—")
                                     .font(.caption2.monospacedDigit())
-                                    .foregroundColor((reconnect ?? 0) > 1_000 ? .orange : .secondary)
+                                    .foregroundColor((reconnect ?? 0) > 1_000 ? AppPalette.warning : .secondary)
                             },
                         ],
                         rows: Array(assessment.transitions.prefix(20)),
@@ -347,7 +341,7 @@ struct RoamingTestToolView: View {
                                 systemName: event.kind == .roamingFailure
                                     ? "exclamationmark.triangle" : "arrow.triangle.2.circlepath"
                             )
-                            .foregroundColor(event.kind == .roamingFailure ? .red : .secondary)
+                            .foregroundColor(event.kind == .roamingFailure ? AppPalette.danger : .secondary)
                             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(event.detail).font(.caption2)
                                 Text(event.at.formatted(date: .abbreviated, time: .standard))

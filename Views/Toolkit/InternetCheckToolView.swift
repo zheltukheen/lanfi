@@ -36,6 +36,12 @@ struct InternetCheckToolView: View {
             .appContentPadding()
         }
         .task {
+            #if DEBUG
+                if DemoData.isEnabled {
+                    diagnostics.loadDemoReport()
+                    return
+                }
+            #endif
             if diagnostics.report == nil {
                 await diagnostics.run()
             }
@@ -77,7 +83,7 @@ struct InternetCheckToolView: View {
                 if let error = speedTest.errorMessage {
                     Text(error)
                         .font(.caption2)
-                        .foregroundColor(.orange)
+                        .foregroundColor(AppPalette.warning)
                 }
             }
         }
@@ -130,16 +136,13 @@ struct InternetCheckToolView: View {
     private func verdictCard(_ report: DiagnosticsReport) -> some View {
         let verdict = report.verdict
         let color = tone(for: verdict).color
-        return ToolkitCard {
-            HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
-                Image(systemName: icon(for: verdict))
-                    .font(Theme.Typography.verdictGlyph)
-                    .foregroundColor(color)
-                    .frame(width: Theme.Typography.verdictGlyphWidth)
+        return ResultHeader(
+            title: Text(verbatim: verdict.title),
+            glyph: .symbol(icon(for: verdict), color),
+            wash: color,
+            details: {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                    Text(verdict.title)
-                        .font(.title3.bold())
-                    Text(verdict.detail)
+                    Text(verbatim: verdict.detail)
                         .font(.callout)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -167,14 +170,11 @@ struct InternetCheckToolView: View {
                                 report.warningCount)
                         )
                         .font(.caption2)
-                        .foregroundColor(.orange)
+                        .foregroundColor(AppPalette.warning)
                     }
                 }
-                Spacer()
             }
-            .padding(DesignToken.Spacing.tight)
-            .background(color.opacity(0.06), in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
-        }
+        )
     }
 
     private func pathCard(_ report: DiagnosticsReport) -> some View {
@@ -251,7 +251,7 @@ struct InternetCheckToolView: View {
                 if let recommendation = check.recommendation {
                     Text(recommendation)
                         .font(.caption2)
-                        .foregroundColor(.orange)
+                        .foregroundColor(AppPalette.warning)
                 }
             }
         }
@@ -307,7 +307,7 @@ struct InternetCheckToolView: View {
                     .fill(tone(for: node.status).color.opacity(0.12))
                     .frame(width: 44, height: 44)
                 Image(systemName: node.icon)
-                    .font(.system(size: 17, weight: .medium))
+                    .font(Theme.Typography.metric)
                     .foregroundColor(tone(for: node.status).color)
             }
             Text(node.title)
@@ -329,8 +329,8 @@ struct InternetCheckToolView: View {
     }
 
     private func connectorColor(left: DiagnosticStatus, right: DiagnosticStatus) -> Color {
-        if right == .fail { return .red.opacity(0.7) }
-        if left == .pass, right == .pass { return .green.opacity(0.7) }
+        if right == .fail { return AppPalette.danger.opacity(0.7) }
+        if left == .pass, right == .pass { return AppPalette.ok.opacity(0.7) }
         return .secondary.opacity(0.25)
     }
 

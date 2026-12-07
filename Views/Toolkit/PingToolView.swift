@@ -128,7 +128,7 @@ struct PingToolView: View {
                 ToolkitMetric(
                     title: "Packet loss",
                     value: String(format: "%.0f%%", stats.packetLossPercent),
-                    tint: stats.packetLossPercent > 0 ? .orange : .green)
+                    tint: stats.packetLossPercent > 0 ? AppPalette.warning : AppPalette.ok)
                 ToolkitMetric(title: "Replies", value: "\(stats.received)/\(stats.transmitted)")
             }
         }
@@ -223,7 +223,7 @@ struct PingToolView: View {
                                 : (sample.error ?? String(localized: "No reply"))
                         )
                         .font(.caption)
-                        .foregroundColor(sample.succeeded ? .secondary : .orange))
+                        .foregroundColor(sample.succeeded ? .secondary : AppPalette.warning))
                 }),
         ]
     }

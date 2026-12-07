@@ -104,7 +104,7 @@ struct Iperf3ToolView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "terminal")
-                    .foregroundColor(.orange)
+                    .foregroundColor(AppPalette.warning)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("iperf3 is not installed")
                         .font(.caption.weight(.semibold))
@@ -133,7 +133,7 @@ struct Iperf3ToolView: View {
             if let output = model.installOutput, !output.isEmpty {
                 Text(output)
                     .font(.system(.caption2, design: .monospaced))
-                    .foregroundColor(model.installSucceeded == true ? .secondary : .orange)
+                    .foregroundColor(model.installSucceeded == true ? .secondary : AppPalette.warning)
                     .lineLimit(8)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)

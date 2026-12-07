@@ -9,16 +9,10 @@ struct ToolkitSettingsPage: View {
     @State private var draft = ""
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.large) {
-                targetCard
-                historyCard
-            }
-            .padding(DesignToken.Spacing.large)
-            .frame(maxWidth: 680, alignment: .leading)
+        SettingsPage {
+            targetCard
+            historyCard
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .windowBackgroundColor))
         .onAppear { draft = target.value }
     }
 
@@ -26,7 +20,7 @@ struct ToolkitSettingsPage: View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 Text("Default analysis target")
-                    .font(.headline)
+                    .font(Theme.Typography.cardTitle)
                 Text(
                     "Ping, Traceroute, MTR, DNS, GeoIP, Whois, Port Scan, TLS, Path Check and iperf3 share one address. It is filled in when you open a tool, and this field sets the value they start from."
                 )
@@ -63,7 +57,7 @@ struct ToolkitSettingsPage: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
                     Text("Recent targets")
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                     Spacer()
                     Button("Clear history") { target.clearHistory() }
                         .buttonStyle(.bordered)

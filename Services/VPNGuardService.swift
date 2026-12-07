@@ -25,6 +25,12 @@ final class VPNGuard: PollingGuard {
     }
 
     override func performSample() async {
+        #if DEBUG
+            if DemoData.isEnabled {
+                applyDemoSample()
+                return
+            }
+        #endif
         async let ipv4Routes = Self.routeTable(family: "inet")
         async let ipv6Routes = Self.routeTable(family: "inet6")
         async let dnsOutput = Self.scutilDNS()
@@ -62,6 +68,18 @@ final class VPNGuard: PollingGuard {
             announcedLeakSignature = nil
         }
     }
+
+    #if DEBUG
+        /// Snapshot harness only: no tunnel, no leak, no live route-table read.
+        func applyDemoSample() {
+            report = VPNGuardReport(
+                vpn: .none,
+                dns: DNSLeakVerdict(
+                    status: .ok, usedResolvers: [DemoData.demoDNS], tunnelResolvers: []),
+                ipv6: IPv6LeakVerdict(status: .ok, defaultInterface: nil),
+                checkedAt: Date())
+        }
+    #endif
 
     // MARK: - System reads
 

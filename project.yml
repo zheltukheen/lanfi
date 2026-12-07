@@ -72,8 +72,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ru.zheltukheen.LanFi
-        MARKETING_VERSION: "5.10.0"
-        CURRENT_PROJECT_VERSION: "125"
+        MARKETING_VERSION: "5.11.0"
+        CURRENT_PROJECT_VERSION: "126"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: Info.plist
     info:
@@ -84,7 +84,7 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.utilities
         LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
-        CFBundleLocalizations: [en, ru, de, fr, zh-Hans]
+        CFBundleLocalizations: [en, ru, de, fr, zh-Hans, es, ja]
         NSHumanReadableCopyright: "© 2026 LanFi Contributors"
         NSLocationUsageDescription: "LanFi uses your location only so macOS can reveal Wi-Fi network names (SSIDs) and access point identifiers (BSSIDs). No location data leaves your Mac."
         NSLocationWhenInUseUsageDescription: "LanFi uses your location so macOS can reveal Wi-Fi network names (SSIDs) and access point identifiers (BSSIDs), and only while you record a GPS trip so scanned networks can be pinned on a map. Location stays on this Mac."

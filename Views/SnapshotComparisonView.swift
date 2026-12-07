@@ -57,7 +57,7 @@ struct SnapshotComparisonView: View {
         HStack(alignment: .center, spacing: DesignToken.Spacing.medium) {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text("Scan snapshots")
-                    .font(.title3.bold())
+                    .font(Theme.Typography.heading)
                 Text(
                     "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one."
                 )
@@ -78,32 +78,28 @@ struct SnapshotComparisonView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: DesignToken.Spacing.medium) {
-            Image(systemName: "square.stack.3d.up")
-                .font(.largeTitle)
-                .foregroundColor(.secondary)
-            Text("Two snapshots are needed to compare")
-                .font(.headline)
-            Text(
+        AppEmptyState(
+            icon: "square.stack.3d.up",
+            title: Text("Two snapshots are needed to compare"),
+            message: Text(
                 "Take one before a change and one after it — an AP firmware update, a channel move, a new mesh node. Each snapshot stores BSSID, SSID, band, channel, width, security, signal and vendor."
-            )
-            .font(.caption)
-            .foregroundColor(.secondary)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: 460)
-            if !snapshots.isEmpty {
-                Text("Saved: \(snapshots.count) of 2 needed")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+            ),
+            details: {
+                VStack(spacing: DesignToken.Spacing.tight) {
+                    if !snapshots.isEmpty {
+                        Text("Saved: \(snapshots.count) of 2 needed")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundColor(AppPalette.danger)
+                    }
+                }
             }
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.caption)
-                    .foregroundColor(.red)
-            }
-        }
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(DesignToken.Spacing.emptyState)
     }
 
     private var comparison: some View {
@@ -359,7 +355,7 @@ struct SnapshotComparisonView: View {
             if let errorMessage {
                 Text(errorMessage)
                     .font(.caption)
-                    .foregroundColor(.red)
+                    .foregroundColor(AppPalette.danger)
                     .lineLimit(2)
             } else {
                 Text("\(snapshots.count) saved locally · \(ScanSnapshotStore.defaultURL.path)")
@@ -434,7 +430,7 @@ struct SnapshotComparisonView: View {
     private func exportCSV() {
         guard let diff else { return }
         let panel = NSSavePanel()
-        panel.title = "Export snapshot diff"
+        panel.title = String(localized: "Export snapshot diff")
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.nameFieldStringValue = "LanFi-snapshot-diff.csv"
         guard panel.runModal() == .OK, let url = panel.url else { return }

@@ -2476,6 +2476,15 @@
 "Minimum signal" = "Minimum signal";
 "Quick Filters" = "Quick Filters";
 "Saved filter rules" = "Saved filter rules";
+"Filter query" = "Filter query";
+"Type field:value conditions joined with AND/OR; parentheses group them. Example: band:5G AND rssi:>-60" = "Type field:value conditions joined with AND/OR; parentheses group them. Example: band:5G AND rssi:>-60";
+"Save query as a filter" = "Save query as a filter";
+"Only a query with one connective can be saved as rows." = "Only a query with one connective can be saved as rows.";
+"Unknown filter field “%@” at character %ld" = "Unknown filter field “%@” at character %ld";
+"Missing value for “%@” at character %ld" = "Missing value for “%@” at character %ld";
+"Unexpected “%@” at character %ld" = "Unexpected “%@” at character %ld";
+"Expected a condition at character %ld" = "Expected a condition at character %ld";
+"Unbalanced parenthesis at character %ld" = "Unbalanced parenthesis at character %ld";
 "Visible networks / networks in the scan" = "Visible networks / networks in the scan";
 
 "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one." = "Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one.";
@@ -3297,3 +3306,113 @@
 "Switch bottom panel" = "Switch bottom panel";
 "Live capture" = "Live capture";
 "Open help" = "Open help";
+"Starting LanFi..." = "Starting LanFi...";
+"What's New" = "What's New";
+"What's new in this build" = "What's new in this build";
+"Open source" = "Open source";
+"Bundled with this build" = "Bundled with this build";
+"Provided by macOS" = "Provided by macOS";
+"settings.keywords.openSource" = "licences, licenses, third party, attribution, sparkle, wireless-regdb";
+"Gateway latency" = "Gateway latency";
+"No reference yet" = "No reference yet";
+"Stale reference" = "Stale reference";
+"Within reference" = "Within reference";
+"Outside reference" = "Outside reference";
+"A reading inside the reference is not a general network-health verdict." = "A reading inside the reference is not a general network-health verdict.";
+"A reference needs %lld readings on this network; the comparison appears once they are recorded." = "A reference needs %lld readings on this network; the comparison appears once they are recorded.";
+"The reference is %@ old; a newer reading starts a new one." = "The reference is %@ old; a newer reading starts a new one.";
+"Reference %@–%@ ms · %lld readings · %@ old" = "Reference %@–%@ ms · %lld readings · %@ old";
+"Recurring · %lld days" = "Recurring · %lld days";
+"Problem history" = "Problem history";
+"Check next" = "Check next";
+"No problems recorded yet." = "No problems recorded yet.";
+"%lld samples · %lld events" = "%lld samples · %lld events";
+"Diagnostics report recorded" = "Diagnostics report recorded";
+"Follow-up: %lld samples, %lld events" = "Follow-up: %lld samples, %lld events";
+"Follow-up pending" = "Follow-up pending";
+"AP Radar" = "AP Radar";
+"Pulse audio" = "Pulse audio";
+"Stale — no reading for %@" = "Stale — no reading for %@";
+"One pulse every %@ s" = "One pulse every %@ s";
+"Radar" = "Radar";
+"Track this access point with the radar" = "Track this access point with the radar";
+"Signal smoothing" = "Signal smoothing";
+"Exponential average" = "Exponential average";
+"Hysteresis EMA" = "Hysteresis EMA";
+"Kalman filter" = "Kalman filter";
+"Smooths the RSSI readout in the AP radar and the client locator. The exponential average reacts fastest; hysteresis ignores small wobble but follows a real move; the Kalman filter is the steadiest and lags a step change." = "Smooths the RSSI readout in the AP radar and the client locator. The exponential average reacts fastest; hysteresis ignores small wobble but follows a real move; the Kalman filter is the steadiest and lags a step change.";
+
+"Change" = "Change";
+
+"Changed" = "Changed";
+
+"Compare Networks…" = "Compare Networks…";
+
+"Compare networks" = "Compare networks";
+
+"Could not export the Markdown report" = "Could not export the Markdown report";
+
+"Device %lld" = "Device %lld";
+
+"Differences" = "Differences";
+
+"Export Anonymized Report as Markdown…" = "Export Anonymized Report as Markdown…";
+
+"Export Combined Report as Markdown…" = "Export Combined Report as Markdown…";
+
+"Export aggregate heatmap…" = "Export aggregate heatmap…";
+
+"Field" = "Field";
+
+"Marginal" = "Marginal";
+
+"Network %lld" = "Network %lld";
+
+"Network A" = "Network A";
+
+"Network B" = "Network B";
+
+"No decoded-field differences between these networks." = "No decoded-field differences between these networks.";
+
+"Not enough data yet: enable the connectivity check or run a speed test." = "Not enough data yet: enable the connectivity check or run a speed test.";
+
+"Only A" = "Only A";
+
+"Only B" = "Only B";
+
+"Only fields whose values differ are listed." = "Only fields whose values differ are listed.";
+
+"Pick two networks to compare." = "Pick two networks to compare.";
+
+"Save where the energy sits across frequency and signal strength" = "Save where the energy sits across frequency and signal strength";
+
+"Suits" = "Suits";
+
+"Workload" = "Workload";
+
+"Network Compare" = "Network Compare";
+
+"Create rule…" = "Create rule…";
+
+"Advisory" = "Advisory";
+"Advisory rules" = "Advisory rules";
+"No advisory rules" = "No advisory rules";
+"Marks matching sockets; does not filter packets." = "Marks matching sockets; does not filter packets.";
+
+"%lld sockets match an advisory rule" = "%lld sockets match an advisory rule";
+"%lld processes match an advisory rule" = "%lld processes match an advisory rule";
+
+"Create an advisory rule from this row" = "Create an advisory rule from this row";
+
+"Block application “%@”" = "Block application “%@”";
+"Block process “%@”" = "Block process “%@”";
+"Block PID %lld" = "Block PID %lld";
+"Block port %@" = "Block port %@";
+"Block host %@" = "Block host %@";
+"Block user “%@”" = "Block user “%@”";
+"Added rule: %@ %@" = "Added rule: %@ %@";
+
+"Export pf anchor…" = "Export pf anchor…";
+"Exported %lld pf rules (%lld stay advisory)" = "Exported %lld pf rules (%lld stay advisory)";
+"Could not write the pf anchor file." = "Could not write the pf anchor file.";
+"pf can match hosts, ports and users, not applications. The file is loaded by you, not by LanFi." = "pf can match hosts, ports and users, not applications. The file is loaded by you, not by LanFi.";

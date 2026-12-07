@@ -132,7 +132,7 @@ struct HardwareSpectrumView: View {
                 .disabled(controller.maxHoldSweep == nil)
             Button(controller.isRecording ? "Stop Recording" : "Record") { toggleRecording() }
                 .controlSize(.small)
-                .foregroundColor(controller.isRecording ? .red : nil)
+                .foregroundColor(controller.isRecording ? AppPalette.danger : nil)
             Button("Save Recording…") { saveRecording() }
                 .controlSize(.small)
                 .disabled(controller.recording?.isEmpty ?? true)
@@ -223,12 +223,15 @@ struct HardwareSpectrumView: View {
                 .font(.caption2.monospacedDigit())
                 .foregroundColor(.secondary)
             if let recordingError {
-                Text(recordingError).font(.caption2).foregroundColor(.red)
+                Text(recordingError).font(.caption2).foregroundColor(AppPalette.danger)
             }
             Spacer()
             Button("Export waterfall…") { exportWaterfall(recording) }
                 .controlSize(.small)
                 .help("Save the whole recording as one PNG, newest sweep at the top")
+            Button("Export aggregate heatmap…") { exportAggregateHeatmap(recording) }
+                .controlSize(.small)
+                .help("Save where the energy sits across frequency and signal strength")
             Button("Live") {
                 isReplaying = false
                 replayActive = false
@@ -275,6 +278,27 @@ struct HardwareSpectrumView: View {
         }
     }
 
+    /// G33: frequency × signal strength, brightness by how often the level was
+    /// recorded. The waterfall keeps the time axis; this drops it.
+    private func exportAggregateHeatmap(_ recording: SpectrumRecording) {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        panel.nameFieldStringValue =
+            SpectrumRecordingStore.defaultName(for: recording) + "-aggregate.png"
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                let data = try SpectrumAggregateHeatmapRenderer.pngData(for: recording)
+                try data.write(to: url, options: .atomic)
+                recordingError = nil
+            } catch {
+                recordingError =
+                    (error as? LocalizedError)?.errorDescription
+                    ?? "Could not write the aggregate heatmap: \(error.localizedDescription)"
+            }
+        }
+    }
+
     private func openRecording() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "lanfispectrum") ?? .json, .json]
@@ -297,37 +321,36 @@ struct HardwareSpectrumView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: DesignToken.Spacing.medium) {
-            Image(systemName: "waveform.path.ecg")
-                .font(Theme.Typography.emptyStateIcon)
-                .foregroundColor(Theme.Surface.emptyStateGlyph)
-            Text("No hardware spectrum source connected")
-                .font(.headline)
-            Group {
-                if controller.availablePorts.isEmpty {
-                    Text(
+        AppEmptyState(
+            icon: "waveform.path.ecg",
+            title: Text("No hardware spectrum source connected"),
+            message: Text(
+                controller.availablePorts.isEmpty
+                    ? LocalizedStringKey(
                         "RF Explorer: no USB-serial port found. Connect the device — it appears as /dev/cu.usbserial-* — then pick it from the Source menu."
                     )
-                } else {
-                    Text("RF Explorer: choose the serial port from the Source menu to start a live sweep.")
+                    : LocalizedStringKey(
+                        "RF Explorer: choose the serial port from the Source menu to start a live sweep."
+                    )),
+            details: {
+                VStack(spacing: DesignToken.Spacing.tight) {
+                    Text(statusText)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    if let importError {
+                        Text(importError)
+                            .font(.caption)
+                            .foregroundColor(AppPalette.danger)
+                    }
+                }
+            },
+            actions: {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    AppButton("Import CSV Trace…", tone: .primary) { importCSV() }
+                    AppButton("Spectrum Hub") { showingHub = true }
                 }
             }
-            .font(.caption)
-            .foregroundColor(.secondary)
-            .frame(maxWidth: 460)
-            Text(statusText)
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .frame(maxWidth: 460)
-            HStack {
-                Button("Import CSV Trace…") { importCSV() }
-                Button("Spectrum Hub") { showingHub = true }
-            }
-            .buttonStyle(.borderedProminent)
-            if let importError {
-                Text(importError).font(.caption).foregroundColor(.red)
-            }
-        }
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -353,7 +376,7 @@ struct HardwareSpectrumView: View {
                     ForEach(interferers.prefix(4)) { interferer in
                         HStack(spacing: DesignToken.Spacing.tight) {
                             Circle()
-                                .fill(interferer.confidence == .high ? Color.orange : Color.secondary)
+                                .fill(interferer.confidence == .high ? AppPalette.warning : Color.secondary)
                                 .frame(
                                     width: DesignToken.Layout.statusDotSmall, height: DesignToken.Layout.statusDotSmall)
                             Text(interferer.kind.label).font(.caption2)
@@ -383,7 +406,7 @@ struct HardwareSpectrumView: View {
 
     private var remoteSourceSheet: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-            Text("Remote spectrum source").font(.headline)
+            Text("Remote spectrum source").font(Theme.Typography.cardTitle)
             Text(
                 "WLAN Pi and NetAlly exports both end in a frequency/dBm table. Enter an http(s) URL that serves CSV or {\"startMHz\",\"stepMHz\",\"amplitudes\"} JSON."
             )
@@ -393,7 +416,7 @@ struct HardwareSpectrumView: View {
             TextField("http://wlanpi.local:8080/sweep.csv", text: $remoteURL)
                 .textFieldStyle(.roundedBorder)
             if let remoteError {
-                Text(remoteError).font(.caption).foregroundColor(.red)
+                Text(remoteError).font(.caption).foregroundColor(AppPalette.danger)
             }
             HStack {
                 Spacer()
@@ -445,7 +468,7 @@ struct HardwareSpectrumView: View {
                 if let hold = controller.maxHoldSweep, hold.isSameGrid(as: sweep) {
                     drawTrace(
                         context: context, plotRect: plotRect, sweep: hold,
-                        color: .orange.opacity(0.8), lineWidth: 1.2
+                        color: AppPalette.warning.opacity(0.8), lineWidth: 1.2
                     )
                 }
                 drawTrace(
@@ -456,12 +479,12 @@ struct HardwareSpectrumView: View {
                     let point = pointFor(mhz: peak.mhz, dbm: peak.dbm, plotRect: plotRect, sweep: sweep)
                     context.fill(
                         Path(ellipseIn: CGRect(x: point.x - 3.5, y: point.y - 3.5, width: 7, height: 7)),
-                        with: .color(.red)
+                        with: .color(AppPalette.danger)
                     )
                     context.draw(
                         Text(String(format: "%.1f dBm @ %.3f MHz", peak.dbm, peak.mhz))
                             .font(DesignToken.Typography.sectionLabel)
-                            .foregroundColor(.red),
+                            .foregroundColor(AppPalette.danger),
                         at: CGPoint(x: min(point.x + 8, plotRect.maxX - 90), y: max(point.y - 12, plotRect.minY + 8))
                     )
                 }
@@ -500,7 +523,7 @@ struct HardwareSpectrumView: View {
             var line = Path()
             line.move(to: CGPoint(x: plotRect.minX, y: y))
             line.addLine(to: CGPoint(x: plotRect.maxX, y: y))
-            context.stroke(line, with: .color(.secondary.opacity(0.18)), lineWidth: 1)
+            context.stroke(line, with: .color(.secondary.opacity(0.18)), lineWidth: Theme.Stroke.hairline)
             context.draw(
                 Text("\(Int(dbm))").font(DesignToken.Typography.captionSmall).foregroundColor(.secondary),
                 at: CGPoint(x: plotRect.minX - 6, y: y), anchor: .trailing
@@ -519,11 +542,12 @@ struct HardwareSpectrumView: View {
             band.move(to: CGPoint(x: x1, y: plotRect.minY))
             band.addLine(to: CGPoint(x: x2, y: plotRect.minY))
             context.stroke(
-                band, with: .color(.green.opacity(0.5)),
-                style: StrokeStyle(lineWidth: 1, dash: [3, 3])
+                band, with: .color(AppPalette.band(.band24).opacity(0.5)),
+                style: StrokeStyle(lineWidth: Theme.Stroke.hairline, dash: [3, 3])
             )
             context.draw(
-                Text("\(channel)").font(DesignToken.Typography.annotation).foregroundColor(.green.opacity(0.9)),
+                Text("\(channel)").font(DesignToken.Typography.annotation).foregroundColor(
+                    AppPalette.band(.band24).opacity(0.9)),
                 at: CGPoint(x: (x1 + x2) / 2, y: plotRect.maxY - 7)
             )
         }
@@ -543,11 +567,12 @@ struct HardwareSpectrumView: View {
             band.move(to: CGPoint(x: x1, y: plotRect.minY))
             band.addLine(to: CGPoint(x: x2, y: plotRect.minY))
             context.stroke(
-                band, with: .color(.blue.opacity(0.5)),
-                style: StrokeStyle(lineWidth: 1, dash: [3, 3])
+                band, with: .color(AppPalette.band(.band5).opacity(0.5)),
+                style: StrokeStyle(lineWidth: Theme.Stroke.hairline, dash: [3, 3])
             )
             context.draw(
-                Text("\(channel)").font(DesignToken.Typography.annotation).foregroundColor(.blue.opacity(0.9)),
+                Text("\(channel)").font(DesignToken.Typography.annotation).foregroundColor(
+                    AppPalette.band(.band5).opacity(0.9)),
                 at: CGPoint(x: (x1 + x2) / 2, y: plotRect.minY + 7)
             )
         }

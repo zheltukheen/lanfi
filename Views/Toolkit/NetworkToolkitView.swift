@@ -196,7 +196,7 @@ struct NetworkToolkitView: View {
             } label: {
                 HStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "heart.fill")
-                        .foregroundColor(.pink)
+                        .foregroundColor(AppPalette.info)
                     Text("Support LanFi")
                         .font(.callout)
                     Spacer(minLength: 0)
@@ -229,11 +229,7 @@ struct NetworkToolkitView: View {
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.caption2.weight(.semibold))
-            .foregroundColor(.secondary)
-            .textCase(.uppercase)
-            .tracking(0.5)
+        Text(title).appSectionLabel()
             .padding(.horizontal, DesignToken.Spacing.compact)
             .padding(.top, DesignToken.Spacing.card)
             .padding(.bottom, DesignToken.Spacing.tight)
@@ -261,7 +257,7 @@ struct NetworkToolkitView: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(toolkit.selection.sidebarHost.title)
-                        .font(.title3.bold())
+                        .font(Theme.Typography.heading)
                     Text(toolkit.selection.section.title)
                         .font(.caption)
                         .foregroundColor(.secondary)

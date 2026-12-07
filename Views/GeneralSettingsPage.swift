@@ -32,25 +32,19 @@ struct GeneralSettingsPage: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.large) {
-                aboutCard
-                appearanceCard
-                startupCard
-                updatesCard
-                menuBarCard
-                connectivityCard
-                linkAutomationCard
-                displayCard
-                hotKeyCard
-                dataCard
-                helpCard
-            }
-            .padding(DesignToken.Spacing.large)
-            .frame(maxWidth: 680, alignment: .leading)
+        SettingsPage {
+            aboutCard
+            appearanceCard
+            startupCard
+            updatesCard
+            menuBarCard
+            connectivityCard
+            linkAutomationCard
+            displayCard
+            hotKeyCard
+            dataCard
+            helpCard
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .windowBackgroundColor))
         .onAppear {
             launchAtLogin.refresh()
             settings = AppSettingsStore.shared.settings
@@ -65,7 +59,7 @@ struct GeneralSettingsPage: View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    Text("Global shortcut").font(.headline)
+                    Text("Global shortcut").font(Theme.Typography.cardTitle)
                     Spacer()
                     Text(hotKeyCenter.hotKey?.display ?? String(localized: "None"))
                         .font(.body.monospaced())
@@ -130,7 +124,7 @@ struct GeneralSettingsPage: View {
                     .resizable()
                     .frame(width: 46, height: 46)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                    Text("LanFi").font(.title3.bold())
+                    Text("LanFi").font(Theme.Typography.heading)
                     Text("Wi-Fi analyzer and network toolkit · \(version) (\(build))")
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -215,7 +209,7 @@ struct GeneralSettingsPage: View {
                     Text("10 s").tag(10.0)
                 }
                 .labelsHidden()
-                .frame(width: 110)
+                .frame(width: DesignToken.Layout.controlWidthMedium)
             }
         }
     }
@@ -288,7 +282,7 @@ struct GeneralSettingsPage: View {
                         + MenuBarTemplate.unknownTokens(in: menuBarTemplate).map { "%\($0)" }.joined(separator: " ")
                 )
                 .font(.caption2)
-                .foregroundColor(.orange)
+                .foregroundColor(AppPalette.warning)
             }
             Picker("Throughput unit", selection: menuBarBinding(\.unit)) {
                 Text("bit/s").tag(AppSettings.MenuBarMeterSettings.Unit.bits)
@@ -316,7 +310,7 @@ struct GeneralSettingsPage: View {
                     Text("5 min").tag(300.0)
                 }
                 .labelsHidden()
-                .frame(width: 110)
+                .frame(width: DesignToken.Layout.controlWidthMedium)
             }
             LabeledContent("Primary probe") {
                 TextField("URL", text: connectivityBinding(\.primaryProbeURL))
@@ -583,11 +577,7 @@ private struct SettingsCard<Content: View>: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .frame(width: DesignToken.Layout.rowIconSlot)
-                    Text(title)
-                        .font(.caption.weight(.semibold))
-                        .textCase(.uppercase)
-                        .tracking(0.5)
-                        .foregroundColor(.secondary)
+                    Text(title).appSectionLabel()
                 }
                 content
             }

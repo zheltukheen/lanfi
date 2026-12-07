@@ -86,23 +86,19 @@ struct LocationAccessBanner: View {
     @ObservedObject var access: LocationAccessCenter = .shared
 
     var body: some View {
-        HStack(spacing: DesignToken.Spacing.small) {
-            Image(systemName: "location.slash.fill")
-                .foregroundColor(.orange)
-            Text("Location access is off — Wi-Fi names may stay hidden.")
-                .font(.caption)
-            Spacer()
-            Button("Allow") { access.request() }
-                .controlSize(.small)
-            Button("Details") { access.presentPrompt() }
-                .controlSize(.small)
-        }
-        .padding(.horizontal, DesignToken.Spacing.compact)
-        .padding(.vertical, DesignToken.Spacing.tight)
-        .background(DesignToken.Surface.warningFill)
-        .overlay(
-            Rectangle().frame(height: 1)
-                .foregroundColor(DesignToken.Surface.tintStroke(AppPalette.warning)),
-            alignment: .bottom)
+        AppBanner(
+            Text("Location access is off — Wi-Fi names may stay hidden."),
+            tone: .warning,
+            icon: "location.slash.fill",
+            style: .strip,
+            actions: {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Button("Allow") { access.request() }
+                        .controlSize(.small)
+                    Button("Details") { access.presentPrompt() }
+                        .controlSize(.small)
+                }
+            }
+        )
     }
 }

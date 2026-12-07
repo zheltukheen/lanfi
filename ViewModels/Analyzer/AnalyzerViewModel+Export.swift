@@ -215,7 +215,7 @@ extension AnalyzerViewModel {
 
     func exportFilterProfile() {
         let panel = NSSavePanel()
-        panel.title = "Export filter profile"
+        panel.title = String(localized: "Export filter profile")
         panel.nameFieldStringValue = "LanFi-Filter.json"
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -228,7 +228,7 @@ extension AnalyzerViewModel {
 
     func importExternalScan() {
         let panel = NSOpenPanel()
-        panel.title = "Import scan"
+        panel.title = String(localized: "Import scan")
         panel.allowedContentTypes = [.json, .commaSeparatedText]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -268,11 +268,12 @@ extension AnalyzerViewModel {
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 380, height: 22))
         field.placeholderString = "https://example.com/scan.json"
         let alert = NSAlert()
-        alert.messageText = "Import scan from URL"
-        alert.informativeText = "Fetch a LanFi JSON export or a CSV scan from an HTTP(S) endpoint."
+        alert.messageText = String(localized: "Import scan from URL")
+        alert.informativeText = String(
+            localized: "Fetch a LanFi JSON export or a CSV scan from an HTTP(S) endpoint.")
         alert.accessoryView = field
-        alert.addButton(withTitle: "Import")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Import"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let value = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: value), let scheme = url.scheme,
@@ -314,7 +315,7 @@ extension AnalyzerViewModel {
 
     func importFilterProfile() {
         let panel = NSOpenPanel()
-        panel.title = "Import filter profile"
+        panel.title = String(localized: "Import filter profile")
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url,
@@ -405,17 +406,17 @@ extension AnalyzerViewModel {
         guard !columns.isEmpty else { return }
         let notice = NSAlert()
         notice.alertStyle = .informational
-        notice.messageText = "Some columns were not imported"
+        notice.messageText = String(localized: "Some columns were not imported")
         notice.informativeText =
             "No LanFi field matched: \(columns.prefix(12).joined(separator: ", "))"
             + (columns.count > 12 ? " and \(columns.count - 12) more." : ".")
         notice.runModal()
     }
 
-    func presentError(_ message: String) {
+    func presentError(_ message: String, title: String = String(localized: "Export failed")) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Export failed"
+        alert.messageText = title
         alert.informativeText = message
         alert.runModal()
     }

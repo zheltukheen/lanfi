@@ -29,7 +29,7 @@ struct WhoisToolView: View {
                 ToolkitErrorBanner(message: error)
             }
             if let report = model.report {
-                header(report)
+                resultHeader(report)
                 details(report)
                 events(report)
             } else if !model.isRunning, showsControls {
@@ -77,50 +77,44 @@ struct WhoisToolView: View {
         return model.report == nil ? .neutral : .good
     }
 
-    private func header(_ report: WhoisReport) -> some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(report.name)
-                        .font(.title3.bold())
-                    Spacer()
-                    Text(report.objectType.uppercased())
-                        .font(.caption2.weight(.semibold))
-                        .foregroundColor(.secondary)
-                }
-                if let registrar = report.registrar {
-                    Label(registrar, systemImage: "building.2")
-                        .font(.callout)
-                }
-                if let handle = report.handle {
-                    Text("Handle: \(handle)")
-                        .font(.caption2.monospaced())
-                        .foregroundColor(.secondary)
-                }
-                if !report.statuses.isEmpty {
-                    HStack(spacing: DesignToken.Spacing.tight) {
-                        ForEach(report.statuses, id: \.self) { status in
-                            Text(status)
-                                .font(.caption2)
-                                .padding(.horizontal, DesignToken.Spacing.tight)
-                                .padding(.vertical, DesignToken.Spacing.hairline)
-                                .background(
-                                    DesignToken.Surface.warningFill,
-                                    in: RoundedRectangle(cornerRadius: DesignToken.Radius.badge))
+    private func resultHeader(_ report: WhoisReport) -> some View {
+        ResultHeader(
+            title: Text(verbatim: report.name),
+            details: {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
+                    if let registrar = report.registrar {
+                        Label(registrar, systemImage: "building.2")
+                            .font(.callout)
+                    }
+                    if let handle = report.handle {
+                        Text("Handle: \(handle)")
+                            .font(.caption2.monospaced())
+                            .foregroundColor(.secondary)
+                    }
+                    if !report.statuses.isEmpty {
+                        HStack(spacing: DesignToken.Spacing.tight) {
+                            ForEach(report.statuses, id: \.self) { status in
+                                AppBadge(text: status, color: AppPalette.warning)
+                            }
                         }
                     }
                 }
+            },
+            trailing: {
+                Text(report.objectType.uppercased())
+                    .font(.caption2.weight(.semibold))
+                    .foregroundColor(.secondary)
             }
-        }
+        )
     }
 
     private func details(_ report: WhoisReport) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Dates")
-                detailRow("Registered", report.registrationDate)
-                detailRow("Expires", report.expirationDate)
-                detailRow("Last changed", report.lastChangedDate)
+                InspectorRow("Registered", date: report.registrationDate)
+                InspectorRow("Expires", date: report.expirationDate)
+                InspectorRow("Last changed", date: report.lastChangedDate)
                 Divider()
                 SectionLabel("Nameservers")
                 if report.nameservers.isEmpty {
@@ -172,18 +166,6 @@ struct WhoisToolView: View {
                 )
                 .frame(height: min(CGFloat(report.events.count) * 26 + 40, 260))
             }
-        }
-    }
-
-    private func detailRow(_ title: LocalizedStringKey, _ date: Date?) -> some View {
-        HStack {
-            Text(title)
-                .font(.caption)
-                .foregroundColor(.secondary)
-            Spacer()
-            Text(date?.formatted(date: .abbreviated, time: .omitted) ?? "—")
-                .font(.caption.monospacedDigit())
-                .textSelection(.enabled)
         }
     }
 

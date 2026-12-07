@@ -99,12 +99,12 @@ struct UtilizationInspectorSection: View {
                             x: .value("Sample", item.offset),
                             y: .value("Utilization %", item.element)
                         )
-                        .foregroundStyle(Color.orange.opacity(0.25))
+                        .foregroundStyle(AppPalette.warning.opacity(0.25))
                         LineMark(
                             x: .value("Sample", item.offset),
                             y: .value("Utilization %", item.element)
                         )
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(AppPalette.warning)
                     }
                     .chartYScale(domain: 0...100)
                     .chartXAxis(.hidden)

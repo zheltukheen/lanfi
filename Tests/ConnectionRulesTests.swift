@@ -11,6 +11,42 @@ final class ConnectionRulesTests: XCTestCase {
             protocolName: "IPv4", transport: "TCP", local: local, remote: remote, state: state)
     }
 
+    func testRulesAreAdvisoryOnly() {
+        let rule = ConnectionBlockRule(scope: .port, value: "443")
+        XCTAssertEqual(rule.enforcement, .advisory)
+        XCTAssertEqual(RuleEnforcement.allCases, [.advisory])
+        XCTAssertFalse(RuleEnforcement.advisory.summary.isEmpty)
+        XCTAssertFalse(RuleEnforcement.advisory.title.isEmpty)
+        XCTAssertFalse(RuleEnforcement.advisory.detail.isEmpty)
+    }
+
+    func testRuleActionTargetPrefersTheMostSpecificMatch() {
+        let withHost = ConnectionRuleActionTarget(
+            application: "Safari", process: "Safari", pid: 42, port: "443",
+            host: "1.1.1.1", user: "demo", note: "")
+        XCTAssertEqual(withHost.preferredScope, .remoteHost)
+        XCTAssertEqual(withHost.preferredValue, "1.1.1.1")
+
+        let withPort = ConnectionRuleActionTarget(
+            application: "Safari", process: "Safari", pid: 42, port: "443",
+            host: nil, user: "demo", note: "")
+        XCTAssertEqual(withPort.preferredScope, .port)
+        XCTAssertEqual(withPort.preferredValue, "443")
+
+        let appOnly = ConnectionRuleActionTarget(
+            application: "Safari", process: "Safari", pid: 42, port: nil,
+            host: nil, user: "demo", note: "")
+        XCTAssertEqual(appOnly.preferredScope, .application)
+        XCTAssertEqual(appOnly.preferredValue, "Safari")
+    }
+
+    func testAddedRuleNoticeNamesScopeAndValue() {
+        let rule = ConnectionBlockRule(scope: .remoteHost, value: "1.1.1.1")
+        let notice = ConnectionBlockRule.addedNotice(for: rule)
+        XCTAssertTrue(notice.contains("1.1.1.1"))
+        XCTAssertTrue(notice.contains(rule.scope.title))
+    }
+
     func testPortMatchesEitherEndpoint() {
         let rule = ConnectionBlockRule(scope: .port, value: "443")
         XCTAssertTrue(rule.matches(connection()))

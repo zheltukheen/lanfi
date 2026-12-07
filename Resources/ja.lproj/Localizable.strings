@@ -1,0 +1,3419 @@
+/* LanFi Japanese localization. Machine-translated from English; native review pending. */
+/* LanFi English source strings. Copy this file to <lang>.lproj/Localizable.strings and translate the right-hand side. */
+
+"OVERVIEW" = "概要";
+"RF" = "RF";
+"NETWORK" = "ネットワーク";
+"Interfaces" = "インターフェース";
+"Network interfaces" = "ネットワークインターフェース";
+"Auto-refresh" = "自動更新";
+"Primary" = "プライマリ";
+"Router" = "ルーター";
+"DNS" = "DNS";
+"Up" = "稼働中";
+"Refresh" = "更新";
+"No interfaces found" = "インターフェースが見つかりません";
+"Scan Again" = "再スキャン";
+"TROUBLESHOOT" = "トラブルシューティング";
+"All visible networks" = "すべての可視ネットワーク";
+"These insights cover the whole scan. Use the inspector or Protocols tab for one network." = "これらのインサイトはスキャン全体をカバーします。 1 つのネットワークに対してインスペクタまたは [プロトコル] タブを使用します。";
+"No active connection" = "アクティブな接続がありません";
+"Selected network" = "選択したネットワーク";
+"Protocols overview" = "プロトコルの概要";
+"Insights" = "インサイト";
+"Spectrum" = "スペクトラム";
+"History" = "履歴";
+"Raw Data" = "生データ";
+"Protocols" = "プロトコル";
+"Diagnostics" = "診断";
+"Network Details" = "ネットワークの詳細";
+"Select a network to view details" = "詳細を表示するにはネットワークを選択してください";
+"Select a network to view raw data" = "生データを表示するにはネットワークを選択してください";
+"Select a network to inspect its protocol blocks" = "プロトコル ブロックを検査するネットワークを選択してください";
+"Search..." = "検索...";
+"Refresh Now" = "今すぐ更新";
+"Scan Interval" = "スキャン間隔";
+"Min Signal" = "最小信号";
+"Clear Quick Filters" = "クイックフィルターをクリア";
+"Clear Filters" = "フィルターをクリアする";
+"Group By" = "グループ化";
+"Signal Unit" = "信号ユニット";
+"Highlight Connected Network" = "接続されたネットワークを強調表示する";
+"Show Filters Sidebar" = "フィルターのサイドバーを表示";
+"Show Inspector" = "インスペクターを表示";
+"Bottom Panel" = "下部パネル";
+"Show Insights" = "インサイトを表示";
+"Show Spectrum" = "スペクトラムを表示";
+"Show History" = "履歴を表示";
+"Show Raw Data" = "生データを表示";
+"Show Protocols" = "プロトコルを表示";
+"Show Diagnostics" = "診断を表示";
+"Monitor Every 60 Seconds" = "60秒ごとに監視";
+"Run Network Diagnostics" = "ネットワーク診断を実行する";
+"Export CSV…" = "CSV をエクスポート…";
+"Export JSON…" = "JSON をエクスポート…";
+"Export PCAP (Synthetic Beacons)…" = "PCAP (合成ビーコン) をエクスポート…";
+"Save Session…" = "セッションを保存…";
+"Open Session…" = "セッションを開く…";
+"Resume Live Scan" = "ライブスキャンを再開する";
+"Check for Updates…" = "アップデートを確認してください…";
+"About LanFi" = "LanFiについて";
+"Quit LanFi" = "LanFi を終了します";
+"Open LanFi" = "LanFi を開く";
+"Open Site Survey" = "オープンサイト調査";
+"Import Floor Plan" = "フロアプランをインポートする";
+"Save" = "保存";
+"Clear Points" = "ポイントをクリア";
+"All networks" = "すべてのネットワーク";
+"No floor plan loaded" = "フロアプランがロードされていません";
+"No networks found" = "ネットワークが見つかりません";
+"No matching networks" = "一致するネットワークがありません";
+"Move closer to access points or refresh the scan." = "アクセス ポイントに近づくか、スキャンを更新してください。";
+"Clear the search or filters to see all nearby networks." = "検索またはフィルターをクリアすると、近くにあるネットワークがすべて表示されます。";
+"Location access is required" = "位置情報へのアクセスが必要です";
+"Allow Access" = "アクセスを許可する";
+"Open System Settings" = "システム設定を開く";
+"Check Again" = "再確認";
+"Network Name" = "ネットワーク名";
+"Signal" = "信号";
+"Quality" = "品質";
+"Band" = "バンド";
+"Channel" = "チャネル";
+"Width" = "幅";
+"Security" = "安全";
+"Vendor" = "ベンダー";
+"BSSID" = "BSSID";
+"Generation" = "世代";
+"Max Rate" = "最大レート";
+"Mode" = "モード";
+"SNR" = "SNR";
+"Noise" = "ノイズ";
+"Seen" = "確認";
+"Last Seen" = "最終確認";
+"First Seen" = "初回確認";
+"Uptime" = "稼働時間";
+"Congestion" = "輻輳";
+"Channel Utilization" = "チャネル使用率";
+"Clients" = "クライアント";
+"Stations" = "ステーション";
+"Streams" = "ストリーム";
+"Country Code" = "国コード";
+"Fast Transition" = "高速移行";
+"Protection Mode" = "保護モード";
+"Beacon Interval" = "ビーコン間隔";
+"Beacon Rate" = "ビーコンレート";
+"Beacon Airtime" = "ビーコン通信時間";
+"Wide Channel" = "ワイドチャンネル";
+"Center Frequency" = "中心周波数";
+"Basic Rates" = "基本レート";
+"Min Rate" = "最低レート";
+"Min Basic Rate" = "最低基本レート";
+"Max Basic Rate" = "最大基本レート";
+"Amendments" = "修正";
+"Annotations" = "注釈";
+"AP Name" = "AP名";
+"Count" = "件数";
+"IE Count" = "IE数";
+"IE Total Length" = "IE全長";
+"Type" = "タイプ";
+"Beacon Mode" = "ビーコンモード";
+"Channel Recommendations" = "チャンネルの推奨事項";
+"Security Audit" = "セキュリティ監査";
+"Channel Occupancy" = "チャネル占有率";
+"No security issues detected in this scan." = "このスキャンではセキュリティ上の問題は検出されませんでした。";
+"Recommended channel" = "おすすめチャンネル";
+"Average quality" = "平均的な品質";
+"Security findings" = "セキュリティに関する調査結果";
+"Networks" = "ネットワーク";
+"Best 5 GHz" = "ベスト5 GHz";
+"Wi-Fi 7" = "Wi-Fi 7";
+"6 GHz" = "6 GHz";
+"PMF" = "PMF";
+"Open" = "開く";
+"WPS" = "WPS";
+"Channel quality" = "チャネル品質";
+"Best 5 GHz: channel" = "ベスト5 GHz: チャンネル";
+"Quality score \(score) out of 100, \(QualityGrade(score: score).label)" = "品質スコア \\(score) (100 点中)、\\(QualityGrade(score: score).label)";
+"Network diagnostics" = "ネットワーク診断";
+"Run" = "実行";
+"Monitor every 60 s" = "60秒ごとに監視";
+"Recent runs" = "最近の実行";
+"Wi-Fi interface" = "Wi-Fiインターフェース";
+"Link state" = "リンク状態";
+"Signal strength" = "信号強度";
+"Security mode" = "セキュリティモード";
+"IPv4 address" = "IPv4アドレス";
+"Default gateway" = "デフォルトゲートウェイ";
+"DNS resolution" = "DNS解像度";
+"Internet / captive portal" = "インターネット / キャプティブ ポータル";
+"Public latency" = "パブリックレイテンシ";
+"Configured DNS servers" = "構成された DNS サーバー";
+"Diagnostic run" = "診断の実行";
+"Radio & PHY" = "無線と PHY";
+"Security & trust" = "安心と信頼";
+"Roaming & mobility" = "ローミングとモビリティ";
+"Spectrum & airtime" = "スペクトルと通信時間";
+"Network format" = "ネットワークフォーマット";
+"Vendor & capabilities" = "ベンダーと機能";
+"Protocol blocks" = "プロトコルブロック";
+"Wi-Fi 7 & MLO" = "Wi-Fi 7 & MLO";
+"802.11 generation, band and channel plan" = "802.11 世代、帯域およびチャネル プラン";
+"EHT capabilities, 320 MHz and multi-link visibility" = "EHT 機能、320 MHz、およびマルチリンク可視性";
+"WPA mode, PMF, WPS and authentication" = "WPA モード、PMF、WPS および認証";
+"Signal quality, utilization and interference" = "信号の品質、使用率、および干渉";
+"802.11r / k / v and client steering" = "802.11r/k/v およびクライアント ステアリング";
+"Infrastructure, hidden, IBSS and client load" = "インフラストラクチャ、非表示、IBSS、およびクライアント負荷";
+"OUI, HT/VHT/HE and vendor information elements" = "OUI、HT/VHT/HE、およびベンダー情報要素";
+"PHY generation" = "PHYの生成";
+"Channel / width" = "チャンネル/幅";
+"Estimated PHY rate" = "推定 PHY レート";
+"Spatial streams" = "空間ストリーム";
+"Regulatory domain" = "規制領域";
+"Detected capabilities" = "検出された機能";
+"Management frame protection" = "管理フレームの保護";
+"Wi-Fi Protected Setup" = "Wi-Fi 保護されたセットアップ";
+"WPS details" = "WPSの詳細";
+"Authentication" = "認証";
+"Fast transition (802.11r)" = "高速移行 (802.11r)";
+"Protected roaming" = "保護されたローミング";
+"802.11r Fast BSS Transition" = "802.11r 高速 BSS 移行";
+"802.11k Radio Measurement" = "802.11k 無線測定";
+"802.11v BSS Transition" = "802.11v BSS 移行";
+"Target Wake Time" = "目標起床時間";
+"Signal / noise" = "信号/ノイズ";
+"Channel utilization" = "チャネル使用率";
+"Congestion score" = "混雑スコア";
+"Co-channel / overlap" = "同一チャネル/重複";
+"SSID visibility" = "SSID の可視性";
+"Reported type" = "報告されたタイプ";
+"Associated stations" = "関連局";
+"Information elements" = "情報要素";
+"Vendor elements" = "ベンダー要素";
+"Country" = "国";
+"Capability IEs" = "機能IE";
+"Access point name" = "アクセスポイント名";
+"Wi-Fi 7 / EHT" = "Wi-Fi 7 / EHT";
+"EHT information elements" = "EHT 情報要素";
+"Multi-link operation" = "マルチリンク動作";
+"320 MHz" = "320 MHz";
+"6 GHz operation" = "6 GHz操作";
+"Advertised" = "アドバタイズあり";
+"Not advertised" = "アドバタイズなし";
+"None decoded" = "デコードなし";
+"Not exposed by CoreWLAN" = "CoreWLAN によって公開されない";
+"Reported" = "報告済み";
+"Not reported" = "報告されていない";
+"Yes" = "はい";
+"No" = "いいえ";
+"Required" = "必須";
+"Not required" = "不要";
+"Enabled" = "有効";
+"Disabled" = "無効";
+"Supported" = "対応";
+"Not supported" = "サポートされていません";
+"All \(coverage.networkCount) visible networks are summarised here. Select a row to inspect one network in seven protocol blocks." = "すべての \\(coverage.networkCount) の可視ネットワークがここにまとめられています。行を選択して、7 つのプロトコル ブロック内の 1 つのネットワークを検査します。";
+"MAC" = "MAC";
+"IPv4" = "IPv4";
+"IPv6" = "IPv6";
+"MTU / speed" = "MTU / 速度";
+"Traffic" = "トラフィック";
+"Errors" = "エラー";
+"Down" = "停止中";
+"No carrier" = "キャリアなし";
+"PRIMARY" = "主要な";
+"Wi-Fi" = "Wi-Fi";
+"Ethernet" = "イーサネット";
+"Bridge" = "ブリッジ";
+"Tunnel / VPN" = "トンネル/VPN";
+"Loopback" = "ループバック";
+"Cellular" = "モバイル";
+"Other" = "その他";
+"Live packet capture" = "ライブパケットキャプチャ";
+"Writes a standard pcap using macOS tcpdump and BPF." = "macOS tcpdump および BPF を使用して標準 pcap を書き込みます。";
+"Interface" = "インタフェース";
+"Duration" = "期間";
+"Output" = "出力";
+"Choose…" = "選択…";
+"Monitor mode / radiotap (Wi-Fi interfaces)" = "モニターモード / ラジオタップ (Wi-Fi インターフェース)";
+"Start Capture" = "キャプチャの開始";
+"Capturing… authorize the macOS prompt." = "キャプチャ中… macOS プロンプトを承認します。";
+"Saved \(completedURL.lastPathComponent)" = "Saved \\(completedURL.lastPathComponent)";
+"Reveal in Finder" = "ファインダーで表示";
+"Live Capture (PCAP)…" = "ライブキャプチャ(PCAP)…";
+"Draw Wall" = "壁を描く";
+"Clear Walls" = "壁をクリア";
+"Wall mode: click two points to draw a wall." = "壁モード: 2 点をクリックして壁を描きます。";
+"Wall start set. Click the second point." = "ウォールスタートセット。 2 番目の点をクリックします。";
+"· walls -8 dB" = "・壁-8 dB";
+"Remote sensors" = "リモートセンサー";
+"Run a scan on another Mac over SSH. Key-based login is required." = "SSH を介して別の Mac でスキャンを実行します。キーベースのログインが必要です。";
+"Add sensor" = "センサーを追加する";
+"Edit sensor" = "センサーの編集";
+"Delete sensor" = "センサーの削除";
+"Scan" = "スキャン";
+"No remote scan yet" = "リモートスキャンはまだありません";
+"The sensor must have Remote Login enabled and your SSH key authorized." = "センサーではリモート ログインが有効になっており、SSH キーが認証されている必要があります。";
+"Add a remote sensor" = "リモートセンサーを追加する";
+"Add Sensor" = "センサーの追加";
+"No sensors" = "センサーなし";
+"SSID" = "SSID";
+"Ch" = "ch";
+"RSSI" = "RSSI";
+"PHY" = "PHY";
+"Name" = "名前";
+"Host" = "ホスト";
+"User" = "ユーザー";
+"Port" = "ポート";
+"SSH key" = "SSHキー";
+"Remote Mac" = "リモート Mac";
+"Office Mac" = "オフィス Mac";
+"Add remote sensor" = "リモートセンサーを追加する";
+"Edit remote sensor" = "リモートセンサーの編集";
+"Remote Sensors…" = "リモートセンサー…";
+"Allow" = "許可する";
+"Cancel" = "キャンセル";
+"Close" = "閉じる";
+"OK" = "OK";
+"Seconds" = "秒";
+"Custom Interval…" = "カスタム間隔…";
+"Enter refresh interval in seconds:" = "更新間隔を秒単位で入力します:";
+"Column Profiles" = "カラムプロファイル";
+"Save Current Profile…" = "現在のプロファイルを保存…";
+"Reset Columns" = "列をリセット";
+"Run Diagnostics" = "診断の実行";
+"Run a full network check" = "完全なネットワーク チェックを実行する";
+"Wi-Fi radio, link, IPv4, gateway, DNS, captive portal, internet access and latency." = "Wi-Fi 無線、リンク、IPv4、ゲートウェイ、DNS、キャプティブ ポータル、インターネット アクセス、遅延。";
+"No channel data available." = "利用可能なチャネル データがありません。";
+"Not connected to a Wi-Fi network" = "Wi-Fi ネットワークに接続されていません";
+"Waiting for first scan…" = "最初のスキャンを待っています…";
+"Insights appear after the first scan" = "最初のスキャン後に分析情報が表示されます";
+"Settings" = "設定";
+"Monitoring" = "監視";
+"Network" = "ネットワーク";
+"Threshold" = "しきい値";
+"Wi-Fi networks" = "Wi-Fi ネットワーク";
+"Data" = "データ";
+"Display" = "画面";
+"Filters" = "フィルター";
+"Panels" = "パネル";
+"Survey" = "調査";
+"Show Interfaces" = "インターフェースの表示";
+"Resume Live" = "ライブを再開する";
+"Saved locally on this Mac" = "この Mac にローカルに保存されました";
+"Signal Unit:" = "信号ユニット:";
+"Remove inactive after:" = "次の後に非アクティブを削除します。";
+"LanFi scores every network, recommends the quietest channels and audits security." = "LanFi はすべてのネットワークをスコアリングし、最も静かなチャネルを推奨し、セキュリティを監査します。";
+"LanFi could not enumerate BSD network interfaces." = "LanFi は BSD ネットワーク インターフェイスを列挙できませんでした。";
+"Location access is off — SSID/BSSID may be hidden. Other scan data still works." = "位置情報へのアクセスがオフになっています — SSID/BSSID が非表示になっている可能性があります。他のスキャンデータは引き続き機能します。";
+"Grouped by" = "グループ化";
+"Updated" = "更新されました";
+"Score" = "スコア";
+"Channel occupancy" = "チャネル占有率";
+"No network selected" = "ネットワークが選択されていません";
+"Hidden" = "非表示";
+"Pass" = "合格";
+"Warning" = "警告";
+"Fail" = "不合格";
+"Pending" = "保留中";
+"Running" = "実行中";
+"Skipped" = "スキップされました";
+"Wi-Fi link" = "Wi-Fi リンク";
+"Local network" = "ローカルネットワーク";
+"Internet" = "インターネット";
+"Performance" = "パフォーマンス";
+"WPA3 Transition" = "WPA3移行";
+"WPA3 Personal" = "WPA3パーソナル";
+"WPA2 Personal" = "WPA2パーソナル";
+"WPA3 Enterprise" = "WPA3エンタープライズ";
+"WPA2 Enterprise" = "WPA2エンタープライズ";
+"5 GHz" = "5 GHz";
+"2.4 GHz" = "2.4 GHz";
+"Not run yet" = "まだ実行されていません";
+"No diagnostics run" = "診断は実行されません";
+"Clear" = "クリア";
+"Add" = "追加";
+"Analyze Packet Capture…" = "パケットキャプチャを分析…";
+"Auto 60 s" = "自動60秒";
+"CSV" = "CSV";
+"JSON" = "JSON";
+"Clear Selection" = "選択をクリア";
+"Copy" = "コピー";
+"Export Filter Profile…" = "フィルタプロファイルをエクスポート…";
+"Export PCAPNG (Synthetic Beacons)…" = "PCAPNG (合成ビーコン) をエクスポート…";
+"External USB Wi-Fi adapters appear here when macOS exposes them through CoreWLAN." = "macOS が CoreWLAN 経由で外部 USB Wi-Fi アダプタを公開すると、ここに外部 USB Wi-Fi アダプタが表示されます。";
+"Floor plan heatmap" = "フロアプランのヒートマップ";
+"Import Filter Profile…" = "フィルタープロファイルをインポート…";
+"No capture loaded" = "キャプチャがロードされていません";
+"Offline packet analysis" = "オフラインパケット分析";
+"Open Capture…" = "キャプチャを開く…";
+"Open a pcap or pcapng capture with radiotap or 802.11 frames." = "radiotap または 802.11 フレームを使用して pcap または pcapng キャプチャを開きます。";
+"Overrides are stored locally and win over the downloaded database." = "オーバーライドはローカルに保存され、ダウンロードされたデータベースに優先されます。";
+"PDF" = "PDF";
+"Prefix (6–9 hex)" = "プレフィックス (6 ～ 9 16 進数)";
+"Run speed test" = "速度テストを実行する";
+"Runs Apple networkQuality; it uploads/downloads test traffic for up to 20 seconds." = "Apple networkQuality を実行します。最大 20 秒間、テスト トラフィックをアップロード/ダウンロードします。";
+"System default" = "システムのデフォルト";
+"Throughput" = "スループット";
+"Update from Wireshark" = "Wireshark からの更新";
+"Vendor name" = "ベンダー名";
+"Use ⌘-click or ⇧-click in the table to extend the selection." = "表内で ⌘ クリックまたは ⇧ クリックを使用して、選択範囲を拡張します。";
+"Weighted by overlapping airtime, signal strength and reported channel utilization." = "重複する通信時間、信号強度、および報告されたチャネル使用率によって重み付けされます。";
+"Beacons and probe responses from monitor-mode captures are decoded offline." = "モニター モード キャプチャからのビーコンとプローブ応答はオフラインでデコードされます。";
+"10 seconds" = "10秒";
+"20 seconds" = "20秒";
+"30 seconds" = "30秒";
+"60 seconds" = "60秒";
+"Radio is powered on" = "ラジオの電源が入っています";
+"Wi-Fi radio is off or unavailable" = "Wi-Fi 無線がオフになっているか、利用できません";
+"No active association" = "アクティブな関連付けがありません";
+"Associated; the name needs Location access." = "関連する;名前には位置情報へのアクセスが必要です。";
+"Location permission may be required to read RSSI" = "RSSI を読み取るには位置情報の許可が必要な場合があります";
+"macOS did not report a DNS server" = "macOS は DNS サーバーを報告しませんでした";
+"Wi-Fi link, gateway, DNS, HTTPS and latency" = "Wi-Fi リンク、ゲートウェイ、DNS、HTTPS、および遅延";
+"From BSS Load when the AP exposes it" = "BSS から AP が公開するときにロード";
+"Preferred scanning channels and AFC may apply" = "優先スキャン チャネルと AFC が適用される場合があります";
+"Speeds up roaming between access points" = "アクセスポイント間のローミングを高速化します";
+"Full link set requires offline capture analysis" = "完全なリンク セットにはオフライン キャプチャ分析が必要です";
+"CoreWLAN width:" = "CoreWLAN幅:";
+"Overview" = "概要";
+"Profile" = "プロフィール";
+"Show Overview" = "概要を表示";
+"Show Profile" = "プロフィールを表示";
+"Layout" = "レイアウト";
+"General" = "一般的な";
+"Alerts" = "アラート";
+"Hardware" = "ハードウェア";
+"Colors" = "カラー";
+"Columns" = "列";
+"Custom filters" = "カスタムフィルター";
+"Combine field conditions with all/any logic, or apply automatic rules." = "フィールド条件をすべて/任意のロジックと組み合わせるか、自動ルールを適用します。";
+"Automatic" = "自動";
+"My filters" = "私のフィルター";
+"New filter" = "新しいフィルター";
+"This rule is built in and cannot be edited." = "このルールは組み込まれており、編集できません。";
+"Filter name" = "フィルター名";
+"Match all rules (AND)" = "すべてのルールに一致 (AND)";
+"Add condition" = "条件の追加";
+"Apply" = "適用";
+"Clear active rule" = "アクティブなルールをクリアする";
+"Active" = "アクティブ";
+"Select or create a filter" = "フィルターを選択または作成します";
+"Rules" = "ルール";
+"No rule" = "ルールなし";
+"Edit custom filters" = "カスタムフィルターを編集する";
+"Custom filters…" = "カスタムフィルター…";
+"Row color" = "行の色";
+"Automatic row colors" = "自動行色";
+"No coloring rules. Add a rule to tint rows automatically." = "色のルールはありません。行に自動的に色を付けるルールを追加します。";
+"Add coloring rule" = "色分けルールを追加する";
+"Rule name" = "ルール名";
+"Predicted" = "予測された";
+"Predictive" = "予測";
+"Predictive mode: click the plan to place an AP." = "予測モード: プランをクリックして AP を配置します。";
+"Predictive mode off." = "予測モードはオフです。";
+"Clear Predictive APs" = "予測APのクリア";
+"Draw Room" = "部屋を描く";
+"Finish Room" = "部屋を完了";
+"Clear Rooms" = "部屋をクリア";
+"Structure" = "構造";
+"Walk" = "ウォーク";
+"Report" = "レポート";
+"All floors" = "全フロア";
+"This floor" = "このフロア";
+"Survey report" = "調査報告書";
+"Report title" = "レポートタイトル";
+"Client / site" = "クライアント/サイト";
+"Plan width in metres" = "プランの幅 (メートル)";
+"Notes" = "メモ";
+"Copy IEs" = "IEのコピー";
+"Scan USB Hardware" = "USB ハードウェアのスキャン";
+"Detected hardware" = "検出されたハードウェア";
+"No spectrum analyzer, WLAN Pi, SDR or 802.15.4 adapter detected." = "スペクトラム アナライザー、WLAN Pi、SDR、または 802.15.4 アダプターが検出されません。";
+"Integration status" = "統合ステータス";
+"Custom expression columns" = "カスタム式列";
+"Add expression column" = "式列を追加";
+"Column name" = "列名";
+"Template" = "テンプレート";
+"Hide empty graphs" = "空のグラフを非表示にする";
+"Workspace Profiles" = "ワークスペースプロファイル";
+"Save Workspace…" = "ワークスペースを保存…";
+"Import External Scan…" = "外部スキャンをインポート…";
+"BPF filter" = "BPFフィルター";
+"Profiles" = "プロフィール";
+"Save current…" = "現在を保存…";
+"Save capture profile" = "キャプチャプロファイルの保存";
+"6 GHz AFC" = "6 GHz AFC";
+"Regulatory & 6 GHz" = "規制と 6 GHz";
+"Other radios" = "その他のラジオ";
+"Not visible to the built-in Wi-Fi radio. Requires a dedicated 802.15.4 adapter; LanFi does not emulate that data." = "内蔵 Wi-Fi 無線には表示されません。専用の 802.15.4 アダプターが必要です。 LanFi はそのデータをエミュレートしません。";
+"High contrast mode" = "ハイコントラストモード";
+"Increases contrast and border weight for low-vision use." = "ロービジョンでの使用のために、コントラストと境界線の重みを増加します。";
+"Open networks" = "オープンネットワーク";
+"PHY generations" = "PHY世代";
+"Highest advertised 802.11 mode" = "アドバタイズされた最高の 802.11 モード";
+"Security modes" = "セキュリティモード";
+"Networks by advertised security" = "アドバタイズされたセキュリティによるネットワーク";
+"Bands" = "バンド";
+"Observed spectrum" = "観測スペクトル";
+"Interfaces Up" = "稼働中インターフェース";
+"Scan Remote" = "リモートスキャン";
+"Link rate" = "リンク速度";
+"Download" = "ダウンロード";
+"Upload" = "アップロード";
+"Latency" = "レイテンシ";
+"Responsiveness" = "応答性";
+"MLO groups" = "MLOグループ";
+"AP MLD" = "AP MLD";
+"Captured" = "取得済み";
+"Not in capture" = "キャプチャに含まれていません";
+"No Multi-Link elements found in this capture." = "このキャプチャにはマルチリンク要素が見つかりません。";
+"\(group.capturedLinkCount) of \(group.links.count) links captured" = "\\(group.links.count) リンク中 \\(group.capturedLinkCount) がキャプチャされました";
+"Puncturing" = "パンクチャリング";
+"Preamble puncturing" = "プリアンブルパンクチャリング";
+"Update automatically (weekly)" = "自動更新（毎週）";
+
+/* Network Toolkit */
+"A /31 is treated as a point-to-point link with two usable addresses; a /32 has one." = "/31 は、2 つの使用可能なアドレスを持つポイントツーポイント リンクとして扱われます。 /32 には 1 つあります。";
+"A closed port answered with a refusal; a filtered port did not answer before the timeout." = "閉じられたポートは拒否で応答しました。フィルタリングされたポートはタイムアウト前に応答しませんでした。";
+"A firewall or the host dropped the probe before the timeout." = "ファイアウォールまたはホストがタイムアウト前にプローブをドロップしました。";
+"A TCP handshake completed, so a service is listening on this address and port." = "TCP ハンドシェイクが完了したため、サービスはこのアドレスとポートでリッスンしています。";
+"A transparent proxy can accept every connection; this scan reports the TCP handshake, not the service behind it." = "透過プロキシはあらゆる接続を受け入れることができます。このスキャンは、背後にあるサービスではなく、TCP ハンドシェイクを報告します。";
+"Add a target" = "ターゲットを追加する";
+"Add a website or server to watch." = "監視する Web サイトまたはサーバーを追加します。";
+"Add a website, API or TCP port. Uptime Monitor checks it on a schedule and notifies you when it goes down or comes back." = "Web サイト、API または TCP ポートを追加します。稼働時間モニターはスケジュールに基づいてそれをチェックし、ダウンしたり復帰したりしたときに通知します。";
+"Add Target" = "ターゲットを追加";
+"API Server" = "APIサーバー";
+"Apple networkQuality" = "Apple ネットワーク品質";
+"ARP and Bonjour discovery with vendor, ports and alerts." = "ベンダー、ポート、アラートによる ARP および Bonjour の検出。";
+"ARP sweep plus TCP probes, OUI vendor names and Bonjour host names. Network Guard remembers known devices and flags new ones." = "ARP スイープと TCP プローブ、OUI ベンダー名、および Bonjour ホスト名。 Network Guard は既知のデバイスを記憶し、新しいデバイスにフラグを立てます。";
+"Avg" = "平均";
+"Best" = "最良";
+"Bidirectional" = "双方向";
+"Calculate" = "計算する";
+"Certificate chain is not trusted" = "証明書チェーンが信頼されていません";
+"Certificate chain is trusted" = "証明書チェーンは信頼されています";
+"Check a record across public resolvers." = "パブリック リゾルバー全体でレコードを確認します。";
+"Check All Now" = "今すぐすべてをチェックしてください";
+"Check Now" = "今すぐ確認";
+"City, country, provider and AS for an address." = "住所の都市、国、プロバイダー、および AS。";
+"Closed" = "クローズ";
+"Continuous per-hop loss and jitter." = "継続的なホップごとの損失とジッター。";
+"Copy diagnostics report" = "診断レポートのコピー";
+"Detail" = "詳細";
+"Device" = "デバイス";
+"Discover Wi-Fi clients…" = "Wi-Fi クライアントを発見…";
+"DNS & Domains" = "DNS とドメイン";
+"DNS and the router are fine, but the web check fails. The site or an upstream service is down." = "DNS とルーターは正常ですが、Web チェックが失敗します。サイトまたは上流のサービスがダウンしています。";
+"DNS Lookup" = "DNS ルックアップ";
+"DNS Propagation" = "DNS の伝播";
+"Domain, IP and AS registration data." = "ドメイン、IP、および AS の登録データ。";
+"Download, upload, bufferbloat and history are in Network Toolkit." = "ダウンロード、アップロード、バッファー肥大化、および履歴は Network Toolkit にあります。";
+"Every" = "毎";
+"Everything looks fine" = "すべてがうまく見えます";
+"Export diagnostics bundle" = "診断バンドルのエクスポート";
+"Filtered" = "フィルタリング済み";
+"Find the devices on this network" = "このネットワーク上のデバイスを検索します";
+"Frame-level Wi-Fi clients use monitor capture; this scanner uses ARP, Bonjour and TCP." = "フレームレベルの Wi-Fi クライアントはモニター キャプチャを使用します。このスキャナは ARP、Bonjour および TCP を使用します。";
+"Gateway" = "ゲートウェイ";
+"GeoIP" = "地域IP";
+"Guard this network" = "このネットワークを守る";
+"Headline" = "見出し";
+"Hop" = "ホップ";
+"HTTP / HTTPS" = "HTTP / HTTPS";
+"Idle latency" = "アイドル待ち時間";
+"Inspect" = "検査する";
+"Internet Check" = "インターネットチェック";
+"iperf3 is not installed. Run `brew install iperf3` and reopen the toolkit." = "iperf3 がインストールされていません。 「brew install iperf3」を実行し、ツールキットを再度開きます。";
+"iperf3 returned no interval samples." = "iperf3 は間隔サンプルを返しませんでした。";
+"Jitter" = "ジッター";
+"LAN Scanner" = "LANスキャナ";
+"LanFi" = "LanFi";
+"Last" = "最新";
+"Look Up" = "照会";
+"Loss" = "損失";
+"MAC addresses, vendor names and TCP ports need Local Network access. Grant it in System Settings → Privacy & Security → Local Network, then scan again." = "MAC アドレス、ベンダー名、および TCP ポートにはローカル ネットワーク アクセスが必要です。 「システム設定」→「プライバシーとセキュリティ」→「ローカルネットワーク」で許可してから、再度スキャンしてください。";
+"Main screen" = "メイン画面";
+"Measure a link with iperf3" = "iperf3 でリンクを測定します";
+"Most likely DNS" = "おそらく DNS";
+"Most likely the website" = "おそらくウェブサイト";
+"Most likely your provider" = "おそらくプロバイダー";
+"Most likely your router" = "おそらくルーター";
+"Most likely your Wi-Fi" = "おそらくあなたの Wi-Fi";
+"Needs an iperf3 server on the target. Nothing is measured against a third-party speed-test service." = "ターゲット上に iperf3 サーバーが必要です。サードパーティの速度テスト サービスに対しては何も測定されません。";
+"Network health" = "ネットワークの健全性";
+"Network Monitor" = "ネットワークモニター";
+"Network Tools" = "ネットワークツール";
+"No checks in this period yet." = "この期間にはまだチェックがありません。";
+"No open ports in this scan." = "このスキャンでは開いているポートはありません。";
+"No response" = "応答なし";
+"No third-party service; results stay on this Mac." = "サードパーティのサービスはありません。結果はこの Mac に残ります。";
+"None of the probed ports answered." = "プローブされたポートはどれも応答しませんでした。";
+"Not after" = "以降でない";
+"Not before" = "以前でない";
+"One traceroute probe per hop per round; loss and jitter are aggregated across rounds." = "ラウンドごとにホップごとに 1 つのtraceroute プローブ。損失とジッターはラウンド全体で集計されます。";
+"Open Internet Check verdict" = "オープンインターネットチェックの判定";
+"Open Network Monitor" = "ネットワークモニターを開く";
+"Open ports" = "ポートを開く";
+"Open the Internet Check verdict" = "インターネットチェックの評決を開く";
+"Path Check" = "パスチェック";
+"Planned for a later phase." = "後の段階で計画されています。";
+"Planned for a later phase. The probe layer and the window are in place." = "後の段階で計画されています。プローブ層とウィンドウが所定の位置にあります。";
+"Port Scan" = "ポートスキャン";
+"Priority" = "優先度";
+"Records come back over UDP from the selected resolver; TTLs are shown exactly as received." = "レコードは、選択したリゾルバーから UDP 経由で返されます。 TTL は受信したとおりに表示されます。";
+"Remove target" = "ターゲットを削除";
+"Repeats traceroute and aggregates loss and jitter per hop. Slower than a single trace, but shows which router is actually flaky." = "トレースルートを繰り返し、ホップごとの損失とジッターを集計します。単一のトレースよりも遅いですが、どのルーターが実際に不安定であるかを示します。";
+"Response" = "応答";
+"Responsiveness measures round trips per minute while the line is saturated. A low grade means latency spikes when something is downloading." = "応答性は、回線が飽和しているときの 1 分あたりの往復回数を測定します。グレードが低いということは、ダウンロード中に遅延が急増していることを意味します。";
+"Round trip" = "往復";
+"Run Again" = "再実行";
+"Run Test" = "テストの実行";
+"Runs the Homebrew iperf3 client against your own server and parses its JSON report. This is not a public speed test." = "Homebrew iperf3 クライアントを独自のサーバーに対して実行し、その JSON レポートを解析します。これは公開のスピードテストではありません。";
+"Schedule" = "スケジュール";
+"Scheduled and manual tests land here." = "スケジュールされたテストと手動テストはここに配置されます。";
+"Scheduled checks, alerts and outage history." = "スケジュールされたチェック、アラート、停止履歴。";
+"Select a device" = "デバイスを選択してください";
+"Sent" = "送信済み";
+"Soon" = "すぐ";
+"Speed Test" = "スピードテスト";
+"SSL Certificate" = "SSL証明書";
+"State" = "状態";
+"Subnet Calculator" = "サブネット計算機";
+"TCP port" = "TCPポート";
+"The connection works, but name resolution fails. Check the DNS servers." = "接続は機能しますが、名前解決に失敗します。 DNS サーバーを確認してください。";
+"The host answered, but nothing is listening on this port." = "ホストは応答しましたが、このポートでは何もリッスンしていません。";
+"The host refused the connection" = "ホストが接続を拒否しました";
+"The port is reachable" = "ポートに到達可能です";
+"The router answers, but packets are lost or delayed past it. This is usually the line or the provider." = "ルーターは応答しますが、パケットは失われるか遅延します。通常、これは回線またはプロバイダーです。";
+"The Wi-Fi link is fine, but the router does not answer. Reboot it and check the cable." = "Wi-Fi リンクは正常ですが、ルーターが応答しません。再起動してケーブルを確認してください。";
+"The Wi-Fi link is weak or has no address. Move closer to the router, or reconnect." = "Wi-Fi リンクが弱いか、アドレスがありません。ルーターに近づくか、再接続してください。";
+"This Mac" = "この Mac";
+"This Mac, the Wi-Fi, the router, DNS and the web all answer normally." = "この Mac、Wi-Fi、ルーター、DNS、Web はすべて正常に応答します。";
+"This summary is read-only. Use the main window for counters, addresses and per-interface detail." = "この概要は読み取り専用です。カウンタ、アドレス、インターフェイスごとの詳細については、メイン ウィンドウを使用します。";
+"Throughput against your own iperf3 server." = "自分の iperf3 サーバーに対するスループット。";
+"Trace" = "トレース";
+"Traceroute" = "トレースルート";
+"Transport" = "トランスポート";
+"Uptime Monitor" = "稼働時間モニター";
+"Waiting for the first check." = "最初のチェックを待っています。";
+"Watch a route over time" = "時間の経過とともにルートを観察する";
+"Watch a service" = "サービスを見る";
+"When" = "日時";
+"Whois" = "Whois";
+"Wi-Fi analyzer" = "Wi-Fi アナライザー";
+"Worst" = "最悪";
+
+/* Network Toolkit labels */
+"A TCP connect probe tells you whether a service is reachable from this Mac, without traceroute privileges." = "TCP 接続プローブは、traceroute 権限がなくても、この Mac からサービスに到達できるかどうかを示します。";
+"Answers" = "答え";
+"Average" = "平均";
+"Broadcast" = "ブロードキャスト";
+"Calculate a subnet" = "サブネットを計算する";
+"Chain" = "チェーン";
+"Check a host and port" = "ホストとポートを確認する";
+"Check open ports" = "開いているポートを確認する";
+"Check the whole path" = "パス全体を確認する";
+"Checks" = "チェック";
+"CIDR maths for IPv4: network, broadcast, mask, usable range and host count. Works offline." = "IPv4 の CIDR 計算: ネットワーク、ブロードキャスト、マスク、使用可能な範囲、ホスト数。オフラインでも動作します。";
+"Connecting…" = "接続中…";
+"Current snapshot" = "現在のスナップショット";
+"Day" = "日";
+"Details" = "詳細";
+"Devices" = "デバイス";
+"Download, upload, latency and responsiveness from Apple's networkQuality. It uses real test traffic for up to 20 seconds." = "Apple の networkQuality からのダウンロード、アップロード、遅延、応答性。実際のテスト トラフィックを最大 20 秒間使用します。";
+"Every 6 hours" = "6時間ごと";
+"Every hour" = "1時間ごと";
+"Handshaking…" = "ハンドシェイク中…";
+"Hops" = "ホップ";
+"ICMP or TCP probes, live round-trip times, loss and jitter. Try 1.1.1.1 or your router." = "ICMP または TCP プローブ、ライブ往復時間、損失およびジッター。 1.1.1.1 またはルーターを試してください。";
+"Inspect a certificate" = "証明書を検査する";
+"Look up a record" = "記録を調べる";
+"Maximum" = "最大";
+"Measure the line" = "ラインを測る";
+"Measuring…" = "測定中…";
+"Minimum" = "最小";
+"Month" = "月";
+"Netmask" = "ネットマスク";
+"No checks" = "チェックなし";
+"No records" = "記録がありません";
+"Off" = "オフ";
+"Once a day" = "1日1回";
+"Outages" = "停電";
+"Path" = "パス";
+"Ping a host" = "ホストに ping を送信する";
+"Pinging…" = "Ping実行中…";
+"Ports" = "ポート";
+"Probes" = "プローブ";
+"Query A, AAAA, MX, TXT, NS, SOA, CNAME, SRV and CAA records from the system resolver or a public one." = "システム リゾルバーまたはパブリック リゾルバーから、A、AAAA、MX、TXT、NS、SOA、CNAME、SRV、および CAA レコードをクエリします。";
+"Reads the server certificate chain, its issuer and validity dates without sending application data." = "アプリケーション データを送信せずに、サーバー証明書チェーン、その発行者、有効期限を読み取ります。";
+"Ready" = "準備ができて";
+"Recent checks" = "最近のチェック";
+"Replies" = "返信";
+"Resolving…" = "解決中…";
+"Result" = "結果";
+"Rounds" = "ラウンド";
+"Route" = "ルート";
+"Scanned" = "スキャン済み";
+"Scanning…" = "スキャン中…";
+"Server" = "サーバ";
+"Target" = "ターゲット";
+"TCP connect scan with a bounded number of concurrent probes. Open, closed and filtered states are reported separately." = "TCP 制限された数の同時プローブでスキャンを接続します。開いた状態、閉じた状態、およびフィルターされた状態は個別にレポートされます。";
+"Tests this Mac, the router, the internet, DNS and the web, then says where the problem most likely is." = "この Mac、ルーター、インターネット、DNS、Web をテストし、問題が最も考えられる場所を示します。";
+"Trace a route" = "ルートをたどる";
+"Tracing…" = "トレース中…";
+"Unknown device" = "不明なデバイス";
+"Usable hosts" = "使用可能ホスト";
+"Week" = "週";
+"Wildcard" = "ワイルドカード";
+
+/* Network Toolkit metrics */
+"Average latency" = "平均遅延";
+"Last check" = "最終チェック";
+"Targets" = "ターゲット";
+"Packet loss" = "パケット損失";
+"Status" = "状態";
+"Reply" = "応答";
+
+/* Network Toolkit path */
+"Web" = "ウェブ";
+
+/* Network Toolkit Wi-Fi workspace */
+"Not connected" = "接続されていません";
+"Open full analyzer" = "フルアナライザーを開く";
+"Select a connected network" = "接続されているネットワークを選択してください";
+"Show Internet Check" = "インターネットチェックを表示";
+"Show Network Monitor" = "ネットワークモニターを表示";
+"Signal, SNR, congestion and security" = "信号、SNR、渋滞とセキュリティ";
+"The full analyzer table and inspectors will be embedded here in the next step." = "完全なアナライザー テーブルとインスペクターは、次のステップでここに埋め込まれます。";
+"Waiting for a scan" = "スキャンを待っています";
+"Waiting for the first scan…" = "最初のスキャンを待っています…";
+"Wi-Fi Analyzer" = "Wi-Fi アナライザー";
+"Wi-Fi Networks" = "Wi-Fiネットワーク";
+
+/* Network Toolkit Wi-Fi workspace labels */
+"Connected" = "接続済み";
+"5 GHz advice" = "5 GHz アドバイス";
+"Site Survey" = "サイト調査";
+"Floor plan, samples and heatmap" = "フロアプラン、サンプル、ヒートマップ";
+"Hardware Spectrum" = "ハードウェアスペクトル";
+"RF Explorer and CSV traces" = "RF エクスプローラーと CSV トレース";
+"Live Capture" = "ライブキャプチャ";
+"PCAP with BPF filters" = "BPFフィルターを備えたPCAP";
+"Analyze Capture" = "キャプチャを分析する";
+"Offline pcap and pcapng" = "オフラインの pcap および pcapng";
+"Remote Sensors" = "リモートセンサー";
+"Scan Macs over SSH" = "SSH で Mac をスキャン";
+"visible" = "見える";
+
+/* Network Toolkit advanced tools */
+"Advanced Tools" = "高度なツール";
+"External tools" = "外部ツール";
+"Network Toolkit" = "ネットワークツールキット";
+"Tool" = "ツール";
+"Wireshark…" = "Wireshark…";
+"LinkLiar — MAC address spoofer…" = "LinkLiar — MAC アドレス スプーファー…";
+
+/* Network Toolkit search */
+"Search tools" = "ツールを検索";
+"Recent" = "最近";
+"Results" = "結果";
+"No tools found" = "ツールが見つかりません";
+"Clear search" = "検索をクリア";
+
+/* Network Toolkit data tools */
+"Check DNS propagation" = "DNS の伝播を確認する";
+"Asks six public resolvers for the same record and shows whether they agree. Useful after changing DNS." = "6 人の公開解決者に同じレコードを要求し、同意するかどうかを示します。 DNS を変更した後に役立ちます。";
+"Domain" = "ドメイン";
+"Expected value (optional)" = "期待値 (オプション)";
+"Six public resolvers · each answer comes from the resolver's nearest location." = "6 つのパブリック リゾルバー - 各回答はリゾルバーの最も近い場所から取得されます。";
+"Check" = "確認";
+"Checking…" = "確認中…";
+"Matching" = "一致";
+"Consistent" = "一貫性のある";
+"Record" = "記録";
+"Resolvers" = "リゾルバ";
+"Resolver" = "リゾルバ";
+"Value" = "値";
+"Query time" = "クエリ時間";
+"Look up a domain" = "ドメインを調べる";
+"Reads the registration over RDAP: registrar, statuses, dates, nameservers and events. No Terminal." = "RDAP 経由で登録 (レジストラ、ステータス、日付、ネームサーバー、イベント) を読み取ります。ターミナルは不要です。";
+"Looking up…" = "照会中…";
+"Handle: %@" = "ハンドル: %@";
+"Dates" = "日付";
+"Registered" = "登録済み";
+"Expires" = "有効期限";
+"Last changed" = "最終変更";
+"Nameservers" = "ネームサーバー";
+"None reported" = "報告なし";
+"Events" = "イベント";
+"Event" = "イベント";
+"Date" = "日付";
+"Locate an IP address" = "IP アドレスを見つける";
+"Type an IP or hostname, or use My IP. Hostnames are resolved locally first; only the address is sent to ipwho.is." = "IP またはホスト名を入力するか、「My IP」を使用します。ホスト名は最初にローカルで解決されます。アドレスのみが ipwho.is に送信されます。";
+"IP address or hostname" = "IPアドレスまたはホスト名";
+"My IP" = "自分のIP";
+"Location" = "位置";
+"City" = "都市";
+"Region" = "地域";
+"Continent" = "大陸";
+"ASN" = "ASN";
+"Organization" = "組織";
+"ISP" = "ISP";
+"Timezone" = "タイムゾーン";
+"Coordinates" = "座標";
+"Open in Maps" = "マップで開く";
+"Trace a route on the map" = "地図上でルートをたどる";
+"Runs traceroute, then resolves public hop addresses through ipwho.is. Private and timed-out hops stay in the list without a pin." = "トレースルートを実行し、ipwho.is を通じてパブリック ホップ アドレスを解決します。プライベート ホップとタイムアウトしたホップは、ピンなしでリストに残ります。";
+"Host or IP address" = "ホストまたはIPアドレス";
+"Max hops: %lld" = "最大ホップ: %lld";
+"Locating %lld/%lld…" = "%lld/%lld を見つけています…";
+"No public hops to map" = "マップするパブリックホップがありません";
+"Private / local hop" = "プライベート/ローカルホップ";
+"GeoIP lookups use ipwho.is; only public hop addresses are sent." = "GeoIP ルックアップでは ipwho.is を使用します。パブリックホップアドレスのみが送信されます。";
+"Visual Traceroute" = "ビジュアルトレースルート";
+
+/* Network Toolkit status formats */
+"%lld of %lld match" = "%lld の %lld 試合";
+"%lld of %lld answers" = "%lld/%lld が回答";
+"%@ · %lld statuses" = "%@ · %lld ステータス";
+"%lld hops" = "%lld ホップ";
+
+/* Network Toolkit labels */
+"%lld statuses" = "%lld ステータス";
+
+/* Visual traceroute labels */
+"Location unavailable" = "位置情報が利用できません";
+
+/* Toolkit phase 2 */
+"Continuous" = "継続";
+"Port presets" = "ポートプリセット";
+"Probes: %lld" = "プローブ: %lld";
+"Timeout: %lld s" = "タイムアウト: %lld 秒";
+"Resolve names" = "名前を解決";
+"443 — HTTPS" = "443 — HTTPS";
+"80 — HTTP" = "80 — HTTP";
+"22 — SSH" = "22 — SSH";
+"53 — DNS" = "53 — DNS";
+"8080 — HTTP Alt" = "8080 — HTTP 代替";
+
+/* Toolkit phase 2 statuses */
+"Replies: %lld/%lld · %lld%% loss" = "返信: %lld/%lld · %lld%% 損失";
+"Interval: %.1f s" = "間隔: %.1f 秒";
+"Reached target · %lld hops" = "目標に達しました · %lld ホップ";
+"No reply at hop %lld" = "ホップ %lld で応答がありません";
+"Round %lld/%lld" = "ラウンド %lld/%lld";
+"%lld rounds · %lld hops" = "%lld ラウンド · %lld ホップ";
+"Start" = "開始";
+"Stop" = "停止";
+"Worst loss" = "最大損失";
+"Worst jitter" = "最大ジッター";
+"Max hops" = "最大ホップ数";
+"Address" = "アドレス";
+
+/* DNS mail and speed tabs */
+"Mail" = "メール";
+"Reports" = "レポート";
+"Records" = "レコード";
+"Check Mail" = "メールを確認";
+"Build Report" = "レポートを作成";
+"%lld records · %lld ms" = "%lld レコード · %lld ミリ秒";
+"%lld/4 checks" = "%lld/4 チェック";
+"MX records" = "MXレコード";
+"Issues" = "問題";
+"Missing" = "欠落";
+"None" = "なし";
+"Check mail records" = "メール記録を確認する";
+"Reads MX, SPF, DMARC and common DKIM selectors, then explains what a receiver can verify." = "MX、SPF、DMARC、および一般的な DKIM セレクターを読み取り、受信機が何を検証できるかを説明します。";
+"Build a mail report" = "メールレポートを作成する";
+"Runs the MX/SPF/DMARC/DKIM checks and turns them into a short, copyable report." = "MX/SPF/DMARC/DKIM チェックを実行し、コピー可能な短いレポートに変換します。";
+"All core mail checks pass." = "すべてのコアメールチェックに合格します。";
+"%lld issues found." = "%lld の問題が見つかりました。";
+"Turns the mail checks into a short posture report you can copy." = "メールチェックをコピーできる短い姿勢レポートに変換します。";
+"Checks MX, SPF, DMARC and common DKIM selectors; every query goes to the selected resolver." = "MX、SPF、DMARC、および一般的な DKIM セレクターをチェックします。すべてのクエリは選択されたリゾルバーに送信されます。";
+"No MX records: this domain cannot receive mail." = "MX レコードがありません: このドメインはメールを受信できません。";
+"No SPF record: receivers cannot tell which servers may send mail." = "SPF レコードがない: 受信者はどのサーバーがメールを送信するかを判断できません。";
+"No DMARC record: receivers have no policy for failing mail." = "DMARC レコードがない: 受信者にはメールの失敗に対するポリシーがありません。";
+"DMARC is p=none: reports only, failing mail is not blocked." = "DMARC は p=none: レポートのみで、失敗したメールはブロックされません。";
+"No DKIM key found at the common selectors." = "共通セレクターに DKIM キーが見つかりません。";
+
+/* DNS and speed polish */
+"Testing…" = "テスト中…";
+"Schedule off" = "スケジュールオフ";
+"Runs at the next check" = "次のチェック時に実行されます";
+"Bufferbloat %@" = "バッファーブロート %@";
+"%.0f Mbps down" = "%.0f Mbps 下り";
+"%.0f Mbps up" = "%.0f Mbps アップ";
+"down —" = "停止 —";
+"up —" = "稼働 —";
+"latency —" = "レイテンシ —";
+
+/* Subnet and path check */
+"CIDR or IP + netmask" = "CIDR または IP + ネットマスク";
+"%lld usable hosts" = "%lld 使用可能なホスト";
+"Check host and ports" = "ホストとポートを確認する";
+"TCP connect probes tell you whether services are reachable from this Mac, without traceroute privileges." = "TCP 接続プローブは、traceroute 権限がなくても、この Mac からサービスに到達できるかどうかを示します。";
+"Up to 32 ports per run; each port gets its own TCP handshake." = "実行ごとに最大 32 ポート。各ポートは独自の TCP ハンドシェイクを取得します。";
+"Reachable" = "到達可能";
+"Checked" = "確認済み";
+"Refused" = "拒否";
+"%lld/%lld reachable" = "%lld/%lld 到達可能";
+"TCP handshake completed." = "TCP ハンドシェイクが完了しました。";
+"Host answered, nothing is listening." = "ホストは答えました、何も聞いていません。";
+"Dropped before the timeout." = "タイムアウト前にドロップされました。";
+
+/* Subnet and presets */
+"Usable range" = "使用可能範囲";
+"Total addresses" = "総アドレス数";
+"Prefix length" = "プレフィックス長";
+"Network class" = "ネットワーククラス";
+"Presets" = "プリセット";
+"Common" = "一般";
+"Remote" = "リモート";
+"Databases" = "データベース";
+
+/* Port scan service detection */
+"Detect service versions" = "サービスのバージョンを検出する";
+"%lld open · %lld closed · %lld filtered" = "%lld オープン · %lld クローズ · %lld フィルタリング";
+
+/* iperf3 history */
+"Saved servers" = "保存済みサーバー";
+"No saved servers" = "保存されたサーバーはありません";
+"Save current server" = "現在のサーバーを保存する";
+"Use" = "使用";
+"Remove" = "削除";
+"Clear history" = "履歴をクリア";
+"Direction" = "方向";
+"Mbps" = "Mbps";
+
+/* Port layout */
+"Service" = "サービス";
+"Timeout: %.1f s" = "タイムアウト: %.1f 秒";
+"Concurrent: %lld" = "兼務: %lld";
+"TCP connect only · no administrator rights" = "TCP 接続のみ - 管理者権限なし";
+"%lld/%lld open" = "%lld/%lld オープン";
+
+/* Network monitor routes */
+"Routes" = "ルート";
+"Routing table" = "ルーティングテーブル";
+"Destination" = "宛先";
+"Flags" = "フラグ";
+"Expire" = "期限切れ";
+"No routes found" = "ルートが見つかりません";
+"The system route table is empty or could not be read." = "システム ルート テーブルが空であるか、読み取ることができませんでした。";
+"Default route" = "デフォルトルート";
+"Primary interface" = "プライマリインターフェース";
+
+/* LAN service detection */
+"Detect versions" = "バージョンを検出";
+
+/* UDP port scan */
+"Also UDP (10 ports)" = "UDP（10ポート）も";
+"UDP" = "UDP";
+"Best-effort: no response = open|filtered" = "ベストエフォート: 応答なし = オープン|フィルター済み";
+
+/* UDP note */
+"TCP + UDP probes · no administrator rights" = "TCP + UDP プローブ · 管理者権限なし";
+
+/* Uptime TLS and DNS */
+"TLS certificate" = "TLS証明書";
+"DNS record" = "DNSレコード";
+"TLS certificate expired" = "TLS 証明書の有効期限が切れました";
+"TLS trusted · %lld days left" = "TLS が信頼されています · 残り %lld 日";
+"TLS certificate is not trusted" = "TLS 証明書が信頼されていません";
+"No A records" = "Aレコードなし";
+"Enter host[:port] for the TLS target." = "TLS ターゲットのホスト[:ポート]を入力します。";
+"Enter a hostname for the DNS target." = "DNS ターゲットのホスト名を入力します。";
+
+/* Design pass */
+"Every probed port accepted a connection. A transparent proxy or captive portal may be intercepting traffic." = "プローブされたすべてのポートが接続を受け入れました。透過的プロキシまたはキャプティブ ポータルがトラフィックを傍受している可能性があります。";
+
+/* Internet check modes */
+"Quick" = "クイック";
+"Full (with speed)" = "フル（スピードあり）";
+"Quick Check" = "クイックチェック";
+"Full Check" = "フルチェック";
+"Measuring speed…" = "速度を測定中…";
+"Speed" = "速度";
+
+/* Internet check warnings */
+"%lld warning" = "%lld 警告";
+"%lld warnings" = "%lld 警告";
+
+/* Internet check */
+"Full" = "フル";
+
+/* Final audit */
+"Not scanned" = "未スキャン";
+"Not scanned yet" = "まだスキャンされていません";
+"%lld devices · %lld open ports" = "%lld デバイス · %lld オープン ポート";
+"%lld new devices since the last guarded scan" = "%lld 前回のガード スキャン以降の新しいデバイス";
+"The full analyzer lives in the main LanFi window, where the scan table, insights, spectrum and survey already are." = "完全なアナライザーはメインの LanFi ウィンドウにあり、そこにはスキャン テーブル、インサイト、スペクトル、調査がすでに存在します。";
+"The full network list lives in the main LanFi window, where the scan table, insights, spectrum and survey already are." = "完全なネットワーク リストはメインの LanFi ウィンドウにあり、そこにはスキャン テーブル、インサイト、スペクトル、調査がすでに存在します。";
+"Open main LanFi" = "メイン LanFi を開く";
+"%lld failed, %lld warning" = "%lld 失敗、%lld 警告";
+"%lld failed, %lld warnings" = "%lld 失敗、%lld 警告";
+"%lld warning, %lld passed" = "%lld 警告、%lld は合格";
+"%lld warnings, %lld passed" = "%lld 警告、%lld は合格";
+"All %lld checks passed" = "すべての %lld チェックに合格しました";
+"All %lld checks" = "すべての %lld チェック";
+
+/* Uptime mail */
+"Mail records" = "メールレコード";
+"Mail checks %lld/4 · %lld issues" = "メールチェック %lld/4 · %lld の問題";
+"Enter a domain for the mail target." = "メールターゲットのドメインを入力します。";
+
+/* Survey toolbar */
+"Import a PNG or JPEG floor plan, then click anywhere on it to record the selected network’s RSSI." = "PNG または JPEG フロア プランをインポートし、その上の任意の場所をクリックして、選択したネットワークの RSSI を記録します。";
+"Floor" = "フロア";
+"Clear points" = "ポイントをクリア";
+"Draw wall" = "壁を描く";
+"Predictive mode" = "予測モード";
+"Walk mode" = "ウォークモード";
+"Structure tools" = "構造ツール";
+
+/* Survey empty state */
+"Import a PNG or JPEG floor plan, then click anywhere on it to record the selected network's RSSI." = "PNG または JPEG フロア プランをインポートし、その上の任意の場所をクリックして、選択したネットワークの RSSI を記録します。";
+
+/* Toolkit, LAN scanner and survey refresh */
+"View" = "表示";
+"The shelf keeps every device, its name, ports, availability and history across scans." = "シェルフには、すべてのデバイス、その名前、ポート、可用性、スキャン全体の履歴が保存されます。";
+"Local Network access is off" = "ローカルネットワークアクセスがオフになっています";
+"macOS hides the ARP table, vendor names and host names without this permission, so the sweep can only return bare addresses. Allow LanFi under Privacy & Security → Local Network, then rescan." = "macOS は、この許可がなければ ARP テーブル、ベンダー名、およびホスト名を非表示にするため、スイープはベア アドレスのみを返すことができます。 [プライバシーとセキュリティ] → [ローカル ネットワーク] で LanFi を許可し、再スキャンします。";
+"Open Settings" = "設定を開く";
+"Request access" = "アクセスを要求";
+"Rescan" = "再スキャン";
+"NEW" = "新規";
+"IP" = "IP";
+"All" = "全て";
+"Online" = "オンライン";
+"Favourites" = "お気に入り";
+"Risks" = "リスク";
+"Unknown" = "未知";
+"Low" = "低";
+"Medium" = "中";
+"High" = "高";
+"Info" = "情報";
+"Computer" = "コンピューター";
+"Phone" = "電話";
+"Tablet" = "タブレット";
+"TV / Media" = "テレビ / メディア";
+"Speaker" = "スピーカー";
+"Printer" = "プリンター";
+"Camera" = "カメラ";
+"NAS / Server" = "NAS/サーバー";
+"Console" = "コンソール";
+"IoT" = "IoT";
+"Router / gateway" = "ルーター/ゲートウェイ";
+"Media device" = "メディアデバイス";
+"Smart home device" = "スマートホームデバイス";
+"File server / NAS" = "ファイルサーバー/NAS";
+"Computer / server" = "コンピュータ/サーバー";
+"Network device" = "ネットワークデバイス";
+"Ping" = "Ping";
+"MTR" = "MTR";
+"iperf3" = "iperf3";
+"iperf3 is not installed" = "iperf3 がインストールされていません";
+"Install it with one click. LanFi uses Homebrew and enables Run as soon as the client is available." = "ワンクリックでインストールできます。 LanFi は Homebrew を使用し、クライアントが利用可能になるとすぐに Run を有効にします。";
+"Copy brew command" = "醸造コマンドをコピーする";
+"Homebrew is required; a server must run on the target." = "Homebrew が必要です。サーバーはターゲット上で実行する必要があります。";
+"Try Again" = "もう一度実行";
+"Install iperf3" = "iperf3をインストールする";
+"Install" = "インストール";
+"Done" = "完了";
+"Toggle full screen" = "全画面表示を切り替える";
+"Arguments" = "引数";
+"Copy output" = "出力のコピー";
+"Save…" = "保存…";
+"Unknown tool" = "不明なツール";
+"Installing…" = "インストール中…";
+"Copy command" = "コマンドをコピー";
+"Not found" = "見つかりません";
+"Last run %@" = "最終実行 %@";
+"Running…" = "実行中…";
+"Walls, rooms and predictive access points stay in place." = "壁、部屋、予測アクセス ポイントは所定の位置に留まります。";
+"Clear all survey points?" = "すべての調査ポイントをクリアしますか?";
+"Calibrate plan scale" = "計画スケールを調整する";
+"Enter the real-world distance between the two points." = "2 点間の現実世界の距離を入力します。";
+"metres" = "メートル";
+"Strongest visible network" = "最強の可視ネットワーク";
+"Walls" = "壁";
+"Rooms" = "部屋";
+"APs" = "AP";
+"Current tool" = "現在のツール";
+"Capture" = "キャプチャ";
+"Coverage" = "カバレッジ";
+"Points" = "ポイント";
+"How to survey" = "調査方法";
+"Calibrate scale" = "スケールを校正";
+"Predictive AP" = "予測AP";
+"Draw room" = "部屋を描く";
+"Walk sampling" = "ウォークサンプリング";
+"Record sample" = "サンプルを記録";
+"Click two points that have a known real-world distance." = "現実世界の距離がわかっている 2 つの点をクリックします。";
+"Click the plan to place a virtual access point and render predicted coverage." = "プランをクリックして仮想アクセス ポイントを配置し、予測されたカバレッジをレンダリングします。";
+"Click two points to draw a wall. Walls attenuate the heatmap." = "2 点をクリックして壁を描きます。壁はヒートマップを減衰させます。";
+"Click the room corners, then choose Finish Room from Structure." = "部屋の隅をクリックし、構造から部屋を終了を選択します。";
+"Move the pointer over the plan to sample automatically as you walk." = "ポインタを計画の上に移動すると、歩きながら自動的にサンプリングが行われます。";
+"Click anywhere on the plan to capture the selected network's signal." = "計画上の任意の場所をクリックして、選択したネットワークの信号をキャプチャします。";
+"Wall mode off." = "壁モードはオフです。";
+"Walk mode: move the pointer over the plan to sample automatically." = "ウォーク モード: ポインタを計画の上に移動すると、自動的にサンプリングされます。";
+"Walk mode off." = "ウォークモードはオフです。";
+"Room mode: click vertices, then Finish Room." = "ルーム モード: 頂点をクリックし、[ルームを終了]をクリックします。";
+"Room mode off." = "ルームモードはオフです。";
+"Calibration: click two points and enter the real distance." = "キャリブレーション: 2 点をクリックして実際の距離を入力します。";
+"Calibration cancelled." = "校正がキャンセルされました。";
+"Room vertices: %lld. Finish Room when ready." = "部屋の頂点: %lld。準備ができたら部屋を完成させます。";
+"Floor %lld · %lld points" = "フロア%lld・%lldポイント";
+"all networks" = "すべてのネットワーク";
+"Start a Wi-Fi scan first" = "最初に Wi-Fi スキャンを開始します";
+"3D" = "3D";
+"Multi-floor 3D view" = "複数のフロアの 3D ビュー";
+"No Wi-Fi networks visible. Start a scan in the Wi-Fi Analyzer." = "Wi-Fi ネットワークが表示されません。 Wi-Fi アナライザーでスキャンを開始します。";
+"Undo" = "元に戻す";
+"Click the plan to add the first point." = "プランをクリックして最初の点を追加します。";
+"Remove point" = "ポイントを削除";
+"Clear all points" = "すべてのポイントをクリアする";
+"Import a floor plan." = "フロアプランをインポートします。";
+"Walk the area and click to record RSSI." = "エリアを歩き、クリックして RSSI を記録します。";
+"Add walls and rooms for realistic attenuation." = "壁や部屋を追加して現実的な減衰を実現します。";
+"Export a PDF report or inspect the 3D view." = "PDF レポートをエクスポートするか、3D ビューを検査します。";
+"Start a site survey" = "現地調査を開始する";
+"Import a floor plan, record signal strength around the space, and see a continuous coverage heatmap." = "フロアプランをインポートし、スペース周囲の信号強度を記録し、継続的なカバレッジヒートマップを確認します。";
+"New Floor" = "新しいフロア";
+"Click anywhere on the plan" = "プラン上の任意の場所をクリックします";
+"AP" = "AP";
+"· walls/rooms -8 dB" = "· 壁/部屋 -8 dB";
+"· predictive" = "· 予測的";
+"Tilt" = "傾き";
+"Spacing" = "間隔";
+"Add floors in Site Survey first." = "最初にサイト調査でフロアを追加します。";
+"New floor" = "新しいフロア";
+"Create a separate floor plan and survey." = "別途フロアプランを作成し、測量を行います。";
+"Floor name" = "フロア名";
+"Create" = "作成";
+"Export all floors" = "すべてのフロアをエクスポート";
+"Export survey report" = "調査レポートのエクスポート";
+"Import a floor plan, then click to record signal." = "フロアプランをインポートし、クリックして信号を記録します。";
+"Loaded %@ · %lld points" = "%@ · %lld ポイントをロードしました";
+"Choose a floor plan" = "フロアプランを選択してください";
+"Floor plan loaded. Click on the plan to record signal." = "フロアプランが読み込まれました。信号を記録するプランをクリックします。";
+"Recorded %lld dBm for %@." = "%@ に対して %lld dBm を記録しました。";
+"Point removed · %lld left." = "ポイントが削除されました · %lld が残りました。";
+"Renamed to %@." = "%@ に名前が変更されました。";
+"Wall added · %lld dB attenuation." = "壁追加・%lld dB減衰。";
+"Room added · %lld rooms." = "部屋が追加されました · %lld 部屋。";
+"Predictive AP added · %lld APs." = "予測 AP が追加されました · %lld AP。";
+"Predictive APs cleared." = "予測 AP がクリアされました。";
+"Rooms cleared." = "部屋をクリアしました。";
+"Calibrated: plan width %.1f m." = "校正済み: 平面幅 %.1f m。";
+"Walls cleared." = "壁をクリアしました。";
+"Created %@. Import a floor plan to begin." = "%@ を作成しました。まず、フロアプランをインポートします。";
+"Survey points cleared." = "調査ポイントをクリアしました。";
+"Survey saved locally." = "アンケートはローカルに保存されました。";
+"Loaded %@." = "%@をロードしました。";
+"Period" = "期間";
+"Kind" = "種類";
+"Interval" = "間隔";
+"1 min" = "1分";
+"5 min" = "5分";
+"15 min" = "15分";
+"30 min" = "30分";
+"1 hour" = "1時間";
+"6 hours" = "6時間";
+"1 day" = "1日";
+"System" = "システム";
+"Custom" = "カスタム";
+"TTL" = "TTL";
+"Checking mail…" = "メールをチェック中…";
+"Enter a valid HTTP or HTTPS URL." = "有効な HTTP または HTTPS URL を入力してください。";
+"Enter host:port for the TCP target." = "TCP ターゲットの「host:port」を入力します。";
+"No reply" = "応答なし";
+"Scanning %lld/%lld" = "%lld/%lld をスキャンしています";
+"Homebrew was not found. Install it from https://brew.sh, then run `%@`." = "自作が見つかりませんでした。 https://brew.sh からインストールし、`%@` を実行します。";
+"Could not start Homebrew: %@" = "Homebrew を起動できませんでした: %@";
+"Homebrew did not finish within %lld minutes." = "Homebrew は %lld 分以内に終了しませんでした。";
+"%@ installed." = "%@がインストールされました。";
+"Homebrew exited with %lld." = "Homebrew は %lld で終了しました。";
+
+/* Visual traceroute status */
+"Retrying…" = "再試行中…";
+"Ready to trace" = "トレースの準備ができました";
+"Trace finished · %lld hops" = "トレースが終了しました · %lld ホップ";
+"Tracing %@" = "%@をトレースしています";
+"Retrying with UDP probes" = "UDP プローブによる再試行";
+"Waiting for replies…" = "返信を待っています…";
+"Public hops are pinned as they respond" = "パブリックホップは応答時に固定されます";
+"%lld of %lld hops mapped" = "%lld ホップ中 %lld がマッピングされました";
+"Retrying with UDP probes…" = "UDP プローブで再試行しています…";
+"Waiting for hop %lld…" = "ホップ %lld を待っています…";
+
+/* Survey onboarding */
+"Cancel Room" = "部屋をキャンセルする";
+"Cancel Calibration" = "キャリブレーションのキャンセル";
+"Calibrate Scale" = "スケールを校正";
+"1 · Floor plan" = "1・フロアプラン";
+"Import a PNG or JPEG. It is copied into the survey project." = "PNG または JPEG をインポートします。これは調査プロジェクトにコピーされます。";
+"2 · Record" = "2・記録";
+"Click on the plan or use Walk mode to sample the selected network." = "プランをクリックするか、ウォーク モードを使用して、選択したネットワークをサンプリングします。";
+"3 · Analyse" = "3・分析する";
+"Add walls and rooms, place predictive APs and export a PDF." = "壁と部屋を追加し、予測 AP を配置して、PDF をエクスポートします。";
+"%lld samples, %lld walls, %@" = "%lld サンプル、%lld 壁、%@";
+"5GHz" = "5GHz";
+
+/* Device shelf and risk findings */
+"The shelf fills itself" = "棚が勝手に埋まっていく";
+"Run a scan on the Scan tab. Every device that answers is kept here with its name, type, ports, availability and history — even when it is offline." = "[スキャン] タブでスキャンを実行します。応答したすべてのデバイスは、オフラインの場合でも、名前、タイプ、ポート、可用性、履歴とともにここに保管されます。";
+"Forget every device on the shelf?" = "棚にあるすべてのデバイスを忘れますか?";
+"Remove all" = "すべて削除";
+"Names, notes and history are deleted. The next scan starts a new shelf." = "名前、メモ、履歴が削除されます。次のスキャンでは新しいシェルフが開始されます。";
+"Search name, IP, vendor, MAC…" = "名前、IP、ベンダー、MAC を検索します…";
+"Filter" = "フィルター";
+"Copy as text" = "テキストとしてコピーする";
+"Forget all…" = "すべて忘れる…";
+"Export" = "書き出す";
+"With risks" = "リスクあり";
+"Shelf updated %@" = "棚 %@ を更新しました";
+"%lld shown" = "%lldを表示";
+"Remove from favourites" = "お気に入りから削除";
+"Add to favourites" = "お気に入りに追加";
+"Availability" = "可用性";
+"Last seen" = "最終確認";
+"now" = "現在";
+"Offline" = "オフライン";
+"%.0f%% available" = "%.0f%% あり";
+"Your name for this device; it survives rescans and DHCP changes" = "このデバイスのあなたの名前。再スキャンと DHCP の変更後も存続します";
+"Hostname" = "ホスト名";
+"Source" = "ソース";
+"First seen" = "初回確認";
+"No risky ports detected on the probed set." = "プローブされたセットでは危険なポートは検出されませんでした。";
+"Forget this device" = "このデバイスを忘れてください";
+"score %lld" = "スコア %lld";
+"RTT" = "RTT";
+"Telnet is open" = "Telnet がオープンしています";
+"Disable Telnet and use SSH: credentials cross the LAN in clear text." = "Telnet を無効にし、SSH を使用します。資格情報はクリア テキストで LAN を通過します。";
+"FTP is open" = "FTPが開いています";
+"Prefer SFTP/FTPS; anonymous FTP exposes files to the whole network." = "SFTP/FTPS を優先します。匿名 FTP はファイルをネットワーク全体に公開します。";
+"VNC is open" = "VNCが開いています";
+"Screen sharing on the LAN; set a strong password or a tunnel." = "LAN 上での画面共有。強力なパスワードまたはトンネルを設定します。";
+"MongoDB is open" = "MongoDB がオープンしました";
+"A database without auth is a common ransomware entry point." = "認証のないデータベースは、一般的なランサムウェアのエントリ ポイントです。";
+"Docker API without TLS" = "TLS を使用しない Docker API";
+"Anyone on the LAN can start containers on this host." = "LAN 上の誰でもこのホスト上でコンテナを起動できます。";
+"SMB file sharing" = "SMB ファイル共有";
+"Keep it inside trusted networks and patch SMB regularly." = "信頼できるネットワーク内に保管し、SMB に定期的にパッチを適用してください。";
+"NetBIOS is open" = "NetBIOS が開いています";
+"Legacy sharing; disable it if the device does not need it." = "レガシー共有。デバイスが必要ない場合は無効にしてください。";
+"Remote Desktop is open" = "リモートデスクトップが開いています";
+"Restrict RDP to a VPN and enable account lockout." = "RDP を VPN に制限し、アカウントのロックアウトを有効にします。";
+"RTSP camera stream" = "RTSPカメラストリーム";
+"Camera streams often have default credentials. Change them." = "多くの場合、カメラ ストリームにはデフォルトの認証情報が含まれます。変更してください。";
+"MQTT without TLS" = "TLS を使用しない MQTT";
+"Smart-home traffic in clear text; use 8883 with TLS." = "クリアテキストのスマートホームトラフィック。 TLS で 8883 を使用します。";
+"Elasticsearch is open" = "Elasticsearch がオープンしました";
+"Search APIs are unauthenticated by default." = "検索 API はデフォルトでは認証されません。";
+"Web admin over HTTP" = "HTTP 上の Web 管理者";
+"Prefer HTTPS and change factory admin passwords." = "HTTPS を優先し、工場出荷時の管理者パスワードを変更します。";
+"UPnP / SSDP" = "UPnP / SSDP";
+"UPnP can open router ports without asking; disable it if unused." = "UPnP は、要求せずにルーターのポートを開くことができます。使用しない場合は無効にします。";
+"Raw printing" = "生出力";
+"JetDirect printing accepts jobs from any LAN host." = "JetDirect 印刷は、任意の LAN ホストからのジョブを受け入れます。";
+"Joined %@" = "%@に参加しました";
+"Back online" = "オンライン復帰";
+"opened %@" = "%@ を開きました";
+"closed %@" = "閉店 %@";
+"Not seen in scan" = "スキャンでは見られない";
+
+/* Survey defaults */
+"Untitled survey" = "無題の調査";
+
+/* Traceroute metrics */
+"Reached" = "到達";
+"Worst hop" = "最悪ホップ";
+
+/* Toolkit, LAN enrichment and MCP */
+"Manufacturer" = "メーカー";
+"Version" = "バージョン";
+"Role" = "役割";
+"Serial" = "シリアル";
+"Make / model" = "メーカー/モデル";
+"Services" = "サービス";
+"Advertised services" = "アドバタイズされたサービス";
+"Help" = "ヘルプ";
+"MCP" = "MCP";
+"Link" = "リンク";
+"Other active interfaces (%lld)" = "その他のアクティブなインターフェース (%lld)";
+"%lld up · %lld tunnels · updated %@" = "%lld アップ · %lld トンネル · %@ 更新";
+"Live scan snapshot" = "ライブスキャンのスナップショット";
+"Publish the latest scan for MCP clients" = "MCP クライアントの最新スキャンを公開する";
+"Snapshot file" = "スナップショットファイル";
+"Copy path" = "パスをコピー";
+"Copied" = "コピーしました";
+"MCP client" = "MCPクライアント";
+"lanfi-cli path" = "lanfi-cli パス";
+"Detect" = "検出";
+"Use default" = "デフォルトを使用";
+"Found" = "検出";
+"Client name" = "クライアント名";
+"Add this block to the MCP configuration of Claude Desktop, Claude Code, Cursor or another client:" = "このブロックを Claude Desktop、Claude Code、Cursor、または別のクライアントの MCP 構成に追加します。";
+"Copy client configuration" = "クライアント構成をコピーする";
+"What agents can do" = "エージェントができること";
+"The server exposes scan analysis, channel and protocol recommendations, ping, traceroute, MTR, port and path checks, DNS, WHOIS, GeoIP, TLS, subnet, interfaces, routes, LAN discovery, the Device Shelf, uptime, diagnostics and speed tests." = "このサーバーは、スキャン分析、チャネルとプロトコルの推奨事項、ping、traceroute、MTR、ポートとパスのチェック、DNS、WHOIS、GeoIP、TLS、サブネット、インターフェイス、ルート、LAN 検出、デバイス シェルフ、稼働時間、診断、および速度テストを公開します。";
+"Open MCP documentation" = "MCP ドキュメントを開く";
+"The server runs over stdio, stays on this Mac and never uploads scan data." = "サーバーは標準入出力上で実行され、この Mac 上に留まり、スキャン データはアップロードされません。";
+"Open LanFi Help" = "LanFi ヘルプを開く";
+"The help window covers the network toolkit, LAN Scanner, Device Shelf, Network Monitor, MCP, settings and keyboard shortcuts. It also opens with ⌘?." = "ヘルプ ウィンドウには、ネットワーク ツールキット、LAN スキャナ、デバイス シェルフ、ネットワーク モニタ、MCP、設定、およびキーボード ショートカットが含まれています。 ⌘?でも開きます。";
+"LanFi Help" = "LanFi ヘルプ";
+"Model" = "モデル";
+"Inactive interfaces (%lld)" = "非アクティブなインターフェース (%lld)";
+
+/* All-band RF overview */
+"All Bands" = "すべてのバンド";
+"Best channel" = "最適チャネル";
+"Overlapping airtime" = "重複する占有時間";
+"Network width" = "ネットワーク幅";
+"No networks in this band" = "この帯域にはネットワークがありません";
+"Busiest channel" = "最も混雑したチャネル";
+"Strongest signal" = "最も強い信号";
+"No overlap" = "重複なし";
+
+/* Connectivity watchdog (P3.3) */
+"Connectivity" = "接続性";
+"Connectivity watchdog" = "接続ウォッチドッグ";
+"Watch connectivity" = "監視接続";
+"Check every" = "確認間隔";
+"Primary probe" = "プライマリプローブ";
+"Fallback probe" = "フォールバックプローブ";
+"Notify when offline" = "オフライン時に通知する";
+"Notify on a captive portal" = "キャプティブ ポータルで通知する";
+"Notify when the connection returns" = "接続が戻ったら通知する";
+"Captive portal" = "キャプティブポータル";
+"Not checked yet" = "まだチェックされていません";
+"Connectivity checks are off. Turn them on in Settings → General." = "接続チェックはオフになっています。 「設定」→「一般」でそれらをオンにします。";
+"Last checked %@" = "最終チェック日 %@";
+"Internet is back." = "インターネットが戻ってきました。";
+"A captive portal is intercepting traffic. Sign in to continue." = "キャプティブ ポータルがトラフィックを傍受しています。続行するにはサインインしてください。";
+"The internet is unreachable." = "インターネットに接続できません。";
+"A single failed probe never flips the state, and quiet hours come from the Wi-Fi Monitor alerts. Probes are plain HTTP GETs to the captive-portal endpoints; nothing is uploaded." = "プローブが 1 つ失敗しても状態が反転することはなく、静かな時間帯は Wi-Fi モニター アラートによって通知されます。プローブは、キャプティブ ポータル エンドポイントへのプレーンな HTTP GET です。何もアップロードされていません。";
+"Checks the internet every few seconds and flips the menu-bar state when it drops." = "数秒ごとにインターネットをチェックし、インターネットが低下するとメニュー バーの状態を反転します。";
+"URL" = "URL";
+
+"Annotations, sessions, surveys, settings and crash logs stay on this Mac. LanFi has no telemetry; the only background request is the connectivity watchdog's captive-portal probe, which you can turn off above." = "注釈、セッション、アンケート、設定、クラッシュ ログは、この Mac に残ります。 LanFi にはテレメトリがありません。唯一のバックグラウンド リクエストは、接続ウォッチドッグのキャプティブ ポータル プローブであり、上記でオフにすることができます。";
+
+/* Listener watch (P3.1) */
+"Include UDP listeners" = "UDP リスナーを含める";
+"Watch listeners" = "リスナーを監視";
+"Exposure" = "露出";
+"Local only" = "ローカルのみ";
+"All interfaces" = "すべてのインターフェース";
+"LAN-reachable" = "LAN到達可能";
+"Bound to loopback; other devices cannot connect." = "ループバックにバインドされています。他のデバイスは接続できません。";
+"Answers on every interface, including the LAN." = "LAN を含むすべてのインターフェイスに関する回答。";
+"Bound to one address on this Mac." = "この Mac 上の 1 つのアドレスにバインドされます。";
+"The local endpoint could not be parsed." = "ローカル エンドポイントを解析できませんでした。";
+"LanFi · Listeners" = "LanFi · リスナー";
+"New listener: %1$@ on %2$@ — %3$@" = "新しいリスナー: %2$@ の %1$@ — %3$@";
+"Listener closed: %1$@ on %2$@" = "リスナー終了: %1$@ オン %2$@";
+"Listener watch" = "リスナー監視";
+"Last sampled %@" = "最後にサンプリングされた %@";
+"Sample now" = "今すぐサンプル";
+"No listener changes yet. Watching samples lsof every 30 s." = "まだリスナーの変更はありません。 30 秒ごとにサンプル lsof を監視します。";
+"One notification per new or closed listener. Loopback sockets are labelled local; everything else is LAN-reachable, never \"public\", because LanFi cannot see your router's port forwarding." = "新規リスナーまたは閉じられたリスナーごとに 1 つの通知。ループバック ソケットにはローカルというラベルが付けられます。 LanFi はルーターのポート転送を認識できないため、他のすべては LAN に到達可能であり、「パブリック」になることはありません。";
+"Samples listening sockets every 30 s and notifies when one appears or closes." = "リッスンしているソケットを 30 秒ごとにサンプリングし、ソケットが出現または閉じると通知します。";
+"Adds UDP sockets, which answer clients without a TCP listener." = "TCP リスナーなしでクライアントに応答する UDP ソケットを追加します。";
+
+/* SSH quick launch (P3.9) */
+"Open in Terminal" = "ターミナルで開く";
+"Copy SSH command" = "SSH コマンドのコピー";
+"Open SSH session" = "SSH セッションを開く";
+"Terminal" = "ターミナル";
+"Opened in Terminal." = "ターミナルで開きます。";
+"Nothing to run." = "実行するものは何もありません。";
+"Terminal did not accept the command." = "ターミナルはコマンドを受け入れませんでした。";
+"This sensor has no usable host." = "このセンサーには使用可能なホストがありません。";
+"Open an SSH session in Terminal. No password is stored." = "ターミナルで SSH セッションを開きます。パスワードは保存されません。";
+
+/* Service descriptions (P3.10) */
+"Unknown service" = "不明なサービス";
+"Unclassified" = "未分類";
+"On-device model" = "オンデバイスモデル";
+"Describe" = "説明";
+"Copy host" = "ホストをコピー";
+"Describe unknown services with the on-device model" = "オンデバイスモデルを使用して未知のサービスを説明する";
+"Known services use the bundled offline map. The on-device model only labels unknown names, runs locally and never uploads anything." = "既知のサービスは、バンドルされたオフライン マップを使用します。オンデバイス モデルは不明な名前のみをラベル付けし、ローカルで実行され、何もアップロードされません。";
+"The on-device model is not available. Check Apple Intelligence in System Settings." = "オンデバイスモデルは利用できません。システム設定で Apple インテリジェンスを確認してください。";
+"The on-device model needs macOS 26 or later." = "オンデバイス モデルには macOS 26 以降が必要です。";
+"Apple" = "Apple";
+"Cloud" = "クラウド";
+"CDN" = "CDN";
+"Developer" = "開発者";
+"Media" = "メディア";
+"Productivity" = "生産性";
+"Browsing" = "ブラウジング";
+"Apple service" = "Appleサービス";
+"Apple push notifications" = "Apple プッシュ通知";
+"Apple time synchronization" = "Apple 時刻同期";
+"Apple certificate status check" = "Apple 証明書ステータスのチェック";
+"Apple software update" = "Apple ソフトウェア アップデート";
+"Apple Safe Browsing lookup" = "Apple セーフ ブラウジング ルックアップ";
+"Apple captive-portal check" = "Apple キャプティブ ポータル チェック";
+"Apple iCloud sync" = "Apple iCloud 同期";
+"Apple identity and device services" = "Apple ID およびデバイス サービス";
+"Apple push notifications daemon" = "Apple プッシュ通知デーモン";
+"iCloud sync daemon" = "iCloud同期デーモン";
+"Background downloads for apps" = "アプリのバックグラウンドダウンロード";
+"AirDrop and Handoff" = "AirDrop とハンドオフ";
+"Apple Continuity" = "Apple Continuity";
+"Google service" = "Googleサービス";
+"Google APIs" = "Google API";
+"Google static assets" = "Google の静的アセット";
+"Google public DNS" = "Google 公開 DNS";
+"YouTube video delivery" = "YouTube動画配信";
+"Cloudflare edge" = "Cloudflareエッジ";
+"Cloudflare public DNS" = "Cloudflare パブリック DNS";
+"Quad9 public DNS" = "Quad9 パブリック DNS";
+"Amazon Web Services" = "アマゾン ウェブ サービス";
+"Amazon CloudFront CDN" = "Amazon CloudFront CDN";
+"Akamai CDN" = "Akamai CDN";
+"Fastly CDN" = "Fastly CDN";
+"GitHub" = "GitHub";
+"Dropbox sync" = "Dropbox同期";
+"Slack" = "Slack";
+"Spotify" = "Spotify";
+"Netflix streaming" = "Netflixストリーミング";
+"Zoom meetings" = "Zoomミーティング";
+"Microsoft 365" = "Microsoft 365";
+"Mozilla services" = "Mozillaサービス";
+"Local network device (Bonjour)" = "ローカルネットワークデバイス (Bonjour)";
+"Bonjour / mDNS discovery" = "Bonjour / mDNS 発見";
+"Safari web content" = "Safari の Web コンテンツ";
+"Web content hosted by an app" = "アプリによってホストされる Web コンテンツ";
+"Google Chrome" = "Google Chrome";
+"Firefox" = "Firefox";
+"Node.js process" = "Node.jsプロセス";
+"Python script or server" = "Python スクリプトまたはサーバー";
+"Docker containers" = "Dockerコンテナ";
+"SSH session" = "SSHセッション";
+"Time Machine backup" = "タイムマシンのバックアップ";
+"LanFi socket scan" = "LanFi ソケット スキャン";
+
+/* Gateway and DNS integrity (P3.7) */
+"Gateway MAC changed" = "ゲートウェイ MAC が変更されました";
+"DNS answer mismatch" = "DNS 回答が一致しません";
+"Gateway and DNS integrity" = "ゲートウェイと DNS の整合性";
+"Check now" = "今すぐ確認";
+"Match" = "一致";
+"Mismatch" = "不一致";
+"Watch gateway and DNS integrity" = "ゲートウェイと DNS の整合性を監視する";
+"Re-reads the default gateway's MAC from the ARP table every 2 minutes and compares a canary DNS lookup with Cloudflare every 10 minutes. Only that lookup leaves the Mac; findings stay local." = "2分ごとにARPテーブルからデフォルトゲートウェイのMACを再読み込みし、10分ごとにカナリアDNSルックアップをCloudflareと比較します。その検索のみが Mac から残ります。調査結果はローカルに留まります。";
+"Below Wi-Fi: the default gateway's MAC is re-read from the ARP table every 2 minutes, and every 10 minutes the system resolver's answer for a canary host is compared with Cloudflare's direct answer. Both are warnings, not proof: a CDN legitimately varies by resolver." = "Wi-Fi の下: デフォルト ゲートウェイの MAC は 2 分ごとに ARP テーブルから再読み取りされ、10 分ごとにカナリア ホストに対するシステム リゾルバーの応答が Cloudflare の直接の応答と比較されます。どちらも証拠ではなく警告です。CDN はリゾルバーによって正当に異なります。";
+"The system resolver and the public resolver agree." = "システム リゾルバとパブリック リゾルバは一致します。";
+"Not enough answers to compare." = "比較するには十分な回答がありません。";
+
+/* VPN state and leak indicators (P3.4) */
+"VPN dropped" = "VPN切断";
+"Possible VPN leak" = "VPN 漏洩の可能性";
+"VPN and leaks" = "VPNと漏洩";
+"Tunnel" = "トンネル";
+"No leak" = "リークなし";
+"Possible leak" = "リークの可能性";
+"No VPN tunnel detected." = "VPN トンネルが検出されませんでした。";
+"The default route goes through %@." = "デフォルト ルートは %@ を経由します。";
+"A tunnel interface is up but it does not carry the default route." = "トンネル インターフェイスは起動していますが、デフォルト ルートを伝送しません。";
+"The resolver in use belongs to the tunnel." = "使用中のリゾルバはトンネルに属しています。";
+"Not enough resolver information to judge." = "判断するのに十分なリゾルバ情報がありません。";
+"No IPv6 default route escapes the tunnel." = "IPv6 デフォルト ルートがトンネルをエスケープすることはありません。";
+"No tunnel to check IPv6 against." = "IPv6 をチェックするトンネルがありません。";
+"The VPN tunnel went down unexpectedly." = "VPN トンネルが予期せずダウンしました。";
+"Watch VPN state and leaks" = "VPN の状態とリークを監視する";
+"Shows whether a tunnel is up and flags a resolver or IPv6 default route that looks like it bypasses it. Local reads only: no provider API and no credentials." = "トンネルが稼働しているかどうかを示し、リゾルバーまたはそれをバイパスしているように見える IPv6 デフォルト ルートにフラグを立てます。ローカル読み取り専用: プロバイダー API も資格情報もありません。";
+"VPN: the tunnel is detected from the default route and up `utun`/`ipsec`/`ppp` interfaces; a DNS leak is reported when the resolver actually in use is not one the tunnel pushed, and an IPv6 leak when a global IPv6 default route leaves through a non-tunnel interface. Both are indicators, not proof — split DNS and split-default tunnels do this legitimately." = "VPN: トンネルはデフォルト ルートおよびアップ `utun`/`ipsec`/`ppp` インターフェイスから検出されます。実際に使用されているリゾルバーがトンネルによってプッシュされたものではない場合は DNS リークが報告され、グローバル IPv6 デフォルト ルートが非トンネル インターフェイスを経由する場合は IPv6 リークが報告されます。どちらも証拠ではなく指標です。分割 DNS と分割デフォルト トンネルはこれを合法的に実行します。";
+
+/* Analyzer refresh menu and Ethernet/Wi-Fi automation */
+"Auto-scan is paused. Click to choose the refresh interval." = "自動スキャンが一時停止されています。クリックして更新間隔を選択します。";
+"Refresh every %lld s. Click to change the frequency." = "%lld ごとにリフレッシュします。クリックして周波数を変更します。";
+"Wi-Fi was turned off because an Ethernet link is active." = "イーサネット リンクがアクティブであるため、Wi-Fi はオフになりました。";
+"Wi-Fi was restored because the Ethernet link went away." = "イーサネット リンクが切断されたため、Wi-Fi が復元されました。";
+"macOS refused to change Wi-Fi power." = "macOS は Wi-Fi 電力の変更を拒否しました。";
+"Wi-Fi turned off" = "Wi-Fi がオフになりました";
+"Wi-Fi restored" = "Wi-Fi復帰";
+"Pause automation" = "自動化を一時停止";
+"On" = "オン";
+
+/* Unified dropdowns and the shared table builder */
+"Scanning with %@" = "%@でスキャン中";
+"System default interface" = "システムのデフォルトインターフェイス";
+"Sortable table" = "並べ替え可能な表";
+"Sort by %@" = "%@で並べ替え";
+
+/* Traffic accounting */
+"Data usage" = "データ使用量";
+"Today" = "今日";
+"Last 7 days" = "過去 7 日間";
+"This month" = "今月";
+"Total" = "合計";
+"Reset" = "リセット";
+"Counted from the interface byte counters once a minute; the ledger stays on this Mac." = "インターフェイスのバイト カウンタから 1 分に 1 回カウントされます。台帳はこの Mac に残ります。";
+
+/* Unified controls and per-app traffic history */
+"App history" = "アプリ履歴";
+"Nothing recorded yet. Totals are sampled every 5 minutes while Process Traffic is on." = "まだ何も記録されていません。プロセス トラフィックがオンになっている間、合計は 5 分ごとにサンプリングされます。";
+"Seven days of hourly byte totals per app, LanFi's own traffic excluded. No domains, URLs or payload are stored." = "LanFi 自身のトラフィックを除いた、アプリごとの 7 日間の 1 時間あたりのバイト合計。ドメイン、URL、ペイロードは保存されません。";
+
+/* 2026-11 fixes: MTR chart, survey heatmap, resolver benchmark */
+"Latency and loss by hop" = "ホップごとの遅延と損失";
+"Avg latency" = "平均レイテンシ";
+"No hops yet." = "まだホップはありません。";
+"Average latency and packet loss per hop" = "ホップあたりの平均遅延とパケット損失";
+"Computing coverage…" = "カバレッジを計算中…";
+"Resolver benchmark" = "リゾルバベンチマーク";
+"Benchmark" = "ベンチマーク";
+"Median time to resolve three names, three rounds each, through the system, Cloudflare, Google and Quad9 resolvers. Only a measurement: LanFi does not change your DNS." = "システム、Cloudflare、Google、Quad9 リゾルバーを介して 3 つの名前を解決するのにかかる時間の中央値 (それぞれ 3 ラウンド)。測定のみ: LanFi は DNS を変更しません。";
+"Median" = "中央値";
+"Range" = "範囲";
+"Lookups" = "ルックアップ";
+"Failures" = "失敗";
+"Fastest: %1$@ · %2$@" = "最速: %1$@ · %2$@";
+"Run the benchmark to compare resolvers." = "ベンチマークを実行してリゾルバーを比較します。";
+
+/* Settings: privacy and toolkit */
+"Privacy" = "プライバシー";
+"Toolkit" = "ツールキット";
+"No accounts, no cloud services. Anonymous statistics are optional and off by default." = "アカウントもクラウド サービスもありません。匿名統計はオプションであり、デフォルトではオフになっています。";
+"Local data only; anonymous statistics are opt-in" = "ローカルデータのみ。匿名統計はオプトインです";
+"Privacy policy" = "プライバシーポリシー";
+"Last updated: 19 November 2026" = "最終更新日: 2026 年 11 月 19 日";
+"Allow anonymous usage statistics" = "匿名の使用統計を許可する";
+"Anonymous statistics are disabled." = "匿名統計は無効になっています。";
+"What LanFi never collects" = "LanFi が決して収集しないもの";
+"Your data, your files" = "あなたのデータ、あなたのファイル";
+"Read the full policy on GitHub" = "GitHub でポリシー全文を読む";
+"Network names, BSSIDs, channels and signal readings" = "ネットワーク名、BSSID、チャンネル、信号の読み取り値";
+"IP and MAC addresses, host names and device names" = "IP アドレスと MAC アドレス、ホスト名、デバイス名";
+"Domains, URLs, DNS queries and captured traffic" = "ドメイン、URL、DNS クエリ、およびキャプチャされたトラフィック";
+"Survey floor plans, samples and photos you import" = "フロアプラン、サンプル、インポートした写真を調査します";
+"Accounts, contacts and any personal identifier" = "アカウント、連絡先、および個人識別情報";
+"Default analysis target" = "デフォルトの分析対象";
+"Recent targets" = "最近のターゲット";
+"Nothing yet. Run any probe tool and its address is kept here (five most recent)." = "まだ何もありません。任意のプローブ ツールを実行すると、そのアドレスがここに保持されます (最新の 5 つ)。";
+"Connection" = "接続";
+"No Wi-Fi connection" = "Wi-Fi 接続がありません";
+"Ethernet may be carrying traffic, or Location access is off so SSIDs are hidden." = "イーサネットがトラフィックを伝送しているか、位置情報アクセスがオフになっているため SSID が非表示になっている可能性があります。";
+"Open Internet Check" = "インターネットチェックを開く";
+"VPN" = "VPN";
+"Traffic today" = "今日のトラフィック";
+"Leak reported" = "リーク検出";
+"No tunnel in use" = "トンネルは使用されていません";
+"No leaks" = "リークなし";
+"Not sampled yet" = "まだサンプリングされていません";
+"No scan yet" = "まだスキャンされていません";
+"Last scan" = "最終スキャン";
+"Networks by band" = "バンドごとのネットワーク";
+"Busiest channels" = "最も混雑したチャネル";
+"Open Wi-Fi Analyzer" = "Wi-Fi アナライザーを開く";
+"Live throughput" = "ライブスループット";
+"No targets yet" = "まだ目標はありません";
+"No checks yet" = "まだチェックはありません";
+"Open Uptime Monitor" = "稼働時間モニターを開く";
+"Quick actions" = "クイックアクション";
+"Connections" = "接続";
+"Link automation" = "リンク自動化";
+"Paused" = "一時停止中";
+"Wi-Fi is on" = "Wi-Fi がオンです";
+"Wi-Fi is off, Ethernet carries traffic" = "Wi-Fi はオフ、イーサネットはトラフィックを伝送します";
+"Wi-Fi state unknown" = "Wi-Fi 状態不明";
+"Every number here is measured on this Mac. Nothing is uploaded." = "ここにあるすべての数値は、この Mac で測定されます。何もアップロードされていません。";
+"Checked at" = "確認日時";
+"Everything LanFi watches, at a glance." = "LanFi が監視するすべてのものが一目でわかります。";
+"Notifications are off for LanFi, so the Wi-Fi switches stay silent." = "LanFi の通知はオフになっているため、Wi-Fi スイッチは沈黙したままになります。";
+"Open Notification Settings…" = "通知設定を開きます…";
+"Turning this on asks macOS for notification permission: each switch is announced as a banner, and without permission it would change silently. Writes the Wi-Fi power state with networksetup: when a physical Ethernet link comes up LanFi turns Wi-Fi off once, and when the cable goes away it turns Wi-Fi back on once. A manual Wi-Fi change always wins: if you switch Wi-Fi back on while docked, LanFi leaves it alone. Off by default." = "これをオンにすると、macOS に通知の許可を求めます。各スイッチはバナーとして通知され、許可がなければサイレントに変更されます。 networksetup で Wi-Fi の電源状態を書き込みます。物理イーサネット リンクが起動すると、LanFi は Wi-Fi を一度オフにし、ケーブルがなくなると Wi-Fi を一度オンに戻します。 Wi-Fi の手動変更が常に有効です。ドッキング中に Wi-Fi をオンに戻すと、LanFi はそのままになります。デフォルトではオフです。";
+"Off. Enable it in Settings → General to turn Wi-Fi off while a cable is up." = "オフ。ケーブルが接続されているときに Wi-Fi をオフにするには、[設定] → [一般] で有効にします。";
+"Whois & GeoIP" = "Whois と GeoIP";
+"No target yet" = "まだ目標はありません";
+"Public resolver agrees" = "パブリックリゾルバーが同意する";
+"Answers differ" = "応答が異なります";
+"Public IP" = "パブリックIP";
+"Automation" = "自動化";
+"Analyzer" = "アナライザー";
+"Method" = "方法";
+"Size" = "サイズ";
+"Time" = "時間";
+"Command Palette…" = "コマンドパレット…";
+"Search tools, settings and screens" = "検索ツール、設定、画面";
+"No matches" = "一致なし";
+"Try a tool name, a setting or a Wi-Fi panel." = "ツール名、設定、または Wi-Fi パネルを試してください。";
+"Type a tool, setting or panel name" = "ツール、設定、またはパネル名を入力します";
+"Return opens the best match. Esc closes the palette." = "リターンでベストマッチが始まります。 Esc でパレットを閉じます。";
+"Wi-Fi workspace" = "Wi-Fiワークスペース";
+
+"Compare" = "比較";
+"Resolver comparison" = "リゾルバ比較";
+"Querying every resolver over UDP and DoH…" = "UDP、DoH、DoT を介してすべてのリゾルバーをクエリしています…";
+"Resolvers disagree on the answer." = "解決者はその答えに同意しません。";
+"All resolvers agree." = "すべての解決者が同意します。";
+"No resolver answered." = "リゾルバーが応答しませんでした。";
+"No resolvers were queried." = "リゾルバーはクエリされませんでした。";
+"DoH" = "DoH";
+"%lld of %lld resolvers did not answer; that is reported, not hidden." = "%lld リゾルバーのうち %lld が応答しませんでした。それは隠蔽されるのではなく報告されるのです。";
+
+"settings.keywords.general" = "外観、密度、言語、アップデート、ログイン時の起動";
+"settings.keywords.alerts" = "通知、しきい値、静かな時間帯";
+"settings.keywords.wifi" = "スキャン間隔、インターフェイス、場所、RSSI";
+"settings.keywords.vendors" = "oui、ベンダー データベース、メーカー、oui アップデート";
+"settings.keywords.colors" = "カラールール、色合い、パレット";
+"settings.keywords.columns" = "式列、カスタム列、テーブル列";
+"settings.keywords.diagnostics" = "リゾルバー ベンチマーク、DNS ベンチマーク、エクスポート バンドル";
+"settings.keywords.hardware" = "スペクトル、外部アダプター、無線";
+"settings.keywords.automation" = "ショートカット、URL スキーム、インテント、ディープリンク";
+"settings.keywords.controllers" = "ユニファイ、アクセスポイント、ワイヤレスコントローラー";
+"settings.keywords.mcp" = "mcp サーバー、エージェント、自動化 API";
+"settings.keywords.privacy" = "匿名統計、テレメトリー、クラッシュレポート、編集";
+"settings.keywords.toolkit" = "デフォルトターゲット、分析ターゲット、ツールキット設定";
+"↑↓ moves the highlight, Return opens it, Esc closes the palette." = "↑↓ でハイライトを移動し、Return でハイライトを開き、Esc でパレットを閉じます。";
+
+"Application" = "アプリケーション";
+"Analysis" = "分析";
+"Integrations" = "連携";
+
+"NAT Test" = "NATテスト";
+"What the router does to this Mac's UDP traffic." = "ルーターがこの Mac の UDP トラフィックに対して行うこと。";
+"Check the router" = "ルーターを確認してください";
+"Sends STUN binding requests to two public servers from one socket and reports the mapping the router gives this Mac." = "STUN バインディング要求を 1 つのソケットから 2 つのパブリック サーバーに送信し、ルーターがこの Mac に与えるマッピングを報告します。";
+"Run test" = "テストを実行";
+"Local address" = "ローカルアドレス";
+"External address" = "外部アドレス";
+"Mapping" = "マッピング";
+"Filtering" = "フィルタリング";
+"Port preserved" = "ポート維持";
+"Endpoint independent" = "エンドポイント非依存";
+"Per destination" = "宛先ごと";
+"Not probed" = "未プローブ";
+"No NAT" = "NATなし";
+"Cone NAT" = "コーンNAT";
+"Symmetric NAT" = "対称NAT";
+"No answer" = "応答なし";
+"The public address is the one this Mac already has." = "パブリック アドレスは、この Mac がすでに持っているものです。";
+"One mapping is reused for every destination, so a forwarded port can stay open." = "宛先ごとに 1 つのマッピングが再利用されるため、転送されたポートは開いたままにすることができます。";
+"Every destination gets its own mapping; port forwarding and peer-to-peer need a relay." = "すべての宛先は独自のマッピングを取得します。ポート転送とピアツーピアにはリレーが必要です。";
+"No STUN server answered. UDP may be blocked entirely." = "STUN サーバーが応答しませんでした。 UDP は完全にブロックされる可能性があります。";
+"Not enough answers to classify the router." = "ルーターを分類するには十分な回答がありません。";
+"No mapping" = "マッピングなし";
+"Mapped to" = "マッピング先";
+"Only public STUN servers are contacted; nothing is sent anywhere else." = "パブリック STUN サーバーのみに接続されます。他の場所には何も送信されません。";
+
+"Why this answer" = "なぜこの答えなのか";
+"%@ is in 198.18.0.0/15, the range proxy tools use for fake IPs, so a transparent proxy is answering this name." = "%@ は、プロキシ ツールが偽の IP に使用する範囲である 198.18.0.0/15 にあるため、透過プロキシがこの名前に応答します。";
+"Every address is private, so a local or split-horizon resolver answers this name." = "すべてのアドレスはプライベートであるため、ローカルまたはスプリット ホライズン リゾルバーがこの名前に応答します。";
+"The TTL is 0, so nothing downstream may cache this answer." = "TTL は 0 であるため、ダウンストリームではこの応答をキャッシュできません。";
+"The system resolver answers differently: %@." = "システム リゾルバーの応答は異なります: %@。";
+"The system resolver returns the same addresses." = "システム リゾルバーは同じアドレスを返します。";
+"The addresses belong to %lld different networks, which is normal for a content network." = "アドレスは %lld 個の異なるネットワークに属します。これはコンテンツ ネットワークでは正常です。";
+
+"Global shortcut" = "グローバルショートカット";
+"Press the keys…" = "キーを押してください…";
+"Opens Connections from any app. Nothing is registered until you record a shortcut; it needs at least one of ⌘, ⌃ or ⌥." = "任意のアプリから接続を開きます。ショートカットを記録するまでは何も登録されません。 ⌘、⌃、または ⌥ の少なくとも 1 つが必要です。";
+
+/* Site survey plan tools */
+"Sample" = "サンプル";
+"Wall" = "壁";
+"Room" = "部屋";
+"Scale" = "スケール";
+"Record mode: click the plan to add a sample." = "録音モード: プランをクリックしてサンプルを追加します。";
+
+/* Site survey plan tools and blank plans */
+"Plan tool" = "計画ツール";
+"Import a floor plan or create a blank metre grid." = "フロアプランをインポートするか、空のメーターグリッドを作成します。";
+"A metre grid you can draw on: add walls and rooms, place predictive APs and click to record signal. No floor-plan image needed." = "描画できるメーター グリッド: 壁や部屋を追加し、予測 AP を配置し、クリックして信号を記録します。フロアプランの画像は必要ありません。";
+"New blank plan" = "新しい空のプラン";
+"Width (m)" = "幅(m)";
+"Height (m)" = "高さ(m)";
+"No network captured yet. Start a Wi-Fi scan in the analyzer, then click the plan." = "まだネットワークがキャプチャされていません。アナライザーで Wi-Fi スキャンを開始し、プランをクリックします。";
+"Warranty" = "保証";
+"Measuring the route…" = "ルートを計測中…";
+"Each round is one traceroute probe per hop. The chart appears after the first round." = "各ラウンドは、ホップごとに 1 つのtraceroute プローブです。チャートは最初のラウンドの後に表示されます。";
+"Passive" = "パッシブ";
+"Directed" = "指向性";
+"Running apps" = "実行中のアプリ";
+"Installed apps" = "インストール済みアプリ";
+"Custom value" = "カスタム値";
+"Search running processes" = "実行中のプロセスを検索する";
+"Search installed apps" = "インストールされているアプリを検索する";
+"Nothing matches" = "一致なし";
+"Active connections without a rule" = "ルールのないアクティブな接続";
+"1 connection" = "1接続";
+"%lld connections" = "%lld 接続";
+"Pick a running process or an installed application, or create one from any socket or process row." = "実行中のプロセスまたはインストールされているアプリケーションを選択するか、任意のソケットまたはプロセス行からプロセスを作成します。";
+"Add a rule for %@" = "%@ のルールを追加します";
+"Apps" = "アプリ";
+"Plan file" = "計画ファイル";
+"More tools" = "その他のツール";
+"Heatmap detail" = "ヒートマップ詳細";
+"New Plan" = "新規プラン";
+
+/* Table headers and rule management */
+"Beacons" = "ビーコン";
+"Burst" = "バースト";
+"Channels" = "チャネル";
+"Deauth" = "認証解除";
+"Device Shelf" = "デバイスシェルフ";
+"Disassoc" = "関連付け解除";
+"EAPOL" = "イーポール";
+"EHT" = "EHT";
+"Frames" = "フレーム";
+"From" = "から";
+"Grade" = "評価";
+"Handshake" = "ハンドシェイク";
+"IEs" = "IE";
+"Issuer" = "発行者";
+"Local" = "ローカル";
+"Mgmt/Data" = "管理/データ";
+"PID" = "PID";
+"Probe resp." = "プローブ応答";
+"Process" = "プロセス";
+"Proto" = "プロトコル";
+"Reasons" = "理由";
+"Subject" = "サブジェクト";
+"TX" = "TX";
+"To" = "に";
+"Transferred" = "転送済み";
+"Util" = "使用率";
+"Util." = "使用率";
+"dBm" = "dBm";
+"Edit block rule" = "ブロックルールの編集";
+"Edit this rule" = "このルールを編集する";
+"Delete this rule" = "このルールを削除します";
+"Enable this rule" = "このルールを有効にする";
+"Disable this rule" = "このルールを無効にする";
+"Rules file" = "ルールファイル";
+"Export rules…" = "エクスポートルール…";
+"Import rules…" = "インポートルール…";
+"Exported %lld rules" = "エクスポートされた %lld ルール";
+"Imported %lld rules (%lld updated)" = "インポートされた %lld ルール (%lld 更新)";
+"Could not write the rules file." = "ルールファイルを書き込めませんでした。";
+"That file is not a LanFi rules file." = "そのファイルは LanFi ルール ファイルではありません。";
+
+/* P3.2 — continuous route monitor */
+"Route Monitor" = "ルートモニター";
+"Route monitor" = "ルートモニター";
+"Route events" = "ルートイベント";
+"Route thresholds" = "ルートのしきい値";
+"Threshold crossing" = "しきい値の超過";
+"Per-hop heatmap" = "ホップごとのヒートマップ";
+"Latency threshold" = "レイテンシのしきい値";
+"Loss threshold" = "損失閾値";
+"Loss over window" = "窓越しの損失";
+"Latest latency" = "最新のレイテンシ";
+"Samples" = "サンプル";
+"Not monitoring" = "監視していない";
+"Last %lld samples" = "最後の %lld サンプル";
+"Monitoring %@" = "%@の監視";
+"Measure a route continuously" = "ルートを継続的に測定する";
+"Every hop's latency and loss on one scrolling grid, so a flapping router or an evening congestion pattern is visible instead of remembered." = "すべてのホップの遅延と損失が 1 つのスクロール グリッド上で表示されるため、ルータの羽ばたきや夕方の輻輳パターンが記憶されるのではなく表示されます。";
+"The heatmap appears after the first round." = "ヒートマップは最初のラウンド後に表示されます。";
+"One traceroute round every 10 s while this screen is open, every 30 s while it is closed, and every 60 s in the background." = "この画面が開いている間は 10 秒ごと、画面が閉じている間は 30 秒ごと、バックグラウンドでは 60 秒ごとに 1 つのトレースルートがラウンドされます。";
+"Time runs left to right, hops top to bottom. Green is below half the latency threshold, orange is above it, and red is a missed reply." = "時間は左から右に流れ、上から下に飛びます。緑色は遅延しきい値の半分を下回っており、オレンジ色はそれを超えており、赤色は応答がなかったことを示します。";
+"One destination at a time" = "一度に 1 つの目的地";
+"LanFi keeps one route monitor for the whole app. It slows down while this screen is closed and keeps the same rolling window when you come back." = "LanFi は、アプリ全体に対して 1 つのルート モニターを保持します。この画面を閉じている間は速度が低下し、画面に戻ると同じローリングウィンドウが維持されます。";
+"Notify on route change" = "ルート変更の通知";
+"Notify when a hop crosses a threshold" = "ホップがしきい値を超えたときに通知する";
+"Fast" = "高速";
+"Slow" = "遅い";
+"Route changed" = "ルート変更";
+"Hop %lld added: %@" = "ホップ %lld を追加しました: %@";
+"Hop %lld removed: %@" = "ホップ %lld が削除されました: %@";
+"Hop %lld: %@ → %@" = "ホップ %lld: %@ → %@";
+"Hop %lld is slow: %@ over %lld ms" = "ホップ %lld が遅い: %@ オーバー %lld ミリ秒";
+"Hop %lld is losing replies: %@ at %lld%% loss" = "ホップ %lld は応答を失っています: %@ at %lld%% 損失";
+"Per-hop latency and loss over time, with route-change events." = "ルート変更イベントを伴う、ホップごとの遅延と時間の経過に伴う損失。";
+"Open the Route Monitor tool to choose a destination." = "Route Monitor ツールを開いて宛先を選択します。";
+"The menu-bar graph follows the destination latency when the metric is Route." = "メトリックが Route の場合、メニューバー グラフは宛先レイテンシに従います。";
+
+/* GPS map and MCP live actions (2026-11-22) */
+"GPS Map" = "GPSマップ";
+"Pin scanned networks on a map and save walks as named trips." = "スキャンしたネットワークを地図上にピン留めし、散歩を名前付き旅行として保存します。";
+"GPS network map" = "GPS ネットワーク マップ";
+"Trip name" = "旅行名";
+"Start trip" = "旅行を開始";
+"Locate" = "特定";
+"Pinned networks" = "固定ネットワーク";
+"Saved trips" = "保存済みの旅行";
+"No trips saved yet." = "まだ保存された旅行はありません。";
+"Secured" = "保護済み";
+"Distance walked" = "歩行距離";
+"You" = "あなた";
+"Recording" = "録画";
+"Start a trip and walk the area; each network is pinned at its strongest position." = "旅を始めてエリアを歩きましょう。各ネットワークは最も強い位置に固定されます。";
+"Location is used only while a trip is recording, stays on this Mac, and is never attached to the live scan or sent anywhere. macOS derives it from Wi-Fi, so expect street-level accuracy, not survey-grade." = "位置情報は旅行の記録中にのみ使用され、この Mac に留まり、ライブ スキャンに添付されたり、どこにも送信されたりすることはありません。 macOS は Wi-Fi から派生するため、測量レベルではなく街頭レベルの精度が期待されます。";
+"Idle. Nothing is recorded until you start a trip." = "アイドル。旅行を開始するまでは何も記録されません。";
+"Recording. Walk the area at a normal pace." = "録音中。通常のペースでそのエリアを歩きます。";
+"Trip %@" = "旅行 %@";
+"Stopped. %lld networks pinned." = "止まった。 %lld ネットワークが固定されました。";
+"Recording · %lld networks · %lld track points" = "録音 · %lld ネットワーク · %lld トラック ポイント";
+"Exported %lld networks." = "%lld ネットワークをエクスポートしました。";
+"Live actions" = "ライブアクション";
+"Allow MCP clients to act on the running app" = "MCP クライアントが実行中のアプリで動作できるようにする";
+"Off by default. When enabled, live actions are executed by the running app: a Wi-Fi scan, one bounded capture or a GPS tag on the newest survey sample. Requests stay on this Mac." = "デフォルトではオフです。有効にすると、実行中のアプリによってライブ アクション (Wi-Fi スキャン、1 つの制限付きキャプチャ、または最新の調査サンプルの GPS タグ) が実行されます。リクエストはこの Mac に留まります。";
+"System resolver" = "システムリゾルバ";
+"Revert to previous…" = "前に戻す…";
+"Use…" = "使用…";
+"Switch DNS resolver" = "スイッチ DNS レゾルバ";
+"Restore automatic DNS" = "自動復元 DNS";
+"Network service" = "ネットワークサービス";
+"Current" = "現在";
+"Restore DHCP" = "DHCPを復元";
+"Switch" = "スイッチ";
+"DNS is back on DHCP." = "DNS が DHCP に戻りました。";
+"DNS switched to %@ on %@." = "DNS は %@ で %@ に切り替わりました。";
+"DNS restored on %@." = "DNS が %@ に復元されました。";
+"LanFi has not changed DNS on this Mac, so there is nothing to revert." = "LanFi はこの Mac の DNS を変更していないため、元に戻すものはありません。";
+"Choose a network service first." = "最初にネットワーク サービスを選択します。";
+"Nothing to revert: LanFi did not change DNS on this Mac." = "元に戻すものはありません: LanFi は、この Mac の DNS を変更しませんでした。";
+"Authorization was cancelled; DNS was not changed." = "認可が取り消されました。 DNS は変更されませんでした。";
+"No network services were found." = "ネットワーク サービスが見つかりませんでした。";
+"The DNS change did not complete." = "DNS の変更は完了しませんでした。";
+"Choose at least one DNS server." = "少なくとも 1 つの DNS サーバーを選択してください。";
+"Use no more than three DNS servers." = "DNS サーバーは 3 つまで使用してください。";
+"Enter IP addresses, not host names." = "ホスト名ではなく、IP アドレスを入力します。";
+"Restore the DNS servers provided by DHCP." = "DHCP によって提供される DNS サーバーを復元します。";
+"Use %@ for every DNS query on %@." = "%@ に対するすべての DNS クエリには %@ を使用します。";
+"the previous setting" = "以前の設定";
+"macOS will ask for administrator authorization. The change persists across restarts; the DNS cache is flushed as part of it." = "macOS は管理者の承認を求めます。変更は再起動後も持続します。 DNS キャッシュはその一部としてフラッシュされます。";
+"Median time to resolve three names, three rounds each, through the system, Cloudflare, Google and Quad9 resolvers. Measuring is read-only; switching is a separate opt-in below and always asks for the current and the pending servers first." = "システム、Cloudflare、Google、Quad9 リゾルバーを介して 3 つの名前を解決するのにかかる時間の中央値 (それぞれ 3 ラウンド)。測定は読み取り専用です。切り替えは以下の個別のオプトインであり、常に最初に現在のサーバーと保留中のサーバーを要求します。";
+"Switching changes the DNS servers for the chosen network service, flushes the cache and asks macOS for administrator authorization. It is never automatic; Revert restores what was there before the change (DHCP when no manual servers were set)." = "切り替えると、選択したネットワーク サービスの DNS サーバーが変更され、キャッシュがフラッシュされ、macOS に管理者の承認が求められます。それは決して自動的なものではありません。 「元に戻す」は、変更前の内容を復元します (手動サーバーが設定されていない場合は DHCP)。";
+"Contacted domains" = "接続先ドメイン";
+"No domains attributed yet. Names come from a HAR opened on HTTP Traffic and from cached reverse DNS of the remote endpoints in the connection list; sampling runs while Process Traffic is on." = "まだドメインが帰属されていません。名前は、HTTP トラフィックで開かれた HAR と、接続リスト内のリモート エンドポイントのキャッシュされた逆方向 DNS から取得されます。サンプリングは、プロセス トラフィックがオンになっているときに実行されます。";
+"Only host names are stored. Paths, query strings, cookies and payload are never read, and LanFi's own connections are excluded." = "ホスト名のみが保存されます。パス、クエリ文字列、Cookie、ペイロードは決して読み取られず、LanFi 自身の接続は除外されます。";
+"Seven days of hourly byte totals per app, LanFi's own traffic excluded. Byte totals only; contacted hosts are attributed separately above, never from payload." = "LanFi 自身のトラフィックを除いた、アプリごとの 7 日間の 1 時間あたりのバイト合計。バイト合計のみ。接続されたホストは、ペイロードからではなく、上記で個別に属性付けされます。";
+"BLE beacons" = "BLEビーコン";
+"Scan for Beacons" = "ビーコンをスキャンする";
+"Stop Scan" = "スキャン停止";
+"iBeacon and Eddystone advertisements are decoded locally. Scanning is passive: LanFi never connects to or writes to the device." = "iBeacon および Eddystone アドバタイズメントはローカルでデコードされます。スキャンは受動的です: LanFi はデバイスに接続したり、デバイスに書き込んだりすることはありません。";
+"Router / NAS" = "ルーター/NAS";
+"Discover with SSDP" = "SSDP で検出する";
+"Discovering…" = "検出中…";
+"Router address" = "ルーターアドレス";
+"Community" = "コミュニティ";
+"Read SNMP" = "SNMPを読み取る";
+"Reading…" = "読み取り中…";
+"Read-only SNMP v2c GET of standard interface counters, plus one bounded SSDP discovery. The community is used for this request only and is never stored." = "標準インターフェイス カウンターの読み取り専用 SNMP v2c GET、および 1 つの制限付き SSDP 検出。コミュニティはこのリクエストにのみ使用され、保存されることはありません。";
+"Interferer classification" = "干渉源の分類";
+"No lobe rises 6 dB above the sweep median." = "スイープ中央値から 6 dB 上に上昇するローブはありません。";
+"Remote spectrum source" = "リモートスペクトルソース";
+"Fetch" = "取得";
+"Fetching…" = "取得中…";
+"Remote WLAN Pi / NetAlly URL…" = "リモート WLAN Pi / NetAlly URL…";
+"Deauthentication frames" = "認証解除フレーム";
+"Disassociation frames" = "関連付け解除フレーム";
+"EAPOL-Key frames" = "EAPOL-Keyフレーム";
+"Complete EAPOL handshakes" = "EAPOL ハンドシェイクを完了する";
+"live" = "ライブ";
+"All saved" = "すべて保存済み";
+"Not in range" = "範囲外です";
+"Weak security" = "弱いセキュリティ";
+"Visible, not saved" = "表示されますが、保存されません";
+"Saved" = "保存済み";
+"Access points" = "アクセスポイント";
+"Sort" = "並べ替え";
+"The network is open; traffic is not encrypted over the air." = "ネットワークはオープンです。トラフィックは無線で暗号化されません。";
+"WEP is cryptographically broken." = "WEP は暗号化が破られています。";
+"Legacy WPA should be replaced by WPA2/WPA3." = "従来の WPA は WPA2/WPA3 に置き換える必要があります。";
+"These networks are in range but have no saved entry. Join them in System Settings if they belong to you." = "これらのネットワークは範囲内にありますが、保存されたエントリがありません。自分のものである場合は、システム設定で参加させてください。";
+"Saved names come from System Settings; live fields come from the current scan. Passwords are never read." = "保存された名前はシステム設定から取得されます。ライブフィールドは現在のスキャンから取得されます。パスワードは決して読み取られません。";
+"Export Combined Report as PDF…" = "結合レポートを PDF としてエクスポート…";
+"Could not export the PDF" = "PDF をエクスポートできませんでした";
+"Wall material" = "壁の材質";
+"Drywall" = "石膏ボード";
+"Wood" = "木材";
+"Glass" = "ガラス";
+"Brick" = "レンガ";
+"Concrete" = "コンクリート";
+"Metal" = "金属";
+"Floor loss" = "フロア損失";
+"Start Loss Probe" = "損失プローブの開始";
+"Stop Loss Probe" = "ストップロスプローブ";
+"Measured roam impact" = "測定されたローミングの影響";
+"Probe off" = "プローブオフ";
+"Reconnect" = "再接続";
+"Roams measured" = "測定ローミング数";
+"Start the loss probe before a walk. It pings the gateway once a second and attaches loss and reconnect time to each BSSID change in this window." = "散歩の前に損失プローブを開始します。ゲートウェイに 1 秒に 1 回 ping を実行し、このウィンドウ内の各 BSSID 変更に損失時間と再接続時間を付加します。";
+"No default gateway was found, so a loss probe cannot run. Connect to a network with a router first." = "デフォルト ゲートウェイが見つからなかったため、損失プローブを実行できません。まずルーターを使ってネットワークに接続します。";
+"Measure" = "測定";
+"Run a speed test at the newest point" = "最新の時点で速度テストを実行する";
+"Point measured · %@ · %@" = "測定点 · %@ · %@";
+"Point measurement failed: %@" = "ポイント測定に失敗しました: %@";
+"Antenna" = "アンテナ";
+"Heading" = "見出し";
+"Apply antenna to all APs" = "すべての AP にアンテナを適用する";
+"Antenna applied to %lld APs." = "アンテナは %lld AP に適用されます。";
+"Omni" = "オムニ";
+"Directional 90°" = "指向性90°";
+"Panel 60°" = "パネル60°";
+"Calibrate from samples" = "サンプルから校正する";
+"Calibrate" = "校正する";
+"Calibration %+.0f dB · %lld points · ±%.0f dB" = "校正 %+.0f dB · %lld ポイント · ±%.0f dB";
+"No-coverage area" = "カバー範囲外エリア";
+"Cutout" = "切り抜き";
+"Finish Cutout" = "切り抜きを完了";
+"Clear Cutouts" = "切り抜きをクリア";
+"Click the corners of an area with no coverage (outside the building, a shaft), then Finish Cutout." = "カバレッジのないエリア (建物の外側、シャフト) のコーナーをクリックし、[カットアウトを終了] をクリックします。";
+"Cutout mode: click vertices, then Finish Cutout." = "カットアウト モード: 頂点をクリックし、[カットアウトを終了]をクリックします。";
+"Cutout added · %lld areas." = "カットアウト追加 · %lld エリア。";
+"No-coverage areas cleared." = "対象外エリアがクリアされました。";
+
+"Switch port lookup" = "スイッチポートのルックアップ";
+"Switch address" = "スイッチアドレス";
+"Read switch" = "スイッチを読み取る";
+"Reads the BRIDGE-MIB and Q-BRIDGE forwarding tables plus LLDP neighbours. Nothing is written to the switch." = "BRIDGE-MIB および Q-BRIDGE 転送テーブルと LLDP ネイバーを読み取ります。スイッチには何も書き込まれません。";
+"Looking for %@ (%@)" = "%@ (%@) を探しています";
+"Forwarding table" = "転送テーブル";
+"%lld ports · %lld VLANs" = "%lld ポート · %lld VLAN";
+"Learned on %@" = "%@ で学んだ";
+"Uplink: %@" = "アップリンク: %@";
+"Not in this switch's forwarding table. It may be behind another switch, on Wi-Fi, or silent right now." = "このスイッチの転送テーブルにはありません。別のスイッチの後ろ、Wi-Fi 上にあるか、現在は沈黙している可能性があります。";
+"This device has no MAC address, so it cannot be placed on a port." = "このデバイスには MAC アドレスがないため、ポートに配置できません。";
+"Only this device" = "この端末のみ";
+"Uplink" = "アップリンク";
+"VLAN" = "VLAN";
+"Locate on switch…" = "スイッチを見つけて…";
+"Trusted device" = "信頼済みデバイス";
+"Not verified yet" = "まだ検証されていません";
+"Trust" = "信頼";
+"Trust all devices" = "すべてのデバイスを信頼する";
+"%lld devices not yet trusted" = "%lld デバイスはまだ信頼されていません";
+"%lld known devices were not seen in this scan" = "%lld 既知のデバイスはこのスキャンでは検出されませんでした";
+"Kind · inferred" = "種類・推定";
+"Access point" = "アクセスポイント";
+"Phone / tablet" = "電話/タブレット";
+"Not in the forwarding table of %@. It may be behind another switch or silent right now." = "%@ の転送テーブルにありません。現在は別のスイッチの後ろにあるか、沈黙している可能性があります。";
+"Copy switch port" = "コピースイッチポート";
+"Trust this device" = "このデバイスを信頼します";
+"MAC address" = "MACアドレス";
+
+"Reliability" = "信頼性";
+"out of 100" = "100点中";
+"Good" = "良好";
+"Fair" = "普通";
+"Poor" = "不良";
+"Not enough data" = "データが不十分です";
+"Not enough data yet" = "まだ十分なデータがありません";
+"A verdict needs at least %lld samples over %@; this window has %lld." = "判定には、%@ を超える少なくとも %lld サンプルが必要です。このウィンドウには %lld があります。";
+"Weak signal for %lld%% of samples" = "%lld%% サンプルの弱い信号";
+"No disconnects, failed roams or weak stretches in this window." = "このウィンドウでは、切断、ローミングの失敗、または弱いストレッチはありません。";
+"%lld samples over %@" = "%@ 上の %lld サンプル";
+"Disconnections" = "断線";
+"Roaming failures" = "ローミングの失敗";
+"Weak-signal transitions" = "弱い信号の遷移";
+"Deauth bursts" = "認証解除バースト";
+"Security changes" = "セキュリティの変更";
+"Channel changes" = "チャンネル変更";
+"Gateway MAC changes" = "ゲートウェイ MAC の変更";
+"DNS mismatches" = "DNS の不一致";
+"VPN drops" = "VPN のドロップ";
+"Possible VPN leaks" = "VPN 漏洩の可能性";
+"%lld of 100 · %lld samples over %@ · average %lld dBm" = "100 件中 %lld · %@ にわたる %lld サンプル · 平均 %lld dBm";
+"Not enough data: %lld samples over %@." = "データが不十分です: %@ を超える %lld サンプル。";
+
+"Location access is off" = "位置情報へのアクセスがオフになっています";
+"macOS only reveals Wi-Fi network names (SSIDs) and access point identifiers (BSSIDs) to apps with Location Services. LanFi uses it for scanning and for GPS-tagged survey points, and nothing leaves this Mac." = "macOS は、位置情報サービスを使用するアプリに Wi-Fi ネットワーク名 (SSID) とアクセス ポイント識別子 (BSSID) のみを公開します。 LanFi はスキャンと GPS タグ付き調査ポイントに使用し、この Mac からは何も残りません。";
+"Access was denied in System Settings. Turn LanFi on under Privacy & Security → Location Services, then check again." = "システム設定でアクセスが拒否されました。 [プライバシーとセキュリティ] → [位置情報サービス] で LanFi をオンにし、再度確認します。";
+"Used by" = "使用者";
+"Wi-Fi analyzer and scan table" = "Wi-Fi アナライザーとスキャン テーブル";
+"Wi-Fi Monitor and its alerts" = "Wi-Fi モニターとそのアラート";
+"Roaming test" = "ローミングテスト";
+"Site survey and GPS points" = "現地調査とGPSポイント";
+"Menu bar signal" = "メニューバー信号";
+"Without it scans still run, but names and vendor identification stay hidden and monitor events are less specific." = "これを使用しない場合でもスキャンは実行されますが、名前とベンダー ID は隠されたままになり、監視イベントの具体性が低くなります。";
+"Continue without" = "続行";
+"Location access is off — Wi-Fi names may stay hidden." = "位置情報へのアクセスがオフになっています — Wi-Fi 名は非表示のままになる可能性があります。";
+
+"Capture on all sensors" = "すべてのセンサーでキャプチャ";
+"Runs one tcpdump per sensor and merges the captures into a single pcapng with one interface per sensor, so Wireshark shows which radio saw each frame." = "センサーごとに 1 つの tcpdump を実行し、センサーごとに 1 つのインターフェイスを持つ単一の pcapng にキャプチャをマージします。そのため、Wireshark は、どの無線が各フレームを受信したかを示します。";
+"Monitor mode / radiotap" = "モニターモード/ラジオタップ";
+"Sensors" = "センサー";
+"Merged %lld frames from %lld sensors." = "%lld センサーからの %lld フレームをマージしました。";
+"No sensor produced a capture. See the failures below." = "センサーがキャプチャを生成しませんでした。以下の失敗例を参照してください。";
+"Sensors that failed" = "故障したセンサー";
+"Start capture" = "キャプチャの開始";
+"Capture on all…" = "すべてをキャプチャ…";
+"Capture from every saved sensor and merge the files into one pcapng." = "保存されているすべてのセンサーからキャプチャし、ファイルを 1 つの pcapng にマージします。";
+"Captured link type %lld, not 802.11. Turn monitor mode on, or pick the monitor interface." = "キャプチャされたリンク タイプは %lld、802.11 ではありません。モニター モードをオンにするか、モニター インターフェイスを選択します。";
+"Reveal" = "Finderに表示";
+
+"Registration and location for one target, on one page." = "1 つのターゲットの登録と位置が 1 ページに表示されます。";
+"Domain, host or IP address" = "ドメイン、ホストまたはIPアドレス";
+"Worth a look" = "一見の価値あり";
+"Everything looks fine: online, stable signal and no leaks." = "すべてが正常に見えます。オンライン、安定した信号、リークはありません。";
+"No internet" = "インターネットなし";
+"The router answers but nothing beyond it does." = "ルーターは応答しますが、それ以上の応答はありません。";
+"Sign-in page waiting" = "サインインページ待機中";
+"This network asks you to sign in before it works." = "このネットワークは、機能する前にサインインするように求められます。";
+"VPN leak" = "VPN 漏洩";
+"Traffic escapes the tunnel while the VPN is up." = "VPN が稼働している間、トラフィックはトンネルを抜けます。";
+"DNS answers differ" = "DNS の答えは異なります";
+"A public resolver disagrees with this network's DNS." = "パブリック リゾルバーがこのネットワークの DNS に同意しません。";
+"Weak Wi-Fi signal" = "Wi-Fi 信号が弱い";
+"Move closer to the access point for a stable link." = "リンクを安定させるには、アクセス ポイントに近づけます。";
+"This network is not protected" = "このネットワークは保護されていません";
+"Traffic is not encrypted over the air on this network." = "このネットワークではトラフィックは無線で暗号化されません。";
+"Network names are hidden" = "ネットワーク名は非表示になります";
+"macOS needs Location access before LanFi can show SSIDs and channels." = "LanFi が SSID とチャネルを表示できるようにするには、macOS が位置情報にアクセスする必要があります。";
+"Excellent signal" = "優れた信号";
+"Good signal" = "良好な信号";
+"Fair signal" = "公正な信号";
+"Weak signal" = "弱い信号";
+"Known networks" = "既知のネットワーク";
+"%lld saved" = "%lld 保存しました";
+"%lld in range" = "%lld 範囲内です";
+"%lld weak security" = "%lld セキュリティが弱い";
+"%lld visible, not saved" = "%lld は表示されますが、保存されません";
+"Passwords are never read." = "パスワードは決して読み取られません。";
+"GPS map" = "GPSマップ";
+"Zoom out" = "ズームアウト";
+"Zoom in" = "ズームイン";
+"Reset view" = "ビューをリセット";
+"Drag the plan to move it; pinch or use these buttons to zoom" = "計画をドラッグして移動します。ピンチまたはこれらのボタンを使用してズームします";
+
+"seen by %@" = "%@ によって見られました";
+"Deauth seen by: %@" = "死を見た人: %@";
+"Seen by sensor: %@" = "センサーで認識: %@";
+"No deauth frames from this BSSID" = "この BSSID からの認証解除フレームはありません";
+"Delete" = "削除";
+"Dismiss" = "閉じる";
+"Reload" = "再読み込み";
+"Select a network" = "ネットワークを選択してください";
+"Open in Wireshark" = "Wiresharkで開く";
+"Capture security" = "キャプチャのセキュリティ";
+"Management frames" = "管理フレーム";
+"Clients…" = "クライアント…";
+"Capture…" = "捕獲…";
+"No saved networks" = "保存されたネットワークはありません";
+"Pick a saved network to see its details." = "保存されているネットワークを選択すると、その詳細が表示されます。";
+"Copy SSID" = "SSIDをコピー";
+"Copy IP address" = "IPアドレスをコピーする";
+"Copy MAC address" = "MACアドレスをコピー";
+"Share" = "共有";
+"Show" = "表示";
+"Forget" = "忘れる";
+"Keep" = "保持";
+"Group" = "グループ";
+"Metric" = "メトリック";
+"Label" = "ラベル";
+"Lookup" = "ルックアップ";
+"Host or IP" = "ホストまたはIP";
+
+"Scan now" = "今すぐスキャン";
+
+"Accept all as known" = "すべてを既知のものとして受け入れる";
+"Add rule" = "ルールの追加";
+"After start delay" = "開始遅延後";
+"Airtime" = "占有時間";
+"Alias" = "エイリアス";
+"All bands" = "すべてのバンド";
+"All hosts" = "すべてのホスト";
+"All statuses" = "すべてのステータス";
+"Allow Location Access" = "位置情報へのアクセスを許可する";
+"Allow Notifications" = "通知を許可する";
+"Appearance" = "外観";
+"Automatic (DHCP)" = "自動 (DHCP)";
+"Average down" = "平均ダウン";
+"Balanced" = "バランス";
+"Base URL" = "ベース URL";
+"Basic rates" = "基本レート";
+"Beacon interval" = "ビーコン間隔";
+"Both" = "両方";
+"By app" = "アプリ別";
+"By application" = "用途別";
+"By process" = "プロセス別";
+"By socket" = "ソケット別";
+"Capabilities" = "能力";
+"Capture 10 seconds" = "10秒間キャプチャ";
+"Center frequency" = "中心周波数";
+"Channel change" = "チャンネル変更";
+"Check latency" = "レイテンシーを確認する";
+"Check throughput" = "スループットを確認する";
+"Clear all filters" = "すべてのフィルターをクリア";
+"Clear capture" = "クリアキャプチャ";
+"Client Analytics" = "クライアント分析";
+"Compact" = "コンパクト";
+"Comparison" = "比較";
+"Congested channel" = "混雑したチャンネル";
+"Connected network" = "接続されたネットワーク";
+"Controllers" = "コントローラー";
+"Copy details" = "詳細をコピーする";
+"Copy link" = "リンクをコピー";
+"Copy name" = "名前をコピーする";
+"Copy row" = "行をコピー";
+"Create Plan" = "計画の作成";
+"Critical" = "致命的";
+"Current location" = "現在地";
+"Custom command" = "カスタムコマンド";
+"Dark" = "ダーク";
+"Data & privacy" = "データとプライバシー";
+"Data frames" = "データフレーム";
+"Delete filter" = "フィルタの削除";
+"Disconnect" = "切断する";
+"Disconnected" = "切断されました";
+"Dismiss message" = "メッセージを閉じる";
+"Documentation" = "ドキュメント";
+"Domain or IP" = "ドメインまたはIP";
+"Duplicate beacon" = "ビーコンの重複";
+"Enterprise" = "企業";
+"Failed" = "失敗した";
+"Finished" = "終了した";
+"Forget device" = "デバイスを忘れる";
+"Format" = "形式";
+"Frequency" = "周波数";
+
+"Add this band's channels to the list" = "このバンドのチャンネルをリストに追加します";
+"Adds -I -y IEEE802_11_RADIO. Disable if the driver rejects monitor mode." = "-I -y IEEE802_11_RADIO を追加します。ドライバーがモニターモードを拒否する場合は無効にします。";
+"All channels, or e.g. 1,6,11" = "すべてのチャンネル、またはたとえば1、6、11";
+"Analyze capture" = "キャプチャを分析する";
+"Cancel trigger" = "トリガーのキャンセル";
+"File size" = "ファイルサイズ";
+"Hop every" = "ホップごと";
+"Install Wireshark to watch frames live; the capture still writes a file." = "フレームをライブで視聴するには、Wireshark をインストールします。キャプチャは引き続きファイルを書き込みます。";
+"Keep full frames" = "フルフレームを維持する";
+"Monitor mode hops across channels. One channel pins the interface; a longer list is tuned by LanFi while it captures, staying on each channel for the dwell below." = "モニターモードはチャネル間をホップします。 1 つのチャネルはインターフェイスを固定します。より長いリストは、キャプチャ中に LanFi によって調整され、以下の滞留の間各チャネルに留まります。";
+"New capture" = "新しいキャプチャ";
+"No delay" = "遅延なし";
+"Open capture in Wireshark when finished" = "終了したら Wireshark でキャプチャを開きます";
+"Single file" = "単一ファイル";
+"Start delay" = "開始遅延";
+"Start immediately" = "すぐに開始";
+"Stream into Wireshark while capturing" = "キャプチャ中に Wireshark にストリーミングします";
+"Target BSSID" = "ターゲット BSSID";
+"Trigger" = "トリガー";
+"Truncates data-frame payloads after the capture; management and control frames stay whole, so IE decoding is unaffected." = "キャプチャ後にデータ フレーム ペイロードを切り詰めます。管理フレームと制御フレームはそのまま残るため、IE デコードは影響を受けません。";
+"When BSSID appears" = "BSSIDが表示された場合";
+"Wireshark opens a live capture that follows the file as tcpdump writes it. No packet data leaves this Mac." = "Wireshark は、tcpdump が書き込むファイルに続くライブ キャプチャを開きます。この Mac から出るパケット データはありません。";
+"e.g. type mgt subtype beacon" = "例えばタイプ管理サブタイプ ビーコン";
+"macOS requires administrator authorization for BPF. LanFi does not install a privileged helper or store credentials. Built-in Apple Wi-Fi adapters often expose monitor mode but deliver zero frames; use an external monitor-capable adapter, or use Data → Export PCAP (Synthetic Beacons) for offline analysis." = "macOS には BPF の管理者権限が必要です。 LanFi は、特権ヘルパーやストア資格情報をインストールしません。組み込みの Apple Wi-Fi アダプタは多くの場合、モニタ モードを公開しますが、フレームを配信しません。外部モニター対応アダプターを使用するか、オフライン分析のためにデータ → PCAP (合成ビーコン) のエクスポートを使用します。";
+"Analyze Capture…" = "キャプチャを分析…";
+"Custom Interval..." = "カスタム間隔...";
+"Export scan results" = "スキャン結果をエクスポートする";
+"Hardware Spectrum…" = "ハードウェアスペクトラム…";
+"Pause auto-scan" = "自動スキャンを一時停止する";
+"Refresh interval" = "リフレッシュ間隔";
+"Resume auto-scan" = "自動スキャンを再開する";
+"Scan Interval:" = "スキャン間隔:";
+"Scan Mode & Channel Plan…" = "スキャンモードとチャンネルプラン…";
+"Scan interface" = "スキャンインターフェース";
+"Scan interface. Pick any Wi-Fi adapter macOS exposes." = "スキャンインターフェイス。 macOS が公開する Wi-Fi アダプターを選択します。";
+"Scan mode" = "スキャンモード";
+"Scan mode: active, passive or directed" = "スキャンモード: アクティブ、パッシブ、またはダイレクト";
+"Scan settings" = "スキャン設定";
+"Settings & Monitoring Control" = "設定と監視制御";
+"Spectrum, capture analysis and remote sensors" = "スペクトル、キャプチャ分析、リモートセンサー";
+"Wi-Fi Tools" = "Wi-Fi ツール";
+"AP does not advertise channel utilization (BSS Load)." = "AP はチャネル使用率 (BSS 負荷) をアドバタイズしません。";
+"Channel utilization history" = "チャネル使用履歴";
+"Collecting samples…" = "サンプルを集めています…";
+"No issues detected" = "問題は検出されませんでした";
+"Signal / noise / SNR" = "信号/ノイズ/SNR";
+"Signal, noise and SNR history" = "信号、ノイズ、SNR の履歴";
+"Radio, security, roaming, spectrum, network format and vendor capabilities are decoded separately." = "無線、セキュリティ、ローミング、スペクトル、ネットワーク形式、ベンダーの機能は個別にデコードされます。";
+"Copy All IEs" = "すべての IE をコピー";
+"Copy information element" = "情報要素をコピーする";
+"Decoded fields" = "デコードされたフィールド";
+"Export all fields CSV…" = "すべてのフィールドをエクスポート CSV…";
+"Filter fields" = "フィルターフィールド";
+"No networks in this scan" = "このスキャンにはネットワークがありません";
+"Run a scan, then open the catalogue again." = "スキャンを実行して、カタログを再度開きます。";
+"Values LanFi decoded from the beacon but does not show in the table. Search one and add it as a column; the column id is the stable field key." = "ビーコンからデコードされた値 LanFi ですが、表には表示されません。 1 つを検索し、列として追加します。列 ID は安定したフィールド キーです。";
+"Link IDs present, no per-link BSSID in the captured IE." = "リンク ID は存在しますが、キャプチャされた IE にはリンクごとの BSSID はありません。";
+"No Multi-Link element for this BSSID. Capture a Wi-Fi 7 beacon to see link sets." = "この BSSID にはマルチリンク要素がありません。 Wi-Fi 7 ビーコンをキャプチャして、リンク セットを確認します。";
+"Wi-Fi 7 / MLO" = "Wi-Fi 7 / MLO";
+
+"Check for updates automatically" = "アップデートを自動的にチェックする";
+"Colour-blind friendly palette" = "色覚異常者に優しいパレット";
+"Copy Homebrew Command" = "自作コマンドのコピー";
+"Counters are sampled every 2 s, and every 30 s while LanFi is in the background." = "LanFi がバックグラウンドにある間、カウンターは 2 秒ごと、および 30 秒ごとにサンプリングされます。";
+"Ethernet and Wi-Fi" = "イーサネットとWi-Fi";
+"Export Settings…" = "設定をエクスポート…";
+"Export failed: %@" = "エクスポートに失敗しました: %@";
+"Export menu in toolbar" = "ツールバーのエクスポートメニュー";
+"Help & support" = "ヘルプとサポート";
+"Icon + graph" = "アイコン+グラフ";
+"Icon + graph + number" = "アイコン + グラフ + 数字";
+"Icon + number" = "アイコン + 番号";
+"Icon only" = "アイコンのみ";
+"Import Settings…" = "設定をインポート…";
+"Import failed: %@" = "インポートに失敗しました: %@";
+"Launch LanFi at login" = "ログイン時に LanFi を起動する";
+"Light" = "ライト";
+"Manual launch" = "手動起動";
+"Menu bar" = "メニューバー";
+"No update check yet" = "更新チェックはまだ行われていません";
+"Open Application Support" = "オープンアプリケーションのサポート";
+"Open Crash Logs" = "クラッシュログを開く";
+"Palette preview" = "パレットのプレビュー";
+"Palette preview: good, fair, poor" = "パレットのプレビュー: 良い、普通、悪い";
+"Release Notes" = "リリースノート";
+"Row density applies to every table and list immediately." = "行密度はすべてのテーブルとリストに即座に適用されます。";
+"Search field in toolbar" = "ツールバーの検索フィールド";
+"Settings exported." = "設定がエクスポートされました。";
+"Settings imported." = "設定がインポートされました。";
+"Show channel occupancy" = "チャンネル占有率を表示";
+"Show channel recommendations" = "チャンネルのおすすめを表示する";
+"Show security audit" = "セキュリティ監査を表示する";
+"Start scanning on launch" = "起動時にスキャンを開始する";
+"Starts at login" = "ログイン時に開始";
+"Startup" = "起動";
+"Table rows" = "テーブル行";
+"The help window covers the toolkit, LAN Scanner, Device Shelf, surveys, MCP and keyboard shortcuts." = "ヘルプ ウィンドウには、ツールキット、LAN スキャナ、デバイス シェルフ、アンケート、MCP、およびキーボード ショートカットが含まれています。";
+"Theme" = "テーマ";
+"Throughput unit" = "スループットユニット";
+"Turn Wi-Fi off while Ethernet is connected" = "Ethernet接続中はWi-Fiをオフにする";
+"Updates" = "アップデート";
+"Updates are signed with Sparkle and delivered from GitHub Releases. This build is ad-hoc signed, so on first launch use right-click → Open." = "アップデートは Sparkle で署名され、GitHub Releases から配信されます。このビルドはアドホック署名されているため、最初の起動時に右クリック→開くを使用します。";
+"Uses blue, amber and magenta instead of red and green for status and quality." = "ステータスと品質を高めるために、赤と緑の代わりに青、琥珀、マゼンタを使用します。";
+"bit/s" = "ビット/秒";
+"byte/s" = "バイト/秒";
+"Export the shelf" = "シェルフをエクスポートする";
+"Forget this device?" = "このデバイスを忘れましたか?";
+"Magic packet sent to %@" = "マジック パケットが %@ に送信されました";
+"Name this device" = "このデバイスに名前を付けます";
+"Purchased" = "購入済み";
+"QR label" = "QRラベル";
+"QR labels (PDF)…" = "QRラベル(PDF)…";
+"Rename…" = "名前を変更…";
+"Save PNG…" = "PNG を保存…";
+"Select a device with an asset tag." = "資産タグのあるデバイスを選択します。";
+"The code holds the asset tag, not the MAC address. Any Mac with LanFi opens this device from the shelf." = "コードには、MAC アドレスではなく、資産タグが保持されます。 LanFi を持つ Mac は、シェルフからこのデバイスを開きます。";
+"The name survives rescans and DHCP address changes." = "名前は再スキャンや DHCP アドレスの変更後も残ります。";
+"Wake" = "ウェイク";
+"Wake on LAN" = "ウェイクオンLAN";
+"Warranty ends" = "保証期間終了";
+"Which devices the shelf lists" = "シェルフにリストされるデバイス";
+"expired" = "期限切れ";
+"today" = "今日";
+
+"Analyze HTTP traffic" = "HTTP トラフィックを分析する";
+"CSV…" = "CSV…";
+"Cached" = "キャッシュされた";
+"Copy cURL" = "cURLをコピー";
+"Export a HAR file from Safari or Chrome DevTools, Proxyman, Charles or Rockxy, then open it here. LanFi analyzes the recording; it does not proxy or decrypt traffic itself." = "Safari または Chrome DevTools、Proxyman、Charles、または Rockxy から HAR ファイルをエクスポートし、ここで開きます。 LanFi は録音を分析します。トラフィック自体をプロキシしたり復号化したりすることはありません。";
+"Filter URL, method or MIME type" = "フィルター URL、メソッドまたは MIME タイプ";
+"Markdown Report…" = "マークダウンレポート…";
+"Masks Authorization, cookie and token values in exports, the inspector and copied cURL commands. The loaded capture is unchanged." = "認可、エクスポート内の cookie およびトークンの値、インスペクター、およびコピーされた cURL コマンドをマスクします。ロードされたキャプチャは変更されません。";
+"No phase timings in this entry." = "このエントリにはフェーズ タイミングはありません。";
+"Nothing captured" = "何も捕捉されませんでした";
+"Open HAR…" = "HAR を開く…";
+"Reading the HAR archive…" = "HAR アーカイブを読んでいます…";
+"Redact credentials" = "認証情報を編集する";
+"Requests" = "リクエスト";
+"Select a request" = "リクエストを選択してください";
+"Slowest phase" = "最も遅いフェーズ";
+"This HAR archive has no requests." = "この HAR アーカイブにはリクエストがありません。";
+"p95" = "p95";
+"A rule marks sockets; terminating them ends the owning processes." = "ルールはソケットをマークします。それらを終了すると、所有プロセスが終了します。";
+"Copy group" = "グループをコピー";
+"Copy socket" = "ソケットをコピー";
+"Create a block rule from this row" = "この行からブロック ルールを作成します";
+"Custom rule…" = "カスタムルール…";
+"Filter by process, address or PID" = "プロセス、アドレス、または PID によるフィルター";
+"Include listening sockets" = "リスニングソケットを含める";
+"Loading…" = "読み込み中…";
+"Matches a block rule" = "ブロックルールに一致します";
+"No TCP connections were returned. lsof can hide other users' sockets without root; this screen never asks for a password." = "TCP 接続は返されませんでした。 lsof は root なしで他のユーザーのソケットを隠すことができます。この画面ではパスワードを要求されることはありません。";
+"Note (optional)" = "注記 (オプション)";
+"Terminate" = "終了";
+"Terminate matches" = "試合を終了する";
+"Terminate the process owning this row" = "この行を所有するプロセスを終了します";
+"A rule marks processes; terminating them ends the process." = "ルールはプロセスをマークします。それらを終了するとプロセスが終了します。";
+"Enable process traffic" = "プロセストラフィックを有効にする";
+"Expand or collapse every group" = "グループごとに展開または折りたたむ";
+"Filter by process or PID" = "プロセスまたは PID によるフィルター";
+"LanFi runs Apple's read-only nettop about once every ten seconds and keeps only process names, PIDs and byte deltas in memory. Nothing is uploaded, stored or used to identify traffic." = "LanFi は、Apple の読み取り専用ネットトップを約 10 秒に 1 回実行し、プロセス名、PID、バイト デルタのみをメモリに保持します。トラフィックを識別するためにアップロード、保存、または使用されるものは何もありません。";
+"Per-process traffic is opt-in" = "プロセスごとのトラフィックはオプトインです";
+"Terminate this process" = "このプロセスを終了します";
+"You can turn this off at any time; rates disappear immediately." = "これはいつでもオフにできます。レートはすぐに消えます。";
+"Every SSID currently in range advertises one consistent security level, and no BSSID pair looks like a weaker copy. This checks beacons only — it cannot see a twin that is not beaconing yet." = "現在範囲内にあるすべての SSID は 1 つの一貫したセキュリティ レベルをアドバタイズしており、より弱いコピーのように見える BSSID ペアはありません。これはビーコンのみをチェックします。まだビーコンを発信していないツインは確認できません。";
+"Evil twin: the same SSID is advertised with a lower security class (open or WEP) than another BSSID of that SSID, and the weaker radio is not an inferred co-located radio of the stronger one. Downgrade: the same pattern with WPA/WPA2. Randomized BSSID: a locally administered address next to registered hardware addresses for one SSID. Deauth: a captured burst from the Wi-Fi Monitor." = "邪悪な双子: 同じ SSID が、その SSID の別の BSSID よりも低いセキュリティ クラス (オープンまたは WEP) でアドバタイズされ、弱い無線は、強い無線の推定された同じ場所にある無線ではありません。ダウングレード：WPA/WPA2と同じパターン。ランダム化された BSSID: 1 つの SSID の登録済みハードウェア アドレスの隣にローカルに管理されるアドレス。停止: Wi-Fi モニターからキャプチャされたバースト。";
+"Heuristics over the current beacon scan: SSID groups that mix security levels, and BSSIDs with randomized addresses next to registered ones." = "現在のビーコン スキャンに関するヒューリスティック: セキュリティ レベルを混合する SSID グループ、および登録されたアドレスの隣にランダム化されたアドレスを持つ BSSID。";
+"Known APs" = "既知のAP";
+"New" = "新しい";
+"No access point outside the baseline. The first scan of a place becomes the baseline; reset it when you move to a different site." = "ベースラインの外にアクセス ポイントはありません。場所の最初のスキャンがベースラインになります。別のサイトに移動するときはリセットしてください。";
+"No deauthentication burst recorded. macOS gives normal apps no passive deauth feed, so this appears only after a packet capture (Capture tab → Analyze capture)." = "認証解除バーストは記録されませんでした。 macOS は通常のアプリにパッシブ認証解除フィードを提供しないため、これはパケット キャプチャ ([キャプチャ] タブ → [キャプチャの分析]) の後にのみ表示されます。";
+"No twin or downgrade signatures in this scan" = "このスキャンにはツインまたはダウングレードの署名はありません";
+"Open Capture" = "キャプチャを開く";
+"Reset baseline" = "ベースラインをリセット";
+"SSIDs" = "SSID";
+"SSIDs with alerts" = "アラートのある SSID";
+"These are heuristics, not proof. LanFi never frames, injects or deauthenticates; confirm a suspected twin against your controller's AP list." = "これらは経験則であり、証拠ではありません。 LanFi はフレーム化、挿入、または認証解除を行いません。コントローラの AP リストと照らし合わせて、疑わしい双子を確認します。";
+"Warnings" = "警告";
+"Export GPX track" = "GPXトラックのエクスポート";
+"Export GPX…" = "GPX をエクスポート…";
+"GPX walks and GPS-tagged samples on one map. macOS location is approximate; use it for orientation, not certification." = "GPX ウォークと GPS タグ付きサンプルを 1 つのマップ上に表示します。 macOS 位置はおおよその位置です。認定ではなくオリエンテーションに使用してください。";
+"Import GPX track" = "GPX トラックをインポートする";
+"Import GPX…" = "GPXをインポート…";
+"Imported %lld points." = "%lld ポイントをインポートしました。";
+"Load Sample Walk" = "サンプルウォークのロード";
+"Loaded a sample walk with %lld points." = "%lld ポイントを含むサンプル ウォークをロードしました。";
+"Locate Me" = "私を探して";
+"No track points found in that file." = "そのファイル内にトラック ポイントが見つかりません。";
+"Request the current location first." = "まず現在地をリクエストします。";
+"Survey map" = "測量図";
+"Tag Last Sample" = "最後のサンプルにタグを付ける";
+"Tagged the newest sample with the current position." = "最新のサンプルに現在の位置をタグ付けします。";
+
+"Sockets to include and the listener watch" = "含めるソケットとリスナーの監視";
+
+"802.11 protection mode: how legacy and modern clients are kept from colliding (RTS/CTS or CTS-to-self)." = "802.11 保護モード: 従来のクライアントと最新のクライアントの衝突を防ぐ方法 (RTS/CTS または CTS-to-self)。";
+"802.11r fast roaming. PMF (Protected Management Frames, 802.11w) is shown in Security and Annotations." = "802.11r 高速ローミング。 PMF (保護された管理フレーム、802.11w) は、「セキュリティと注釈」に示されています。";
+"Airtime the SSID's beacons take from the channel. A dash means the network advertises no SSID." = "SSID のビーコンがチャネルから取得する通信時間。ダッシュは、ネットワークが SSID をアドバタイズしないことを意味します。";
+"BSS Load: the percentage of time the access point reports the channel as busy." = "BSS 負荷: アクセス ポイントがチャネルをビジーとして報告する時間の割合。";
+"Centre frequency of the whole channel in MHz. Useful for wide 80/160 MHz channels." = "MHzのチャンネル全体の中心周波数。ワイド 80/160 MHz チャネルに便利です。";
+"Data rate used for Beacon frames, in Mbit/s." = "ビーコン フレームに使用されるデータ レート (Mbit/s 単位)。";
+"Highest Wi-Fi generation (PHY) the network advertises." = "ネットワークがアドバタイズする最高の Wi-Fi 世代 (PHY)。";
+"How long the network has been visible in this session." = "このセッションでネットワークが表示されていた時間。";
+"How many scans in this session have seen the network." = "このセッションでネットワークを検出したスキャンの数。";
+"How often the network announces itself (target beacon transmission time), in milliseconds." = "ネットワークが自身をアナウンスする頻度 (ターゲット ビーコン送信時間) (ミリ秒単位)。";
+"LanFi's 0–100 quality score from signal, noise, congestion, channel load and security." = "LanFi の信号、ノイズ、混雑、チャネル負荷、セキュリティからの 0 ～ 100 の品質スコア。";
+"LanFi's congestion estimate: nearby networks sharing the same channels, weighted by signal." = "LanFi の混雑推定: 同じチャネルを共有する近くのネットワーク。信号によって重み付けされます。";
+"Legacy 802.11b" = "レガシー 802.11b";
+"Mode advertised inside the beacon, which can differ from the operating mode." = "ビーコン内でアドバタイズされるモード。動作モードとは異なる場合があります。";
+"Number of information elements in the beacon or probe response." = "ビーコンまたはプローブ応答内の情報要素の数。";
+"Primary channel number. 5 GHz channels 52–144 are DFS: radar shares them, so they may be quieter but less predictable." = "プライマリチャンネル番号。 5 GHz チャネル 52 ～ 144 は DFS です。レーダーがそれらを共有しているため、静かになる可能性がありますが、予測しにくくなります。";
+"Punctured subchannels in a wide channel: the access point avoids the marked parts of the band." = "幅の広いチャネルでサブチャネルがパンクした場合: アクセス ポイントは、帯域のマークされた部分を回避します。";
+"Received signal strength (RSSI) in dBm, or percent. Closer to 0 is stronger; −67 dBm is a good video call." = "受信信号強度 (RSSI) (dBm)、またはパーセント。 0 に近いほど強くなります。 −67 dBm は良いビデオ通話です。";
+"SSID Overhead" = "SSIDオーバーヘッド";
+"Seconds since the network was last heard, refreshed on every scan." = "ネットワークが最後に受信されてからの秒数。スキャンごとに更新されます。";
+"Share of airtime this network spends on beacons alone. Higher means more overhead for everyone." = "このネットワークがビーコンのみに費やす通信時間の割合。値が高いほど、全員にとってオーバーヘッドが大きくなります。";
+"Signal-to-noise ratio in dB: signal minus noise. 25 dB or more is healthy." = "dB の S/N 比: 信号からノイズを引いたもの。 25 dB 以上が健全です。";
+"Spatial streams the access point advertises. More streams mean more theoretical throughput." = "アクセス ポイントがアドバタイズする空間ストリーム。ストリームが多いほど、理論上のスループットが高くなります。";
+"Total length of the advertised information elements in bytes." = "アドバタイズされた情報要素のバイト単位の合計長。";
+"When the network was last heard. Relative under a day, absolute after that." = "ネットワークが最後に聞こえたとき。 1 日以内は相対的、それ以降は絶対的です。";
+"When this session first saw the network." = "このセッションで初めてネットワークを見たとき。";
+"Wi-Fi generations the network supports: Wi-Fi 4 (802.11n) through Wi-Fi 7 (802.11be)." = "ネットワークがサポートする Wi-Fi 世代: Wi-Fi 4 (802.11n) ～ Wi-Fi 7 (802.11be)。";
+"Yes when every advertised basic rate is an 802.11b rate (1/2/5.5/11 Mbit/s). One such device slows the whole channel." = "アドバタイズされるすべての基本レートが 802.11b レート (1/2/5.5/11 Mbit/s) の場合は、はい。このようなデバイスの 1 つにより、チャネル全体が遅くなります。";
+"Yes when the channel is 80 MHz or wider. Wide channels are faster but collide more." = "チャンネルが 80 MHz 以上の場合は可能です。幅の広いチャネルは高速ですが、衝突が多くなります。";
+"6 GHz minimum rate" = "6 GHz 最低レート";
+"6 GHz width" = "6 GHz幅";
+"AP MLD address" = "AP MLD アドレス";
+"Beacon airtime" = "ビーコン占有時間";
+"Beacon rate" = "ビーコンレート";
+"Country IE channels" = "各国の IE チャネル";
+"DFS channel" = "DFS チャネル";
+"Fast transition" = "素早い移行";
+"IE count" = "IE数";
+"IE total length" = "IE全長";
+"Links" = "リンク";
+"Max basic rate" = "最大基本レート";
+"Max rate" = "最大レート";
+"Min basic rate" = "最低基本レート";
+"Min rate" = "最低レート";
+"Multi-Link" = "マルチリンク";
+"PMF required" = "PMF が必要です";
+"Power mode" = "パワーモード";
+"Preferred scanning channel" = "優先スキャンチャンネル";
+"Protection mode" = "保護モード";
+"Radio" = "無線";
+"Rates estimated" = "推定レート";
+"WPS enabled" = "WPSが有効になっている";
+"WPS model" = "WPSモデル";
+"WPS state" = "WPS状態";
+"6 GHz power mode is labelled per access point: LPI indoors, SP only where an AFC allows it." = "6 GHz 電力モードはアクセス ポイントごとにラベル付けされます。屋内では LPI、AFC が許可する場合のみ SP。";
+"A dwell under 110 ms can miss a beacon: access points send one every 102.4 ms by default." = "110 ミリ秒未満の滞留ではビーコンを見逃す可能性があります。デフォルトでは、アクセス ポイントは 102.4 ミリ秒ごとにビーコンを送信します。";
+"Apple N1 hardware cannot hop channels reliably, so this run listens on one channel. Use Directed mode to pick a different channel." = "Apple N1 ハードウェアはチャネルを確実にホップできないため、この実行は 1 つのチャネルでリッスンします。別のチャンネルを選択するには、ダイレクト モードを使用します。";
+"Limited" = "限定";
+"Listen on every supported channel in monitor mode. Slower, and finds beacon-only and non-PSC 6 GHz access points." = "サポートされているすべてのチャンネルをモニター モードで視聴できます。速度が遅くなり、ビーコン専用および非 PSC 6 GHz アクセス ポイントが検出されます。";
+"Listening…" = "リスニング…";
+"No Wi-Fi interface was found." = "Wi-Fi インターフェイスが見つかりませんでした。";
+"No Wi-Fi interface was found. Turn Wi-Fi on, then reopen this sheet." = "Wi-Fi インターフェイスが見つかりませんでした。 Wi-Fi をオンにして、このシートを再度開きます。";
+"No channels planned" = "チャンネルの予定はありません";
+"Passive listening on the channels you choose. Best for checking one 6 GHz channel without a full sweep." = "選択したチャンネルでパッシブリスニング。フルスイープを行わずに 1 つの 6 GHz チャネルをチェックするのに最適です。";
+"Reading captured beacons…" = "捕捉されたビーコンを読み取り中…";
+"Select at least one channel to listen on." = "聞くチャンネルを少なくとも 1 つ選択してください。";
+"Starting monitor capture…" = "モニターキャプチャを開始しています…";
+"This Mac uses Apple's N1 Wi-Fi chip, which cannot switch channels reliably for third-party apps. A full passive sweep would skip channels, so LanFi listens on a single channel per run. Use Directed mode to check a specific 6 GHz channel." = "この Mac は、Apple の N1 Wi-Fi チップを使用していますが、サードパーティ製アプリのチャンネルを確実に切り替えることができません。完全なパッシブ スイープではチャネルがスキップされるため、LanFi は実行ごとに 1 つのチャネルでリッスンします。特定の 6 GHz チャネルをチェックするには、ダイレクト モードを使用します。";
+"Unavailable" = "利用不可";
+"macOS scans the channels it supports. Fast, but standard-power 6 GHz and beacon-only networks can be missed." = "macOS は、サポートするチャネルをスキャンします。高速ですが、標準出力の 6 GHz およびビーコン専用ネットワークは見逃される可能性があります。";
+
+"6–9 hex digits, e.g. 001122 or 00:11:22. Overrides apply after the next scan." = "6 ～ 9 の 16 進数、例: 001122 または 00:11:22。オーバーライドは次のスキャン後に適用されます。";
+"Acme Corp." = "アクメ株式会社";
+"Clear Diagnostics History" = "診断履歴をクリアする";
+"Connected channel changes" = "接続チャンネルの変更";
+"Crash logs are local-only and included in the diagnostics bundle. LanFi has no telemetry." = "クラッシュ ログはローカルのみであり、診断バンドルに含まれています。 LanFi にはテレメトリがありません。";
+"Export Diagnostics Bundle…" = "診断バンドルをエクスポート…";
+"No diagnostics report yet." = "まだ診断レポートはありません。";
+"Open Crash Logs Folder" = "クラッシュログフォルダーを開く";
+"Open Location Services" = "オープンロケーションサービス";
+"Open networks visible" = "オープンネットワークを可視化";
+"Prefix" = "プレフィックス";
+"Remove OUI override" = "OUI オーバーライドを削除";
+"Required for SSID/BSSID" = "SSID/BSSID には必須";
+"Scan automatically on launch" = "起動時に自動的にスキャン";
+"Slow scans in background and Low Power Mode" = "バックグラウンドおよび低電力モードでのスキャンが遅い";
+"Weak signal alert triggers at −75 dBm for the connected network. Alerts update on each scan." = "接続されたネットワークに対して、弱信号アラートが -75 dBm でトリガーされます。アラートはスキャンごとに更新されます。";
+"A · before" = "あ・前";
+"B · after" = "B・後";
+"Delete B" = "Bを削除";
+"Export diff CSV…" = "差分 CSV をエクスポート…";
+"No structural difference: same BSSIDs, channels, widths and security." = "構造上の違いはありません。BSSID、チャネル、幅、セキュリティは同じです。";
+"Pick two different snapshots to see the difference." = "2 つの異なるスナップショットを選択して違いを確認します。";
+"Save current scan" = "現在のスキャンを保存する";
+"Scan snapshots" = "スキャンスナップショット";
+"Snapshot name" = "スナップショット名";
+"Take one before a change and one after it — an AP firmware update, a channel move, a new mesh node. Each snapshot stores BSSID, SSID, band, channel, width, security, signal and vendor." = "変更前と変更後、つまり AP ファームウェアの更新、チャネルの移動、新しいメッシュ ノードを 1 つ取り上げます。各スナップショットには、BSSID、SSID、帯域、チャネル、幅、セキュリティ、信号、ベンダーが保存されます。";
+"Two snapshots are needed to compare" = "比較するには 2 つのスナップショットが必要です";
+"Compare Snapshots…" = "スナップショットを比較…";
+"Could not export the report" = "レポートをエクスポートできませんでした";
+"Decoded Field Catalogue…" = "デコードされたフィールドカタログ…";
+"Export CSV (All Decoded Fields)…" = "CSV (デコードされたすべてのフィールド) をエクスポート…";
+"Export Combined Report…" = "結合レポートをエクスポート…";
+"Import Scan from URL…" = "URL からスキャンをインポート…";
+"Keyboard Shortcuts" = "キーボードショートカット";
+"Monitor" = "モニター";
+"Save Scan Snapshot…" = "スキャンスナップショットを保存…";
+"Search Networks…" = "ネットワークを検索…";
+"Show All Bands" = "すべてのバンドを表示";
+"Show Monitor" = "モニターを表示する";
+
+"AP cannot handle all stations" = "AP はすべてのステーションを処理できない";
+"Class 2 frame from unauthenticated station" = "未認証ステーションからのクラス 2 フレーム";
+"Class 3 frame from unassociated station" = "関連していないステーションからのクラス 3 フレーム";
+"Deauthentication burst" = "認証解除バースト";
+"Deauthentication frames observed" = "認証解除フレームが観察されました";
+"Disassociated because the AP is busy" = "AP がビジーのためアソシエーションを解除しました";
+"Group key handshake timeout" = "グループキーハンドシェイクのタイムアウト";
+"Handshake element mismatch" = "ハンドシェイク要素の不一致";
+"Inactivity" = "非アクティブ";
+"Invalid AKMP" = "無効な AKMP";
+"Invalid group cipher" = "無効なグループ暗号";
+"Invalid pairwise cipher" = "無効なペアごとの暗号";
+"PMKID in capture" = "キャプチャ内の PMKID";
+"Possible beacon flood" = "ビーコンフラッドの可能性";
+"Previous authentication no longer valid" = "以前の認証は無効になりました";
+"Reason %d" = "理由 %d";
+"Station is leaving the network" = "ステーションがネットワークから離脱しています";
+"Station is not authenticated" = "ステーションが認証されていません";
+"Station left" = "ステーション離脱";
+"Unspecified" = "不特定";
+"unknown SSID" = "不明なSSID";
+"Legacy WPA" = "レガシー WPA";
+"OWE" = "OWE";
+"Possible evil twin" = "邪悪な双子の可能性";
+"Randomized BSSID" = "ランダム化BSSID";
+"Security downgrade" = "セキュリティ低下";
+"This BSSID uses a locally administered (randomized) address while the same SSID is also advertised from registered hardware addresses. Infrastructure normally uses burned-in addresses; a randomized copy can be a hotspot or a spoofing tool." = "この BSSID はローカルに管理される (ランダムな) アドレスを使用しますが、同じ SSID も登録されたハードウェア アドレスからアドバタイズされます。インフラストラクチャは通常、焼き付けられたアドレスを使用します。ランダム化されたコピーは、ホットスポットまたはスプーフィング ツールになる可能性があります。";
+"WEP" = "WEP";
+"WPA2" = "WPA2";
+"WPA3" = "WPA3";
+"Connected network signal history" = "接続されたネットワーク信号の履歴";
+"Connected samples…" = "接続されたサンプル…";
+"Monitor alerts" = "モニターアラート";
+"No peer samples yet." = "ピアサンプルはまだありません。";
+"No samples yet" = "まだサンプルはありません";
+"No transitions recorded yet." = "トランジションはまだ記録されていません。";
+"Not enough history for the previous window." = "前のウィンドウの履歴が不十分です。";
+"This removes every sample and event. It cannot be undone." = "これにより、すべてのサンプルとイベントが削除されます。元に戻すことはできません。";
+"Visible networks" = "見えるネットワーク";
+"Visible networks…" = "可視ネットワーク…";
+"Wi-Fi Monitor" = "Wi-Fi モニター";
+"%.1f m from the left wall, %.1f m from the top" = "左の壁から %.1f m、上から %.1f m";
+"Active survey" = "アクティブな調査";
+"Click that spot on the plan in Survey mode to record the next sample." = "調査モードで計画上のその場所をクリックして、次のサンプルを記録します。";
+"Every cell has at least one sample. Export the report." = "すべてのセルには少なくとも 1 つのサンプルがあります。レポートをエクスポートします。";
+"No gaps left for this floor." = "このフロアには隙間はありません。";
+"Plan" = "プラン";
+"Run the planner to see the suggested number and positions of access points for this floor." = "プランナーを実行して、このフロアに推奨されるアクセス ポイントの数と位置を確認します。";
+"Size the space, choose a target, get an AP layout, then track the active walk-through." = "スペースのサイズを決定し、ターゲットを選択し、AP レイアウトを取得して、アクティブなウォークスルーを追跡します。";
+"Suggest AP layout" = "AP レイアウトの提案";
+"Survey planning" = "調査計画";
+"Target RSSI" = "ターゲット RSSI";
+
+"Local or remote port" = "ローカルまたはリモートポート";
+"Matches a port on either endpoint." = "いずれかのエンドポイントのポートと一致します。";
+"Matches one process instance." = "1 つのプロセス インスタンスと一致します。";
+"Matches the app name owning the socket." = "ソケットを所有するアプリ名と一致します。";
+"Matches the executable name, including helpers." = "ヘルパーを含む実行可能ファイル名と一致します。";
+"Matches the remote address." = "リモートアドレスと一致します。";
+"Matches the socket owner." = "ソケットの所有者と一致します。";
+"Process ID" = "プロセスID";
+"Process name" = "プロセス名";
+"Remote host" = "リモートホスト";
+"Deauth burst" = "認証解除バースト";
+"Enable quiet hours" = "静かな時間を有効にする";
+"LanFi asks macOS for permission only when you press the button below. Notifications stay local and are never sent to a server." = "LanFi は、下のボタンを押したときのみ macOS に許可を求めます。通知はローカルに留まり、サーバーに送信されることはありません。";
+"Minimum interval" = "最小間隔";
+"New access point since baseline" = "ベースライン以降の新しいアクセス ポイント";
+"Overnight ranges are supported, for example 22:00 to 07:00." = "夜間の範囲（22:00 ～ 07:00 など）がサポートされています。";
+"Roaming between access points" = "アクセスポイント間のローミング";
+"Roaming failure" = "ローミングの失敗";
+"Create QR Code…" = "QRコードを作成…";
+"Create QR…" = "QRを作成…";
+"Create a QR code for guests. You type the password; LanFi does not read the saved one and never stores it." = "ゲスト用のQRコードを作成します。パスワードを入力します。 LanFi は保存されたものを読み取らず、保存しません。";
+"Guest QR code" = "ゲスト用QRコード";
+"Join a network in System Settings and reload. LanFi lists saved names only and cannot show or export their passwords." = "システム設定でネットワークに参加し、リロードします。 LanFi は保存された名前のみをリストし、パスワードを表示またはエクスポートすることはできません。";
+"QR generation failed" = "QR生成に失敗しました";
+"Scanning joins the network without typing the password." = "スキャンすると、パスワードを入力せずにネットワークに参加します。";
+"System Settings still remembers it, but no beacon with this SSID is in the current scan. Move closer, enable the radio, or reload." = "システム設定はまだそれを記憶していますが、現在のスキャンにはこの SSID を持つビーコンはありません。近づくか、無線を有効にするか、リロードしてください。";
+"The password is only used to build this code. LanFi does not store it and cannot read the saved password from System Settings." = "パスワードはこのコードを構築するためにのみ使用されます。 LanFi はパスワードを保存せず、システム設定から保存されたパスワードを読み取ることができません。";
+"This network is not visible right now" = "このネットワークは現在表示されません";
+"A native Wi-Fi analyzer for this Mac" = "この Mac のネイティブ Wi-Fi アナライザー";
+"Every nearby network, decoded" = "近くにあるすべてのネットワークをデコード";
+"No accounts, no telemetry" = "アカウントもテレメトリもありません";
+"Scanning uses public CoreWLAN APIs. Nothing leaves this Mac; annotations, sessions and surveys are stored locally." = "スキャンにはパブリック CoreWLAN API を使用します。この Mac からは何も残りません。注釈、セッション、アンケートはローカルに保存されます。";
+"Signal, channel and width, security, congestion and an all-band overview. Select a row for the decoded beacon details." = "信号、チャネルと幅、セキュリティ、混雑、および全帯域の概要。デコードされたビーコンの詳細の行を選択します。";
+"Start scanning" = "スキャンを開始する";
+"Welcome to LanFi" = "LanFi へようこそ";
+"Why macOS asks for Location" = "macOS が位置情報を要求する理由";
+"You can change this later in System Settings → Privacy & Security." = "これは、後で「システム設定」→「プライバシーとセキュリティ」で変更できます。";
+"macOS only reveals network names (SSIDs) and access point identifiers (BSSIDs) to apps with Location Services. Without it LanFi still shows signal and channels, but names stay hidden." = "macOS は、位置情報サービスを使用するアプリにネットワーク名 (SSID) とアクセス ポイント識別子 (BSSID) のみを公開します。これがない場合でも、LanFi は信号とチャンネルを表示しますが、名前は非表示のままです。";
+"Hardware spectrum trace" = "ハードウェアスペクトルトレース";
+"Import CSV Trace…" = "CSV トレースをインポート…";
+"Max Hold" = "マックスホールド";
+"No hardware spectrum source connected" = "ハードウェア スペクトル ソースが接続されていません";
+"No serial ports found" = "シリアルポートが見つかりません";
+"RF Explorer: choose the serial port from the Source menu to start a live sweep." = "RF Explorer: [ソース] メニューからシリアル ポートを選択して、ライブ スイープを開始します。";
+"RF Explorer: no USB-serial port found. Connect the device — it appears as /dev/cu.usbserial-* — then pick it from the Source menu." = "RF エクスプローラー: USB シリアル ポートが見つかりません。デバイスを接続し (/dev/cu.usbserial-* として表示されます)、[ソース] メニューからデバイスを選択します。";
+"Wi-Spy status: refresh" = "Wi-Spy ステータス: 更新";
+"Edit custom filters…" = "カスタムフィルターを編集…";
+"Enable more columns to filter by them." = "より多くの列を有効にしてフィルタリングします。";
+"Filter by channel, security, vendor and more" = "チャネル、セキュリティ、ベンダーなどによるフィルタリング";
+"Group networks" = "ネットワークをグループ化";
+"Manage…" = "管理…";
+"Minimum signal" = "最小信号";
+"Quick Filters" = "クイックフィルター";
+"Saved filter rules" = "保存されたフィルタールール";
+"Filter query" = "フィルタークエリ";
+"Type field:value conditions joined with AND/OR; parentheses group them. Example: band:5G AND rssi:>-60" = "型フィールド:AND/OR で結合された値の条件。括弧でグループ化します。例: バンド:5G および RSSI:>-60";
+"Save query as a filter" = "クエリをフィルターとして保存する";
+"Only a query with one connective can be saved as rows." = "行として保存できるのは、接続詞が 1 つあるクエリのみです。";
+"Unknown filter field “%@” at character %ld" = "文字 %ld の不明なフィルター フィールド「%@」";
+"Missing value for “%@” at character %ld" = "文字 %ld に「%@」の値がありません";
+"Unexpected “%@” at character %ld" = "文字 %ld で予期しない「%@」";
+"Expected a condition at character %ld" = "文字 %ld に条件が必要です";
+"Unbalanced parenthesis at character %ld" = "文字 %ld のアンバランスな括弧";
+"Visible networks / networks in the scan" = "可視ネットワーク / スキャン内のネットワーク";
+
+"Save the visible scan under a name, then compare two of them. A is the older scan, B the newer one." = "表示されているスキャンを名前を付けて保存し、それらの 2 つを比較します。 A は古いスキャン、B は新しいスキャンです。";
+
+"HTTP Traffic" = "HTTP トラフィック";
+
+"Known Networks" = "既知のネットワーク";
+
+"Per-AP client load, captured clients and probe patterns." = "AP ごとのクライアント負荷、キャプチャされたクライアント、およびプローブ パターン。";
+
+"Per-process receive and send rates from nettop." = "ネットトップからのプロセスごとの送受信速度。";
+
+"Roaming Test" = "ローミングテスト";
+
+"Security Watch" = "セキュリティウォッチ";
+
+"TCP connections and the processes that own them." = "TCP 接続とそれらを所有するプロセス。";
+
+"The same screen as Visual Traceroute." = "Visual Tracerouteと同じ画面です。";
+
+"EAPOL handshakes, PMKIDs and management-frame disruption" = "EAPOL ハンドシェイク、PMKID、および管理フレームの中断";
+
+"Filter SSID/BSSID" = "フィルター SSID/BSSID";
+
+"No EAPOL or management anomalies in this capture." = "このキャプチャには EAPOL や管理の異常はありません。";
+
+"No beacons, deauth or disassociation frames counted." = "ビーコン、認証解除、または関連付け解除フレームはカウントされません。";
+
+"Open in Wireshark…" = "Wiresharkでオープン…";
+
+"Security…" = "安全…";
+
+"Join a Wi-Fi network to see its roaming capabilities and BSSID transitions." = "Wi-Fi ネットワークに参加して、そのローミング機能と BSSID の移行を確認します。";
+
+"No BSSID changes in the window yet. Start a walk test and move around the coverage area." = "ウィンドウにはまだ BSSID の変更はありません。歩行テストを開始し、カバーエリア内を移動します。";
+
+"No connected network" = "ネットワークが接続されていません";
+
+"No roam events recorded by the Wi-Fi Monitor yet." = "Wi-Fi モニターによって記録されたローミング イベントはまだありません。";
+
+"Start Walk Test" = "歩行テストを開始する";
+
+"The client is on a reasonable BSSID for this signal level." = "クライアントは、この信号レベルでは妥当な BSSID にあります。";
+
+"Use all history" = "すべての履歴を使用する";
+
+"Without 802.11k/v the client scans on its own and decides when to roam; without 802.11r the handshake is repeated on every move." = "802.11k/v を使用しない場合、クライアントは独自にスキャンを行い、いつローミングするかを決定します。 802.11r を使用しない場合、ハンドシェイクは移動ごとに繰り返されます。";
+
+"Active mode is the analyzer's normal background scan; nothing else to start." = "アクティブ モードは、アナライザーの通常のバックグラウンド スキャンです。他に始めることは何もありません。";
+
+"Capture needs one administrator authorization, like the Capture tab. Nothing is installed." = "キャプチャには、[キャプチャ] タブなどの管理者権限が 1 つ必要です。何もインストールされていません。";
+
+"Dwell" = "ドウェル";
+
+"One beacon interval is 102.4 ms. Longer dwell catches every access point but makes the sweep slower." = "1 つのビーコン間隔は 102.4 ミリ秒です。滞留時間を長くすると、すべてのアクセス ポイントを捕捉できますが、スイープが遅くなります。";
+
+"Passive listening finds the 6 GHz and beacon-only access points macOS active scans skip." = "パッシブ リスニングにより、6 GHz とビーコン専用アクセス ポイント macOS が検出され、アクティブ スキャンがスキップされます。";
+
+"Select 5 GHz" = "選択 5 GHz";
+
+"Select 6 GHz" = "選択 6 GHz";
+
+"The monitor capture ends with its timer, then the frames are read." = "モニターのキャプチャはタイマーで終了し、フレームが読み取られます。";
+
+"LanFi scans automatically every few seconds. Refresh now if you expected results already." = "LanFi は数秒ごとに自動的にスキャンします。すでに結果を期待している場合は、今すぐ更新してください。";
+
+"Move closer to an access point and refresh the scan." = "アクセス ポイントに近づいて、スキャンを更新します。";
+
+"No Wi-Fi hardware" = "Wi-Fi ハードウェアなし";
+
+"Scan failed" = "スキャンに失敗しました";
+
+"The newest scan is older than expected, so the table may not match what is in the air right now." = "最新のスキャンは予想よりも古いため、テーブルは現在公開されているものと一致しない可能性があります。";
+
+"The scan stopped updating" = "スキャンの更新が停止しました";
+
+"macOS did not report a Wi-Fi interface. Check that this Mac has Wi-Fi and that the radio is on." = "macOS は Wi-Fi インターフェイスを報告しませんでした。この Mac に Wi-Fi があり、無線がオンになっていることを確認します。";
+
+"macOS hides SSIDs and BSSIDs from apps without Location Services. Other scan data still works." = "macOS は、位置情報サービスを使用しないアプリから SSID と BSSID を非表示にします。他のスキャンデータは引き続き機能します。";
+
+"A passive scan is already running." = "パッシブ スキャンはすでに実行されています。";
+
+"Active mode uses the normal CoreWLAN scan." = "アクティブ モードでは、通常の CoreWLAN スキャンが使用されます。";
+
+"Administrator authorization was cancelled." = "管理者権限が取り消されました。";
+
+"Monitor capture failed." = "モニターのキャプチャに失敗しました。";
+
+"No beacon frames were decoded. Another app may hold the interface in monitor mode." = "ビーコン フレームはデコードされませんでした。別のアプリがインターフェイスをモニター モードで保持している可能性があります。";
+
+"The channel plan is empty." = "チャンネルプランが空です。";
+
+"The monitor capture wrote no frames. Check that Wi-Fi is on and the interface supports monitor mode." = "モニター キャプチャはフレームを書き込みませんでした。 Wi-Fi がオンであり、インターフェイスがモニター モードをサポートしていることを確認します。";
+
+"Wi-Fi interface not found." = "Wi-Fi インターフェイスが見つかりません。";
+
+"Captive portal check" = "キャプティブポータルチェック";
+
+"Client error (4xx)" = "クライアントエラー (4xx)";
+
+"Failed / blocked" = "失敗/ブロックされました";
+
+"No \"log\" object found — this is not a HAR archive." = "「ログ」オブジェクトが見つかりません。これは HAR アーカイブではありません。";
+
+"Redirect (3xx)" = "リダイレクト (3xx)";
+
+"Server error (5xx)" = "サーバーエラー(5xx)";
+
+"Success (2xx)" = "成功 (2xx)";
+
+"The file is not a HAR object." = "ファイルは HAR オブジェクトではありません。";
+
+"Click a bar to select that network and show it in the inspector. The legend under the chart repeats these marks." = "バーをクリックしてそのネットワークを選択し、インスペクタに表示します。チャートの下の凡例はこれらのマークを繰り返しています。";
+
+"Each band has its own frequency axis. A bar is one access point: it starts at the access point's channel, is as wide as the channel it occupies, and its height is signal strength." = "各帯域には独自の周波数軸があります。バーは 1 つのアクセス ポイントです。バーはアクセス ポイントのチャネルから始まり、幅はアクセス ポイントが占有するチャネルと同じで、高さが信号強度になります。";
+
+"Every nearby access point drawn on its own band." = "近くにあるすべてのアクセス ポイントは、独自のバンド上に描画されます。";
+
+"Explain this chart" = "このチャートを説明してください";
+
+"Reading the All Bands chart" = "全バンドチャートを読む";
+
+"What is this?" = "これは何ですか？";
+
+"What this chart shows" = "このグラフが示していること";
+
+"Alias for all selected" = "選択したすべてのエイリアス";
+
+"Bulk annotation" = "一括注釈";
+
+"Channel recommendation" = "チャンネルのおすすめ";
+
+"DFS channel — verify router/region support" = "DFS チャネル - ルーター/リージョンのサポートを確認する";
+
+"Keep current channel" = "現在のチャンネルを維持する";
+
+"Notes for all selected" = "選択したすべてのメモ";
+
+"PSC channel — active scans probe it, so 6 GHz clients find it" = "PSC チャネル - アクティブなスキャンがそれを調査するため、6 つの GHz クライアントがそれを検出します";
+
+"Location allowed" = "許可される場所";
+
+"Location denied — enable it in Settings" = "位置情報が拒否されました - 設定で有効にします";
+
+"Location failed" = "位置情報に失敗しました";
+
+"Location is temporarily unavailable" = "位置情報が一時的に利用できません";
+
+"Location not requested" = "場所は要求されていません";
+
+"Waiting for location permission" = "位置情報の許可を待っています";
+
+"±%.0f m accuracy" = "±%.0f m精度";
+
+"New Blank Plan" = "新しい空の計画";
+
+"Off by default. Turn it on to judge sampled points against your own thresholds; the PDF and HTML report then carry the verdict." = "デフォルトではオフです。オンにすると、サンプリングされたポイントを独自のしきい値と比較して判断できます。その後、PDF レポートと HTML レポートに評決が伝えられます。";
+
+"Record points to see a verdict." = "評決を見るためにポイントを記録します。";
+
+"Remove survey point" = "測量点を削除する";
+
+"Validate against requirement" = "要件に照らして検証する";
+
+"· red ring = fails requirement" = "· 赤いリング = 要件に失敗します";
+
+"Discover…" = "発見する…";
+
+"No client count in BSS Load." = "BSS ロードにクライアント数がありません。";
+
+"No iBeacon / proximity beacon advertised by this BSSID." = "この BSSID によってアドバタイズされる iBeacon / 近接ビーコンはありません。";
+
+"Per-client MAC list requires a monitor-mode capture or AP telemetry; CoreWLAN does not expose it." = "クライアントごとの MAC リストには、モニター モード キャプチャまたは AP テレメトリが必要です。 CoreWLAN はこれを公開しません。";
+
+"Proximity beacon" = "近接ビーコン";
+
+"No other radios of this access point were inferred. LanFi merges radios only when an unnamed AP shares vendor, model and IE fingerprint across bands, and even then only one radio per band." = "このアクセス ポイントの他の無線は推測されませんでした。 LanFi は、名前のない AP がバンド間でベンダー、モデル、IE フィンガープリントを共有し、その場合でも帯域ごとに 1 つの無線のみを共有する場合にのみ無線をマージします。";
+
+"Nothing in this beacon limits discovery: no hidden SSID and no regulatory or scanning-channel caveat." = "このビーコンには、発見を制限するものは何もありません。隠れた SSID も、規制やスキャン チャネルに関する警告もありません。";
+
+"Same access point (inferred)" = "同じアクセスポイント（推定）";
+
+"Select this radio" = "このラジオを選択してください";
+
+"Why it may be hard to see" = "見にくい理由";
+
+"Align Text" = "テキストの配置";
+
+"Auto Size All Columns" = "すべての列の自動サイズ設定";
+
+"Auto Size Column" = "列の自動サイズ設定";
+
+"Hide Column" = "列を非表示にする";
+
+"Pin Column" = "列を固定";
+
+"Rename Column" = "列の名前を変更";
+
+"Combined HTML" = "統合HTML";
+
+"Enable scheduled reports" = "スケジュールされたレポートを有効にする";
+
+"Reports write the current scan (CSV/PDF) or the combined handover report (HTML with the latest survey, speed history and monitor events) while LanFi is running. macOS does not run this timer when the app is closed." = "LanFi の実行中に、レポートには現在のスキャン (CSV/PDF) または複合ハンドオーバー レポート (最新の調査、速度履歴、およびモニター イベントを含む HTML) が書き込まれます。 macOS は、アプリが閉じているときはこのタイマーを実行しません。";
+
+"Save settings" = "設定を保存";
+
+"Write report now" = "今すぐレポートを書く";
+
+"Add a UniFi or Meraki controller account." = "UniFi または Meraki コントローラー アカウントを追加します。";
+
+"Add controller" = "コントローラーの追加";
+
+"Controller account" = "コントローラーアカウント";
+
+"Delete controller account" = "コントローラーアカウントを削除する";
+
+"Fetch APs" = "APの取得";
+
+"LanFi does not start at login." = "ログイン時に LanFi が起動しません。";
+
+"LanFi starts when you log in." = "ログインするとLanFiが始まります。";
+
+"The login item is unavailable for this build." = "ログイン項目はこのビルドでは使用できません。";
+
+"Unknown login-item state." = "不明なログイン項目の状態。";
+
+"Waiting for approval in System Settings → General → Login Items." = "システム設定→一般→ログイン項目で承認を待っています。";
+
+"Channel changed" = "チャンネルが変更されました";
+
+"New access point" = "新しいアクセスポイント";
+
+"Roamed" = "ローミング済み";
+
+"Security changed" = "セキュリティが変更されました";
+
+"Low Power Indoor (LPI)" = "屋内低電力 (LPI)";
+
+"Other regulatory mode" = "その他の規制モード";
+
+"Standard Power (SP)" = "標準パワー(SP)";
+
+"Very Low Power (VLP)" = "超低電力 (VLP)";
+
+"Hidden network name" = "隠しネットワーク名";
+
+"Missing a 6 GHz network? macOS active scans probe only the preferred scanning channels (PSC). Switch the scan mode to Passive or Directed to listen on every 6 GHz channel." = "6 GHz ネットワークが見つかりませんか? macOS アクティブ スキャンは、優先スキャン チャネル (PSC) のみをプローブします。スキャン モードをパッシブまたはダイレクトに切り替えて、6 つの GHz チャネルごとにリッスンします。";
+
+"Not a preferred scanning channel" = "優先スキャン チャネルではありません";
+
+"This access point does not broadcast an SSID. Scans still report its BSSID, channel and security." = "このアクセス ポイントは SSID をブロードキャストしません。スキャンでは引き続き BSSID、チャネル、セキュリティが報告されます。";
+
+"Ad-hoc signed build · notarization requires an Apple Developer account" = "アドホック署名ビルド・公証には Apple 開発者アカウントが必要です";
+
+"Native macOS Wi‑Fi diagnostician" = "ネイティブ macOS Wi‑Fi 診断者";
+
+"Releases" = "リリース";
+
+"© 2025–2026 zheltukheen and LanFi contributors" = "© 2025–2026 zheltukheen および LanFi 寄稿者";
+
+"History mode" = "履歴モード";
+
+"Leave full screen" = "全画面表示のままにする";
+
+"Open history in a window" = "履歴をウィンドウで開く";
+
+"Signal history" = "信号履歴";
+
+"solid signal · dashed noise" = "実線信号・破線ノイズ";
+
+"Blank plan created · %.0f × %.0f m. Draw walls and click to sample." = "作成された空の計画 · %.0f × %.0f m。壁を描画し、クリックしてサンプルします。";
+
+"GPS track · %lld points · %.0f m." = "GPS トラック · %lld ポイント · %.0f m。";
+
+"Last sample tagged with the current location." = "現在の場所がタグ付けされた最後のサンプル。";
+
+"Planned %lld access points." = "計画された %lld アクセス ポイント。";
+
+"A single AP reaches far at this target — verify with a walk-through." = "単一の AP がこのターゲットまで到達します。ウォークスルーで確認してください。";
+
+"Coverage is below 90%; add an AP or lower the target." = "カバレッジは 90% 未満です。 AP を追加するか、ターゲットを下げます。";
+
+"Free-space radius %.1f m at %d dBm target." = "%d dBm ターゲットの自由空間半径 %.1f m。";
+
+"Walls, floors and furniture reduce coverage; add walls to refine." = "壁、床、家具によってカバー範囲が狭まります。壁を追加して洗練させます。";
+
+"Stop Recording" = "録音を停止する";
+
+"Save Recording…" = "録音を保存…";
+
+"Open Recording…" = "録画を開く…";
+
+"Live" = "ライブ";
+
+"Pause replay" = "リプレイを一時停止する";
+
+"Replay at the recorded cadence" = "記録されたリズムで再生する";
+
+"Could not write the recording: %@" = "録音を書き込めませんでした: %@";
+
+"Could not read the recording: %@" = "記録を読み取れませんでした: %@";
+
+"The recording file is empty." = "録音ファイルが空です。";
+
+"The recording is truncated or not a LanFi spectrum recording." = "録音が切り詰められているか、LanFi スペクトル録音ではありません。";
+
+"The recording was written by a newer version (format %lld)." = "録音は新しいバージョン (形式 %lld) で書き込まれました。";
+
+"The recording contains a frame that cannot be replayed." = "録画には再生できないフレームが含まれています。";
+
+"Not observed for %@ — LanFi was closed or the Mac slept." = "%@ では観察されません — LanFi が閉じられているか、Mac がスリープ状態です。";
+
+"Only %lld%% of this window was observed; a verdict needs more continuous recording." = "このウィンドウの %lld%% のみが観察されました。評決にはさらに継続的な記録が必要です。";
+
+"not observed for %@" = "%@ では観察されません";
+
+"· measured scale" = "・計測スケール";
+
+"File count" = "ファイル数";
+
+"Keep every part" = "すべての部分を保管してください";
+
+"Ring of %lld files" = "%lld ファイルのリング";
+
+"With a ring, tcpdump overwrites the oldest part instead of filling the disk. LanFi reorders the ring back into capture order on merge." = "リングを使用すると、tcpdump はディスクを埋めるのではなく、最も古い部分を上書きします。 LanFi は、マージ時にリングをキャプチャ順に並べ替えます。";
+
+"Use the default" = "デフォルトを使用する";
+
+"Metal deck" = "メタルデッキ";
+
+"slab %@ dB" = "スラブ %@ dB";
+
+"slab default" = "スラブ既定";
+
+"Loss through this floor's slab, used by the 3D coverage prediction" = "3D カバレッジ予測で使用される、この床のスラブを通る損失";
+
+"Wi-Fi Calling" = "Wi-Fi通話";
+
+"Resolve the carrier's ePDG to explain why calls will not start on Wi-Fi." = "通信事業者の ePDG を解決して、Wi-Fi で通話が開始されない理由を説明します。";
+
+"Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested." = "このネットワークが通信事業者の ePDG (Wi-Fi Calling が接続するゲートウェイ) を解決するかどうかを確認します。ブロックされたルックアップは通常、スプリット ホライズン DNS、VPN、またはファイアウォールです。通話品質はテストされていません。";
+
+"Custom MCC / MNC" = "カスタムMCC/MNC";
+
+"MCC" = "MCC";
+
+"MNC" = "MNC";
+
+"MCC is three digits, MNC two or three." = "MCC は 3 桁、MNC は 2 桁または 3 桁です。";
+
+"Carrier" = "キャリア";
+
+"Check ePDG" = "ePDGを確認する";
+
+"The name resolves, so the DNS half of Wi-Fi Calling is in place. The carrier can still block IKEv2 on UDP 500/4500." = "名前が解決されるため、Wi-Fi 呼び出しの半分の DNS が配置されます。通信事業者は引き続き UDP 500/4500 で IKEv2 をブロックできます。";
+
+"Names follow 3GPP TS 23.003: epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org, with the MNC zero-padded to three digits. Nothing is sent to the carrier beyond a DNS lookup." = "名前は 3GPP TS 23.003: epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org に従い、MNC は 3 桁にゼロ埋めされます。 DNS ルックアップを超えて通信事業者には何も送信されません。";
+
+"No ePDG name resolved on this network." = "このネットワーク上では解決された ePDG 名がありません。";
+
+"Custom carrier" = "カスタムキャリア";
+
+"The lookup timed out." = "ルックアップがタイムアウトしました。";
+
+"The lookup did not run." = "ルックアップは実行されませんでした。";
+
+"%lld ms" = "%lld ミリ秒";
+
+"The lookup failed." = "検索に失敗しました。";
+
+"Tokens: %N network, %C channel, %W width, %B band, %S signal, %Q quality, %T throughput, %L latency, %R route latency. %% for a literal percent. Leave empty to use the metric above." = "トークン: %N ネットワーク、%C チャネル、%W 幅、%B 帯域、%S 信号、%Q 品質、%T スループット、%L 遅延、%R ルート遅延。 %% は文字通りのパーセントです。上記のメトリクスを使用するには、空のままにしておきます。";
+
+"Unknown token(s): " = "不明なトークン:";
+
+"Export waterfall…" = "ウォーターフォールをエクスポート…";
+
+"Save the whole recording as one PNG, newest sweep at the top" = "録画全体を 1 つの PNG として保存し、最新のスイープを上部に表示します";
+
+"The recording has no frames to draw." = "記録には描画するフレームがありません。";
+
+"The waterfall image could not be created." = "ウォーターフォール画像を作成できませんでした。";
+
+"Check SNR" = "SNRをチェックしてください";
+
+"Min SNR %lld dB" = "最小 SNR %lld dB";
+
+"%lld points have no noise floor and are not judged on SNR." = "%lld ポイントにはノイズ フロアがなく、SNR では判定されません。";
+
+"SNR %lld < %lld dB" = "SNR %lld < %lld dB";
+
+"Roaming simulation: %lld roams · %lld sticky points · %lld weak points" = "ローミング シミュレーション: %lld ローミング · %lld スティッキー ポイント · %lld 弱点";
+
+"%lld roams · %lld sticky points · %lld weak points" = "%lld ローミング · %lld スティッキー ポイント · %lld 弱点";
+
+"Roaming simulation: " = "ローミングシミュレーション:";
+
+"Predicted from the placed APs with a %lld dB roam margin; a warning, not a device simulation." = "%lld dB ローミング マージンで配置された AP から予測されます。デバイスのシミュレーションではなく、警告です。";
+
+"Rotate every" = "ローテーション間隔";
+
+"No time rotation" = "時間のローテーションはありません";
+
+"Every %lld min" = "%lld 分ごと";
+
+"Starts a new part on that interval; LanFi merges the parts back into one capture, so the time bound survives a long run." = "その間隔で新しいパートを開始します。 LanFi はパーツを 1 つのキャプチャにマージして戻すため、時間制限は長期間実行しても存続します。";
+
+"A time-rotated capture keeps every part: tcpdump ignores the file count once the interval rotates." = "時間回転キャプチャではすべての部分が保持されます。tcpdump は、間隔が回転するとファイル数を無視します。";
+
+"All sensors capture at the same time; a sensor that fails or overruns its deadline is skipped and reported instead of discarding the rest." = "すべてのセンサーが同時にキャプチャします。センサーに障害が発生したり期限を超過したセンサーは、残りを破棄するのではなく、スキップされて報告されます。";
+
+"Capturing on %lld sensors at once…" = "%lld センサーで一度にキャプチャしています…";
+
+"The capture did not finish within %lld s and was stopped." = "キャプチャは %lld 秒以内に完了せず、停止されました。";
+
+"The sensor returned nothing." = "センサーは何も返しませんでした。";
+
+"Auth protocol" = "認証プロトコル";
+
+"Authentication and privacy" = "認証とプライバシー";
+
+"Authentication only" = "認証のみ";
+
+"Enter the SNMPv3 user name." = "SNMPv3 ユーザー名を入力します。";
+
+"Map a MAC from this scan to the switch port and VLAN it was learned on. Read-only SNMP v2c or v3; the community and the SNMPv3 passwords are used for this read and are never stored." = "このスキャンからの MAC をスイッチ ポートと学習された VLAN にマッピングします。読み取り専用 SNMP v2c または v3。コミュニティと SNMPv3 のパスワードはこの読み取りに使用され、保存されることはありません。";
+
+"No auth, no privacy" = "認証もプライバシーもなし";
+
+"Privacy protocol" = "プライバシープロトコル";
+
+"Security level" = "セキュリティレベル";
+
+"The SNMPv3 message could not be encrypted." = "SNMPv3 メッセージを暗号化できませんでした。";
+
+"The authentication password needs at least 8 characters." = "認証パスワードは8文字以上必要です。";
+
+"The privacy password needs at least 8 characters." = "プライバシー パスワードには 8 文字以上が必要です。";
+
+"USM stays in memory for this read, like the v2c community. Passwords need at least 8 characters." = "USM は、v2c コミュニティと同様に、この読み取りのためにメモリに残ります。パスワードには 8 文字以上が必要です。";
+
+"User name" = "ユーザー名";
+
+"The switch did not answer SNMP. Check the address and the credentials." = "スイッチは SNMP に応答しませんでした。アドレスと資格情報を確認してください。";
+
+"The switch answered but exposed no forwarding table. Bridge MIB access may be disabled, or the credentials may not be allowed to read it." = "スイッチは応答しましたが、転送テーブルが公開されませんでした。ブリッジ MIB アクセスが無効になっているか、資格情報による読み取りが許可されていない可能性があります。";
+
+/* G13 placement optimiser, bill of materials and G3b sensor discovery. */
+"Optimise placement" = "配置を最適化";
+"Worst cell" = "最悪のセル";
+"Bill of materials" = "部品表";
+"Total: %lld" = "合計: %lld";
+"%@ ch %lld · %@ · %lld dBm" = "%@ ch %lld · %@ · %lld dBm";
+"Placed %lld APs; the floor passes at %.0f%% of the target." = "%lld AP を配置しました。フロアはターゲットの %.0f%% を通過します。";
+"Reached the AP limit at %.0f%% coverage." = "%.0f%% カバレッジで AP 制限に到達しました。";
+"No candidate spot improves coverage further; add walls or lower the target." = "候補スポットがさらにカバレッジを向上させることはありません。壁を追加するか、ターゲットを下げます。";
+"Walls, cutouts and antenna patterns are modelled; furniture and interference are not." = "壁、切り欠き、アンテナのパターンがモデル化されています。家具や干渉はありません。";
+"The floor has no measurable area outside its cutouts." = "床には、切り欠きの外側に測定可能な領域はありません。";
+"Sensors on the LAN" = "LAN上のセンサー";
+"Find SSH-capable hosts and fill the editor; nothing is saved until you confirm." = "SSH 対応ホストを見つけてエディターに入力します。確認するまで何も保存されません。";
+"Find sensors on the LAN" = "LAN 上のセンサーを見つける";
+"Place APs against the walls and cutouts already drawn on this floor." = "AP を、この床にすでに描かれている壁と切り欠きに接して配置します。";
+"Searching the local network…" = "ローカルネットワークを検索中…";
+"No SSH host answered. Check Local Network access, or add the sensor by hand." = "SSH ホストが応答しませんでした。ローカル ネットワーク アクセスを確認するか、センサーを手動で追加します。";
+"Search again" = "再検索";
+"SSH port 22 open" = "SSH ポート 22 が開いています";
+
+/* G9 survey heatmap layers. */
+"Noise floor" = "ノイズフロア";
+"AP count" = "AP数";
+"Interference" = "干渉";
+"Layer" = "層";
+"· from survey points" = "・調査地点から";
+"· from placed APs" = "· 配置された AP から";
+
+/* G5 snapshot diff verdict. */
+"Verdict" = "評決";
+"%lld unexpected · %lld to check · %lld expected" = "%lld 予期せぬ · %lld 確認する · %lld 予期される";
+"Security weakened" = "セキュリティが弱体化";
+"Security strengthened" = "セキュリティ強化";
+"Bandwidth narrowed" = "帯域幅が狭くなった";
+"Bandwidth widened" = "帯域幅の拡大";
+"Band changed" = "バンドが変更されました";
+"Radio generation changed" = "ラジオの世代が変わった";
+"SSID renamed" = "SSID の名前が変更されました";
+"Signal dropped" = "信号が切断されました";
+"Signal improved" = "信号が改善されました";
+"New network appeared" = "新しいネットワークが登場";
+"Network disappeared" = "ネットワークが消えた";
+"Read next switch at %@" = "%@ で次のスイッチを読み取ります";
+"This switch did not advertise a management address for its uplink. Enter the next switch's address above and read again." = "このスイッチは、アップリンクの管理アドレスをアドバタイズしませんでした。上に次のスイッチのアドレスを入力して、もう一度読み取ります。";
+
+/* Swept UI literals — 2026-12-01 */
+"%.0f < %.0f Mbps" = "%.0f < %.0f Mbps";
+"%.0f > %.0f ms" = "%.0f > %.0f ミリ秒";
+"%@ advertises only 802.11b basic rates (%@ Mbit/s). One such device keeps the whole channel at legacy speeds." = "%@ は 802.11b 基本レート (%@ Mbit/s) のみをアドバタイズします。このようなデバイスの 1 つは、チャネル全体を従来の速度に維持します。";
+"%N | Ch %C" = "%N |チャンネル %C";
+"%lld days left" = "%lld 日残り";
+"%lld points without throughput/latency measurement" = "スループット/レイテンシー測定なしの %lld ポイント";
+"%lld tests" = "%lld テスト";
+"A" = "A";
+"AAAA" = "AAAA";
+"ARP plus a fast ICMP sweep, TCP probes, Bonjour, SSDP/UPnP and reverse DNS. LanFi fills in names, models, services and roles, not just addresses. Network Guard remembers known devices and flags new ones." = "ARP に加えて、高速 ICMP スイープ、TCP プローブ、Bonjour、SSDP/UPnP、およびリバース DNS。 LanFi には、アドレスだけでなく、名前、モデル、サービス、役割も入力されます。 Network Guard は既知のデバイスを記憶し、新しいデバイスにフラグを立てます。";
+"AUTOMATIC" = "自動";
+"Add an uptime target" = "稼働時間目標を追加する";
+"Add one under `custom:` in `.github/FUNDING.yml` and rebuild." = "`.github/FUNDING.yml` の `custom:` の下に追加してリビルドします。";
+"Asset" = "資産";
+"BSSID transitions" = "BSSID トランジション";
+"Band steering opportunity" = "バンドステアリングの機会";
+"Beacon client counts need no permission. Frame-level clients need monitor mode; built-in Apple adapters frequently return no frames, so an external adapter is the reliable path." = "ビーコンクライアント数には許可は必要ありません。フレームレベルのクライアントにはモニター モードが必要です。組み込みの Apple アダプターは頻繁にフレームを返さないため、外部アダプターが信頼できるパスになります。";
+"CAA" = "CAA";
+"CNAME" = "CNAME";
+"Client card, capabilities and signal locator" = "クライアント カード、機能、および信号ロケーター";
+"Client counts look normal for this scan." = "このスキャンではクライアント数は正常に見えます。";
+"Cloudflare" = "Cloudflare";
+"Collecting link samples every 5 s…" = "5 秒ごとにリンク サンプルを収集しています…";
+"Compared with the previous test on this network: %+.0f Mbps down." = "このネットワークでの前回のテストとの比較: %+.0f Mbps ダウン。";
+"Connected channel changed" = "接続チャンネルが変更されました";
+"Continuous monitoring runs in the single shared Route Monitor." = "継続的なモニタリングは、単一の共有ルート モニターで実行されます。";
+"Copy interface report" = "インターフェースレポートのコピー";
+"Copy the hop list as text" = "ホップリストをテキストとしてコピーする";
+"Current build: nothing is transmitted yet. The switch records your choice so a future build can honour it; no statistics leave this Mac today." = "現在のビルド: まだ何も送信されていません。スイッチはユーザーの選択を記録するため、将来のビルドではその選択が尊重されます。今日この Mac から統計はありません。";
+"Currently Connected" = "現在接続中";
+"DFS" = "DFS";
+"DKIM" = "DKIM";
+"DMARC" = "DMARC";
+"Delete coloring rule" = "カラーリングルールの削除";
+"Delete expression column" = "式列の削除";
+"Discover clients" = "クライアントを発見する";
+"Drag to resize" = "ドラッグしてサイズを変更します";
+"Ends in %lld days" = "%lld 日後に終了します";
+"Ends today" = "本日終了";
+"Enter a host name or address." = "ホスト名またはアドレスを入力します。";
+"Everything LanFi stores lives in its Application Support folder and can be exported or removed from Settings → General → Data. Uninstalling the app and deleting that folder removes all of it; with anonymous statistics off, nothing needs to be requested from us." = "LanFi に保存されているものはすべて Application Support フォルダーに保存されており、[設定] → [一般] → [データ] からエクスポートまたは削除できます。アプリをアンインストールしてそのフォルダーを削除すると、すべてのアプリが削除されます。匿名統計をオフにすると、私たちに何もリクエストする必要はありません。";
+"Expired %lld days ago" = "%lld 日前に期限切れになりました";
+"Export history" = "エクスポート履歴";
+"Export spectrum" = "スペクトルのエクスポート";
+"FAIL · %@ · %lld of %lld points fail" = "FAIL · %@ · %lld / %lld ポイントが失敗しました";
+"Fast roaming" = "高速ローミング";
+"GeoJSON…" = "GeoJSON…";
+"Google" = "グーグル";
+"HTTPS" = "HTTPS";
+"Hidden network" = "隠れたネットワーク";
+"IPv4 · netstat -rn -f inet" = "IPv4 · netstat -rn -f inet";
+"IPv6 address" = "IPv6アドレス";
+"Identified" = "特定された";
+"Instant" = "インスタント";
+"Invalid tools/call params." = "無効なツール/呼び出しパラメータ。";
+"JSON…" = "JSON…";
+"Keyboard shortcuts" = "キーボードショートカット";
+"LanFi detects supported USB hardware, but native spectrum/Zigbee capture requires the vendor driver and API. Wi-Fi scanning uses CoreWLAN." = "LanFi はサポートされている USB ハードウェアを検出しますが、ネイティブ スペクトル/Zigbee キャプチャにはベンダー ドライバーと API が必要です。 Wi-Fi スキャンでは CoreWLAN を使用します。";
+"LanFi has no root helper and installs no packet filter. A rule marks every matching socket in Sockets and Traffic, and you can terminate the processes that own them. macOS will not let LanFi kill processes owned by other users." = "LanFi にはルート ヘルパーがなく、パケット フィルターもインストールされません。ルールにより、ソケットとトラフィック内の一致するすべてのソケットがマークされ、それらを所有するプロセスを終了できます。 macOS では、LanFi が他のユーザーが所有するプロセスを強制終了できません。";
+"LanFi is a spare-time project. These are the places where you can support its development — the same links GitHub shows on the repository's Sponsor button." = "LanFi は暇なプロジェクトです。これらは開発をサポートできる場所です。GitHub がリポジトリの [スポンサー] ボタンに表示するのと同じリンクです。";
+"LanFi rewrites this file at most every five seconds while it runs. Agents read it without Location access or a second Wi-Fi scan. Turning this off leaves the file untouched." = "LanFi は、実行中に最大 5 秒ごとにこのファイルを書き換えます。エージェントは、位置情報へのアクセスや 2 回目の Wi-Fi スキャンを行わずにそれを読み取ります。これをオフにすると、ファイルはそのまま残ります。";
+"LanFi runs on your Mac. It has no account, no cloud sync and no advertising SDK. Measurement data — networks, devices, captures, survey samples and traffic counters — stays in the app's own container until you delete it." = "LanFi は Mac 上で実行されます。アカウント、クラウド同期、広告 SDK はありません。測定データ (ネットワーク、デバイス、キャプチャ、調査サンプル、トラフィック カウンター) は、削除するまでアプリ独自のコンテナーに残ります。";
+"LanFi scan report" = "LanFi スキャン レポート";
+"LanFi will not terminate itself." = "LanFi はそれ自体を終了しません。";
+"Latest down" = "最新ダウン";
+"Latest up" = "最新アップ";
+"Legacy 802.11b present" = "レガシー 802.11b が存在";
+"Live deauth" = "ライブ認証解除";
+"Live radio" = "ライブラジオ";
+"MLO…" = "MLO…";
+"MX" = "MX";
+"Measured vs predicted average RSSI" = "実測値と予測平均値 RSSI";
+"Missing method." = "メソッドがありません。";
+"Monitor roam events" = "ローミングイベントを監視する";
+"NS" = "NS";
+"NSS is the beacon's capability, not a live measurement." = "NSS はビーコンの能力であり、ライブ測定値ではありません。";
+"Network comparison" = "ネットワークの比較";
+"New since baseline" = "ベースライン以降の新規";
+"No access point advertised a client count in this scan." = "このスキャンでは、クライアント数をアドバタイズしたアクセス ポイントはありませんでした。";
+"No association frames for this client are in the capture. Capture the client joining its network to see what it advertises." = "このクライアントのアソシエーション フレームはキャプチャ内にありません。ネットワークに参加しているクライアントをキャプチャして、何をアドバタイズしているかを確認します。";
+"No block rules" = "ブロックルールなし";
+"No client frames yet. Built-in Apple adapters often deliver zero monitor frames; use an external adapter." = "まだクライアント フレームがありません。組み込みの Apple アダプターでは、多くの場合、モニター フレームがゼロになります。外部アダプターを使用します。";
+"No location fix. Allow Location for LanFi, then retry; macOS location is approximate." = "位置修正はありません。 LanFi の位置情報を許可してから再試行してください。 macOS の位置はおおよその位置です。";
+"No management frame protection" = "管理フレーム保護なし";
+"No points to judge" = "判断するポイントがない";
+"No recent addresses" = "最近のアドレスはありません";
+"No rules" = "ルールなし";
+"No support links are available in this build." = "このビルドではサポート リンクは利用できません。";
+"No warranty date" = "保証日なし";
+"Not recorded" = "記録なし";
+"Off by default. When enabled, LanFi may send anonymised counters — app version, macOS version, which tools were opened and how often, and whether a run succeeded — to improve the app. These records carry no SSID, BSSID, IP address, host name, domain, device name, file path or free-text field, and they are never linked to a person or an account." = "デフォルトではオフです。有効にすると、LanFi はアプリを改善するために、匿名化されたカウンター (アプリのバージョン、macOS バージョン、開かれたツールとその頻度、実行が成功したかどうか) を送信することがあります。これらのレコードには、SSID、BSSID、IP アドレス、ホスト名、ドメイン、デバイス名、ファイル パス、フリーテキスト フィールドは含まれず、個人やアカウントにリンクされることもありません。";
+"Off by default. When enabled, `lanfi_scan_now`, `lanfi_start_capture` and `lanfi_survey_sample` are executed by the running app: a Wi-Fi scan, one bounded capture (macOS asks for administrator authorization) or a GPS tag on the newest survey sample. Requests travel through a local mailbox under Application Support and never leave the Mac." = "デフォルトではオフです。有効にすると、実行中のアプリによって「lanfi_scan_now」、「lanfi_start_capture」、および「lanfi_survey_sample」が実行されます: Wi-Fi スキャン、1 つの制限付きキャプチャ (macOS は管理者の承認を要求します)、または最新の調査サンプルの GPS タグ。リクエストはアプリケーション サポートの下のローカル メールボックスを経由して送信され、Mac から離れることはありません。";
+"One name, two questions: what does it resolve to now, and does every resolver agree?" = "1 つの名前、2 つの質問: これは何を解決するのか、そしてすべての解決者が同意しますか?";
+"Open README" = "READMEを開く";
+"Open in table" = "テーブルで開く";
+"Open network" = "オープンネットワーク";
+"Open packet capture" = "オープンパケットキャプチャ";
+"Open spectrum in a window" = "ウィンドウでスペクトルを開く";
+"PASS · %@ (%lld points)" = "PASS・%@（%lldポイント）";
+"PNG…" = "PNG…";
+"PTR" = "PTR";
+"Packet capture" = "パケットキャプチャ";
+"Pass/fail" = "合格/不合格";
+"Passive scan cancelled." = "パッシブスキャンがキャンセルされました。";
+"Per-hop latency and loss over time" = "ホップごとの遅延と時間の経過に伴う損失";
+"Ping when the signal gets stronger" = "信号が強くなると ping が送信されます";
+"Ping, Traceroute, MTR, DNS, GeoIP, Whois, Port Scan, TLS, Path Check and iperf3 share one address. It is filled in when you open a tool, and this field sets the value they start from." = "Ping、Traceroute、MTR、DNS、GeoIP、Whois、ポート スキャン、TLS、パス チェック、および iperf3 は 1 つのアドレスを共有します。これはツールを開いたときに入力され、このフィールドはツールの開始値を設定します。";
+"Process-level blocking" = "プロセス単位のブロック";
+"Propagation" = "伝搬";
+"Public IP not checked" = "パブリックIPはチェックされていません";
+"Query" = "クエリ";
+"RSSI %lld < %lld dBm" = "RSSI %lld < %lld dBm";
+"Read from .github/FUNDING.yml at build time. Nothing is downloaded." = "ビルド時に .github/FUNDING.yml から読み取ります。何もダウンロードされません。";
+"Received" = "受信";
+"Recent addresses" = "最近のアドレス";
+"Refresh interfaces" = "インターフェースを更新する";
+"Remote Mac sensors are supported separately over SSH in Tools → Remote Sensors." = "リモート Mac センサーは、[ツール] → [リモート センサー] で SSH を介して個別にサポートされます。";
+"Remove condition" = "条件の削除";
+"Report an issue" = "問題を報告する";
+"Request body" = "リクエストボディ";
+"Request headers" = "リクエストヘッダー";
+"Response headers" = "レスポンスヘッダー";
+"Retries" = "再試行";
+"Roomy" = "ゆとり";
+"Rules apply in order. A manually selected row color always wins." = "ルールは順番に適用されます。手動で選択した行の色が常に優先されます。";
+"Run diagnostics to measure gateway and public latency." = "診断を実行して、ゲートウェイとパブリックの遅延を測定します。";
+"Runs tcpdump on the remote Mac over SSH. Requires key-based login and passwordless sudo for tcpdump." = "SSH を介してリモート Mac 上で tcpdump を実行します。 tcpdump にはキーベースのログインとパスワードなしの sudo が必要です。";
+"SNR headroom" = "SNRヘッドルーム";
+"SOA" = "SOA";
+"SRV" = "SRV";
+"SVG…" = "SVG…";
+"Select a topic" = "トピックを選択してください";
+"Short monitor capture, then MAC extraction. CoreWLAN cannot list clients live." = "短いモニターキャプチャー、その後 MAC 抽出。 CoreWLAN はクライアントをライブでリストできません。";
+"Side-by-side comparison of the current selection." = "現在の選択内容を並べて比較します。";
+"Signal guidance, not direction finding. The reading follows the access point this client was seen on, because macOS only exposes per-client RSSI during a privileged monitor capture. Walls, bodies and antenna orientation change it unpredictably, so walk slowly and compare, never trust one step." = "方向探知ではなく信号誘導。 macOS は特権モニターのキャプチャ中にクライアントごとの RSSI のみを公開するため、読み取り値はこのクライアントが検出されたアクセス ポイントに従います。壁、身体、アンテナの向きによって予想外に変化するため、決して一歩も信用せず、ゆっくり歩いて比較してください。";
+"Sockets" = "ソケット";
+"Speed tests are grouped by the SSID that was connected when they ran." = "速度テストは、実行時に接続されていた SSID ごとにグループ化されます。";
+"Sponsorship and support links" = "スポンサーシップとサポートのリンク";
+"Standard" = "標準";
+"Start to collect samples" = "サンプルの収集を開始する";
+"Sticky client" = "スティッキークライアント";
+"Support LanFi" = "サポートLanFi";
+"TXT" = "TXT";
+"Tagged the newest sample with the current location." = "最新のサンプルに現在の場所をタグ付けします。";
+"Tags (comma separated)" = "タグ (カンマ区切り)";
+"Template, e.g. {ssid} · {signal} dBm" = "テンプレート、例: {ssid} · {信号} dBm";
+"Test" = "テスト";
+"The Wi-Fi scan did not finish within 20 seconds." = "Wi-Fi スキャンは 20 秒以内に終了しませんでした。";
+"The active site survey has no samples to tag yet." = "アクティブ サイト調査には、タグ付けするサンプルがまだありません。";
+"The capture parts use different link types and cannot be merged." = "キャプチャ パーツは異なるリンク タイプを使用しているため、マージできません。";
+"The map follows the trace hop by hop." = "マップはホップごとにトレースをたどります。";
+"This HAR archive contains no requests." = "この HAR アーカイブにはリクエストは含まれません。";
+"This client has no BSSID yet. Capture longer so it associates, or start the locator from an access point row instead." = "このクライアントにはまだ BSSID がありません。キャプチャする時間を長くして関連付けるか、代わりにアクセス ポイントの行からロケータを開始します。";
+"This device has no usable MAC address." = "このデバイスには使用可能な MAC アドレスがありません。";
+"Timings" = "タイミング";
+"Tokens: {ssid} {bssid} {vendor} {signal} {noise} {snr} {channel} {band} {width} {security} {quality} {clients} {utilization} {generation} {apname}" = "トークン: {ssid} {bssid} {ベンダー} {信号} {ノイズ} {snr} {チャネル} {バンド} {幅} {セキュリティ} {品質} {クライアント} {使用率} {世代} {apname}";
+"Top hosts" = "トップホスト";
+"Unknown network" = "不明なネットワーク";
+"Vendors" = "ベンダー";
+"Verdicts" = "評決";
+"WEP encryption" = "WEP暗号化";
+"WLAN Pi and NetAlly exports both end in a frequency/dBm table. Enter an http(s) URL that serves CSV or {\"startMHz\",\"stepMHz\",\"amplitudes\"} JSON." = "WLAN Pi と NetAlly のエクスポートはどちらも周波数/dBm テーブルで終わります。 CSV または {\"startMHz\",\"stepMHz\",\"amplitudes\"} JSON を提供する http(s) URL を入力します。";
+"Watch summary" = "概要を見る";
+"Weak link" = "弱いリンク";
+"What this checks" = "これがチェックする内容";
+"Zigbee / Thread" = "ジグビー / スレッド";
+"aaaa" = "aaaa";
+"airport -I" = "airport -I";
+"blueutil" = "blueutil";
+"done" = "終わり";
+"grouped" = "グループ化された";
+"hostapd_cli" = "hostapd_cli";
+"hostapd_cli via SSH" = "SSH 経由の hostapd_cli";
+"iBeacon" = "iBeacon";
+"iw phy via SSH" = "SSH経由でiw phy";
+"ms" = "ミリ秒";
+"stun.l.google.com:19302" = "stun.l.google.com:19302";
+"username" = "ユーザー名";
+"v2c" = "v2c";
+"v3" = "v3";
+"wdutil" = "wdutil";
+"worst: %@" = "最悪: %@";
+"~/.ssh/id_ed25519 (optional)" = "~/.ssh/id_ed25519 (オプション)";
+
+/* SectionLabel headers — 2026-12-01 */
+"Access point load" = "アクセスポイントの負荷";
+"Advertised clients" = "広告を掲載しているクライアント";
+"Captured clients" = "捕らえられたクライアント";
+"Captured frames" = "キャプチャされたフレーム";
+"Channel airtime" = "チャネル占有時間";
+"Channel plan" = "チャンネルプラン";
+"Client" = "クライアント";
+"Coverage of the walk-through" = "ウォークスルーの範囲";
+"Dwell per channel" = "チャンネルごとの滞留";
+"Next target" = "次のターゲット";
+"Prediction" = "予測";
+"Progress" = "進捗";
+"Signal locator" = "信号ロケータ";
+"Since the previous sample" = "前回のサンプルから";
+"Space" = "空間";
+"What this means" = "これが何を意味するか";
+
+/* StatTile labels — 2026-12-01 */
+"Across APs" = "AP間で";
+"Avg RSSI" = "平均 RSSI";
+"Cells covered" = "カバーされたセル";
+"Processes" = "プロセス";
+"Radius" = "半径";
+"Reporting APs" = "報告AP";
+"Samples of %lld" = "%lldのサンプル";
+"Silent APs" = "サイレント AP";
+"Tagged samples" = "タグ付きサンプル";
+"Track points" = "トラックポイント";
+"Unique clients" = "ユニーククライアント";
+"Weakest" = "最弱";
+"Process groups" = "プロセスグループ";
+
+/* Inspector rows and toolbar captions — 2026-12-01 */
+"Band / channel" = "バンド/チャンネル";
+"Channel congestion" = "チャネルの混雑";
+"Cipher" = "暗号";
+"Fast Transition (802.11r)" = "高速移行 (802.11r)";
+"Listening" = "リスニング";
+"Map" = "地図";
+"Open diagnostics" = "診断を開く";
+"Open location settings" = "位置情報の設定を開く";
+"Protocol" = "プロトコル";
+"Rate" = "レート";
+"Refresh scan" = "リフレッシュスキャン";
+"SSID overhead" = "SSIDオーバーヘッド";
+"Seen Ago" = "前に見た";
+"Toggle inspector" = "インスペクタの切り替え";
+"Walk length" = "歩行距離";
+
+/* Spectrum Hub */
+"Spectrum Hub" = "スペクトラムハブ";
+"Sources" = "情報源";
+"Probe serial ports" = "シリアルポートをプローブする";
+"Probing…" = "プローブ中…";
+"Live sweep" = "ライブスイープ";
+"Live sweep on %@" = "%@ のライブ スイープ";
+"No RF Explorer serial port. Connect it, then refresh." = "RF Explorer シリアル ポートはありません。接続してからリフレッシュしてください。";
+"Wi-Spy detected: %@. Live USB reading needs a driver LanFi does not ship; import a Chanalyzer CSV trace." = "Wi-Spy が検出されました: %@。ライブ USB 読み取りにはドライバーが必要です LanFi は同梱されていません。 Chanalyzer CSV トレースをインポートします。";
+"No Wi-Spy detected. Connect one over USB, or import a Chanalyzer CSV trace." = "Wi-Spy が検出されませんでした。 USB 経由で接続するか、Chanalyzer CSV トレースをインポートします。";
+"Zigbee (802.15.4)" = "Zigbee (802.15.4)";
+"Zigbee adapter on %@ · Z-Stack %@" = "%@ · Z-Stack %@ の Zigbee アダプター";
+"No Z-Stack adapter answered. Connect a CC2652 or CC2531 running ZNP firmware over USB." = "Z-Stack アダプターが応答しませんでした。 ZNP ファームウェアを実行している CC2652 または CC2531 を USB 経由で接続します。";
+"LanFi reads the adapter's stack version only; frame capture needs sniffer firmware it does not flash." = "LanFi はアダプターのスタック バージョンのみを読み取ります。フレーム キャプチャにはフラッシュしないスニファー ファームウェアが必要です。";
+"Remote sensor — WLAN Pi / NetAlly" = "リモートセンサー — WLAN Pi / NetAlly";
+"Reads a spectrum CSV or JSON trace from a WLAN Pi or a NetAlly handheld over a URL." = "URL を介して WLAN Pi または NetAlly ハンドヘルドからスペクトル CSV または JSON トレースを読み取ります。";
+"CSV trace from any analyser" = "任意のアナライザーからの CSV トレース";
+"Imports a recorded sweep from any analyser, including a Chanalyzer export." = "Chanalyzer のエクスポートを含む、任意のアナライザーから記録されたスイープをインポートします。";
+"Every spectrum source LanFi can read, and what each one needs" = "LanFi が読み取ることができるすべてのスペクトル ソースと、それぞれが必要とするもの";
+"Domain history" = "ドメイン履歴";
+"No domain traffic recorded yet. Open a HAR on HTTP Traffic; only host names and the bytes each request transferred are kept." = "ドメイン トラフィックはまだ記録されていません。 HTTP トラフィックで HAR を開きます。ホスト名と転送された各リクエストのバイトのみが保持されます。";
+"Seven days of hourly byte totals per host, folded from HAR archives opened in LanFi. Only host names and measured transfer sizes are stored; paths, query strings, cookies and payload are never read." = "LanFi で開かれた HAR アーカイブから折りたたまれた、ホストごとの 7 日間の 1 時間ごとのバイト合計。ホスト名と測定された転送サイズのみが保存されます。パス、クエリ文字列、Cookie、ペイロードは決して読み取られません。";
+
+"Throughput vs RSSI" = "スループットとRSSIの比較";
+"No measured throughput yet. Use Measure on a survey point." = "スループットはまだ測定されていません。測量点で測定を使用します。";
+"Needs at least %lld measured points (%lld so far)." = "少なくとも %lld の測定ポイントが必要です (これまでは %lld)。";
+"Needs at least %lld dB of signal spread (%lld dB so far)." = "少なくとも %lld dB の信号拡散が必要です (これまでのところ %lld dB)。";
+"%lld points · %lld to %lld dBm · %lld dB spread" = "%lld ポイント · %lld から %lld dBm · %lld dB スプレッド";
+"Measured on this walk with one adapter and one network; LanFi predicts no rate outside the measured range." = "このウォークでは 1 つのアダプターと 1 つのネットワークを使用して測定されました。 LanFi は、測定範囲外のレートを予測しません。";
+"· estimated from measured curve" = "· 測定された曲線から推定";
+"Network Insights" = "ネットワークインサイト";
+"Traffic on this BSSID is not encrypted. Avoid signing in or sending sensitive data." = "この BSSID のトラフィックは暗号化されていません。サインインしたり、機密データを送信したりしないでください。";
+"WEP can be cracked in minutes. Upgrade the access point." = "WEP は数分で解読できます。アクセスポイントをアップグレードします。";
+"WPA with TKIP is deprecated. Use WPA2 or WPA3." = "TKIP を使用した WPA は非推奨になりました。 WPA2 または WPA3 を使用します。";
+"Encryption: %@." = "暗号化: %@。";
+"WPS is enabled, which weakens the passphrase against brute force." = "WPS が有効になっているため、ブルート フォースに対してパスフレーズが弱められます。";
+"PMF is not required, so management frames are unprotected." = "PMF は必須ではないため、管理フレームは保護されません。";
+"Strong signal" = "強い信号";
+"Signal %lld dBm is strong enough for voice and video." = "信号 %lld dBm は音声とビデオに十分な強度があります。";
+"Marginal signal" = "限界信号";
+"Signal %lld dBm is below -67 dBm; voice and video may stutter." = "信号 %lld dBm は -67 dBm を下回っています。音声や映像が途切れる場合があります。";
+"Signal %lld dBm is below -75 dBm; expect retries and low rates." = "信号 %lld dBm は -75 dBm を下回っています。再試行と低レートが予想されます。";
+"SNR %lld dB." = "SNR %lld dB。";
+"No channel overlap" = "チャンネルオーバーラップなし";
+"No other AP in this scan overlaps the %lld MHz on channel %lld." = "このスキャン内の他の AP は、チャネル %lld 上の %lld MHz と重複しません。";
+"Channel overlap" = "チャネル重複";
+"%lld APs overlap channel %lld; %lld share the same primary channel. Strongest: %@ at %lld dBm." = "%lld AP はチャネル %lld と重複します。 %lld は同じプライマリ チャネルを共有します。最強: %lld dBm で %@。";
+"an unnamed BSSID" = "名前のない BSSID";
+"Busy primary channel" = "ビジー状態のプライマリ チャネル";
+"This BSSID does not advertise channel utilization (BSS Load), so the primary channel's busy share cannot be judged." = "この BSSID はチャネル使用率 (BSS Load) をアドバタイズしないため、プライマリ チャネルのビジー シェアを判断できません。";
+"One utilization sample (%lld%%). Keep scanning to see whether the primary channel stays busy." = "使用例 1 つ (%lld%%)。スキャンを続けて、プライマリ チャネルがビジー状態のままかどうかを確認します。";
+"Not enough repeated samples yet (%lld of %lld). Latest utilization %lld%%." = "繰り返しサンプルがまだ十分ではありません (%lld/%lld)。最新の使用状況 %lld%%。";
+"%lld of %lld samples reported at least %lld%% utilization (median %lld%%); the primary channel is consistently busy." = "%lld サンプル中 %lld は、少なくとも %lld%% の使用率 (中央値 %lld%%) を報告しました。プライマリ チャネルは常にビジー状態です。";
+"Median utilization %lld%% across %lld samples; the primary channel is not consistently busy." = "%lld サンプル全体の使用率中央値 %lld%%。プライマリ チャネルは常にビジー状態ではありません。";
+"AP MLD: %@" = "AP MLD: %@";
+"Links advertised: %lld" = "宣伝されたリンク: %lld";
+"Links with a BSSID: %lld" = "BSSID とのリンク: %lld";
+"320 MHz supported" = "320 MHz をサポート";
+"No 320 MHz" = "いいえ 320 MHz";
+"Wi-Fi 7 multi-link" = "Wi-Fi 7 マルチリンク";
+"This BSSID advertises EHT but carries no Multi-Link element. macOS scan results omit per-link BSSIDs; capture beacons in monitor mode to assemble the link set." = "この BSSID は EHT をアドバタイズしますが、マルチリンク要素は伝送しません。 macOS スキャン結果ではリンクごとの BSSID が省略されます。モニタ モードでビーコンをキャプチャし、リンク セットを組み立てます。";
+"Link %lld" = "リンク %lld";
+"BSSID not advertised" = "BSSID は宣伝されていません";
+"Not visible in this scan" = "このスキャンでは表示されません";
+"This BSSID advertises EHT. macOS scan results omit per-link BSSIDs; monitor-mode beacons in Offline packet analysis assemble the full link set." = "この BSSID は EHT をアドバタイズします。 macOS スキャン結果ではリンクごとの BSSID が省略されます。オフライン パケット分析のモニター モード ビーコンは、完全なリンク セットを組み立てます。";
+"AP %lld" = "AP %lld";
+"%lld APs" = "%lld AP";
+"· grey = no measurement" = "· 灰色 = 測定なし";
+"Could not read the radio's channel back after tuning to %@; that channel's result is unverified." = "%@ にチューニングした後、ラジオのチャンネルを読み取ることができませんでした。そのチャンネルの結果は未検証です。";
+"macOS accepted the channel change but the radio stayed on %@ instead of %@. Some Macs with the Apple N1 Wi-Fi chip (MacBook Pro M5 Pro/Max, MacBook Air M5) or A18 Pro (MacBook Neo) on macOS Tahoe do this, and the capture would describe the previous channel. LanFi stopped instead of showing a wrong scan; use an active scan or a Mac without those chips." = "macOS はチャンネル変更を受け入れましたが、ラジオは %@ ではなく %@ のままでした。 Apple N1 Wi-Fi チップ (MacBook Pro M5 Pro/Max、MacBook Air M5) または macOS Tahoe 上の A18 Pro (MacBook Neo) を搭載した一部の Mac ではこれが行われ、キャプチャには前のチャネルが記述されます。 LanFi は間違ったスキャンを表示する代わりに停止しました。これらのチップなしでアクティブ スキャンまたは Mac を使用してください。";
+"This BSS mixes older and WPA3 clients, so a fallback path stays open." = "この BSS には古いクライアントと WPA3 クライアントが混在しているため、フォールバック パスは開いたままになります。";
+"Edit" = "編集";
+"Finish editing targets" = "ターゲットの編集を終了する";
+"Edit targets" = "ターゲットを編集";
+"Turn Off" = "オフにする";
+"Turn On" = "オンにする";
+"Remove target?" = "ターゲットを削除しますか?";
+"Remove %lld targets?" = "%lld ターゲットを削除しますか?";
+"Remove %lld targets" = "%lld ターゲットを削除します";
+"Its check history is deleted too." = "チェック履歴も削除されます。";
+"Their check history is deleted too." = "チェック履歴も削除されます。";
+"%lld selected" = "%lld が選択されました";
+"Local Network access may be off" = "ローカルネットワークアクセスがオフになっている可能性があります";
+"An empty ARP table usually means macOS is hiding it. Without this permission the sweep can only return bare addresses. Allow LanFi under Privacy & Security → Local Network, then rescan." = "空の ARP テーブルは通常、macOS がそれを隠していることを意味します。この許可がないと、スイープは裸のアドレスのみを返すことができます。 [プライバシーとセキュリティ] → [ローカル ネットワーク] で LanFi を許可し、再スキャンします。";
+"Feedback" = "フィードバック";
+"Open the LanFi Discord server" = "LanFi Discordサーバーを開きます";
+"Asset tag" = "資産タグ";
+"Serial number" = "シリアル番号";
+"Search tasks" = "タスクを検索";
+"Search help" = "ヘルプを検索";
+"What do you want to do?" = "あなたは何をしたいですか？";
+"Search networks" = "ネットワークを検索";
+"Switch bottom panel" = "スイッチ底面パネル";
+"Live capture" = "ライブキャプチャ";
+"Open help" = "ヘルプを開く";
+"Starting LanFi..." = "LanFiを起動しています...";
+"What's New" = "新着情報";
+"What's new in this build" = "このビルドの新機能";
+"Open source" = "オープンソース";
+"Bundled with this build" = "このビルドにバンドルされている";
+"Provided by macOS" = "提供元：macOS";
+"settings.keywords.openSource" = "ライセンス、ライセンス、サードパーティ、帰属、Sparkle、wireless-regdb";
+"Gateway latency" = "ゲートウェイ遅延";
+"No reference yet" = "まだ参考になりません";
+"Stale reference" = "古い基準値";
+"Within reference" = "基準範囲内";
+"Outside reference" = "基準範囲外";
+"A reading inside the reference is not a general network-health verdict." = "リファレンス内の読み取り値は、一般的なネットワークの健全性を判断するものではありません。";
+"A reference needs %lld readings on this network; the comparison appears once they are recorded." = "参照には、このネットワーク上で %lld の読み取り値が必要です。記録されると比較が表示されます。";
+"The reference is %@ old; a newer reading starts a new one." = "参照は %@ 古いものです。新しい読書は新しい読書を開始します。";
+"Reference %@–%@ ms · %lld readings · %@ old" = "参照 %@ – %@ ミリ秒 · %lld 読み取り値 · %@ 古い";
+"Recurring · %lld days" = "定期的な · %lld 日";
+"Problem history" = "問題履歴";
+"Check next" = "次を確認";
+"No problems recorded yet." = "まだ問題は記録されていません。";
+"%lld samples · %lld events" = "%lld サンプル · %lld イベント";
+"Diagnostics report recorded" = "診断レポートが記録されました";
+"Follow-up: %lld samples, %lld events" = "フォローアップ: %lld サンプル、%lld イベント";
+"Follow-up pending" = "フォローアップ待ち";
+"AP Radar" = "APレーダー";
+"Pulse audio" = "パルス音";
+"Stale — no reading for %@" = "古い — %@ の読み取りがありません";
+"One pulse every %@ s" = "%@ 秒ごとに 1 パルス";
+"Radar" = "レーダー";
+"Track this access point with the radar" = "このアクセス ポイントをレーダーで追跡します";
+"Signal smoothing" = "信号スムージング";
+"Exponential average" = "指数平均";
+"Hysteresis EMA" = "ヒステリシスEMA";
+"Kalman filter" = "カルマンフィルター";
+"Smooths the RSSI readout in the AP radar and the client locator. The exponential average reacts fastest; hysteresis ignores small wobble but follows a real move; the Kalman filter is the steadiest and lags a step change." = "AP レーダーとクライアント ロケーターの RSSI 読み取りを平滑化します。指数平均は最も速く反応します。ヒステリシスは小さなぐらつきを無視しますが、実際の動きに従います。カルマン フィルターは最も安定しており、ステップ変化に遅れます。";
+
+"Change" = "変更";
+
+"Changed" = "変更済み";
+
+"Compare Networks…" = "ネットワークを比較…";
+
+"Compare networks" = "ネットワークの比較";
+
+"Could not export the Markdown report" = "Markdown レポートを書き出せませんでした";
+
+"Device %lld" = "デバイス %lld";
+
+"Differences" = "相違点";
+
+"Export Anonymized Report as Markdown…" = "匿名レポートを Markdown で書き出す…";
+
+"Export Combined Report as Markdown…" = "統合レポートを Markdown で書き出す…";
+
+"Export aggregate heatmap…" = "集約ヒートマップを書き出す…";
+
+"Field" = "フィールド";
+
+"Marginal" = "ぎりぎり";
+
+"Network %lld" = "ネットワーク %lld";
+
+"Network A" = "ネットワーク A";
+
+"Network B" = "ネットワーク B";
+
+"No decoded-field differences between these networks." = "これらのネットワークにデコード済みフィールドの違いはありません。";
+
+"Not enough data yet: enable the connectivity check or run a speed test." = "データがまだ足りません。接続チェックを有効にするか、速度テストを実行してください。";
+
+"Only A" = "A のみ";
+
+"Only B" = "B のみ";
+
+"Only fields whose values differ are listed." = "値が異なるフィールドのみを表示します。";
+
+"Pick two networks to compare." = "比較するネットワークを 2 つ選んでください。";
+
+"Save where the energy sits across frequency and signal strength" = "周波数と信号強度に対するエネルギーの分布を保存します";
+
+"Suits" = "適している";
+
+"Workload" = "ワークロード";
+
+"Network Compare" = "ネットワーク比較";
+
+"Create rule…" = "ルールを作成…";
+
+"Advisory" = "参考";
+"Advisory rules" = "参考ルール";
+"No advisory rules" = "参考ルールはありません";
+"Marks matching sockets; does not filter packets." = "一致するソケットをマークします。パケットはフィルタしません。";
+
+"%lld sockets match an advisory rule" = "%lld 個のソケットが参考ルールに一致します";
+"%lld processes match an advisory rule" = "%lld 個のプロセスが参考ルールに一致します";
+
+"Create an advisory rule from this row" = "この行から参考ルールを作成";
+
+"Block application “%@”" = "アプリ「%@」をブロック";
+"Block process “%@”" = "プロセス「%@」をブロック";
+"Block PID %lld" = "PID %lld をブロック";
+"Block port %@" = "ポート %@ をブロック";
+"Block host %@" = "ホスト %@ をブロック";
+"Block user “%@”" = "ユーザー「%@」をブロック";
+"Added rule: %@ %@" = "ルールを追加しました: %@ %@";
+
+"Export pf anchor…" = "pf アンカーを書き出す…";
+"Exported %lld pf rules (%lld stay advisory)" = "%lld 件の pf ルールを書き出しました（%lld 件は参考のまま）";
+"Could not write the pf anchor file." = "pf アンカーファイルを書き出せませんでした。";
+"pf can match hosts, ports and users, not applications. The file is loaded by you, not by LanFi." = "pf はホスト、ポート、ユーザーに一致できますが、アプリには一致できません。ファイルは LanFi ではなくご自身で読み込みます。";

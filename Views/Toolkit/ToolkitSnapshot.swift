@@ -32,8 +32,9 @@
             // Location prompt, no dependency on the current radio, and nothing
             // written to the reviewer's stores (see `DemoData`).
             let isDemo = arguments.contains("--demo")
+            let demoSeed = argument("--demo-seed", in: arguments).flatMap(UInt64.init)
             if isDemo {
-                analyzer.seedDemoData()
+                analyzer.seedDemoData(seed: demoSeed ?? DemoData.defaultSeed)
                 survey.loadDemoProject()
                 uptime.loadDemoSnapshot()
             }
@@ -42,7 +43,7 @@
                 let demoAnalyzer = AnalyzerViewModel()
                 let demoSurvey = SurveyViewModel()
                 if isDemo {
-                    demoAnalyzer.seedDemoData()
+                    demoAnalyzer.seedDemoData(seed: demoSeed ?? DemoData.defaultSeed)
                     demoSurvey.loadDemoProject()
                 }
                 capture(

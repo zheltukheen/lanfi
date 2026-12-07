@@ -36,7 +36,7 @@ struct OfflineCaptureView: View {
             HStack {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Offline packet analysis")
-                        .font(.title3.bold())
+                        .font(Theme.Typography.heading)
                     Text("Open a pcap or pcapng capture with radiotap or 802.11 frames.")
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -57,7 +57,7 @@ struct OfflineCaptureView: View {
                 VStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(Theme.Typography.emptyStateIcon)
-                        .foregroundColor(.orange)
+                        .foregroundColor(AppPalette.warning)
                     Text(errorMessage)
                         .font(.caption)
                         .multilineTextAlignment(.center)
@@ -66,18 +66,15 @@ struct OfflineCaptureView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(DesignToken.Spacing.emptyState)
             } else if beacons.isEmpty {
-                VStack(spacing: DesignToken.Spacing.small) {
-                    Image(systemName: "waveform.badge.magnifyingglass")
-                        .font(Theme.Typography.emptyStateIcon)
-                        .foregroundColor(Theme.Surface.emptyStateGlyph)
-                    Text("No capture loaded")
-                        .font(.headline)
-                    Text("Beacons and probe responses from monitor-mode captures are decoded offline.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    Button("Open Capture…") { open() }
-                        .buttonStyle(.borderedProminent)
-                }
+                AppEmptyState(
+                    icon: "waveform.badge.magnifyingglass",
+                    title: Text("No capture loaded"),
+                    message: Text(
+                        "Beacons and probe responses from monitor-mode captures are decoded offline."),
+                    actions: {
+                        AppButton("Open Capture…", tone: .primary) { open() }
+                    }
+                )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -89,7 +86,7 @@ struct OfflineCaptureView: View {
                         Spacer()
                         TextField("Filter SSID/BSSID", text: $searchText)
                             .textFieldStyle(.roundedBorder)
-                            .frame(width: 160)
+                            .frame(width: DesignToken.Layout.controlWidthComfortable)
                         Button {
                             showingSecurity = true
                         } label: {
@@ -155,7 +152,8 @@ struct OfflineCaptureView: View {
                                 let count = security.counters(for: beacon.bssid)?.disruptionCount ?? 0
                                 Text(count == 0 ? "—" : "\(count)")
                                     .foregroundColor(
-                                        count >= CaptureSecurityAnalyzer.burstThreshold ? .red : .secondary)
+                                        count >= CaptureSecurityAnalyzer.burstThreshold ? AppPalette.danger : .secondary
+                                    )
                             },
                             AppTableColumn(
                                 id: "ies", title: "IEs", minWidth: AppColumnWidth.index,
@@ -256,7 +254,7 @@ struct OfflineCaptureView: View {
     private var clientsSheet: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             HStack {
-                Text("Clients").font(.headline)
+                Text("Clients").font(Theme.Typography.cardTitle)
                 Text("\(filteredClients.count) of \(clients.count)").font(.caption).foregroundColor(.secondary)
                 Spacer()
                 Toggle("Only \(selectedBeacon?.ssid ?? "selected network")", isOn: $clientsOnlySelectedNetwork)
@@ -338,7 +336,7 @@ struct OfflineCaptureView: View {
     private var securitySheet: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             HStack {
-                Text("Capture security").font(.headline)
+                Text("Capture security").font(Theme.Typography.cardTitle)
                 Text(
                     "\(security.completeHandshakeCount) handshakes · \(security.pmkidCount) PMKID · \(security.deauthTotal) deauth · \(security.disassocTotal) disassoc"
                 )
@@ -439,7 +437,7 @@ struct OfflineCaptureView: View {
                         AppTableColumn(
                             id: "burst", title: "Burst", minWidth: AppColumnWidth.tiny,
                             value: { .flag($0.burst) }
-                        ) { Text($0.burst ? "Yes" : "—").foregroundColor($0.burst ? .red : .secondary) },
+                        ) { Text($0.burst ? "Yes" : "—").foregroundColor($0.burst ? AppPalette.danger : .secondary) },
                         AppTableColumn(
                             id: "sensors", title: "Sensors", minWidth: AppColumnWidth.medium,
                             value: { .text($0.sensorNames.joined(separator: ", ")) }
@@ -475,8 +473,8 @@ struct OfflineCaptureView: View {
 
     private func color(for severity: CaptureFinding.Severity) -> Color {
         switch severity {
-        case .critical: return .red
-        case .warning: return .orange
+        case .critical: return AppPalette.danger
+        case .warning: return AppPalette.warning
         case .info: return .secondary
         }
     }
@@ -502,13 +500,13 @@ struct OfflineCaptureView: View {
         }
         if handshake.hasPMKID {
             return (
-                "PMKID", .red,
+                "PMKID", AppPalette.danger,
                 "PMKID captured in message 1 — offline dictionary attack possible without a client"
             )
         }
         if handshake.hasCompleteHandshake {
             return (
-                "4-way", .orange,
+                "4-way", AppPalette.warning,
                 "4-way handshake messages \(handshake.messageLabel) captured — offline dictionary attack possible"
             )
         }
@@ -523,7 +521,7 @@ struct OfflineCaptureView: View {
     private var mloSheet: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             HStack {
-                Text("MLO groups").font(.headline)
+                Text("MLO groups").font(Theme.Typography.cardTitle)
                 Spacer()
                 Button("Close") { showingMLO = false }
             }
@@ -557,7 +555,9 @@ struct OfflineCaptureView: View {
                                                 .frame(width: 64, alignment: .trailing)
                                             Text(link.seenInCapture ? "Captured" : "Not in capture")
                                                 .font(.caption2)
-                                                .foregroundColor(link.seenInCapture ? .green : .orange)
+                                                .foregroundColor(
+                                                    link.seenInCapture ? AppPalette.ok : AppPalette.warning
+                                                )
                                                 .frame(width: 86, alignment: .trailing)
                                         }
                                         .padding(.vertical, DesignToken.Spacing.tight)
@@ -594,7 +594,7 @@ struct OfflineCaptureView: View {
 
     private func open() {
         let panel = NSOpenPanel()
-        panel.title = "Open packet capture"
+        panel.title = String(localized: "Open packet capture")
         panel.allowedContentTypes = [
             UTType(filenameExtension: "pcap") ?? .data,
             UTType(filenameExtension: "pcapng") ?? .data,

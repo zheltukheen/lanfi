@@ -9,9 +9,14 @@ import UniformTypeIdentifiers
 /// this view answers "what happened over the last hours".
 struct MonitorView: View {
     @ObservedObject var monitor: MonitorViewModel
+    @ObservedObject var gateway: GatewayLatencyMonitor
+    @ObservedObject private var problems = ProblemRecordService.shared
+    @EnvironmentObject private var toolkit: ToolkitViewModel
     @State private var showingClear = false
     @State private var showingAlerts = false
     @State private var comparisonWindow: ComparisonWindow = .hour
+    /// G20: all networks by default, so the card keeps its old meaning.
+    @State private var reliabilityScope: ReliabilityScope = .allNetworks
     @State private var exportError: String?
 
     private enum ComparisonWindow: String, CaseIterable, Identifiable {
@@ -51,6 +56,8 @@ struct MonitorView: View {
                         currentLink
                         statisticsRow
                         reliabilityCard
+                        gatewayLatencyCard
+                        problemHistoryCard
                         comparisonRow
                         chart
                         peerList
@@ -90,7 +97,7 @@ struct MonitorView: View {
     private var header: some View {
         HStack(spacing: DesignToken.Spacing.medium) {
             Label("Wi-Fi Monitor", systemImage: "waveform.path.ecg.rectangle")
-                .font(.headline)
+                .font(Theme.Typography.cardTitle)
 
             Toggle("Record", isOn: $monitor.isRecording)
                 .toggleStyle(.switch)
@@ -135,43 +142,32 @@ struct MonitorView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: DesignToken.Spacing.medium) {
-            Image(systemName: "waveform.path.ecg.rectangle")
-                .font(Theme.Typography.emptyStateIcon)
-                .foregroundColor(Theme.Surface.emptyStateGlyph)
-            Text("No samples yet")
-                .font(.headline)
-            Text(
+        AppEmptyState(
+            icon: "waveform.path.ecg.rectangle",
+            title: Text("No samples yet"),
+            message: Text(
                 "Turn on Record and keep LanFi running. The connected link is sampled once per \(Int(monitor.retention.sampleInterval)) seconds, with roaming, channel and security events."
             )
-            .font(.caption)
-            .foregroundColor(.secondary)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: 460)
-        }
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(DesignToken.Spacing.section)
     }
 
     @ViewBuilder
     private var currentLink: some View {
         if let last = monitor.lastSample {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                    Text(last.ssid.isEmpty ? "Hidden network" : last.ssid)
-                        .font(.title3.bold())
-                    Text(
-                        "\(last.bssid) · \(last.band) · channel \(last.channel) · \(last.security)"
-                    )
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .textSelection(.enabled)
+            ResultHeader(
+                title: Text(
+                    verbatim: last.ssid.isEmpty ? String(localized: "Hidden network") : last.ssid),
+                subtitle: Text(
+                    verbatim:
+                        "\(last.bssid) · \(last.band) · channel \(last.channel) · \(last.security)"),
+                showsCard: false,
+                trailing: {
+                    Text("\(last.rssi) dBm")
+                        .font(.title2.monospacedDigit().bold())
+                        .foregroundColor(color(for: last.rssi))
                 }
-                Spacer()
-                Text("\(last.rssi) dBm")
-                    .font(.title2.monospacedDigit().bold())
-                    .foregroundColor(color(for: last.rssi))
-            }
+            )
         }
     }
 
@@ -195,17 +191,25 @@ struct MonitorView: View {
     /// G10: a verdict over the recorded window instead of a timeline the reader
     /// has to interpret themselves.
     private var reliabilityCard: some View {
-        let assessment = monitor.reliability
+        let scoped = monitor.reliability(for: resolvedReliabilityScope)
+        let assessment = scoped.assessment
         return VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-            HStack {
-                Text("Reliability").font(.headline)
+            HStack(spacing: DesignToken.Spacing.small) {
+                Text("Reliability").font(Theme.Typography.cardTitle)
+                Picker("Network", selection: $reliabilityScope) {
+                    Text("All networks").tag(ReliabilityScope.allNetworks)
+                    ForEach(monitor.reliabilityScopes) { scope in
+                        Text(scope.ssid).tag(ReliabilityScope.network(ssid: scope.ssid))
+                    }
+                }
+                .labelsHidden()
+                .frame(width: DesignToken.Layout.controlWidthWide)
+                .disabled(monitor.reliabilityScopes.count < 2)
                 Spacer()
-                Text(assessment.grade.title)
-                    .font(.caption2.weight(.semibold))
-                    .padding(.horizontal, DesignToken.Spacing.tight)
-                    .padding(.vertical, DesignToken.Spacing.hairline)
-                    .background(
-                        DesignToken.Surface.tintFill(color(for: assessment.grade)), in: Capsule())
+                AppBadge(
+                    text: assessment.grade.title,
+                    color: color(for: assessment.grade),
+                    style: .pill)
             }
 
             if let score = assessment.score {
@@ -230,7 +234,7 @@ struct MonitorView: View {
                             ), durationText(assessment.unobservedSeconds))
                     )
                     .font(.caption2)
-                    .foregroundColor(.orange)
+                    .foregroundColor(AppPalette.warning)
                 }
                 if assessment.weakSampleShare > 0 {
                     Text(
@@ -250,7 +254,7 @@ struct MonitorView: View {
                         HStack(spacing: DesignToken.Spacing.small) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.caption2)
-                                .foregroundColor(.orange)
+                                .foregroundColor(AppPalette.warning)
                             Text(problem.signal.title)
                                 .font(.caption)
                             Spacer()
@@ -260,6 +264,15 @@ struct MonitorView: View {
                             Text("×\(problem.count)")
                                 .font(.caption2.monospacedDigit())
                                 .foregroundColor(.secondary)
+                            if scoped.recurring.contains(problem.signal) {
+                                Text(
+                                    String(
+                                        format: String(localized: "Recurring · %lld days"),
+                                        scoped.days(for: problem.signal))
+                                )
+                                .font(.caption2.weight(.semibold))
+                                .foregroundColor(AppPalette.warning)
+                            }
                         }
                     }
                 }
@@ -288,7 +301,7 @@ struct MonitorView: View {
                             ), Int((assessment.coverage * 100).rounded()))
                     )
                     .font(.caption2)
-                    .foregroundColor(.orange)
+                    .foregroundColor(AppPalette.warning)
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -297,6 +310,188 @@ struct MonitorView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(nsColor: .controlBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
+        .onChange(of: monitor.samples.count) { _ in
+            if case .network(let ssid) = reliabilityScope,
+                !monitor.reliabilityScopes.contains(where: { $0.ssid == ssid })
+            {
+                reliabilityScope = .allNetworks
+            }
+        }
+    }
+
+    /// A network that vanished from the history falls back to all networks
+    /// instead of showing an empty card.
+    private var resolvedReliabilityScope: ReliabilityScope {
+        switch reliabilityScope {
+        case .allNetworks:
+            return .allNetworks
+        case .network(let ssid):
+            let known = monitor.reliabilityScopes.contains { $0.ssid == ssid }
+            return known ? reliabilityScope : .allNetworks
+        }
+    }
+
+    /// G22: problems that crossed the threshold, with the ids of the evidence
+    /// behind them and what happened in the six hours after the last sighting.
+    private var problemHistoryCard: some View {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            Text("Problem history").font(Theme.Typography.cardTitle)
+            if problems.records.isEmpty {
+                Text("No problems recorded yet.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            } else {
+                ForEach(problems.records.prefix(5)) { record in
+                    problemRow(record)
+                }
+            }
+        }
+        .padding(DesignToken.Spacing.compact)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(nsColor: .controlBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
+    }
+
+    private func problemRow(_ record: ProblemRecord) -> some View {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+            HStack(spacing: DesignToken.Spacing.small) {
+                Text(record.signal.title)
+                    .font(.caption.weight(.semibold))
+                Text(record.ssid)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Spacer()
+                Text("×\(record.count)")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundColor(.secondary)
+                Button("Check next") {
+                    switch record.suggestedCheck {
+                    case .diagnostics: toolkit.select(.internetCheck)
+                    case .toolkit: toolkit.select(.wifiAnalyzer)
+                    }
+                }
+                .controlSize(.small)
+            }
+            Text(
+                String(
+                    format: String(localized: "%lld samples · %lld events"),
+                    record.sampleIDs.count, record.eventIDs.count)
+            )
+            .font(.caption2)
+            .foregroundColor(.secondary)
+            if record.diagnosticReportID != nil {
+                Text("Diagnostics report recorded")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            if let followUp = problems.followUp(for: record, snapshot: monitor.snapshot) {
+                Text(
+                    String(
+                        format: String(localized: "Follow-up: %lld samples, %lld events"),
+                        followUp.sampleCount, followUp.additionalEvents)
+                        + (followUp.isComplete ? "" : " …")
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+            } else {
+                Text("Follow-up pending")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .padding(.vertical, DesignToken.Spacing.hairline)
+    }
+
+    /// G21: the latest gateway round-trip against this network's saved
+    /// reference, with the reference's own age and sample count.
+    private var gatewayLatencyCard: some View {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            HStack {
+                Text("Gateway latency").font(Theme.Typography.cardTitle)
+                Spacer()
+                AppBadge(
+                    text: gatewayVerdictTitle,
+                    color: gatewayVerdictColor,
+                    style: .pill)
+            }
+
+            if let sample = gateway.latest {
+                HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.small) {
+                    Text("\(Int(sample.milliseconds.rounded())) ms")
+                        .font(DesignToken.Typography.displayNumber)
+                        .foregroundColor(.primary)
+                    Text("\(sample.gateway) · \(sample.interface)")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .textSelection(.enabled)
+                    Spacer()
+                }
+            }
+
+            switch gateway.verdict {
+            case .noReference(let needed):
+                Text(
+                    String(
+                        format: String(
+                            localized:
+                                "A reference needs %lld readings on this network; the comparison appears once they are recorded."
+                        ), needed)
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            case .stale(let reference):
+                Text(
+                    String(
+                        format: String(
+                            localized:
+                                "The reference is %@ old; a newer reading starts a new one."),
+                        durationText(Date().timeIntervalSince(reference.latest)))
+                )
+                .font(.caption2)
+                .foregroundColor(AppPalette.warning)
+                .fixedSize(horizontal: false, vertical: true)
+            case .within(let reference), .outside(let reference):
+                Text(
+                    String(
+                        format: String(
+                            localized: "Reference %@–%@ ms · %lld readings · %@ old"),
+                        "\(Int(reference.lowerBound.rounded()))",
+                        "\(Int(reference.upperBound.rounded()))",
+                        reference.sampleCount,
+                        durationText(Date().timeIntervalSince(reference.latest)))
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text("A reading inside the reference is not a general network-health verdict.")
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(DesignToken.Spacing.compact)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(nsColor: .controlBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
+    }
+
+    private var gatewayVerdictTitle: String {
+        switch gateway.verdict {
+        case .noReference: return String(localized: "No reference yet")
+        case .stale: return String(localized: "Stale reference")
+        case .within: return String(localized: "Within reference")
+        case .outside: return String(localized: "Outside reference")
+        }
+    }
+
+    private var gatewayVerdictColor: Color {
+        switch gateway.verdict {
+        case .noReference, .stale: return .secondary
+        case .within: return AppPalette.ok
+        case .outside: return AppPalette.warning
+        }
     }
 
     private func observationLabel(_ assessment: ReliabilityAssessment) -> String {
@@ -321,9 +516,9 @@ struct MonitorView: View {
 
     private func color(for grade: ReliabilityGrade) -> Color {
         switch grade {
-        case .good: return .green
-        case .fair: return .orange
-        case .poor: return .red
+        case .good: return AppPalette.ok
+        case .fair: return AppPalette.warning
+        case .poor: return AppPalette.danger
         case .insufficient: return .secondary
         }
     }
@@ -349,7 +544,7 @@ struct MonitorView: View {
                     .font(.caption.monospacedDigit())
                 Text(delta >= 0 ? "+\(delta)" : "\(delta)")
                     .font(.caption.monospacedDigit().bold())
-                    .foregroundColor(delta >= 0 ? .green : .red)
+                    .foregroundColor(delta >= 0 ? AppPalette.ok : AppPalette.danger)
                 Text("(\(comparison.currentSamples) vs \(comparison.previousSamples) samples)")
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -392,7 +587,7 @@ struct MonitorView: View {
     private var peerList: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
             HStack {
-                Text("Visible networks").font(.headline)
+                Text("Visible networks").font(Theme.Typography.cardTitle)
                 Spacer()
                 Text("\(monitor.peers.count)").font(.caption).foregroundColor(.secondary)
             }
@@ -439,7 +634,7 @@ struct MonitorView: View {
     private var events: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
-                Text("Events").font(.headline)
+                Text("Events").font(Theme.Typography.cardTitle)
                 Spacer()
                 Text("\(monitor.events.count)").font(.caption).foregroundColor(.secondary)
             }
@@ -506,26 +701,26 @@ struct MonitorView: View {
 
     private func color(for kind: MonitorEventKind) -> Color {
         switch kind {
-        case .connected: return .green
-        case .disconnected: return .red
-        case .roamed: return .blue
-        case .channelChanged: return .orange
-        case .securityChanged: return .red
-        case .weakSignal: return .yellow
-        case .deauthBurst: return .red
-        case .roamingFailure: return .orange
-        case .gatewayChanged: return .red
-        case .dnsMismatch: return .orange
-        case .vpnDropped: return .red
-        case .vpnLeak: return .orange
-        case .newAccessPoint: return .blue
+        case .connected: return AppPalette.ok
+        case .disconnected: return AppPalette.danger
+        case .roamed: return AppPalette.info
+        case .channelChanged: return AppPalette.warning
+        case .securityChanged: return AppPalette.danger
+        case .weakSignal: return AppPalette.warning
+        case .deauthBurst: return AppPalette.danger
+        case .roamingFailure: return AppPalette.warning
+        case .gatewayChanged: return AppPalette.danger
+        case .dnsMismatch: return AppPalette.warning
+        case .vpnDropped: return AppPalette.danger
+        case .vpnLeak: return AppPalette.warning
+        case .newAccessPoint: return AppPalette.info
         }
     }
 
     private func color(for rssi: Int) -> Color {
-        if rssi >= -60 { return .green }
-        if rssi >= -75 { return .orange }
-        return .red
+        if rssi >= -60 { return AppPalette.ok }
+        if rssi >= -75 { return AppPalette.warning }
+        return AppPalette.danger
     }
 
     private func exportCSV(peers: Bool) {

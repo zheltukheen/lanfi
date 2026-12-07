@@ -69,18 +69,21 @@ extension AnalyzerViewModel {
     #if DEBUG
         /// Snapshot harness only: fills the table with deterministic fixtures so
         /// screenshots do not depend on Location access or the current radio.
-        func seedDemoData() {
+        func seedDemoData(seed: UInt64 = DemoData.defaultSeed) {
             isDemoSeeded = true
+            DemoData.isEnabled = true
+            monitor.isDemoMasked = true
+            NetworkBaselineService.shared.loadDemoBaseline(knownCount: DemoData.networks().count)
+            GatewayGuard.shared.applyDemoSample()
+            VPNGuard.shared.applyDemoSample()
             timer?.invalidate()
             timer = nil
             loadedSession = nil
             isAutoScanPaused = true
             isLocationAuthorized = true
-            let demo = DemoData.networks()
+            let demo = DemoData.networks(seed: seed)
             persistentNetworks = Dictionary(uniqueKeysWithValues: demo.map { ($0.id, $0) })
-            let connected = demo.first {
-                $0.ssid == "LanFi-Office" && $0.band == .band5
-            }
+            let connected = DemoData.connectedNetwork(in: demo)
             currentConnectedBSSID = connected?.bssid
             selectedNetworkId = connected?.id
             lastScanDate = Date()
@@ -169,6 +172,11 @@ extension AnalyzerViewModel {
     // MARK: - Data Processing
 
     func mergeNetworks(_ newScan: [NetworkModel]) {
+        #if DEBUG
+            // A scan that started before `--demo` must not merge the reviewer's
+            // real networks into the seeded neighbourhood.
+            guard !isDemoSeeded else { return }
+        #endif
         let now = Date()
         let maxPoints = maxHistoryPoints()
         var updatedHistory = history

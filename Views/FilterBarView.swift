@@ -44,6 +44,7 @@ struct FilterBarView: View {
             sortMenu
             groupMenu
             rulesMenu
+            queryField
             categoriesButton
             Spacer(minLength: 8)
             Text("\(viewModel.networks.count)/\(viewModel.totalNetworkCount)")
@@ -56,7 +57,7 @@ struct FilterBarView: View {
         .padding(.vertical, DesignToken.Spacing.small)
         .background(Material.bar)
         .overlay(
-            Rectangle().frame(height: 1).foregroundColor(Color(nsColor: .separatorColor)),
+            Rectangle().frame(height: Theme.Stroke.hairline).foregroundColor(Color(nsColor: .separatorColor)),
             alignment: .bottom
         )
         .sheet(isPresented: $showCustomFilters) {
@@ -66,10 +67,10 @@ struct FilterBarView: View {
 
     private var bandChips: some View {
         HStack(spacing: DesignToken.Spacing.small) {
-            BandFilterChip(title: "2.4", color: .blue, isOn: $viewModel.filterBand24)
-            BandFilterChip(title: "5", color: .purple, isOn: $viewModel.filterBand5)
-            BandFilterChip(title: "6", color: .teal, isOn: $viewModel.filterBand6)
-            BandFilterChip(title: "7", color: .green, isOn: $viewModel.filterWiFi7)
+            BandFilterChip(title: "2.4", color: AppPalette.band(.band24), isOn: $viewModel.filterBand24)
+            BandFilterChip(title: "5", color: AppPalette.band(.band5), isOn: $viewModel.filterBand5)
+            BandFilterChip(title: "6", color: AppPalette.band(.band6), isOn: $viewModel.filterBand6)
+            BandFilterChip(title: "7", color: AppPalette.ok, isOn: $viewModel.filterWiFi7)
             BandFilterChip(title: "Other", color: .gray, isOn: $viewModel.filterOther)
         }
     }
@@ -193,6 +194,92 @@ struct FilterBarView: View {
         .help("Saved filter rules")
     }
 
+    /// A typed refinement next to the chips and the rule menu. A query the row
+    /// editor can express is offered as a filter; a mixed `AND`/`OR` tree stays
+    /// here, where the grammar can hold it.
+    private var queryField: some View {
+        HStack(spacing: DesignToken.Spacing.tight) {
+            Image(systemName: "chevron.left.forwardslash.chevron.right")
+                .font(DesignToken.Typography.captionSmall)
+                .foregroundColor(.secondary)
+            TextField("Filter query", text: $viewModel.filterQueryText)
+                .textFieldStyle(.plain)
+                .font(.caption.monospaced())
+                .frame(width: DesignToken.Layout.controlWidthComfortable)
+            if !viewModel.filterQueryText.isEmpty {
+                Button {
+                    viewModel.filterQueryText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .help("Clear search")
+                .accessibilityLabel("Clear search")
+            }
+            if let error = viewModel.filterQueryError {
+                Text(queryErrorText(error))
+                    .font(DesignToken.Typography.captionSmall)
+                    .foregroundColor(DesignToken.Palette.danger)
+                    .lineLimit(1)
+                    .help(queryErrorText(error))
+            } else if !viewModel.filterQueryText.isEmpty {
+                if viewModel.canSaveFilterQuery {
+                    Button {
+                        viewModel.saveFilterQueryAsFilter()
+                    } label: {
+                        Image(systemName: "plus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Save query as a filter")
+                    .accessibilityLabel("Save query as a filter")
+                } else {
+                    Image(systemName: "plus.circle")
+                        .foregroundColor(DesignToken.Surface.inactive)
+                        .help("Only a query with one connective can be saved as rows.")
+                }
+            }
+        }
+        .padding(.horizontal, DesignToken.Spacing.small)
+        .frame(height: DesignToken.Toolbar.height)
+        .background(
+            DesignToken.Surface.controlFill,
+            in: RoundedRectangle(cornerRadius: DesignToken.Radius.control)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignToken.Radius.control)
+                .strokeBorder(
+                    viewModel.filterQueryError == nil ? Color.clear : DesignToken.Palette.danger,
+                    lineWidth: Theme.Stroke.hairline)
+        )
+        .help(
+            "Type field:value conditions joined with AND/OR; parentheses group them. Example: band:5G AND rssi:>-60"
+        )
+    }
+
+    private func queryErrorText(_ error: FilterQueryError) -> String {
+        switch error {
+        case .unknownField(let field, let position):
+            return String(
+                format: String(localized: "Unknown filter field “%@” at character %ld"), field,
+                position + 1)
+        case .missingValue(let field, let position):
+            return String(
+                format: String(localized: "Missing value for “%@” at character %ld"), field,
+                position + 1)
+        case .unexpectedToken(let token, let position):
+            return String(
+                format: String(localized: "Unexpected “%@” at character %ld"), token,
+                position + 1)
+        case .missingOperand(let position):
+            return String(
+                format: String(localized: "Expected a condition at character %ld"), position + 1)
+        case .unbalancedParenthesis(let position):
+            return String(
+                format: String(localized: "Unbalanced parenthesis at character %ld"), position + 1)
+        }
+    }
+
     private var categoriesButton: some View {
         AppChip(
             title: String(localized: "Filters"),
@@ -248,7 +335,7 @@ struct FilterBarView: View {
             viewModel.clearAllFilters()
         } label: {
             Image(systemName: "xmark.circle.fill")
-                .foregroundColor(viewModel.hasActiveFilters ? .secondary : .secondary.opacity(0.35))
+                .foregroundColor(viewModel.hasActiveFilters ? .secondary : DesignToken.Surface.inactive)
         }
         .buttonStyle(.borderless)
         .disabled(!viewModel.hasActiveFilters)
@@ -310,7 +397,7 @@ private struct FilterCategorySection: View {
             HStack(spacing: DesignToken.Spacing.tight) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(DesignToken.Typography.captionSmall)
-                    .foregroundColor(isSelected ? .accentColor : .secondary.opacity(0.35))
+                    .foregroundColor(isSelected ? .accentColor : DesignToken.Surface.inactive)
                     .frame(width: 11)
                 Text(label)
                     .font(.caption)

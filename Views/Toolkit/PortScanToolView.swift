@@ -177,9 +177,9 @@ struct PortScanToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.sheet) {
-                    ToolkitMetric(title: "Open", value: "\(model.openCount)", tint: .green)
-                    ToolkitMetric(title: "Closed", value: "\(model.closedCount)", tint: .red)
-                    ToolkitMetric(title: "Filtered", value: "\(model.filteredCount)", tint: .orange)
+                    ToolkitMetric(title: "Open", value: "\(model.openCount)", tint: AppPalette.ok)
+                    ToolkitMetric(title: "Closed", value: "\(model.closedCount)", tint: AppPalette.danger)
+                    ToolkitMetric(title: "Filtered", value: "\(model.filteredCount)", tint: AppPalette.warning)
                     ToolkitMetric(title: "Scanned", value: "\(model.results.count)")
                     ToolkitMetric(title: "Host", value: model.host)
                 }
@@ -189,7 +189,7 @@ struct PortScanToolView: View {
                         systemImage: "exclamationmark.triangle.fill"
                     )
                     .font(.caption2)
-                    .foregroundColor(.orange)
+                    .foregroundColor(AppPalette.warning)
                 }
             }
         }

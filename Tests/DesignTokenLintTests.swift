@@ -32,6 +32,56 @@ final class DesignTokenLintTests: XCTestCase {
     /// `.frame(width: 18)`. Rows used 14, 16 and 18 pt for the same slot.
     private static let literalSlot = try! NSRegularExpression(
         pattern: #"\.frame\(width:\s*(14|16|18)\b"#)
+    /// A control width written as a number: `.frame(width: 150)`. Pickers and
+    /// short fields used 100, 140, 150 and 160 pt for four roles that the
+    /// token set already names.
+    private static let literalControlWidth = try! NSRegularExpression(
+        pattern: #"\.frame\(width:\s*(100|140|150|160)\b"#)
+    /// A hairline or an emphasised stroke written as a number: `lineWidth: 1`,
+    /// `lineWidth: 1.5`. Charts, maps and dividers each picked one of the two,
+    /// so an emphasised line could be thinner than the hairline beside it.
+    /// Finer steps (0.5, 1.2, 1.6, 2, 2.5) are per-chart tuning and stay.
+    private static let literalStrokeWidth = try! NSRegularExpression(
+        pattern: #"lineWidth:\s*1(\.5)?(?![\.\d])"#)
+    /// Letterspacing on an uppercased label: `.tracking(0.5)`. Section headers
+    /// used 0.4, 0.5 and 0.6 for the same role.
+    private static let literalTracking = try! NSRegularExpression(
+        pattern: #"\.tracking\(\s*0\."#)
+    /// A grid gap written as a number: `horizontalSpacing: 10`.
+    private static let literalGridSpacing = try! NSRegularExpression(
+        pattern: #"(horizontalSpacing|verticalSpacing):\s*[0-9]"#)
+    /// A heading drawn as `title3.bold()`. Sheets and result cards used it in
+    /// 27 places before the role became `Theme.Typography.heading`.
+    private static let literalHeading = try! NSRegularExpression(
+        pattern: #"title3\.bold\(\)"#)
+    /// An empty state's explanation width written as a number. The screens used
+    /// 420, 460 and 480 pt for the same paragraph; the token is
+    /// `Layout.emptyStateMessageWidth`.
+    private static let literalEmptyStateWidth = try! NSRegularExpression(
+        pattern: #"maxWidth:\s*(420|460|480)\b"#)
+    /// A status colour written as a system hue: `.foregroundColor(.orange)` or
+    /// `NSColor.systemGreen`. Those hues are not what `ContrastAuditTests`
+    /// measures and do not follow the colour-blind-safe palette.
+    private static let literalStatusColour = try! NSRegularExpression(
+        pattern:
+            #"(foregroundColor\(\.(orange|red|green|blue|yellow|pink|purple)\b|NSColor\.system(Green|Red|Orange|Yellow|Blue|Mint))"#
+    )
+    /// A card title drawn as `.headline` at the call site. 64 titles in 42
+    /// files picked it directly; the role is `Theme.Typography.cardTitle`.
+    private static let literalCardTitle = try! NSRegularExpression(
+        pattern: #"\.font\(\.headline\)"#)
+    /// A toolkit screen that builds its own top strip instead of using
+    /// `ToolkitHeaderBar` (title, actions, one height, one divider).
+    private static let privateToolkitHeader = try! NSRegularExpression(
+        pattern: #"private (var|func) header\b"#)
+    /// A hand-built search field: the magnifier glyph next to a plain text
+    /// field. Only `AppSearchField` may draw it.
+    private static let handBuiltSearchField = try! NSRegularExpression(
+        pattern: #"Image\(systemName: \"magnifyingglass\"\)"#)
+    /// A type size written at the call site. Badges, metrics and glyphs had
+    /// their own numbers; a role belongs in `Theme.Typography`.
+    private static let literalSystemFont = try! NSRegularExpression(
+        pattern: #"\.font\(\.system\(size: "#)
 
     func testViewsUseRadiusTokens() throws {
         let offenders = try scan(Self.literalRadius)
@@ -65,6 +115,38 @@ final class DesignTokenLintTests: XCTestCase {
                 + offenders.joined(separator: "\n"))
     }
 
+    func testViewsUseControlWidthTokens() throws {
+        let offenders = try scan(Self.literalControlWidth)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A 100/140/150/160 pt control in Views/ — use Layout.controlWidthSmall/controlWidthMedium/controlWidthComfortable:\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseStrokeTokens() throws {
+        let offenders = try scan(Self.literalStrokeWidth)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A 1/1.5 pt stroke in Views/ — use Theme.Stroke.hairline/emphasis:\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseTrackingTokens() throws {
+        let offenders = try scan(Self.literalTracking)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "Hard-coded letterspacing in Views/ — use Theme.Tracking (sectionLabel/badge):\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseGridSpacingTokens() throws {
+        let offenders = try scan(Self.literalGridSpacing)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A numeric grid gap in Views/ — use Theme.Spacing:\n"
+                + offenders.joined(separator: "\n"))
+    }
+
     func testViewsUseSlotTokens() throws {
         let offenders = try scan(Self.literalSlot)
         XCTAssertTrue(
@@ -73,20 +155,84 @@ final class DesignTokenLintTests: XCTestCase {
                 + offenders.joined(separator: "\n"))
     }
 
+    func testViewsUseTheHeadingToken() throws {
+        let offenders = try scan(Self.literalHeading)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A literal title3.bold() in Views/ — use Theme.Typography.heading (sheets and result cards) or ResultHeader/AppSheetHeader:\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseTypographyRoles() throws {
+        let offenders = try scan(Self.literalSystemFont)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A literal .font(.system(size:)) in Views/ — use Theme.Typography (metric, badge, code, glyph roles):\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseTheSearchField() throws {
+        let offenders = try scan(Self.handBuiltSearchField, ignoringFiles: ["AppControls.swift"])
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A hand-built search field in Views/ — use AppSearchField(placeholder:text:focus:isCompact:onSubmit:):\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testToolkitScreensUseTheHeaderBar() throws {
+        let offenders = try scan(Self.privateToolkitHeader, subdirectory: "Toolkit")
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A toolkit screen builds its own header strip — use ToolkitHeaderBar(title:subtitle:content:trailing:):\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseTheCardTitleRole() throws {
+        let offenders = try scan(Self.literalCardTitle)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A literal .font(.headline) in Views/ — use Theme.Typography.cardTitle (cards) or heading (sheets/result headers):\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseThePaletteForStatusColours() throws {
+        let offenders = try scan(Self.literalStatusColour)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A system status hue in Views/ — use AppPalette.ok/warning/danger/info (or a declared categorical table):\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseTheEmptyStateWidthToken() throws {
+        let offenders = try scan(Self.literalEmptyStateWidth)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A 420/460/480 pt empty-state width in Views/ — use AppEmptyState or Layout.emptyStateMessageWidth:\n"
+                + offenders.joined(separator: "\n"))
+    }
+
     // MARK: - Scanning
 
-    private func scan(_ expression: NSRegularExpression) throws -> [String] {
+    private func scan(
+        _ expression: NSRegularExpression,
+        subdirectory: String = "",
+        ignoringFiles: [String] = []
+    ) throws -> [String] {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let views = root.appendingPathComponent("Views")
-        let files = try FileManager.default.subpathsOfDirectory(atPath: views.path)
-            .filter { $0.hasSuffix(".swift") && !$0.hasSuffix(Self.tokenFile) }
+        let directory = subdirectory.isEmpty ? views : views.appendingPathComponent(subdirectory)
+        let files = try FileManager.default.subpathsOfDirectory(atPath: directory.path)
+            .filter {
+                $0.hasSuffix(".swift") && !$0.hasSuffix(Self.tokenFile)
+                    && !ignoringFiles.contains($0)
+            }
             .sorted()
 
         var offenders: [String] = []
         for file in files {
-            let url = views.appendingPathComponent(file)
+            let url = directory.appendingPathComponent(file)
             guard let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
             let lines = text.components(separatedBy: .newlines)
             for (index, line) in lines.enumerated() {

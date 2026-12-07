@@ -95,7 +95,7 @@ struct InterfacesView: View {
         HStack(alignment: .center, spacing: DesignToken.Spacing.compact) {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text("Network interfaces")
-                    .font(.headline)
+                    .font(Theme.Typography.cardTitle)
                 Text(
                     interfaces.hasScanned
                         ? String(
@@ -137,28 +137,21 @@ struct InterfacesView: View {
     }
 
     private func sectionLabel(_ text: String) -> some View {
-        Text(text)
-            .font(.caption.weight(.semibold))
-            .foregroundColor(.secondary)
-            .textCase(.uppercase)
-            .tracking(0.4)
+        Text(text).appSectionLabel()
     }
 
     private var emptyState: some View {
-        VStack(spacing: DesignToken.Spacing.medium) {
-            Image(systemName: "network.slash")
-                .font(Theme.Typography.emptyStateIcon)
-                .foregroundColor(Theme.Surface.emptyStateGlyph)
-            Text("No interfaces found")
-                .font(.headline)
-            Text("LanFi could not enumerate BSD network interfaces.")
-                .font(.caption)
-                .foregroundColor(.secondary)
-            Button("Scan Again") { Task { await interfaces.refresh() } }
-                .buttonStyle(.borderedProminent)
-        }
+        AppEmptyState(
+            icon: "network.slash",
+            title: Text("No interfaces found"),
+            message: Text("LanFi could not enumerate BSD network interfaces."),
+            actions: {
+                AppButton("Scan Again", tone: .primary) {
+                    Task { await interfaces.refresh() }
+                }
+            }
+        )
         .frame(maxWidth: .infinity)
-        .padding(DesignToken.Spacing.emptyState)
     }
 }
 
@@ -173,13 +166,13 @@ private struct PrimaryInterfaceCard: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             HStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: interface.kind.systemImage)
-                    .font(.system(size: 18))
+                    .font(Theme.Typography.rowGlyph)
                     .foregroundColor(interface.isUp ? .accentColor : .secondary)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     HStack(spacing: DesignToken.Spacing.micro) {
                         Text(interface.displayName)
-                            .font(.headline)
+                            .font(Theme.Typography.cardTitle)
                             .lineLimit(1)
                         Text(interface.kind.title)
                             .font(.caption2)
@@ -195,7 +188,7 @@ private struct PrimaryInterfaceCard: View {
 
             HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.compact) {
                 Text(ipv4Text)
-                    .font(.system(size: 22, weight: .semibold, design: .monospaced))
+                    .font(Theme.Typography.codeLarge)
                     .textSelection(.enabled)
                 if let ipv6 = interface.primaryIPv6 {
                     Text(ipv6)
@@ -236,7 +229,7 @@ private struct PrimaryInterfaceCard: View {
         .padding(DesignToken.Spacing.card)
         .frame(maxWidth: .infinity, alignment: .leading)
         .appCardSurface(
-            tint: .blue, strokeWidth: contrast == .increased ? 2 : Theme.Stroke.hairline
+            tint: AppPalette.info, strokeWidth: contrast == .increased ? 2 : Theme.Stroke.hairline
         )
         .accessibilityElement(children: .combine)
     }
@@ -247,14 +240,10 @@ private struct PrimaryInterfaceCard: View {
     }
 
     private var statusPill: some View {
-        Text(interface.statusLabel)
-            .font(.caption2.weight(.semibold))
-            .foregroundColor(interface.isUp ? .green : .secondary)
-            .padding(.horizontal, DesignToken.Spacing.small)
-            .padding(.vertical, DesignToken.Spacing.hairline)
-            .background(
-                (interface.isUp ? Color.green : Color.secondary).opacity(0.10),
-                in: Capsule())
+        AppBadge(
+            text: interface.statusLabel,
+            color: interface.isUp ? AppPalette.ok : .secondary,
+            style: .pill)
     }
 
     private func fact(_ label: LocalizedStringKey, _ value: String) -> some View {
@@ -292,12 +281,7 @@ private struct CompactInterfaceRow: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
                 if interface.isPrimary {
-                    Text("PRIMARY")
-                        .font(.system(size: 7, weight: .bold))
-                        .foregroundColor(.blue)
-                        .padding(.horizontal, DesignToken.Spacing.tight)
-                        .padding(.vertical, DesignToken.Spacing.hairline)
-                        .background(Color.blue.opacity(0.12), in: Capsule())
+                    AppBadge(text: "PRIMARY", color: AppPalette.info, style: .pill)
                 }
                 Spacer(minLength: 8)
                 Text(shortAddress)
@@ -305,7 +289,7 @@ private struct CompactInterfaceRow: View {
                     .foregroundColor(.secondary)
                     .lineLimit(1)
                 Circle()
-                    .fill(interface.isUp ? Color.green : Color.secondary.opacity(0.4))
+                    .fill(interface.isUp ? AppPalette.ok : DesignToken.Surface.inactive)
                     .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             }
             .contentShape(Rectangle())

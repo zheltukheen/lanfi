@@ -234,6 +234,9 @@ struct NetworkDiagnosticsEngine {
     }
 
     func run() async -> DiagnosticsReport {
+        #if DEBUG
+            if DemoData.isEnabled { return DemoData.diagnosticsReport() }
+        #endif
         let startedAt = Date()
         let snapshot = snapshotProvider()
         let startedMilliseconds = Self.monotonicMilliseconds()

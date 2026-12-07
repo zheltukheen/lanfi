@@ -213,7 +213,7 @@ struct SurveyTrackMap: NSViewRepresentable {
                     coordinate: CLLocationCoordinate2D(
                         latitude: current.latitude, longitude: current.longitude),
                     title: String(localized: "Current location"),
-                    tint: .systemBlue)
+                    tint: NSColor(AppPalette.info))
                 map.addAnnotation(annotation)
                 points.append(current)
             }
@@ -246,7 +246,7 @@ struct SurveyTrackMap: NSViewRepresentable {
                 return MKOverlayRenderer(overlay: overlay)
             }
             let renderer = MKPolylineRenderer(polyline: polyline)
-            renderer.strokeColor = .systemBlue
+            renderer.strokeColor = NSColor(AppPalette.info)
             renderer.lineWidth = 4
             renderer.lineCap = .round
             renderer.lineJoin = .round
@@ -268,10 +268,10 @@ struct SurveyTrackMap: NSViewRepresentable {
         }
 
         private static func color(for rssi: Int) -> NSColor {
-            if rssi >= -55 { return .systemGreen }
-            if rssi >= -70 { return .systemMint }
-            if rssi >= -80 { return .systemOrange }
-            return .systemRed
+            if rssi >= -55 { return NSColor(AppPalette.ok) }
+            if rssi >= -70 { return NSColor(AppPalette.info) }
+            if rssi >= -80 { return NSColor(AppPalette.warning) }
+            return NSColor(AppPalette.danger)
         }
     }
 }

@@ -251,9 +251,9 @@ struct VisualTracerouteToolView: View {
 
     private var legend: some View {
         HStack(spacing: DesignToken.Spacing.compact) {
-            legendItem(color: .systemGreen, text: "< 40 ms")
-            legendItem(color: .systemYellow, text: "< 120 ms")
-            legendItem(color: .systemOrange, text: "≥ 120 ms")
+            legendItem(color: NSColor(AppPalette.ok), text: "< 40 ms")
+            legendItem(color: NSColor(AppPalette.warning), text: "< 120 ms")
+            legendItem(color: NSColor(AppPalette.danger), text: "≥ 120 ms")
         }
         .padding(.horizontal, DesignToken.Spacing.compact)
         .padding(.vertical, DesignToken.Spacing.tight)
@@ -475,13 +475,13 @@ private struct RouteMapNode: Identifiable {
     var tint: NSColor {
         if isCurrent { return .controlAccentColor }
         switch kind {
-        case .origin: return .systemGreen
+        case .origin: return NSColor(AppPalette.ok)
         case .destination: return .systemPink
         case .hop:
             switch band {
-            case .fast: return .systemGreen
-            case .moderate: return .systemYellow
-            case .slow: return .systemOrange
+            case .fast: return NSColor(AppPalette.ok)
+            case .moderate: return NSColor(AppPalette.warning)
+            case .slow: return NSColor(AppPalette.danger)
             case .unknown: return .systemGray
             }
         }
@@ -645,9 +645,9 @@ private struct RouteMapView: NSViewRepresentable {
 
         static func color(for band: VisualRouteLatency) -> NSColor {
             switch band {
-            case .fast: return .systemGreen
-            case .moderate: return .systemYellow
-            case .slow: return .systemOrange
+            case .fast: return NSColor(AppPalette.ok)
+            case .moderate: return NSColor(AppPalette.warning)
+            case .slow: return NSColor(AppPalette.danger)
             case .unknown: return .controlAccentColor
             }
         }

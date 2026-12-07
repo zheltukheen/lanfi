@@ -33,7 +33,7 @@ struct RemoteSensorsView: View {
             HStack {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Remote sensors")
-                        .font(.title3.bold())
+                        .font(Theme.Typography.heading)
                     Text("Run a scan on another Mac over SSH. Key-based login is required.")
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -97,7 +97,7 @@ struct RemoteSensorsView: View {
             if sensors.isEmpty {
                 VStack(spacing: DesignToken.Spacing.tight) {
                     Image(systemName: "server.rack")
-                        .foregroundColor(.secondary.opacity(0.4))
+                        .foregroundColor(DesignToken.Surface.emptyStateGlyph)
                     Text("No sensors")
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -176,7 +176,7 @@ struct RemoteSensorsView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack {
                     VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                        Text(selected.name).font(.headline)
+                        Text(selected.name).font(Theme.Typography.cardTitle)
                         Text("ssh \(selected.username)@\(selected.host):\(selected.port)")
                             .font(.caption2)
                             .foregroundColor(.secondary)
@@ -214,7 +214,7 @@ struct RemoteSensorsView: View {
                 if let errorMessage {
                     Text(errorMessage)
                         .font(.caption)
-                        .foregroundColor(.red)
+                        .foregroundColor(AppPalette.danger)
                         .textSelection(.enabled)
                         .padding(.horizontal, DesignToken.Spacing.medium)
                 }
@@ -225,7 +225,7 @@ struct RemoteSensorsView: View {
                             .font(Theme.Typography.emptyStateIcon)
                             .foregroundColor(Theme.Surface.emptyStateGlyph)
                         Text("No remote scan yet")
-                            .font(.headline)
+                            .font(Theme.Typography.cardTitle)
                         Text("The sensor must have Remote Login enabled and your SSH key authorized.")
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -276,7 +276,7 @@ struct RemoteSensorsView: View {
                     .font(Theme.Typography.emptyStateIcon)
                     .foregroundColor(Theme.Surface.emptyStateGlyph)
                 Text("Add a remote sensor")
-                    .font(.headline)
+                    .font(Theme.Typography.cardTitle)
                 Button("Add Sensor") {
                     editingSensor = nil
                     showingEditor = true
@@ -330,9 +330,9 @@ struct RemoteSensorsView: View {
 
     private func rssiColor(_ rssi: Int) -> Color {
         switch rssi {
-        case (-55)...: return .green
-        case (-70)...: return .yellow
-        default: return .red
+        case (-55)...: return AppPalette.ok
+        case (-70)...: return AppPalette.warning
+        default: return AppPalette.danger
         }
     }
 }
@@ -360,9 +360,13 @@ private struct RemoteSensorEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-            Text(sensor == nil ? "Add remote sensor" : "Edit remote sensor")
-                .font(.headline)
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+            AppSheetHeader(
+                icon: "antenna.radiowaves.left.and.right",
+                title: sensor == nil ? "Add remote sensor" : "Edit remote sensor")
+            Grid(
+                alignment: .leading, horizontalSpacing: DesignToken.Spacing.compact,
+                verticalSpacing: DesignToken.Spacing.small
+            ) {
                 GridRow {
                     Text("Name"); TextField("Office Mac", text: $name).frame(width: 260)
                 }

@@ -340,7 +340,7 @@ struct SignalHistoryView: View {
                     Circle()
                         .fill(color)
                         .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
-                        .overlay(Circle().stroke(.white, lineWidth: 1))
+                        .overlay(Circle().stroke(.white, lineWidth: Theme.Stroke.hairline))
                 }
                 .annotation(position: .topLeading, spacing: 0) {
                     VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {

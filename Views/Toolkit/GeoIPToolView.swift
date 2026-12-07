@@ -31,7 +31,7 @@ struct GeoIPToolView: View {
                 ToolkitErrorBanner(message: error)
             }
             if let report = model.report {
-                header(report)
+                resultHeader(report)
                 HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
                     locationCard(report)
                     networkCard(report)
@@ -84,34 +84,27 @@ struct GeoIPToolView: View {
         return model.report == nil ? .neutral : .good
     }
 
-    private func header(_ report: GeoIPReport) -> some View {
-        ToolkitCard {
-            HStack(spacing: DesignToken.Spacing.medium) {
-                Text(report.flagEmoji)
-                    .font(Theme.Typography.verdictGlyph)
-                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                    Text(report.locationLine.isEmpty ? report.ip : report.locationLine)
-                        .font(.title3.bold())
-                    Text("\(report.ip) · \(report.type)")
-                        .font(.caption.monospaced())
-                        .foregroundColor(.secondary)
-                }
-                Spacer()
+    private func resultHeader(_ report: GeoIPReport) -> some View {
+        ResultHeader(
+            title: Text(verbatim: report.locationLine.isEmpty ? report.ip : report.locationLine),
+            subtitle: Text(verbatim: "\(report.ip) · \(report.type)"),
+            glyph: .emoji(report.flagEmoji),
+            trailing: {
                 if report.query == "My IP" {
                     StatusPill(text: "This Mac", tone: .good)
                 }
             }
-        }
+        )
     }
 
     private func locationCard(_ report: GeoIPReport) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Location")
-                detail("City", report.city)
-                detail("Region", report.region)
-                detail("Country", "\(report.country) (\(report.countryCode))")
-                detail("Continent", report.continent)
+                InspectorRow("City", report.city)
+                InspectorRow("Region", report.region)
+                InspectorRow("Country", "\(report.country) (\(report.countryCode))")
+                InspectorRow("Continent", report.continent)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -121,10 +114,10 @@ struct GeoIPToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Network")
-                detail("ASN", report.asn.map { "AS\($0)" } ?? "—")
-                detail("Organization", report.organization)
-                detail("ISP", report.isp)
-                detail("Timezone", "\(report.timezone) \(report.utcOffset)")
+                InspectorRow("ASN", report.asn.map { "AS\($0)" } ?? "—")
+                InspectorRow("Organization", report.organization)
+                InspectorRow("ISP", report.isp)
+                InspectorRow("Timezone", "\(report.timezone) \(report.utcOffset)")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -143,19 +136,6 @@ struct GeoIPToolView: View {
                     openInMaps(report)
                 }
             }
-        }
-    }
-
-    private func detail(_ title: LocalizedStringKey, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .frame(width: 92, alignment: .leading)
-            Text(value.isEmpty ? "—" : value)
-                .font(.caption)
-                .textSelection(.enabled)
-            Spacer()
         }
     }
 

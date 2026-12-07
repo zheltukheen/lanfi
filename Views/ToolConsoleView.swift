@@ -17,7 +17,7 @@ struct ToolConsoleView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             if let tool {
                 HStack {
-                    Label(tool.title, systemImage: tool.icon).font(.title3.bold())
+                    Label(tool.title, systemImage: tool.icon).font(Theme.Typography.heading)
                     Spacer()
                     Text(tool.category).font(.caption).foregroundColor(.secondary)
                     Button {
@@ -93,7 +93,7 @@ struct ToolConsoleView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
             HStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "shippingbox")
-                    .foregroundColor(.orange)
+                    .foregroundColor(AppPalette.warning)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("\(tool.title) is not installed")
                         .font(.caption.weight(.semibold))
@@ -132,7 +132,7 @@ struct ToolConsoleView: View {
             if let installOutput, !installOutput.isEmpty {
                 Text(installOutput)
                     .font(.system(.caption2, design: .monospaced))
-                    .foregroundColor(installSucceeded == true ? .secondary : .orange)
+                    .foregroundColor(installSucceeded == true ? .secondary : AppPalette.warning)
                     .lineLimit(8)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)

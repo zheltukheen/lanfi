@@ -628,13 +628,13 @@ struct WiFiTableView: NSViewRepresentable {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 let alert = NSAlert()
-                alert.messageText = "Rename Column"
-                alert.informativeText = "Enter a new column name:"
+                alert.messageText = String(localized: "Rename Column")
+                alert.informativeText = String(localized: "Enter a new column name:")
                 let input = NSTextField(string: current)
                 input.frame = NSRect(x: 0, y: 0, width: 240, height: 22)
                 alert.accessoryView = input
-                alert.addButton(withTitle: "OK")
-                alert.addButton(withTitle: "Cancel")
+                alert.addButton(withTitle: String(localized: "OK"))
+                alert.addButton(withTitle: String(localized: "Cancel"))
 
                 if alert.runModal() == .alertFirstButtonReturn {
                     let text = input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -10,7 +10,7 @@ enum ChartStyle {
     static let gridStroke = StrokeStyle(lineWidth: 0.5, dash: [4, 4])
     static let gridColor = Color.secondary.opacity(0.18)
 
-    static let cursorStroke = StrokeStyle(lineWidth: 1, dash: [5, 5])
+    static let cursorStroke = StrokeStyle(lineWidth: Theme.Stroke.hairline, dash: [5, 5])
     static let cursorColor = Color.primary.opacity(0.35)
 
     static let noiseColor = Color.secondary
@@ -23,7 +23,8 @@ enum ChartStyle {
     /// Compact, axis-free sparkline used by the menu bar and throughput card.
     /// The stroke is one step heavier than the grid so it survives template
     /// rendering in a light or dark menu bar.
-    static let sparklineStroke = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+    static let sparklineStroke = StrokeStyle(
+        lineWidth: Theme.Stroke.emphasis, lineCap: .round, lineJoin: .round)
     static let sparklineFillOpacity: Double = 0.22
     static let sparklineBaselineOpacity: Double = 0.45
 }

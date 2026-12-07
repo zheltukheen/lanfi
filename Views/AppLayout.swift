@@ -32,8 +32,34 @@ extension View {
 struct AppSheetHeader<Trailing: View>: View {
     let icon: String
     let title: LocalizedStringKey
-    let subtitle: LocalizedStringKey
+    private let subtitle: Text?
     @ViewBuilder var trailing: Trailing
+
+    init(
+        icon: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey? = nil,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.icon = icon
+        self.title = title
+        self.subtitle = subtitle.map { Text($0) }
+        self.trailing = trailing()
+    }
+
+    /// A subtitle assembled at runtime (an SSID and a BSSID, an address), so a
+    /// sheet does not need its own copy of this header to show one.
+    init(
+        icon: String,
+        title: LocalizedStringKey,
+        subtitleText: String,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.icon = icon
+        self.title = title
+        self.subtitle = Text(verbatim: subtitleText)
+        self.trailing = trailing()
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
@@ -42,11 +68,13 @@ struct AppSheetHeader<Trailing: View>: View {
                 .foregroundColor(.accentColor)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                Text(title).font(.title3.bold())
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(title).font(Theme.Typography.heading)
+                if let subtitle {
+                    subtitle
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: DesignToken.Spacing.medium)
             trailing
@@ -55,8 +83,12 @@ struct AppSheetHeader<Trailing: View>: View {
 }
 
 extension AppSheetHeader where Trailing == EmptyView {
-    init(icon: String, title: LocalizedStringKey, subtitle: LocalizedStringKey) {
+    init(icon: String, title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil) {
         self.init(icon: icon, title: title, subtitle: subtitle) { EmptyView() }
+    }
+
+    init(icon: String, title: LocalizedStringKey, subtitleText: String) {
+        self.init(icon: icon, title: title, subtitleText: subtitleText) { EmptyView() }
     }
 }
 

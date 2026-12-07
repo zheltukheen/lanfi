@@ -12,28 +12,23 @@ struct EmptyScanView: View {
     var onClearFilters: () -> Void = {}
 
     var body: some View {
-        VStack(spacing: DesignToken.Spacing.compact) {
-            Image(systemName: icon)
-                .font(Theme.Typography.emptyStateIcon)
-                .foregroundColor(Theme.Surface.emptyStateGlyph)
-            Text(title).font(.headline)
-            Text(message)
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 460)
-
-            if case .noNetworks = placeholder {
-                Text(VisibilityAdvisor.emptyScanHint)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 460)
+        AppEmptyState(
+            icon: icon,
+            title: Text(title),
+            message: Text(message),
+            details: {
+                if case .noNetworks = placeholder {
+                    Text(VisibilityAdvisor.emptyScanHint)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: Theme.Layout.emptyStateMessageWidth)
+                }
+            },
+            actions: {
+                actions
             }
-
-            actions
-                .padding(.top, DesignToken.Spacing.tight)
-        }
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .controlBackgroundColor))
     }
@@ -136,25 +131,20 @@ struct StaleDataBanner: View {
     var onRefresh: () -> Void
 
     var body: some View {
-        HStack(spacing: DesignToken.Spacing.small) {
-            Image(systemName: "clock.badge.exclamationmark")
-                .foregroundColor(AppPalette.warning)
+        AppBanner(
             Text(
                 lastScan.map {
                     "Showing data from \($0.formatted(date: .omitted, time: .shortened)); the scan may have stalled."
                 } ?? "The scan may have stalled."
-            )
-            .font(.caption)
-            Spacer()
-            Button("Refresh Now", action: onRefresh)
-                .controlSize(.small)
-        }
-        .padding(.horizontal, DesignToken.Spacing.compact)
-        .padding(.vertical, DesignToken.Spacing.tight)
-        .background(AppPalette.warning.opacity(0.1))
-        .overlay(
-            Rectangle().frame(height: 1).foregroundColor(AppPalette.warning.opacity(0.2)),
-            alignment: .bottom)
+            ),
+            tone: .warning,
+            icon: "clock.badge.exclamationmark",
+            style: .strip,
+            actions: {
+                Button("Refresh Now", action: onRefresh)
+                    .controlSize(.small)
+            }
+        )
     }
 }
 
@@ -163,36 +153,31 @@ struct ScanHealthBanner: View {
     let health: ScanHealth
 
     var body: some View {
-        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
-            Image(systemName: "eye.slash.fill")
-                .foregroundColor(.red)
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                Text(health.title).font(.caption.bold())
-                Text(health.message).font(.caption2).foregroundColor(.secondary)
+        AppBanner(
+            Text(health.message),
+            title: Text(health.title),
+            tone: .danger,
+            icon: "eye.slash.fill",
+            style: .strip,
+            actions: {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Button("Open Settings") {
+                        viewModel.openSystemLocationSettings()
+                    }
+                    .controlSize(.small)
+                    Button("Check Again") {
+                        viewModel.checkLocationAuthorization()
+                    }
+                    .controlSize(.small)
+                    Button {
+                        viewModel.dismissScanHealth()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Dismiss"))
+                }
             }
-            Spacer()
-            Button("Open Settings") {
-                viewModel.openSystemLocationSettings()
-            }
-            .controlSize(.small)
-            Button("Check Again") {
-                viewModel.checkLocationAuthorization()
-            }
-            .controlSize(.small)
-            Button {
-                viewModel.dismissScanHealth()
-            } label: {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Dismiss"))
-        }
-        .padding(.horizontal, DesignToken.Spacing.compact)
-        .padding(.vertical, DesignToken.Spacing.tight)
-        .background(DesignToken.Surface.dangerFill)
-        .overlay(
-            Rectangle().frame(height: 1)
-                .foregroundColor(DesignToken.Surface.tintStroke(AppPalette.danger)),
-            alignment: .bottom)
+        )
     }
 }

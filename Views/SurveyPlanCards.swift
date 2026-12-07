@@ -140,10 +140,10 @@ struct SurveyToolCard: View {
     private static func tint(for tool: SurveyToolMode) -> Color {
         switch tool.tone {
         case .accent: return .accentColor
-        case .green: return .green
-        case .orange: return .orange
-        case .purple: return .purple
-        case .cyan: return .cyan
+        case .green: return AppPalette.ok
+        case .orange: return AppPalette.warning
+        case .purple: return AppPalette.info
+        case .cyan: return AppPalette.info
         }
     }
 }

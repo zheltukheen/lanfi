@@ -194,6 +194,9 @@ struct LanFiCommands: Commands {
             Button("Compare Snapshots…") {
                 openWindow(id: "snapshots")
             }
+            Button("Compare Networks…") {
+                openWindow(id: "compare")
+            }
             Button("Decoded Field Catalogue…") {
                 openWindow(id: "fields")
             }
@@ -226,6 +229,14 @@ struct LanFiCommands: Commands {
 
             Button("Export Combined Report as PDF…") {
                 exportCombinedReportPDF()
+            }
+
+            Button("Export Combined Report as Markdown…") {
+                exportCombinedReportMarkdown()
+            }
+
+            Button("Export Anonymized Report as Markdown…") {
+                exportCombinedReportMarkdown(anonymized: true)
             }
 
             Divider()
@@ -277,6 +288,27 @@ struct LanFiCommands: Commands {
         } catch {
             let alert = NSAlert()
             alert.messageText = String(localized: "Could not export the report")
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
+    }
+
+    /// G34: the same report as plain Markdown, optionally with SSIDs, BSSIDs
+    /// and MAC addresses replaced by stable labels.
+    private func exportCombinedReportMarkdown(anonymized: Bool = false) {
+        let report = combinedReport()
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+        panel.nameFieldStringValue =
+            "LanFi-report-\(Self.dateStamp())\(anonymized ? "-anonymized" : "").md"
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try CombinedReportMarkdownExporter.markdown(for: report, anonymize: anonymized)
+                .write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Could not export the Markdown report")
             alert.informativeText = error.localizedDescription
             alert.runModal()
         }

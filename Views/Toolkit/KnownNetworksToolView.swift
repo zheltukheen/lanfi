@@ -38,7 +38,7 @@ struct KnownNetworksToolView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            headerBar
             Divider()
             if let errorMessage {
                 ToolkitErrorBanner(message: errorMessage)
@@ -74,42 +74,36 @@ struct KnownNetworksToolView: View {
         }
     }
 
-    private var header: some View {
-        ToolkitHeaderBar {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                Text("Known networks")
-                    .font(.headline)
-                Text(summaryLine)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-        } trailing: {
-            HStack(spacing: DesignToken.Spacing.small) {
-                Picker("Filter", selection: $filter) {
-                    ForEach(KnownNetworkFilter.allCases) { filter in
-                        Text(filter.title).tag(filter)
+    private var headerBar: some View {
+        ToolkitHeaderBar(
+            title: "Known networks",
+            subtitle: Text(summaryLine),
+            trailing: {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Picker("Filter", selection: $filter) {
+                        ForEach(KnownNetworkFilter.allCases) { filter in
+                            Text(filter.title).tag(filter)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: DesignToken.Layout.controlWidthComfortable)
+                    Picker("Sort", selection: $sort) {
+                        ForEach(KnownNetworkSort.allCases) { sort in
+                            Text(sort.title).tag(sort)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: DesignToken.Layout.controlWidthMedium)
+                    AppButton("Export", systemImage: "square.and.arrow.up", tone: .secondary) {
+                        export()
+                    }
+                    .disabled(visibleRows.isEmpty)
+                    AppButton("Reload", systemImage: "arrow.clockwise", isBusy: isLoading, isEnabled: !isLoading) {
+                        Task { await load() }
                     }
                 }
-                .labelsHidden()
-                .frame(width: 140)
-                Picker("Sort", selection: $sort) {
-                    ForEach(KnownNetworkSort.allCases) { sort in
-                        Text(sort.title).tag(sort)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 110)
-                AppButton("Export", systemImage: "square.and.arrow.up", tone: .secondary) {
-                    export()
-                }
-                .disabled(visibleRows.isEmpty)
-                AppButton("Reload", systemImage: "arrow.clockwise", isBusy: isLoading, isEnabled: !isLoading) {
-                    Task { await load() }
-                }
             }
-        }
+        )
     }
 
     /// One plain caption instead of five figures squeezed into a fixed-height
@@ -174,7 +168,7 @@ struct KnownNetworksToolView: View {
             }
             if row.security.isInsecure {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 10))
+                    .font(Theme.Typography.menuIcon)
                     .foregroundColor(AppPalette.warning)
             }
         }
@@ -205,25 +199,20 @@ struct KnownNetworksToolView: View {
     }
 
     private func detailHeader(_ row: KnownNetworkRow) -> some View {
-        HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
-            Image(systemName: "wifi.router")
-                .font(Theme.Typography.verdictGlyph)
-                .foregroundColor(.accentColor)
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                Text(row.ssid).font(.title2.bold()).textSelection(.enabled)
-                Text(
-                    row.isInRange
-                        ? "Saved in System Settings · \(row.bssidCount) BSSID\(row.bssidCount == 1 ? "" : "s") visible"
-                        : "Saved in System Settings · not visible in the current scan"
-                )
-                .font(.caption2)
-                .foregroundColor(.secondary)
+        ResultHeader(
+            title: Text(verbatim: row.ssid),
+            subtitle: Text(
+                verbatim: row.isInRange
+                    ? "Saved in System Settings · \(row.bssidCount) BSSID\(row.bssidCount == 1 ? "" : "s") visible"
+                    : "Saved in System Settings · not visible in the current scan"),
+            glyph: .symbol("wifi.router", .accentColor),
+            showsCard: false,
+            trailing: {
+                StatusPill(
+                    text: row.isInRange ? "In range" : "Not in range",
+                    tone: row.isInRange ? .good : .neutral)
             }
-            Spacer()
-            StatusPill(
-                text: row.isInRange ? "In range" : "Not in range",
-                tone: row.isInRange ? .good : .neutral)
-        }
+        )
     }
 
     @ViewBuilder
@@ -342,7 +331,7 @@ struct KnownNetworksToolView: View {
                     ForEach(unsaved.prefix(6)) { network in
                         HStack(spacing: DesignToken.Spacing.small) {
                             Image(systemName: "wifi")
-                                .font(.system(size: 11))
+                                .font(Theme.Typography.controlIcon)
                                 .foregroundColor(.secondary)
                             Text(network.ssid)
                                 .font(.caption)
@@ -450,12 +439,11 @@ private struct KnownNetworkQRSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.large) {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                Text("Guest QR code").font(.title3.bold())
-                Text("Scanning joins the network without typing the password.")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            }
+            AppSheetHeader(
+                icon: "qrcode",
+                title: "Guest QR code",
+                subtitle: "Scanning joins the network without typing the password."
+            )
 
             HStack(alignment: .top, spacing: DesignToken.Spacing.section) {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {

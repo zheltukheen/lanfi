@@ -118,7 +118,7 @@ struct MTRToolView: View {
                     value: String(
                         format: "%.0f%%",
                         report.hops.map(\.lossPercent).max() ?? 0),
-                    tint: (report.hops.map(\.lossPercent).max() ?? 0) > 0 ? .orange : .green)
+                    tint: (report.hops.map(\.lossPercent).max() ?? 0) > 0 ? AppPalette.warning : AppPalette.ok)
                 ToolkitMetric(
                     title: "Worst jitter",
                     value: ToolkitFormat.milliseconds(
@@ -134,7 +134,7 @@ struct MTRToolView: View {
                     SectionLabel("Latency and loss by hop")
                     Spacer()
                     chartLegendItem(color: .accentColor, text: "Avg latency")
-                    chartLegendItem(color: .orange, text: "Loss")
+                    chartLegendItem(color: AppPalette.warning, text: "Loss")
                 }
                 if report.hops.isEmpty {
                     Text("No hops yet.")
@@ -204,7 +204,7 @@ struct MTRToolView: View {
                     AnyView(
                         Text(String(format: "%.0f%%", hop.lossPercent))
                             .font(.caption.monospacedDigit())
-                            .foregroundColor(hop.lossPercent > 0 ? .orange : .secondary))
+                            .foregroundColor(hop.lossPercent > 0 ? AppPalette.warning : .secondary))
                 }),
             AppTableColumn(
                 id: "sent", title: "Sent", minWidth: 44, alignment: .trailing,
@@ -344,7 +344,7 @@ private struct MTRHopChart: View {
                 }
                 dots.append(point)
             }
-            context.stroke(path, with: .color(.accentColor), style: StrokeStyle(lineWidth: 1.5))
+            context.stroke(path, with: .color(.accentColor), style: StrokeStyle(lineWidth: Theme.Stroke.emphasis))
             // A route with one replying hop used to draw nothing at all: a path
             // that only moves is not stroked, and a single small dot read as an
             // empty chart. A dashed guide and a ringed marker make the value
@@ -355,12 +355,13 @@ private struct MTRHopChart: View {
                 guide.addLine(to: CGPoint(x: plot.maxX, y: only.y))
                 context.stroke(
                     guide, with: .color(.accentColor.opacity(0.35)),
-                    style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    style: StrokeStyle(lineWidth: Theme.Stroke.hairline, dash: [3, 3]))
             }
             for point in dots {
                 let marker = CGRect(x: point.x - 3.5, y: point.y - 3.5, width: 7, height: 7)
                 context.fill(Path(ellipseIn: marker), with: .color(.accentColor))
-                context.stroke(Path(ellipseIn: marker), with: .color(.white.opacity(0.8)), lineWidth: 1)
+                context.stroke(
+                    Path(ellipseIn: marker), with: .color(.white.opacity(0.8)), lineWidth: Theme.Stroke.hairline)
             }
             if let last = dots.last, let value = hops.compactMap(\.averageMilliseconds).last {
                 context.draw(

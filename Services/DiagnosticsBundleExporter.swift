@@ -74,7 +74,7 @@ enum DiagnosticsBundleExporter {
         interfaces: InterfacesReport?
     ) {
         let panel = NSSavePanel()
-        panel.title = "Export LanFi diagnostics"
+        panel.title = String(localized: "Export LanFi diagnostics")
         panel.nameFieldStringValue = "LanFi-Diagnostics-\(timestamp()).zip"
         panel.allowedContentTypes = [.zip]
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -89,7 +89,7 @@ enum DiagnosticsBundleExporter {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } catch {
             let alert = NSAlert()
-            alert.messageText = "Diagnostics export failed"
+            alert.messageText = String(localized: "Diagnostics export failed")
             alert.informativeText = error.localizedDescription
             alert.runModal()
         }

@@ -35,6 +35,12 @@ final class GatewayGuard: PollingGuard {
     // MARK: - Sampling
 
     override func performSample() async {
+        #if DEBUG
+            if DemoData.isEnabled {
+                applyDemoSample()
+                return
+            }
+        #endif
         let gateway = Self.defaultGateway()
         let entries = await Self.arpEntries()
         let change = watch.observe(gateway: gateway, entries: entries)
@@ -52,6 +58,21 @@ final class GatewayGuard: PollingGuard {
         lastDNSCheckAt = Date()
         await checkResolver()
     }
+
+    #if DEBUG
+        /// Snapshot harness only: a clean gateway/DNS state without reading the
+        /// reviewer's ARP table or resolvers.
+        func applyDemoSample() {
+            gatewayIP = DemoData.demoRouter
+            gatewayMAC = DemoData.demoGatewayMAC
+            macChangeCount = 0
+            resolverCheck = ResolverIntegrityCheck(
+                verdict: .match, host: ResolverIntegrity.canaryHost,
+                configured: [DemoData.demoDNS],
+                systemAnswer: ["17.253.15.160"], publicAnswer: ["17.253.15.160"],
+                at: Date())
+        }
+    #endif
 
     private func checkResolver() async {
         let host = ResolverIntegrity.canaryHost

@@ -44,7 +44,7 @@ struct SurveyPlanRenderer {
 
         var border = Path(rect)
         border.closeSubpath()
-        context.stroke(border, with: .color(.secondary.opacity(0.35)), lineWidth: 1)
+        context.stroke(border, with: .color(.secondary.opacity(0.35)), lineWidth: Theme.Stroke.hairline)
 
         for column in stride(from: 0, through: columns, by: 2) {
             let x = rect.minX + CGFloat(Double(column) / planWidthMeters) * rect.width
@@ -134,12 +134,12 @@ struct SurveyPlanRenderer {
                 ellipseIn: CGRect(
                     x: point.x - radius, y: point.y - radius,
                     width: radius * 2, height: radius * 2))
-            context.fill(circle, with: .color(.purple))
-            context.stroke(circle, with: .color(.white.opacity(0.9)), lineWidth: 1.5)
+            context.fill(circle, with: .color(AppPalette.info))
+            context.stroke(circle, with: .color(.white.opacity(0.9)), lineWidth: Theme.Stroke.emphasis)
             if cluster.count > 1 {
                 context.draw(
                     Text("\(cluster.count)")
-                        .font(.system(size: 9, weight: .bold)).foregroundColor(.white),
+                        .font(Theme.Typography.badge).foregroundColor(.white),
                     at: point)
             }
             // Planning mode names each AP (or the group) above its marker.
@@ -166,8 +166,8 @@ struct SurveyPlanRenderer {
                 if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
             }
             path.closeSubpath()
-            context.fill(path, with: .color(.orange.opacity(0.16)))
-            context.stroke(path, with: .color(.orange.opacity(0.75)), lineWidth: 1.5)
+            context.fill(path, with: .color(AppPalette.warning.opacity(0.16)))
+            context.stroke(path, with: .color(AppPalette.warning.opacity(0.75)), lineWidth: Theme.Stroke.emphasis)
         }
         if roomPoints.count > 0 {
             var path = Path()
@@ -175,11 +175,12 @@ struct SurveyPlanRenderer {
                 let p = CGPoint(x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
                 if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
             }
-            context.stroke(path, with: .color(.orange), lineWidth: 2)
+            context.stroke(path, with: .color(AppPalette.warning), lineWidth: 2)
             for point in roomPoints {
                 let p = CGPoint(x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
                 context.fill(
-                    Path(ellipseIn: CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)), with: .color(.orange))
+                    Path(ellipseIn: CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)),
+                    with: .color(AppPalette.warning))
             }
         }
     }
@@ -193,10 +194,10 @@ struct SurveyPlanRenderer {
                 if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
             }
             path.closeSubpath()
-            context.fill(path, with: .color(.purple.opacity(0.18)))
+            context.fill(path, with: .color(AppPalette.info.opacity(0.18)))
             context.stroke(
-                path, with: .color(.purple.opacity(0.8)),
-                style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
+                path, with: .color(AppPalette.info.opacity(0.8)),
+                style: StrokeStyle(lineWidth: Theme.Stroke.emphasis, dash: [5, 3]))
         }
         if cutoutPoints.count > 0 {
             var path = Path()
@@ -205,7 +206,7 @@ struct SurveyPlanRenderer {
                     x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
                 if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
             }
-            context.stroke(path, with: .color(.purple), lineWidth: 2)
+            context.stroke(path, with: .color(AppPalette.info), lineWidth: 2)
         }
     }
 
@@ -223,7 +224,7 @@ struct SurveyPlanRenderer {
         context.stroke(
             Path(ellipseIn: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)),
             with: .color(.white.opacity(0.8)),
-            lineWidth: 1
+            lineWidth: Theme.Stroke.hairline
         )
     }
 
@@ -234,7 +235,7 @@ struct SurveyPlanRenderer {
             path.addLine(
                 to: CGPoint(x: rect.minX + wall.x2 * rect.width, y: rect.minY + wall.y2 * rect.height)
             )
-            context.stroke(path, with: .color(.orange.opacity(0.9)), lineWidth: 2.5)
+            context.stroke(path, with: .color(AppPalette.warning.opacity(0.9)), lineWidth: 2.5)
         }
         if let start = pendingWallStart {
             context.stroke(
@@ -244,7 +245,7 @@ struct SurveyPlanRenderer {
                         y: rect.minY + start.y * rect.height - 5,
                         width: 10, height: 10
                     )),
-                with: .color(.orange),
+                with: .color(AppPalette.warning),
                 lineWidth: 2
             )
         }
@@ -258,7 +259,7 @@ struct SurveyPlanRenderer {
                     y: rect.minY + point.y * rect.height)
                 context.fill(
                     Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)),
-                    with: .color(.cyan))
+                    with: .color(AppPalette.info))
             }
             return
         }
@@ -269,7 +270,7 @@ struct SurveyPlanRenderer {
         var path = Path()
         path.move(to: p1)
         path.addLine(to: p2)
-        context.stroke(path, with: .color(.cyan), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+        context.stroke(path, with: .color(AppPalette.info), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
     }
 
     func heatColor(

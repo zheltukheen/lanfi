@@ -72,12 +72,12 @@ enum ScanSnapshotActions {
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 22))
         field.stringValue = defaultLabel()
         let alert = NSAlert()
-        alert.messageText = "Save scan snapshot"
+        alert.messageText = String(localized: "Save scan snapshot")
         alert.informativeText =
             "Snapshots are local; compare two of them later to see what changed."
         alert.accessoryView = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Save"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let snapshot = ScanSnapshotBuilder.snapshot(
@@ -87,7 +87,7 @@ enum ScanSnapshotActions {
             NotificationCenter.default.post(name: .lanFiSnapshotsChanged, object: nil)
         } catch {
             let failure = NSAlert()
-            failure.messageText = "Could not save the snapshot"
+            failure.messageText = String(localized: "Could not save the snapshot")
             failure.informativeText = error.localizedDescription
             failure.runModal()
         }

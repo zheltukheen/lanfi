@@ -32,12 +32,12 @@ struct SupportLanFiView: View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
             Image(systemName: "heart.fill")
                 .font(.title2)
-                .foregroundColor(.pink)
+                .foregroundColor(AppPalette.info)
                 .frame(width: 26)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text("Support LanFi")
-                    .font(.title3.bold())
+                    .font(Theme.Typography.heading)
                 Text(
                     "LanFi is a spare-time project. These are the places where you can support its development — the same links GitHub shows on the repository's Sponsor button."
                 )
@@ -86,7 +86,7 @@ private struct FundingOptionButton: View {
             HStack(spacing: DesignToken.Spacing.medium) {
                 Image(systemName: option.icon)
                     .font(.title3)
-                    .foregroundColor(.pink)
+                    .foregroundColor(AppPalette.info)
                     .frame(width: 30)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {

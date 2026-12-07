@@ -24,15 +24,17 @@ struct BlankPlanSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
-            Text("New blank plan").font(.title3.bold())
-            Text(
-                "A metre grid you can draw on: add walls and rooms, place predictive APs and click to record signal. No floor-plan image needed."
+            AppSheetHeader(
+                icon: "square.grid.3x3",
+                title: "New blank plan",
+                subtitle:
+                    "A metre grid you can draw on: add walls and rooms, place predictive APs and click to record signal. No floor-plan image needed."
             )
-            .font(.caption)
-            .foregroundColor(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
 
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
+            Grid(
+                alignment: .leading, horizontalSpacing: DesignToken.Spacing.compact,
+                verticalSpacing: DesignToken.Spacing.compact
+            ) {
                 GridRow {
                     Text("Name").font(.caption).foregroundColor(.secondary)
                     TextField(survey.project.name, text: $name)
@@ -43,13 +45,13 @@ struct BlankPlanSheet: View {
                     Text("Width (m)").font(.caption).foregroundColor(.secondary)
                     TextField("12", text: $width)
                         .textFieldStyle(.roundedBorder)
-                        .frame(width: 100)
+                        .frame(width: DesignToken.Layout.controlWidthSmall)
                 }
                 GridRow {
                     Text("Height (m)").font(.caption).foregroundColor(.secondary)
                     TextField("8", text: $height)
                         .textFieldStyle(.roundedBorder)
-                        .frame(width: 100)
+                        .frame(width: DesignToken.Layout.controlWidthSmall)
                 }
             }
 

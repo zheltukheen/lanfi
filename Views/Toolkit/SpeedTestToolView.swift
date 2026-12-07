@@ -69,7 +69,7 @@ struct SpeedTestToolView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(width: 150)
+                .frame(width: DesignToken.Layout.controlWidthComfortable)
                 Text(nextRunText)
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -121,31 +121,25 @@ struct SpeedTestToolView: View {
     }
 
     private func gradeCard(_ report: ThroughputReport) -> some View {
-        ToolkitCard {
-            HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
-                Text(report.bufferbloatGrade ?? "—")
-                    .font(.system(size: 42, weight: .bold, design: .rounded))
-                    .foregroundColor(gradeColor(report.bufferbloatGrade))
-                    .frame(width: 64)
-                VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                    Text(
-                        String(
-                            format: String(localized: "Bufferbloat %@"),
-                            report.bufferbloatLabel ?? "—")
-                    )
-                    .font(.headline)
-                    Text(
-                        "Responsiveness measures round trips per minute while the line is saturated. A low grade means latency spikes when something is downloading."
-                    )
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                }
-                Spacer()
+        ResultHeader(
+            title: Text(
+                verbatim: String(
+                    format: String(localized: "Bufferbloat %@"),
+                    report.bufferbloatLabel ?? "—")),
+            glyph: .score(report.bufferbloatGrade ?? "—", gradeColor(report.bufferbloatGrade)),
+            details: {
+                Text(
+                    "Responsiveness measures round trips per minute while the line is saturated. A low grade means latency spikes when something is downloading."
+                )
+                .font(.caption)
+                .foregroundColor(.secondary)
+            },
+            trailing: {
                 Text(report.testedAt.formatted(date: .omitted, time: .standard))
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
-        }
+        )
     }
 
     private var nextRunText: String {
@@ -209,7 +203,7 @@ struct SpeedTestToolView: View {
                     Image(systemName: "wifi")
                         .foregroundColor(AppPalette.band(.band5))
                     Text(group.network.displayName)
-                        .font(.headline)
+                        .font(Theme.Typography.cardTitle)
                     if let bssid = group.network.bssid {
                         Text(bssid)
                             .font(.caption2.monospaced())
@@ -399,9 +393,9 @@ struct SpeedTestToolView: View {
 
     private func gradeColor(_ grade: String?) -> Color {
         switch grade {
-        case "A", "B": return .green
-        case "C": return .orange
-        case "D", "F": return .red
+        case "A", "B": return AppPalette.ok
+        case "C": return AppPalette.warning
+        case "D", "F": return AppPalette.danger
         default: return .secondary
         }
     }

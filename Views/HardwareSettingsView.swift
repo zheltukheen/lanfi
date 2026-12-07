@@ -70,12 +70,12 @@ struct HardwareSettingsView: View {
                         .textFieldStyle(.roundedBorder)
                     SecureField("Community", text: $snmpCommunity)
                         .textFieldStyle(.roundedBorder)
-                        .frame(width: 140)
+                        .frame(width: DesignToken.Layout.controlWidthComfortable)
                     Button(snmpBusy ? "Reading…" : "Read SNMP") { readSNMP() }
                         .disabled(snmpBusy || snmpHost.isEmpty)
                 }
                 if let snmpError {
-                    Text(snmpError).font(.caption2).foregroundColor(.red)
+                    Text(snmpError).font(.caption2).foregroundColor(AppPalette.danger)
                 }
                 let name = snmpValues[SNMPOID.systemName]?.text
                 if let name, !name.isEmpty {
