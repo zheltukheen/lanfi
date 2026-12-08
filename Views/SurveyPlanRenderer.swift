@@ -132,7 +132,7 @@ struct SurveyPlanRenderer {
         // 26 screen points in plan metres. The rect already carries the
         // zoom, so a closer view separates neighbouring APs instead of
         // merging them at the same plan distance.
-        let separation = 26 / max(1, rect.width) * planWidthMeters
+        let separation = 26.0 / max(1.0, Double(rect.width)) * planWidthMeters
         let clusters = SurveyAPClusterer.clusters(
             project.accessPoints, separationMeters: separation,
             planWidthMeters: planWidthMeters, planHeightMeters: planHeightMeters)
