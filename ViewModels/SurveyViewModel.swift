@@ -1,16 +1,20 @@
 import AppKit
+import CoreWLAN
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 
 @MainActor
 final class SurveyViewModel: ObservableObject {
     @Published private(set) var project: SurveyProject
     @Published private(set) var projects: [SurveyProject] = []
     @Published private(set) var floorPlanData: Data?
+    @Published private(set) var snapshots: [SurveySnapshot] = []
     @Published var selectedNetworkId: String?
     @Published var statusMessage: String = String(localized: "Import a floor plan, then click to record signal.")
 
     private let store = SurveyStore()
+    private let snapshotStore = SurveySnapshotStore()
     private var pendingSave: DispatchWorkItem?
 
     init() {
@@ -23,9 +27,41 @@ final class SurveyViewModel: ObservableObject {
             project = .new()
         }
         projects = store.projects()
+        snapshots = snapshotStore.load()
         if !projects.contains(where: { $0.id == project.id }) {
             projects.insert(project, at: 0)
         }
+    }
+
+    // MARK: - Zone variations
+
+    var currentSnapshotSummary: SurveySnapshotSummary {
+        SurveySnapshotSummary(project: project)
+    }
+
+    func saveSnapshot(named name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let snapshot = SurveySnapshot(
+            name: trimmed.isEmpty ? project.name : trimmed, project: project)
+        snapshots.insert(snapshot, at: 0)
+        if snapshots.count > SurveySnapshot.maximumCount {
+            snapshots.removeLast(snapshots.count - SurveySnapshot.maximumCount)
+        }
+        snapshotStore.save(snapshots)
+        statusMessage = String(
+            format: String(localized: "Saved snapshot: %@"), snapshot.name)
+    }
+
+    func restore(_ snapshot: SurveySnapshot) {
+        project = snapshot.applying(to: project)
+        save()
+        statusMessage = String(
+            format: String(localized: "Restored snapshot: %@"), snapshot.name)
+    }
+
+    func deleteSnapshot(id: UUID) {
+        snapshots.removeAll { $0.id == id }
+        snapshotStore.save(snapshots)
     }
 
     var floorPlanImage: NSImage? {
@@ -67,7 +103,10 @@ final class SurveyViewModel: ObservableObject {
         statusMessage = String(localized: "Floor plan loaded. Click on the plan to record signal.")
     }
 
-    func addSample(x: Double, y: Double, network: NetworkModel, coordinate: GeoPoint? = nil) {
+    func addSample(
+        x: Double, y: Double, network: NetworkModel, coordinate: GeoPoint? = nil,
+        neighborCount: Int? = nil
+    ) {
         let clampedX = min(max(x, 0), 1)
         let clampedY = min(max(y, 0), 1)
         let sample = SurveySample(
@@ -82,13 +121,28 @@ final class SurveyViewModel: ObservableObject {
             longitude: coordinate?.longitude,
             band: network.band == .unknown ? nil : network.band,
             legacyOnly: LegacyWiFiDetector.flag(network),
-            noiseDbm: network.noise
+            noiseDbm: network.noise,
+            generation: network.generation == .unknown ? nil : network.generation,
+            txRateMbps: Self.transmitRate(for: network),
+            neighborCount: neighborCount
         )
         project.samples.append(sample)
         project.updatedAt = Date()
         scheduleSave()
         statusMessage = String(
             format: String(localized: "Recorded %lld dBm for %@."), network.signal, network.displaySSID)
+    }
+
+    /// The interface's current transmit rate, recorded only when the sample's
+    /// network is the one the interface is connected to: another BSSID's rate
+    /// is not this point's measurement.
+    private static func transmitRate(for network: NetworkModel) -> Double? {
+        guard let interface = CWWiFiClient.shared().interface(),
+            let connected = interface.bssid()?.lowercased(),
+            connected == network.bssid.lowercased()
+        else { return nil }
+        let rate = interface.transmitRate()
+        return rate > 0 ? rate : nil
     }
 
     /// Runs networkQuality once and stores its result on the newest point, so a
@@ -100,11 +154,15 @@ final class SurveyViewModel: ObservableObject {
             defer { isMeasuringPoint = false }
             do {
                 let report = try await ThroughputTester.run(timeout: 10)
+                let jitter = await Self.gatewayJitter()
                 guard let index = project.samples.firstIndex(where: { $0.id == sample.id }) else {
                     return
                 }
                 project.samples[index].downloadMbps = report.downloadMbps
+                project.samples[index].uploadMbps = report.uploadMbps
                 project.samples[index].latencyMilliseconds = report.latencyMilliseconds
+                project.samples[index].responsiveness = report.responsiveness
+                project.samples[index].jitterMilliseconds = jitter
                 project.samples[index].measuredAt = report.testedAt
                 project.updatedAt = Date()
                 save()
@@ -120,6 +178,19 @@ final class SurveyViewModel: ObservableObject {
                     error.localizedDescription)
             }
         }
+    }
+
+    /// Five pings to the default gateway: local jitter, the part of the
+    /// round trip Wi-Fi owns. Nil when there is no gateway to ask.
+    private static func gatewayJitter() async -> Double? {
+        guard
+            let gateway = (try? await RouteTableReader().read())?
+                .first(where: \.isDefault)?.gateway,
+            !gateway.isEmpty
+        else { return nil }
+        let statistics = await PingService(probe: ICMPPingProbe()).run(
+            host: gateway, count: 5, interval: 0.2, timeout: 1)
+        return statistics.jitterMilliseconds
     }
 
     func removeSample(id: UUID) {
@@ -401,7 +472,12 @@ final class SurveyViewModel: ObservableObject {
             format: String(localized: "Created %@. Import a floor plan to begin."), newProject.name)
     }
 
-    func exportPDF(networkName: String, samples: [SurveySample]? = nil) {
+    func exportPDF(
+        networkName: String, samples: [SurveySample]? = nil,
+        layer: SurveyHeatLayer = .signal, predictive: Bool = false,
+        radiusMeters: Double = SurveyHeatConfidence.radiusMeters,
+        selectedAccessPointID: UUID? = nil, scaleOverride: HeatPalette.Scale? = nil
+    ) {
         let panel = NSSavePanel()
         panel.title = String(localized: "Export survey report")
         panel.nameFieldStringValue = "LanFi-Survey-\(project.name).pdf"
@@ -409,9 +485,239 @@ final class SurveyViewModel: ObservableObject {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let data = SurveyReportExporter.makePDF(
             project: project, image: floorPlanImage, networkName: networkName,
-            samples: samples
+            samples: samples, layer: layer, predictive: predictive,
+            radiusMeters: radiusMeters, selectedAccessPointID: selectedAccessPointID,
+            scaleOverride: scaleOverride
         )
         try? data.write(to: url, options: .atomic)
+    }
+
+    /// Exports the heatmap layer that is on screen as a PNG, through the same
+    /// renderer and scale rule as the live plan.
+    @MainActor
+    func exportHeatmapPNG(
+        samples: [SurveySample], layer: SurveyHeatLayer, predictive: Bool,
+        opacity: Double, radiusMeters: Double = SurveyHeatConfidence.radiusMeters,
+        selectedAccessPointID: UUID? = nil, scaleOverride: HeatPalette.Scale? = nil
+    ) {
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Export heatmap")
+        panel.nameFieldStringValue = "LanFi-Heatmap-\(project.name)-\(layer.rawValue).png"
+        panel.allowedContentTypes = [.png]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        let size = exportSize()
+        let layers = heatmapLayers(
+            samples: samples, layer: layer, predictive: predictive, size: size,
+            selectedAccessPointID: selectedAccessPointID)
+        let content = SurveyHeatmapExportView(
+            floorPlan: floorPlanImage,
+            project: project,
+            samples: samples,
+            layer: layer,
+            predictive: predictive,
+            requirement: project.requirement,
+            opacity: opacity,
+            scale: scaleOverride ?? layers.scale,
+            grid: layers.grid,
+            planWidthMeters: layers.planWidth,
+            planHeightMeters: layers.planHeight,
+            size: size,
+            radiusMeters: radiusMeters)
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = 1
+        guard let image = renderer.nsImage,
+            let tiff = image.tiffRepresentation,
+            let bitmap = NSBitmapImageRep(data: tiff),
+            let png = bitmap.representation(using: .png, properties: [:])
+        else {
+            statusMessage = String(localized: "Could not render the heatmap.")
+            return
+        }
+        do {
+            try png.write(to: url, options: .atomic)
+            statusMessage = String(
+                format: String(localized: "Saved heatmap: %@"), url.lastPathComponent)
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    /// Three-page PDF, one page per band, from the same exporter as the floor
+    /// report.
+    @MainActor
+    func exportBandReportPDF(
+        networkName: String, layer: SurveyHeatLayer = .signal, predictive: Bool = false,
+        radiusMeters: Double = SurveyHeatConfidence.radiusMeters,
+        scaleOverride: HeatPalette.Scale? = nil
+    ) {
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Export band report")
+        panel.nameFieldStringValue = "LanFi-Survey-\(project.name)-bands.pdf"
+        panel.allowedContentTypes = [.pdf]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let data = SurveyReportExporter.makeBandReportPDF(
+            project: project, image: floorPlanImage, networkName: networkName,
+            layer: layer, predictive: predictive, radiusMeters: radiusMeters,
+            scaleOverride: scaleOverride)
+        do {
+            try data.write(to: url, options: .atomic)
+            statusMessage = String(
+                format: String(localized: "Saved report: %@"), url.lastPathComponent)
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    /// Every measured point as CSV, for a spreadsheet or an outside tool.
+    @MainActor
+    func exportCSV(samples: [SurveySample]) {
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Export points CSV")
+        panel.nameFieldStringValue = "LanFi-Points-\(project.name).csv"
+        panel.allowedContentTypes = [.commaSeparatedText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let csv = SurveyCSVExport.csv(samples: samples, requirement: project.requirement)
+        do {
+            try Data(csv.utf8).write(to: url, options: .atomic)
+            statusMessage = String(
+                format: String(localized: "Saved points: %@"), url.lastPathComponent)
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    /// Merges points from a CSV (ours, or a hand-edited one) into this floor.
+    @MainActor
+    func importCSV() {
+        let panel = NSOpenPanel()
+        panel.title = String(localized: "Import points CSV")
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url,
+            let text = try? String(contentsOf: url, encoding: .utf8)
+        else { return }
+        do {
+            let imported = try SurveyCSVImport.parse(text)
+            guard !imported.isEmpty else {
+                statusMessage = String(localized: "No points found in the CSV")
+                return
+            }
+            project.samples.append(contentsOf: imported)
+            project.updatedAt = Date()
+            save()
+            statusMessage = String(
+                format: String(localized: "Imported %lld points"), imported.count)
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    /// Vector export: the floor plan image stays an image, everything LanFi
+    /// draws on top is SVG that another tool can process or scale.
+    @MainActor
+    func exportSVG(
+        samples: [SurveySample], layer: SurveyHeatLayer, predictive: Bool,
+        opacity: Double, radiusMeters: Double = SurveyHeatConfidence.radiusMeters,
+        selectedAccessPointID: UUID? = nil, scaleOverride: HeatPalette.Scale? = nil
+    ) {
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Export plan SVG")
+        panel.nameFieldStringValue = "LanFi-Plan-\(project.name)-\(layer.rawValue).svg"
+        panel.allowedContentTypes = [UTType(filenameExtension: "svg") ?? .xml]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        let size = exportSize()
+        let layers = heatmapLayers(
+            samples: samples, layer: layer, predictive: predictive, size: size,
+            selectedAccessPointID: selectedAccessPointID)
+        let svg = SurveySVGExporter.svg(
+            project: project,
+            samples: samples,
+            floorPlanPNG: floorPlanPNGData,
+            grid: layers.grid,
+            scale: scaleOverride ?? layers.scale,
+            options: SurveySVGOptions(
+                size: size, layer: layer, predictive: predictive,
+                requirement: project.requirement, heatOpacity: opacity,
+                radiusMeters: radiusMeters,
+                selectedAccessPointID: selectedAccessPointID,
+                imageAspectRatio: floorPlanImage.flatMap {
+                    $0.size.width > 0 ? Double($0.size.height / $0.size.width) : nil
+                }))
+        do {
+            try Data(svg.utf8).write(to: url, options: .atomic)
+            statusMessage = String(
+                format: String(localized: "Saved plan: %@"), url.lastPathComponent)
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    /// The export canvas keeps the floor plan's aspect ratio, or the plan's
+    /// metre ratio when there is no image.
+    private var exportPlanMeters: (width: Double, height: Double) {
+        project.planMeters(
+            imageAspectRatio: floorPlanImage.flatMap {
+                $0.size.width > 0 ? Double($0.size.height / $0.size.width) : nil
+            })
+    }
+
+    private func exportSize() -> CGSize {
+        let width = 1_600.0
+        let meters = exportPlanMeters
+        let aspect = meters.height / max(meters.width, 1)
+        return CGSize(width: width, height: max(200, width * aspect))
+    }
+
+    /// One request for both exports, so PNG and SVG cannot disagree about the
+    /// grid or the scale.
+    private func heatmapLayers(
+        samples: [SurveySample], layer: SurveyHeatLayer, predictive: Bool, size: CGSize,
+        selectedAccessPointID: UUID?
+    ) -> (
+        grid: SurveyHeatGrid, scale: HeatPalette.Scale, planWidth: Double, planHeight: Double
+    ) {
+        let cell = 6.0
+        let meters = exportPlanMeters
+        let planWidth = meters.width
+        let planHeight = meters.height
+        let request = SurveyHeatmapRequest(
+            columns: max(1, Int(size.width / cell)),
+            rows: max(1, Int(size.height / cell)),
+            cellSize: cell,
+            pixelWidth: Double(size.width),
+            pixelHeight: Double(size.height),
+            samples: samples,
+            walls: walls,
+            obstacles: obstacles,
+            accessPoints: accessPoints,
+            predictiveMode: predictive,
+            planWidthMeters: planWidth,
+            planHeightMeters: planHeight,
+            calibrationDb: SurveyCalibrationCalculator.compute(project: project)?.offsetDb ?? 0,
+            cutouts: cutouts,
+            layer: layer,
+            throughputCurve: SurveyThroughputCurve.build(from: samples),
+            requirement: project.requirement,
+            selectedAccessPointID: selectedAccessPointID
+        )
+        let grid = request.build()
+        let values =
+            predictive
+            ? grid.cells.compactMap { $0 }
+            : samples.compactMap {
+                SurveyHeatLayer.measuredValue(
+                    $0, layer: layer, requirement: project.requirement)
+            }
+        return (grid, layer.scale(from: values), planWidth, planHeight)
+    }
+
+    private var floorPlanPNGData: Data? {
+        guard let image = floorPlanImage, let tiff = image.tiffRepresentation,
+            let bitmap = NSBitmapImageRep(data: tiff)
+        else { return nil }
+        return bitmap.representation(using: .png, properties: [:])
     }
 
     #if DEBUG

@@ -5,7 +5,9 @@ import PDFKit
 enum SurveyReportExporter {
     static func makePDF(
         project: SurveyProject, image: NSImage?, networkName: String,
-        samples: [SurveySample]? = nil
+        samples: [SurveySample]? = nil, layer: SurveyHeatLayer = .signal,
+        predictive: Bool = false, radiusMeters: Double = SurveyHeatConfidence.radiusMeters,
+        selectedAccessPointID: UUID? = nil, scaleOverride: HeatPalette.Scale? = nil
     ) -> Data {
         let page = NSSize(width: 842, height: 595)  // A4 landscape at 72 dpi
         let view = SurveyReportView(
@@ -13,9 +15,44 @@ enum SurveyReportExporter {
             project: project,
             image: image,
             networkName: networkName,
-            samples: samples ?? project.samples
+            samples: samples ?? project.samples,
+            layer: layer,
+            predictive: predictive,
+            radiusMeters: radiusMeters,
+            selectedAccessPointID: selectedAccessPointID,
+            scaleOverride: scaleOverride
         )
         return view.dataWithPDF(inside: view.bounds)
+    }
+
+    /// One page per band that has points, each with its own scale, legend and
+    /// requirement rings. NetSpot reports 2.4/5/6 GHz separately for the same
+    /// reason: a blended map hides a weak 6 GHz corner.
+    static func makeBandReportPDF(
+        project: SurveyProject, image: NSImage?, networkName: String,
+        layer: SurveyHeatLayer = .signal, predictive: Bool = false,
+        radiusMeters: Double = SurveyHeatConfidence.radiusMeters,
+        scaleOverride: HeatPalette.Scale? = nil
+    ) -> Data {
+        let document = PDFDocument()
+        let summaries = SurveyBandComparison.summaries(samples: project.samples)
+        for scope in SurveyBandComparison.comparedBands {
+            let samples = scope.filter(project.samples)
+            guard !samples.isEmpty else { continue }
+            let detail = summaries.first { $0.scope == scope }?.detail ?? scope.title
+            let data = makePDF(
+                project: project, image: image,
+                networkName: "\(networkName) · \(scope.title) · \(detail)",
+                samples: samples, layer: layer, predictive: predictive,
+                radiusMeters: radiusMeters, scaleOverride: scaleOverride)
+            guard let pageDocument = PDFDocument(data: data) else { continue }
+            for index in 0..<pageDocument.pageCount {
+                if let page = pageDocument.page(at: index) {
+                    document.insert(page, at: document.pageCount)
+                }
+            }
+        }
+        return document.dataRepresentation() ?? Data()
     }
 
     static func makePortfolioPDF(
@@ -36,24 +73,48 @@ enum SurveyReportExporter {
     }
 }
 
+/// The printed page is a second reader of the same heatmap: it builds the grid
+/// with `SurveyHeatmapRequest`, resolves the scale with the same layer rule and
+/// fades confidence with the same constant, so the PDF cannot show a different
+/// map than the screen.
 private final class SurveyReportView: NSView {
     let project: SurveyProject
     let image: NSImage?
     let networkName: String
     let samples: [SurveySample]
+    let heatLayer: SurveyHeatLayer
+    let predictive: Bool
+    let radiusMeters: Double
+    let selectedAccessPointID: UUID?
+    let scaleOverride: HeatPalette.Scale?
 
     init(
         frame: NSRect, project: SurveyProject, image: NSImage?, networkName: String,
-        samples: [SurveySample]
+        samples: [SurveySample], layer: SurveyHeatLayer, predictive: Bool,
+        radiusMeters: Double, selectedAccessPointID: UUID?,
+        scaleOverride: HeatPalette.Scale?
     ) {
         self.project = project
         self.image = image
         self.networkName = networkName
         self.samples = samples
+        self.heatLayer = layer
+        self.predictive = predictive
+        self.radiusMeters = radiusMeters
+        self.selectedAccessPointID = selectedAccessPointID
+        self.scaleOverride = scaleOverride
         super.init(frame: frame)
     }
 
     required init?(coder: NSCoder) { nil }
+
+    /// Plan scale in metres, shared by the request and the confidence rule.
+    private var planMeters: (width: Double, height: Double) {
+        project.planMeters(
+            imageAspectRatio: image.flatMap {
+                $0.size.width > 0 ? Double($0.size.height / $0.size.width) : nil
+            })
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         NSColor.white.setFill()
@@ -68,24 +129,18 @@ private final class SurveyReportView: NSView {
             ]
         )
         let subtitle =
-            "\(networkName) · \(project.samples.count) samples · \(project.walls.count) walls · \(project.updatedAt.formatted(date: .abbreviated, time: .shortened))"
+            "\(networkName) · \(heatLayer.title) · \(samples.count) samples · \(project.walls.count) walls · \(project.updatedAt.formatted(date: .abbreviated, time: .shortened))"
         subtitle.draw(
             at: NSPoint(x: 28, y: bounds.height - 62),
             withAttributes: [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.darkGray]
         )
 
         let planRect = NSRect(x: 28, y: 72, width: bounds.width - 56, height: bounds.height - 150)
+        let fitted = image.map { aspectFit($0.size, in: planRect) } ?? planRect
         if let image {
-            let fitted = aspectFit(image.size, in: planRect)
-            image.draw(in: fitted, from: .zero, operation: .copy, fraction: 1, respectFlipped: true, hints: nil)
-            if project.accessPoints.isEmpty {
-                drawHeatmap(in: fitted)
-            } else {
-                drawPredictiveHeatmap(in: fitted)
-            }
-            drawWalls(in: fitted)
-            drawObstacles(in: fitted)
-            drawAccessPoints(in: fitted)
+            image.draw(
+                in: fitted, from: .zero, operation: .copy, fraction: 1, respectFlipped: true,
+                hints: nil)
         } else {
             NSColor(calibratedWhite: 0.95, alpha: 1).setFill()
             planRect.fill()
@@ -94,6 +149,14 @@ private final class SurveyReportView: NSView {
                 withAttributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.gray]
             )
         }
+
+        let grid = makeGrid(in: fitted)
+        let scale = resolvedScale(grid: grid)
+        drawHeatmap(in: fitted, grid: grid, scale: scale)
+        drawWalls(in: fitted)
+        drawObstacles(in: fitted)
+        drawAccessPoints(in: fitted)
+        drawSamples(in: fitted, scale: scale)
 
         // G9: the verdict is the reason the report exists — it sits directly
         // above the notes, in the same band, so it is never cropped.
@@ -109,6 +172,9 @@ private final class SurveyReportView: NSView {
                     .font: NSFont.systemFont(ofSize: 8, weight: .medium),
                     .foregroundColor: validation.isPassing ? NSColor.systemGreen : NSColor.systemRed,
                 ])
+            for failure in validation.failures {
+                drawFailureRing(failure, in: fitted)
+            }
         }
 
         if let notes = project.reportNotes, !notes.isEmpty {
@@ -117,42 +183,160 @@ private final class SurveyReportView: NSView {
                 withAttributes: [.font: NSFont.systemFont(ofSize: 8), .foregroundColor: NSColor.darkGray]
             )
         }
-        let legend = "RSSI:  -90 dBm (red)  →  -40 dBm (green)     walls/rooms: -8 dB each"
-        legend.draw(
+        legend(scale: scale).draw(
             at: NSPoint(x: 28, y: 42),
             withAttributes: [.font: NSFont.systemFont(ofSize: 9), .foregroundColor: NSColor.darkGray]
         )
     }
 
-    private func drawHeatmap(in rect: NSRect) {
-        guard !samples.isEmpty else { return }
-        let cell: CGFloat = 7
-        var y = rect.minY
-        while y < rect.maxY {
-            var x = rect.minX
-            while x < rect.maxX {
-                let nx = Double((x - rect.minX) / rect.width)
-                let ny = Double((y - rect.minY) / rect.height)
-                if let rssi = SurveyInterpolator.estimate(
-                    x: nx, y: ny, samples: samples, walls: project.walls,
-                    obstacles: project.obstacles
-                ) {
-                    color(for: rssi).withAlphaComponent(0.48).setFill()
-                    NSRect(x: x, y: y, width: cell + 0.5, height: cell + 0.5).fill()
-                }
-                x += cell
+    // MARK: - Heatmap
+
+    private func makeGrid(in rect: NSRect) -> SurveyHeatGrid {
+        let cell: CGFloat = 6
+        let columns = max(1, Int(rect.width / cell))
+        let rows = max(1, Int(rect.height / cell))
+        let request = SurveyHeatmapRequest(
+            columns: columns,
+            rows: rows,
+            cellSize: Double(cell),
+            pixelWidth: Double(rect.width),
+            pixelHeight: Double(rect.height),
+            samples: samples,
+            walls: project.walls,
+            obstacles: project.obstacles,
+            accessPoints: project.accessPoints,
+            predictiveMode: predictive,
+            planWidthMeters: planMeters.width,
+            planHeightMeters: planMeters.height,
+            calibrationDb: SurveyCalibrationCalculator.compute(project: project)?.offsetDb ?? 0,
+            cutouts: project.cutouts,
+            layer: heatLayer,
+            throughputCurve: SurveyThroughputCurve.build(from: samples),
+            requirement: project.requirement,
+            selectedAccessPointID: selectedAccessPointID
+        )
+        return request.build()
+    }
+
+    private func resolvedScale(grid: SurveyHeatGrid) -> HeatPalette.Scale {
+        if let scaleOverride { return scaleOverride }
+        let values =
+            predictive
+            ? grid.cells.compactMap { $0 }
+            : samples.compactMap {
+                SurveyHeatLayer.measuredValue(
+                    $0, layer: heatLayer, requirement: project.requirement)
             }
-            y += cell
+        return heatLayer.scale(from: values)
+    }
+
+    private func drawHeatmap(
+        in rect: NSRect, grid: SurveyHeatGrid, scale: HeatPalette.Scale
+    ) {
+        let columns = max(1, grid.columns)
+        let rows = max(1, grid.rows)
+        let xStep = rect.width / CGFloat(columns)
+        let yStep = rect.height / CGFloat(rows)
+        let showUnmeasured = !predictive
+        for row in 0..<grid.rows {
+            for column in 0..<grid.columns {
+                let cellRect = NSRect(
+                    x: rect.minX + CGFloat(column) * xStep,
+                    y: rect.maxY - CGFloat(row + 1) * yStep,
+                    width: xStep + 0.5, height: yStep + 0.5)
+                let nx = (Double(column) + 0.5) / Double(columns)
+                let ny = (Double(row) + 0.5) / Double(rows)
+                if project.cutouts.contains(where: { $0.contains(x: nx, y: ny) }) {
+                    continue
+                }
+                guard let value = grid.cells[row * grid.columns + column] else {
+                    if showUnmeasured {
+                        NSColor.gray.withAlphaComponent(0.30).setFill()
+                        cellRect.fill()
+                    }
+                    continue
+                }
+                let confidence =
+                    predictive
+                    ? 1
+                    : SurveyHeatConfidence.value(
+                        x: nx, y: ny, samples: samples,
+                        planWidthMeters: planMeters.width,
+                        planHeightMeters: planMeters.height,
+                        radius: radiusMeters)
+                guard confidence > 0.06 else {
+                    if showUnmeasured {
+                        NSColor.gray.withAlphaComponent(0.30).setFill()
+                        cellRect.fill()
+                    }
+                    continue
+                }
+                color(for: value, scale: scale).withAlphaComponent(0.48 * confidence).setFill()
+                cellRect.fill()
+            }
         }
+    }
+
+    private func drawSamples(in rect: NSRect, scale: HeatPalette.Scale) {
         for sample in samples {
             let point = NSPoint(
                 x: rect.minX + sample.x * rect.width,
                 y: rect.minY + (1 - sample.y) * rect.height
             )
-            color(for: sample.rssi).setFill()
-            NSBezierPath(ovalIn: NSRect(x: point.x - 2.5, y: point.y - 2.5, width: 5, height: 5)).fill()
+            let value = SurveyHeatLayer.measuredValue(
+                sample, layer: heatLayer, requirement: project.requirement)
+            let dot = NSBezierPath(
+                ovalIn: NSRect(x: point.x - 2.5, y: point.y - 2.5, width: 5, height: 5))
+            if let value {
+                color(for: value, scale: scale).setFill()
+                dot.fill()
+            } else {
+                NSColor.secondaryLabelColor.setStroke()
+                dot.lineWidth = 0.75
+                dot.stroke()
+            }
         }
     }
+
+    private func drawFailureRing(_ failure: SurveyValidationReport.Failure, in rect: NSRect) {
+        let point = NSPoint(
+            x: rect.minX + failure.x * rect.width,
+            y: rect.minY + (1 - failure.y) * rect.height)
+        let ring = NSBezierPath(
+            ovalIn: NSRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12))
+        NSColor.systemRed.setStroke()
+        ring.lineWidth = 1.5
+        ring.stroke()
+    }
+
+    private func legend(scale: HeatPalette.Scale) -> String {
+        switch heatLayer.legendStyle {
+        case .bandSwatches:
+            return "Band: 2.4 GHz blue · 5 GHz green · 6 GHz purple · other grey"
+        case .generationSwatches:
+            return "PHY mode: one colour per 802.11 generation (11b to 11be)"
+        case .passIssue:
+            return "Issues: green = pass · red = fails the requirement"
+        case .ramp:
+            var line = "\(heatLayer.title): \(Int(scale.lower)) → \(Int(scale.upper))"
+            if !heatLayer.unit.isEmpty { line += " \(heatLayer.unit)" }
+            if heatLayer.appliesWallLoss { line += " · walls/rooms applied" }
+            return line
+        }
+    }
+
+    private func color(for value: Int, scale: HeatPalette.Scale) -> NSColor {
+        if heatLayer.isCategorical {
+            let (r, g, b) =
+                heatLayer == .generation ? HeatPalette.phyRGB(value) : HeatPalette.bandRGB(value)
+            return NSColor(calibratedRed: r, green: g, blue: b, alpha: 1)
+        }
+        let (r, g, b) = HeatPalette.rgb(
+            Double(value), scale: scale, reversed: !heatLayer.higherIsBetter)
+        return NSColor(calibratedRed: r, green: g, blue: b, alpha: 1)
+    }
+
+    // MARK: - Plan furniture
 
     private func drawWalls(in rect: NSRect) {
         NSColor.orange.setStroke()
@@ -170,30 +354,6 @@ private final class SurveyReportView: NSView {
                 ))
             path.lineWidth = 2
             path.stroke()
-        }
-    }
-
-    private func drawPredictiveHeatmap(in rect: NSRect) {
-        let cell: CGFloat = 8
-        let width = project.planWidthMeters ?? 30
-        let calibration = SurveyCalibrationCalculator.compute(project: project)?.offsetDb ?? 0
-        var y = rect.minY
-        while y < rect.maxY {
-            var x = rect.minX
-            while x < rect.maxX {
-                let nx = Double((x - rect.minX) / rect.width)
-                let ny = Double((y - rect.minY) / rect.height)
-                if let rssi = SurveyPredictor.estimate(
-                    x: nx, y: ny, accessPoints: project.accessPoints,
-                    walls: project.walls, obstacles: project.obstacles, planWidthMeters: width,
-                    calibrationDb: calibration, cutouts: project.cutouts
-                ) {
-                    color(for: rssi).withAlphaComponent(0.45).setFill()
-                    NSRect(x: x, y: y, width: cell + 0.5, height: cell + 0.5).fill()
-                }
-                x += cell
-            }
-            y += cell
         }
     }
 
@@ -236,14 +396,5 @@ private final class SurveyReportView: NSView {
         return NSRect(
             x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height
         )
-    }
-
-    private func color(for rssi: Int) -> NSColor {
-        switch rssi {
-        case (-50)...: return .systemGreen
-        case (-65)...: return .systemYellow
-        case (-78)...: return .systemOrange
-        default: return .systemRed
-        }
     }
 }

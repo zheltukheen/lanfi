@@ -201,6 +201,15 @@ an app bundle.
   hysteresis, the probe classifier and the notification policy, plus the timed
   `NWPathMonitor` service behind the menu-bar state, the latency metric and the
   Shortcut intent.
+- `Models/UnattendedCheck.swift`, `Models/AlertDelivery.swift` /
+  `Services/UnattendedCheckService.swift`, `Services/ConnectivityCheckExecutor.swift`,
+  `Services/AlertTransports.swift`, `Services/UnattendedCheckStore.swift` /
+  `Views/UnattendedCheckSettingsView.swift` — G35: named check profiles
+  (gateway, DNS, HTTP, optional speed) on a schedule, one recorded pass/fail run
+  per execution, and failure/recovery delivery to a webhook or email. Batching,
+  retry and payload shapes are pure (`AlertBatcher`, `DeliveryRetryPolicy`,
+  `WebhookRequestBuilder`); the webhook URL and SMTP password are in the
+  Keychain, and the runs are trimmed by `UnattendedCheckStore`.
 - `Models/TablePresentation.swift` — table density presets, the signal/quality
   bar values and header decoration, all pure and tested. In-cell visuals are
   allowed in the Signal and Quality columns only, beside the number; every other

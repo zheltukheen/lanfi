@@ -5,12 +5,15 @@ import WebKit
 /// uses, so both handover documents stay identical.
 @MainActor
 enum CombinedReportPDFExporter {
-    static func pdf(for report: CombinedReport) async throws -> Data {
+    static func pdf(
+        for report: CombinedReport, options: CombinedReportOptions = .all
+    ) async throws -> Data {
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 794, height: 1123))
         let waiter = NavigationWaiter()
         webView.navigationDelegate = waiter
         async let loaded: Void = waiter.wait()
-        webView.loadHTMLString(CombinedReportExporter.html(for: report), baseURL: nil)
+        webView.loadHTMLString(
+            CombinedReportExporter.html(for: report, options: options), baseURL: nil)
         try await loaded
         return try await webView.pdf()
     }

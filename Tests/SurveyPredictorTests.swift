@@ -228,4 +228,12 @@ final class SurveyPredictorTests: XCTestCase {
         )
         XCTAssertLessThan(blocked, clear)
     }
+
+    func testFrequencyUsesTheRealChannelPlan() {
+        XCTAssertEqual(SurveyPredictor.frequencyMHz(band: "2.4GHz", channel: 1), 2412)
+        XCTAssertEqual(SurveyPredictor.frequencyMHz(band: "2.4GHz", channel: 6), 2437)
+        XCTAssertEqual(SurveyPredictor.frequencyMHz(band: "2.4GHz", channel: 14), 2484)
+        XCTAssertEqual(SurveyPredictor.frequencyMHz(band: "5GHz", channel: 36), 5180)
+        XCTAssertEqual(SurveyPredictor.frequencyMHz(band: "6GHz", channel: 1), 5955)
+    }
 }

@@ -26,6 +26,20 @@ struct SurveySample: Codable, Identifiable, Equatable {
     /// G9: the noise floor at capture time, so an SNR floor can be judged
     /// without inventing a value for older points.
     var noiseDbm: Int? = nil
+    /// The 802.11 generation the serving radio advertised at capture time.
+    /// Optional because older walks did not store it.
+    var generation: WiFiStandard? = nil
+    /// Upload rate from the same networkQuality run as `downloadMbps`.
+    var uploadMbps: Double? = nil
+    /// networkQuality's round trips per minute at that point.
+    var responsiveness: Double? = nil
+    /// Mean absolute RTT difference from five gateway pings taken with the
+    /// same measure action.
+    var jitterMilliseconds: Double? = nil
+    /// The connected interface's transmit rate when the point was taken.
+    var txRateMbps: Double? = nil
+    /// Other BSSIDs the scan heard at or above -70 dBm at this point.
+    var neighborCount: Int? = nil
 }
 
 struct SurveyPoint: Codable, Equatable {
@@ -155,6 +169,22 @@ struct SurveyProject: Codable, Identifiable, Equatable {
     /// requirement; older files decode to `.off`.
     var requirement: SurveyRequirement = .off
     var updatedAt: Date
+
+    /// Plan size in metres used by the heat and the predictive model. One
+    /// rule for the screen, the report and the exports: the stored width,
+    /// then a stored height, then the floor plan image's aspect, then a 12 m
+    /// default footprint. Before this, the screen assumed 12 m while the PDF
+    /// assumed 30, so the same project predicted different coverage.
+    func planMeters(
+        fallbackWidth: Double = 12, imageAspectRatio: Double? = nil
+    ) -> (width: Double, height: Double) {
+        let width = planWidthMeters ?? fallbackWidth
+        if let planHeightMeters { return (width, planHeightMeters) }
+        if let imageAspectRatio, imageAspectRatio > 0 {
+            return (width, width * imageAspectRatio)
+        }
+        return (width, max(4, width * 0.7))
+    }
 
     static func new(name: String = String(localized: "Untitled survey")) -> SurveyProject {
         SurveyProject(

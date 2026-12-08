@@ -22,7 +22,7 @@ security or safety text without review.
 ## Current state
 
 Every locale lives in `Resources/<locale>.lproj/Localizable.strings` with the
-English string as the key. As of 6 December 2026 the catalogue holds 2961 keys
+English string as the key. As of 8 December 2026 the catalogue holds 3179 keys
 in each of `en`, `de`, `fr`, `ru`, `zh-Hans`, `es` and `ja`, with no missing,
 extra or duplicated keys.
 

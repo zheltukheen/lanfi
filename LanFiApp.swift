@@ -45,6 +45,7 @@ struct LanFiApp: App {
     @StateObject private var interfaces = InterfacesViewModel()
     @StateObject private var toolkit = ToolkitViewModel()
     @StateObject private var uptime = UptimeMonitor()
+    @StateObject private var unattendedChecks = UnattendedCheckService()
     @StateObject private var meter = MenuBarMeterModel.shared
     /// The one place that asks for Location Services. The request fires at
     /// launch and the answer is visible to every screen.
@@ -120,6 +121,7 @@ struct LanFiApp: App {
                             access.start()
                             meter.start()
                             connectivity.start()
+                            unattendedChecks.start()
                             GatewayGuard.shared.start()
                             GatewayLatencyMonitor.shared.start()
                             VPNGuard.shared.start()
@@ -241,6 +243,14 @@ struct LanFiApp: App {
                 .frame(minWidth: 1100, minHeight: 650)
         }
 
+        Window("Report Builder", id: "reportBuilder") {
+            CombinedReportBuilderView(
+                viewModel: viewModel, survey: survey, diagnostics: diagnostics
+            )
+            .environment(\.lanFiHighContrast, highContrast)
+        }
+        .defaultSize(width: 560, height: 640)
+
         Window("Decoded Fields", id: "fields") {
             FieldCatalogView(viewModel: viewModel)
         }
@@ -269,6 +279,7 @@ struct LanFiApp: App {
                 .environmentObject(updater)
                 .environmentObject(diagnostics)
                 .environmentObject(viewModel)
+                .environmentObject(unattendedChecks)
                 .environment(\.lanFiHighContrast, highContrast)
                 .preferredColorScheme(preferredAppearance)
         }

@@ -17,15 +17,25 @@ struct SurveyView: View {
     @State private var lastWalkSample = Date.distantPast
     @State private var showReportSettings = false
     @AppStorage(AppSettingsKey.surveyHeatmapDetail.rawValue) private var heatmapDetail = "balanced"
+    @AppStorage(AppSettingsKey.surveyHeatmapOpacity.rawValue) private var heatOpacity = 0.5
+    @AppStorage(AppSettingsKey.surveyShowHeatmap.rawValue) private var showsHeatmap = true
+    @AppStorage(AppSettingsKey.surveyHeatmapRadius.rawValue) private var heatRadius = 5.0
+    @AppStorage(AppSettingsKey.surveyHeatmapRanges.rawValue) private var heatRangesJSON = ""
+    @AppStorage(AppSettingsKey.surveyHeatmapBandScope.rawValue) private var heatmapBandScopeRaw = "all"
     @State private var show3DFloors = false
     @State private var calibrationPoints: [SurveyPoint] = []
     @State private var showingClearConfirm = false
     @State private var showingBlankPlan = false
     @State private var showingPlanning = false
     @State private var showingMap = false
-    @State private var heatGrid: HeatGridCache.Grid?
+    @State private var showingBandComparison = false
+    @State private var showingSnapshots = false
+    @State private var heatGrid: SurveyHeatGrid?
+    @State private var hoveredCell: HoveredHeatCell?
+    @State private var heatBuildTask: Task<SurveyHeatGrid, Never>?
     @State private var heatScale = HeatPalette.Scale.standard
     @State private var heatLayer: SurveyHeatLayer = .signal
+    @State private var heatAccessPointID: UUID?
     /// Pan and zoom of the plan view. The heat grid is still built for the
     /// fitted sheet; these only transform what is drawn, so sampling and the
     /// overlay geometry keep working in plan coordinates.
@@ -45,6 +55,78 @@ struct SurveyView: View {
 
     private var displayedSamples: [SurveySample] {
         survey.samples(for: selectedNetwork)
+    }
+
+    /// What the heatmap draws: the walk, narrowed to one band when the user
+    /// asks for it. Lists and the pass/fail card still see the whole walk.
+    private var heatSamples: [SurveySample] {
+        bandScope.filter(displayedSamples)
+    }
+
+    private var bandScope: SurveyBandScope {
+        SurveyBandScope(rawValue: heatmapBandScopeRaw) ?? .all
+    }
+
+    /// What each layer can actually draw here, so the legend explains an empty
+    /// plan instead of leaving it blank.
+    private var heatContext: SurveyHeatContext {
+        SurveyHeatContext(
+            isPredictive: mode == .predictive,
+            samples: heatSamples,
+            accessPointCount: survey.accessPoints.count,
+            requirement: survey.requirement,
+            // A cheap presence test: building the curve here would repeat on
+            // every pan/zoom frame, and the Throughput card already explains a
+            // refused curve in detail.
+            hasThroughputCurve: heatSamples.contains { $0.downloadMbps != nil })
+    }
+
+    private var heatAvailability: SurveyHeatAvailability {
+        heatLayer.availability(in: heatContext)
+    }
+
+    private var heatRanges: [String: SurveyHeatRange] {
+        guard let data = heatRangesJSON.data(using: .utf8),
+            let ranges = try? JSONDecoder().decode(
+                [String: SurveyHeatRange].self, from: data)
+        else { return [:] }
+        return ranges
+    }
+
+    private var manualHeatRange: SurveyHeatRange? {
+        heatRanges[heatLayer.rawValue]
+    }
+
+    private var manualHeatScale: HeatPalette.Scale? {
+        manualHeatRange.map { HeatPalette.Scale(lower: $0.lower, upper: $0.upper) }
+    }
+
+    /// The window every surface paints with: the user's manual one for this
+    /// layer, or the automatic one.
+    private var effectiveHeatScale: HeatPalette.Scale {
+        manualHeatScale ?? heatScale
+    }
+
+    private var manualHeatRangeBinding: Binding<SurveyHeatRange?> {
+        Binding(
+            get: { manualHeatRange },
+            set: { value in
+                var ranges = heatRanges
+                if let value, value.isValid {
+                    ranges[heatLayer.rawValue] = value
+                } else {
+                    ranges.removeValue(forKey: heatLayer.rawValue)
+                }
+                if let data = try? JSONEncoder().encode(ranges) {
+                    heatRangesJSON = String(decoding: data, as: UTF8.self)
+                }
+            })
+    }
+
+    /// Only the generations present in the walk get a legend swatch.
+    private var presentPhyStandards: [WiFiStandard] {
+        let recorded = Set(heatSamples.compactMap(\.generation))
+        return WiFiStandard.allCases.filter { recorded.contains($0) }
     }
 
     private var calibration: SurveyCalibration? {
@@ -69,6 +151,11 @@ struct SurveyView: View {
         }
         .frame(minWidth: 980, minHeight: 620)
         .background(Color(nsColor: .windowBackgroundColor))
+        .onChange(of: heatLayer) { layer in
+            // Until the new grid arrives the legend must not show the previous
+            // layer's window with the new unit.
+            heatScale = layer.fixedScale ?? layer.fallbackScale
+        }
         .sheet(isPresented: $showReportSettings) {
             SurveyReportSettingsView(survey: survey)
         }
@@ -84,6 +171,16 @@ struct SurveyView: View {
         .sheet(isPresented: $showingMap) {
             SurveyMapSheet(survey: survey)
         }
+        .sheet(isPresented: $showingBandComparison) {
+            SurveyBandComparisonView(
+                project: survey.project, samples: displayedSamples,
+                floorPlan: survey.floorPlanImage, layer: heatLayer,
+                requirement: survey.requirement, radiusMeters: heatRadius)
+        }
+        .sheet(isPresented: $showingSnapshots) {
+            SurveySnapshotsView(survey: survey)
+        }
+        .onDisappear { heatBuildTask?.cancel() }
         .alert("Clear all survey points?", isPresented: $showingClearConfirm) {
             Button("Cancel", role: .cancel) {}
             Button("Clear Points", role: .destructive) { survey.clearSamples() }
@@ -190,15 +287,45 @@ struct SurveyView: View {
                 Button(String(localized: "This floor")) {
                     survey.exportPDF(
                         networkName: selectedNetwork?.displaySSID ?? "All networks",
-                        samples: displayedSamples)
+                        samples: heatSamples, layer: heatLayer,
+                        predictive: mode == .predictive, radiusMeters: heatRadius,
+                        selectedAccessPointID: heatAccessPointID,
+                        scaleOverride: manualHeatScale)
                 }
                 Button(String(localized: "All floors")) {
                     survey.exportAllFloorsPDF(
                         networkName: selectedNetwork?.displaySSID ?? "All networks")
                 }
+                Button(String(localized: "Bands")) {
+                    survey.exportBandReportPDF(
+                        networkName: selectedNetwork?.displaySSID ?? "All networks",
+                        layer: heatLayer, predictive: mode == .predictive,
+                        radiusMeters: heatRadius, scaleOverride: manualHeatScale)
+                }
             }
             Button(String(localized: "Report"), systemImage: "doc.badge.gearshape") {
                 showReportSettings = true
+            }
+            Button(String(localized: "Export Heatmap PNG…"), systemImage: "photo") {
+                survey.exportHeatmapPNG(
+                    samples: heatSamples, layer: heatLayer,
+                    predictive: mode == .predictive, opacity: heatOpacity,
+                    radiusMeters: heatRadius, selectedAccessPointID: heatAccessPointID,
+                    scaleOverride: manualHeatScale)
+            }
+            Button(String(localized: "Export Points CSV…"), systemImage: "tablecells") {
+                survey.exportCSV(samples: displayedSamples)
+            }
+            .disabled(displayedSamples.isEmpty)
+            Button(String(localized: "Import Points CSV…"), systemImage: "square.and.arrow.down") {
+                survey.importCSV()
+            }
+            Button(String(localized: "Export Plan SVG…"), systemImage: "square.on.circle") {
+                survey.exportSVG(
+                    samples: heatSamples, layer: heatLayer,
+                    predictive: mode == .predictive, opacity: heatOpacity,
+                    radiusMeters: heatRadius, selectedAccessPointID: heatAccessPointID,
+                    scaleOverride: manualHeatScale)
             }
             Divider()
             Button(String(localized: "Clear Points"), role: .destructive) {
@@ -219,6 +346,33 @@ struct SurveyView: View {
                 Text("Fast").tag("fast")
                 Text("Balanced").tag("balanced")
                 Text("High").tag("high")
+            }
+            if mode == .predictive, survey.accessPoints.count > 1 {
+                Picker(String(localized: "Heatmap AP"), selection: $heatAccessPointID) {
+                    Text(String(localized: "All access points")).tag(Optional<UUID>.none)
+                    ForEach(Array(survey.accessPoints.enumerated()), id: \.element.id) {
+                        index, ap in
+                        Text(ap.displayName(index: index)).tag(Optional(ap.id))
+                    }
+                }
+            }
+            Button(String(localized: "Compare bands…"), systemImage: "rectangle.split.3x1") {
+                showingBandComparison = true
+            }
+            .disabled(displayedSamples.isEmpty)
+            Button(String(localized: "Zone variations…"), systemImage: "clock.arrow.circlepath") {
+                showingSnapshots = true
+            }
+            Picker(String(localized: "Heatmap bands"), selection: $heatmapBandScopeRaw) {
+                ForEach(SurveyBandScope.allCases) { scope in
+                    Text(scope.title).tag(scope.rawValue)
+                }
+            }
+            Picker(String(localized: "Detection radius"), selection: $heatRadius) {
+                Text("2 m").tag(2.0)
+                Text("5 m").tag(5.0)
+                Text("8 m").tag(8.0)
+                Text("12 m").tag(12.0)
             }
             Divider()
             Button(String(localized: "Draw Room"), systemImage: "rectangle.dashed") {
@@ -310,6 +464,7 @@ struct SurveyView: View {
                 if survey.hasPlan {
                     SurveyPointsCard(
                         samples: displayedSamples, heatLayer: heatLayer,
+                        requirement: survey.requirement,
                         isMeasuring: survey.isMeasuringPoint,
                         onMeasure: { survey.measureLastSample() },
                         onUndo: { survey.removeLastSample() },
@@ -439,18 +594,35 @@ struct SurveyView: View {
                 // overlays can never leave the plan.
                 let rect = fittedRect(in: geo.size)
                 let sheet = CGRect(origin: .zero, size: rect.size)
+                // The drawn sheet after zoom and pan. Geometry lands here, but
+                // strokes and glyphs keep their screen size.
+                let viewport = SurveyPlanViewport(
+                    sheet: sheet, zoom: planZoom, pan: planPan)
+                let zoomedSheet = viewport.zoomedSheet
                 let cell: CGFloat =
                     heatmapDetail == "fast" ? 8 : (heatmapDetail == "high" ? 4 : 6)
-                let columns = max(1, Int(sheet.width / cell))
-                let rows = max(1, Int(sheet.height / cell))
-                let planWidthMeters = survey.project.planWidthMeters ?? 12
-                let planHeightMeters = resolvedPlanHeightMeters
+                // One grid cell per screen cell of the zoomed plan, so zooming
+                // in adds detail instead of stretching the same blocks.
+                let maximumCells = 2_000_000
+                let wantedColumns = max(1, Int(zoomedSheet.width / cell))
+                let wantedRows = max(1, Int(zoomedSheet.height / cell))
+                let shrink = min(
+                    1,
+                    (Double(maximumCells) / Double(wantedColumns * wantedRows))
+                        .squareRoot())
+                let columns = max(1, Int(Double(wantedColumns) * shrink))
+                let rows = max(1, Int(Double(wantedRows) * shrink))
+                let planMeters = survey.project.planMeters(
+                    imageAspectRatio: planImageAspect)
+                let planWidthMeters = planMeters.width
+                let planHeightMeters = planMeters.height
                 let throughputCurve = SurveyThroughputCurve.build(
-                    from: displayedSamples, band: selectedNetwork?.band)
+                    from: heatSamples, band: selectedNetwork?.band)
                 let request = SurveyHeatmapRequest(
                     columns: columns, rows: rows, cellSize: Double(cell),
-                    pixelWidth: Double(sheet.width), pixelHeight: Double(sheet.height),
-                    samples: displayedSamples, walls: survey.walls,
+                    pixelWidth: Double(zoomedSheet.width),
+                    pixelHeight: Double(zoomedSheet.height),
+                    samples: heatSamples, walls: survey.walls,
                     obstacles: survey.obstacles, accessPoints: survey.accessPoints,
                     predictiveMode: mode == .predictive,
                     // Must match `fittedRect` and `drawPlanGrid`, or the
@@ -460,7 +632,9 @@ struct SurveyView: View {
                     calibrationDb: calibrationOffset,
                     cutouts: survey.project.cutouts,
                     layer: heatLayer,
-                    throughputCurve: throughputCurve
+                    throughputCurve: throughputCurve,
+                    requirement: survey.requirement,
+                    selectedAccessPointID: heatAccessPointID
                 )
                 ZStack {
                     Color(nsColor: .underPageBackgroundColor)
@@ -469,52 +643,59 @@ struct SurveyView: View {
                             Image(nsImage: image)
                                 .resizable()
                                 .interpolation(.high)
-                                .frame(width: sheet.width, height: sheet.height)
-                                .clipped()
+                                .frame(
+                                    width: zoomedSheet.width, height: zoomedSheet.height
+                                )
+                                .position(x: zoomedSheet.midX, y: zoomedSheet.midY)
                         }
                         Canvas { context, _ in
                             let renderer = SurveyPlanRenderer(
-                                project: survey.project, samples: displayedSamples,
+                                project: survey.project, samples: heatSamples,
                                 planWidthMeters: planWidthMeters,
                                 planHeightMeters: planHeightMeters,
                                 calibrationDb: calibrationOffset,
-                                isPredictive: mode == .predictive, planZoom: planZoom,
+                                isPredictive: mode == .predictive,
                                 heatLayer: heatLayer, pendingWallStart: pendingWallStart,
                                 roomPoints: roomPoints, cutoutPoints: cutoutPoints,
                                 calibrationPoints: calibrationPoints)
                             if survey.floorPlanImage == nil {
-                                renderer.drawPlanGrid(context: context, rect: sheet)
+                                renderer.drawPlanGrid(context: context, rect: zoomedSheet)
                             }
                             if let heatGrid {
-                                renderer.drawHeatGrid(
-                                    context: context, rect: sheet, grid: heatGrid, cell: cell,
-                                    scale: heatScale)
+                                if showsHeatmap {
+                                    renderer.drawHeatGrid(
+                                        context: context, rect: zoomedSheet, grid: heatGrid,
+                                        scale: effectiveHeatScale, opacity: heatOpacity,
+                                        confidenceRadiusMeters: heatRadius)
+                                }
                             }
-                            for sample in displayedSamples {
+                            for sample in heatSamples {
                                 let point = CGPoint(
-                                    x: sheet.minX + sample.x * sheet.width,
-                                    y: sheet.minY + sample.y * sheet.height
+                                    x: zoomedSheet.minX + sample.x * zoomedSheet.width,
+                                    y: zoomedSheet.minY + sample.y * zoomedSheet.height
                                 )
                                 renderer.drawSample(
                                     context: context, at: point,
-                                    rssi: SurveyHeatLayer.measuredValue(sample, layer: heatLayer),
-                                    scale: heatScale)
+                                    rssi: SurveyHeatLayer.measuredValue(
+                                        sample, layer: heatLayer,
+                                        requirement: survey.requirement),
+                                    scale: effectiveHeatScale)
                             }
                             if survey.requirement.isEnabled,
                                 let validation = SurveyValidator.evaluate(
-                                    samples: displayedSamples,
+                                    samples: heatSamples,
                                     requirement: survey.requirement)
                             {
                                 for failure in validation.failures {
                                     drawFailureRing(
-                                        context: context, rect: sheet, failure: failure)
+                                        context: context, rect: zoomedSheet, failure: failure)
                                 }
                             }
-                            renderer.drawWalls(context: context, rect: sheet)
-                            renderer.drawRooms(context: context, rect: sheet)
-                            renderer.drawCutouts(context: context, rect: sheet)
-                            renderer.drawAccessPoints(context: context, rect: sheet)
-                            renderer.drawCalibration(context: context, rect: sheet)
+                            renderer.drawWalls(context: context, rect: zoomedSheet)
+                            renderer.drawRooms(context: context, rect: zoomedSheet)
+                            renderer.drawCutouts(context: context, rect: zoomedSheet)
+                            renderer.drawAccessPoints(context: context, rect: zoomedSheet)
+                            renderer.drawCalibration(context: context, rect: zoomedSheet)
                         }
                         .allowsHitTesting(false)
                         .task(id: request.key) {
@@ -523,29 +704,56 @@ struct SurveyView: View {
                             // key change and could end up publishing nothing, which
                             // left the plan without any heat at all.
                             heatGrid = nil
-                            let built = await Task.detached(priority: .userInitiated) {
-                                request.build()
-                            }.value
-                            guard !Task.isCancelled else { return }
+                            heatBuildTask?.cancel()
+                            let task = Task.detached(priority: .userInitiated) {
+                                request.build(isCancelled: { Task.isCancelled })
+                            }
+                            heatBuildTask = task
+                            let built = await task.value
+                            guard !Task.isCancelled, !task.isCancelled else { return }
                             heatGrid = built
-                            heatScale =
-                                heatLayer.fixedScale
-                                ?? HeatPalette.measured(
-                                    built.cells.compactMap { $0 },
-                                    clampToDbm: heatLayer.clampsToDbmRange)
+                            // The window comes from what the layer actually
+                            // measured, not from cells extrapolated into a far
+                            // corner. Predictive layers have no point values,
+                            // so their grid is the only source.
+                            let values =
+                                mode == .predictive
+                                ? built.cells.compactMap { $0 }
+                                : heatSamples.compactMap {
+                                    SurveyHeatLayer.measuredValue(
+                                        $0, layer: heatLayer,
+                                        requirement: survey.requirement)
+                                }
+                            heatScale = heatLayer.scale(from: values)
                         }
                         .accessibilityLabel(String(localized: "Floor plan heatmap"))
                         .accessibilityValue(
                             String(
                                 format: String(localized: "%lld samples, %lld walls, %@"),
-                                displayedSamples.count, survey.walls.count,
+                                heatSamples.count, survey.walls.count,
                                 selectedNetwork?.displaySSID ?? String(localized: "all networks")))
+                        if let hoveredCell {
+                            Text(hoveredCell.text)
+                                .font(.caption2.monospacedDigit())
+                                .padding(.horizontal, DesignToken.Spacing.small)
+                                .padding(.vertical, DesignToken.Spacing.tight)
+                                .appCardSurface(radius: Theme.Radius.control)
+                                .position(
+                                    x: min(
+                                        max(hoveredCell.point.x, 70),
+                                        max(sheet.width - 70, 70)),
+                                    y: min(
+                                        max(hoveredCell.point.y - 18, 16),
+                                        max(sheet.height - 16, 16))
+                                )
+                                .allowsHitTesting(false)
+                        }
 
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                             Text(selectedNetwork?.displaySSID ?? "All networks")
                                 .font(.caption.bold())
                             Text(
-                                "\(displayedSamples.count) points · \(survey.walls.count) walls · \(survey.obstacles.count) rooms"
+                                "\(heatSamples.count) points · \(survey.walls.count) walls · \(survey.obstacles.count) rooms"
                             )
                             .font(.caption2)
                             .foregroundColor(.secondary)
@@ -555,7 +763,7 @@ struct SurveyView: View {
                                 .lineLimit(2)
                                 .frame(maxWidth: 260, alignment: .leading)
                             if heatGrid == nil,
-                                !displayedSamples.isEmpty
+                                !heatSamples.isEmpty
                                     || (mode == .predictive && !survey.accessPoints.isEmpty)
                             {
                                 Text("Computing coverage…")
@@ -572,14 +780,21 @@ struct SurveyView: View {
                             HStack {
                                 Spacer()
                                 SurveyLegendBar(
-                                    heatLayer: $heatLayer, heatScale: heatScale,
+                                    heatLayer: $heatLayer,
+                                    showsHeatmap: $showsHeatmap,
+                                    heatOpacity: $heatOpacity,
+                                    heatScale: effectiveHeatScale,
                                     isPredictive: mode == .predictive,
-                                    requirementEnabled: survey.requirement.isEnabled)
+                                    availability: heatAvailability,
+                                    requirement: survey.requirement,
+                                    manualRange: manualHeatRangeBinding,
+                                    phyStandards: presentPhyStandards,
+                                    bandScope: bandScope)
                             }
                         }
                         .padding(DesignToken.Spacing.small)
 
-                        if displayedSamples.isEmpty, mode != .predictive {
+                        if heatSamples.isEmpty, mode != .predictive {
                             VStack(spacing: DesignToken.Spacing.tight) {
                                 Image(systemName: mode.icon)
                                     .font(.title3)
@@ -603,8 +818,8 @@ struct SurveyView: View {
                         }
                     }
                     .frame(width: sheet.width, height: sheet.height)
-                    .scaleEffect(planZoom, anchor: .center)
-                    .offset(planPan)
+                    .clipped()
+                    .position(x: rect.midX, y: rect.midY)
                     .contentShape(Rectangle())
                     .gesture(
                         DragGesture(minimumDistance: 0)
@@ -614,46 +829,50 @@ struct SurveyView: View {
                                 // every drag and the map could not be moved.
                                 if panStart == nil { panStart = planPan }
                                 let base = panStart ?? .zero
-                                planPan = clampPlanPan(
+                                planPan = viewport.clampedPan(
                                     CGSize(
-                                        width: base.width
-                                            + value.translation.width * planZoom,
-                                        height: base.height
-                                            + value.translation.height * planZoom),
-                                    size: geo.size, sheet: sheet)
+                                        width: base.width + value.translation.width,
+                                        height: base.height + value.translation.height),
+                                    in: geo.size)
                             }
                             .onEnded { value in
                                 panStart = nil
                                 guard abs(value.translation.width) < 4,
                                     abs(value.translation.height) < 4
                                 else { return }
-                                surveyTap(
-                                    at: CGPoint(
-                                        x: min(max(value.location.x, 0), sheet.width),
-                                        y: min(max(value.location.y, 0), sheet.height)),
-                                    in: sheet)
+                                if let point = viewport.normalized(value.location) {
+                                    surveyTap(at: point)
+                                }
                             }
                     )
                     .onContinuousHover { phase in
-                        guard mode == .walk, phase != .ended else { return }
-                        guard case .active(let location) = phase else { return }
-                        guard sheet.width > 0, sheet.height > 0 else { return }
+                        guard case .active(let location) = phase else {
+                            hoveredCell = nil
+                            return
+                        }
+                        guard let point = viewport.normalized(location) else {
+                            hoveredCell = nil
+                            return
+                        }
+                        updateHover(at: point, viewport: viewport)
+                        guard mode == .walk else { return }
                         let now = Date()
                         guard now.timeIntervalSince(lastWalkSample) >= 0.8 else { return }
                         guard let network = captureNetwork else { return }
                         lastWalkSample = now
                         survey.addSample(
-                            x: Double(location.x / sheet.width),
-                            y: Double(location.y / sheet.height),
-                            network: network
-                        )
+                            x: Double(point.x), y: Double(point.y), network: network,
+                            neighborCount: neighborCount(for: network))
                     }
                     .simultaneousGesture(
                         MagnificationGesture()
                             .onChanged { value in
                                 let base = zoomStart ?? planZoom
                                 if zoomStart == nil { zoomStart = planZoom }
-                                planZoom = min(max(base * value, 0.6), 6)
+                                planZoom = min(
+                                    max(base * value, SurveyPlanViewport.zoomRange.lowerBound),
+                                    SurveyPlanViewport.zoomRange.upperBound)
+                                if planZoom <= 1 { planPan = .zero }
                                 panStart = nil
                             }
                             .onEnded { _ in zoomStart = nil }
@@ -664,11 +883,11 @@ struct SurveyView: View {
                     // the plan could only be moved with a mouse drag and only
                     // after zooming. The catcher pans it like a scroll view.
                     PlanScrollCatcher { delta in
-                        planPan = clampPlanPan(
+                        planPan = viewport.clampedPan(
                             CGSize(
                                 width: planPan.width + delta.width,
                                 height: planPan.height + delta.height),
-                            size: geo.size, sheet: sheet)
+                            in: geo.size)
                     }
                     .allowsHitTesting(false)
                 }
@@ -686,14 +905,14 @@ struct SurveyView: View {
     private func planZoomControls() -> some View {
         HStack(spacing: DesignToken.Spacing.tight) {
             AppIconButton(systemImage: "minus.magnifyingglass", label: "Zoom out") {
-                planZoom = max(0.6, planZoom / 1.25)
+                planZoom = max(SurveyPlanViewport.zoomRange.lowerBound, planZoom / 1.25)
                 if planZoom <= 1 { planPan = .zero }
             }
             Text(verbatim: "\(Int(planZoom * 100))%")
                 .font(.caption2.monospacedDigit())
                 .frame(width: 38)
             AppIconButton(systemImage: "plus.magnifyingglass", label: "Zoom in") {
-                planZoom = min(6, planZoom * 1.25)
+                planZoom = min(SurveyPlanViewport.zoomRange.upperBound, planZoom * 1.25)
             }
             AppIconButton(systemImage: "arrow.counterclockwise", label: "Reset view") {
                 planZoom = 1
@@ -706,24 +925,34 @@ struct SurveyView: View {
         .help("Drag the plan to move it; pinch or use these buttons to zoom")
     }
 
-    /// Keeps the drawn sheet reachable: at 1× the plan already fits and does
-    /// not move, above that the pan stops at the plan's own edges.
-    private func clampPlanPan(_ pan: CGSize, size: CGSize, sheet: CGRect) -> CGSize {
-        let limitX = max(0, (sheet.width * planZoom - size.width) / 2)
-        let limitY = max(0, (sheet.height * planZoom - size.height) / 2)
-        return CGSize(
-            width: min(max(pan.width, -limitX), limitX),
-            height: min(max(pan.height, -limitY), limitY))
-    }
-
     /// Records a tap on the plan. `SpatialTapGesture` is the supported way to
     /// get the click position; the location closure of `onTapGesture` stopped
     /// arriving on current macOS, which left the plan unclickable and the
     /// heatmap without any samples.
-    private func surveyTap(at location: CGPoint, in rect: CGRect) {
-        guard rect.contains(location), rect.width > 0, rect.height > 0 else { return }
-        let x = Double((location.x - rect.minX) / rect.width)
-        let y = Double((location.y - rect.minY) / rect.height)
+    /// Formats the cell under the pointer and stores it only when the cell
+    /// changed, so a mouse move inside one cell costs nothing.
+    private func updateHover(at point: CGPoint, viewport: SurveyPlanViewport) {
+        guard showsHeatmap, let grid = heatGrid else {
+            hoveredCell = nil
+            return
+        }
+        let column = min(max(Int(point.x * CGFloat(grid.columns)), 0), grid.columns - 1)
+        let row = min(max(Int(point.y * CGFloat(grid.rows)), 0), grid.rows - 1)
+        guard hoveredCell?.column != column || hoveredCell?.row != row else { return }
+        let value =
+            grid[column, row].map { heatLayer.reading($0) }
+            ?? String(localized: "No measurement")
+        let rect = SurveyHeatGeometry.rect(
+            column: column, row: row, in: viewport.zoomedSheet,
+            columns: grid.columns, rows: grid.rows)
+        hoveredCell = HoveredHeatCell(
+            column: column, row: row, text: "\(heatLayer.title): \(value)",
+            point: CGPoint(x: rect.midX, y: rect.midY))
+    }
+
+    private func surveyTap(at point: CGPoint) {
+        let x = Double(point.x)
+        let y = Double(point.y)
         if mode == .calibrate {
             calibrationPoints.append(SurveyPoint(x: x, y: y))
             if calibrationPoints.count == 2 {
@@ -774,7 +1003,17 @@ struct SurveyView: View {
                     "No network captured yet. Start a Wi-Fi scan in the analyzer, then click the plan.")
             return
         }
-        survey.addSample(x: x, y: y, network: network)
+        survey.addSample(
+            x: x, y: y, network: network, neighborCount: neighborCount(for: network))
+    }
+
+    /// Other BSSIDs the current scan hears at or above -70 dBm. Measured at the
+    /// point, unlike the predictive AP count that comes from placed radios.
+    private func neighborCount(for network: NetworkModel) -> Int {
+        analyzer.networks.filter {
+            $0.bssid != network.bssid
+                && $0.signal >= SurveyHeatLayer.apCountThresholdDbm
+        }.count
     }
 
     private func onboardingStep(
@@ -836,24 +1075,11 @@ struct SurveyView: View {
         mode = .sample
     }
 
-    /// Interpolates one grid cell. Predictive mode (placed access points)
-    /// takes precedence over measured samples, matching the previous
-    /// drawing behaviour.
-    /// The neutral grey of "no measurement here", distinct from every colour on
-    /// the dBm ramp.
-    /// 1 next to a sample, falling smoothly to 0 around eight metres away.
-    /// Height of the plan in metres. The width is the calibrated scale, so an
-    /// imported image contributes its own aspect ratio and a blank plan falls
-    /// back to its default footprint. Coverage prediction needs it because the
-    /// plan is stretched across the whole pane: one X unit and one Y unit are
-    /// not the same number of metres unless the plan is square.
-    private var resolvedPlanHeightMeters: Double {
-        if let height = survey.project.planHeightMeters { return height }
-        let width = survey.project.planWidthMeters ?? 12
-        if let image = survey.floorPlanImage, image.size.width > 0 {
-            return width * Double(image.size.height / image.size.width)
-        }
-        return max(4, width * 0.7)
+    /// The imported image's height/width, so the plan size in metres matches
+    /// what is drawn. Nil for a blank plan.
+    private var planImageAspect: Double? {
+        guard let image = survey.floorPlanImage, image.size.width > 0 else { return nil }
+        return Double(image.size.height / image.size.width)
     }
 
     /// The drawable sheet. An imported floor plan keeps its own aspect ratio so
@@ -872,7 +1098,13 @@ struct SurveyView: View {
         return CGRect(origin: .zero, size: size)
     }
 
-    /// One-metre grid for hand-drawn plans, with a label every two metres.
-    /// Nil means the point has no reading for the painted layer, so the dot
-    /// marks where a sample is without claiming a colour for it.
+}
+
+/// One heat cell under the pointer, with its value already formatted. Kept
+/// Equatable so moving inside the same cell does not re-render the plan.
+private struct HoveredHeatCell: Equatable {
+    let column: Int
+    let row: Int
+    let text: String
+    let point: CGPoint
 }

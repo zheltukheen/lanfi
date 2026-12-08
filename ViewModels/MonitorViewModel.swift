@@ -114,6 +114,15 @@ final class MonitorViewModel: ObservableObject {
         ReliabilityScopeAssessor.assess(scope, snapshot: snapshot)
     }
 
+    /// Every SSID the monitor has seen, for the Settings → Alerts network scope.
+    var knownSSIDs: [String] {
+        var seen = Set(snapshot.samples.map(\.ssid))
+        seen.formUnion(snapshot.events.map(\.ssid))
+        seen.formUnion(snapshot.peers.values.map(\.ssid))
+        if let current = snapshot.state?.ssid { seen.insert(current) }
+        return seen.filter { !$0.isEmpty }.sorted()
+    }
+
     var csv: String { MonitorCSV.make(samples: snapshot.samples) }
     var peersCSV: String { MonitorCSV.make(peers: peers) }
 

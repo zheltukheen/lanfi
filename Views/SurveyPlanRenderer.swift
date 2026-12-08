@@ -11,7 +11,6 @@ struct SurveyPlanRenderer {
     let planHeightMeters: Double
     let calibrationDb: Double
     let isPredictive: Bool
-    let planZoom: Double
     let heatLayer: SurveyHeatLayer
 
     /// Shapes being drawn right now, passed separately because they do not live
@@ -61,38 +60,61 @@ struct SurveyPlanRenderer {
     }
 
     func drawHeatGrid(
-        context: GraphicsContext, rect: CGRect, grid: HeatGridCache.Grid, cell: CGFloat,
-        scale: HeatPalette.Scale
+        context: GraphicsContext, rect: CGRect, grid: SurveyHeatGrid,
+        scale: HeatPalette.Scale, opacity: Double = 0.46,
+        confidenceRadiusMeters: Double = SurveyHeatConfidence.radiusMeters
     ) {
         let predicted = isPredictive && !project.accessPoints.isEmpty
-        let baseOpacity = predicted ? 0.42 : 0.46
+        let baseOpacity = opacity * (predicted ? 0.91 : 1)
         // NetSpot-style honesty: in a measured walk a cell with no reading is
         // painted grey, not left looking like part of the floor plan.
         let showUnmeasured = !predicted
+        let columns = max(1, grid.columns)
+        let rows = max(1, grid.rows)
+        // Stretch the cells to the rect instead of assuming the grid divides it:
+        // the truncated last column used to leave an unpainted strip.
+        let cellSize = SurveyHeatGeometry.cellSize(rect: rect, columns: columns, rows: rows)
         for row in 0..<grid.rows {
             for column in 0..<grid.columns {
+                let origin = SurveyHeatGeometry.rect(
+                    column: column, row: row, in: rect, columns: columns, rows: rows)
                 let cellRect = CGRect(
-                    x: rect.minX + CGFloat(column) * cell,
-                    y: rect.minY + CGFloat(row) * cell,
-                    width: cell + 0.5, height: cell + 0.5)
-                guard let rssi = grid.cells[row * grid.columns + column] else {
-                    if showUnmeasured { fillUnmeasured(context: context, cellRect: cellRect) }
+                    x: origin.minX, y: origin.minY,
+                    width: cellSize.width + 0.5, height: cellSize.height + 0.5)
+                let center = SurveyHeatGeometry.center(
+                    column: column, row: row, columns: columns, rows: rows)
+                let nx = CGFloat(center.x)
+                let ny = CGFloat(center.y)
+                let inCutout = project.cutouts.contains {
+                    $0.contains(x: Double(nx), y: Double(ny))
+                }
+                guard let value = grid.cells[row * grid.columns + column] else {
+                    if showUnmeasured, !inCutout {
+                        fillUnmeasured(context: context, cellRect: cellRect)
+                    }
                     continue
                 }
-                let nx = (CGFloat(column) + 0.5) * cell / max(1, rect.width)
-                let ny = (CGFloat(row) + 0.5) * cell / max(1, rect.height)
                 // Interpolation has no range limit, so one sample used to paint
                 // the whole floor as excellent. Fading the confidence with the
                 // distance to the nearest real sample keeps the colour where it
                 // was measured and leaves the far corners honest and readable.
-                let confidence = predicted ? 1 : heatConfidence(x: Double(nx), y: Double(ny))
+                let confidence =
+                    predicted
+                    ? 1
+                    : SurveyHeatConfidence.value(
+                        x: Double(nx), y: Double(ny), samples: samples,
+                        planWidthMeters: planWidthMeters,
+                        planHeightMeters: planHeightMeters,
+                        radius: confidenceRadiusMeters)
                 guard confidence > 0.06 else {
-                    if showUnmeasured { fillUnmeasured(context: context, cellRect: cellRect) }
+                    if showUnmeasured, !inCutout {
+                        fillUnmeasured(context: context, cellRect: cellRect)
+                    }
                     continue
                 }
                 context.fill(
                     Path(cellRect),
-                    with: .color(heatColor(rssi, scale: scale).opacity(baseOpacity * confidence))
+                    with: .color(heatColor(value, scale: scale).opacity(baseOpacity * confidence))
                 )
             }
         }
@@ -104,24 +126,13 @@ struct SurveyPlanRenderer {
         context.fill(Path(cellRect), with: .color(Color.gray.opacity(0.30)))
     }
 
-    /// 1 next to a sample, falling smoothly to 0 around eight metres away.
-    private func heatConfidence(x: Double, y: Double) -> Double {
-        var nearest = Double.greatestFiniteMagnitude
-        for sample in samples {
-            let dx = (sample.x - x) * planWidthMeters
-            let dy = (sample.y - y) * planHeightMeters
-            nearest = min(nearest, (dx * dx + dy * dy).squareRoot())
-        }
-        guard nearest.isFinite else { return 0 }
-        // Linear falloff with a hard edge: an inverse-square tail kept a faint
-        // tint over the whole floor, which read as "everything is covered".
-        return max(0, 1 - nearest / 5)
-    }
-
     func drawAccessPoints(context: GraphicsContext, rect: CGRect) {
         // At low zoom neighbouring APs collapse into one badge instead of a
         // pile of identical dots; zooming in separates them again.
-        let separation = 26 / max(0.35, planZoom) / max(1, rect.width) * planWidthMeters
+        // 26 screen points in plan metres. The rect already carries the
+        // zoom, so a closer view separates neighbouring APs instead of
+        // merging them at the same plan distance.
+        let separation = 26 / max(1, rect.width) * planWidthMeters
         let clusters = SurveyAPClusterer.clusters(
             project.accessPoints, separationMeters: separation,
             planWidthMeters: planWidthMeters, planHeightMeters: planHeightMeters)
@@ -216,16 +227,22 @@ struct SurveyPlanRenderer {
         context: GraphicsContext, at point: CGPoint, rssi: Int?,
         scale: HeatPalette.Scale = .standard
     ) {
-        let color = rssi.map { heatColor($0, scale: scale) } ?? Color.secondary.opacity(0.7)
-        context.fill(
-            Path(ellipseIn: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)),
-            with: .color(color)
-        )
+        let radius: CGFloat = rssi == nil ? 2 : 3
+        let circle = Path(
+            ellipseIn: CGRect(
+                x: point.x - radius, y: point.y - radius,
+                width: radius * 2, height: radius * 2))
+        guard let rssi else {
+            // Hollow: the point exists but this layer has nothing for it.
+            context.stroke(
+                circle, with: .color(Color.secondary.opacity(0.7)),
+                lineWidth: Theme.Stroke.hairline)
+            return
+        }
+        context.fill(circle, with: .color(heatColor(rssi, scale: scale)))
         context.stroke(
-            Path(ellipseIn: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)),
-            with: .color(.white.opacity(0.8)),
-            lineWidth: Theme.Stroke.hairline
-        )
+            circle, with: .color(.white.opacity(0.8)),
+            lineWidth: Theme.Stroke.hairline)
     }
 
     func drawWalls(context: GraphicsContext, rect: CGRect) {
@@ -287,7 +304,8 @@ func surveyHeatColor(
     _ value: Int, layer: SurveyHeatLayer, scale: HeatPalette.Scale = .standard
 ) -> Color {
     if layer.isCategorical {
-        let (r, g, b) = HeatPalette.bandRGB(value)
+        let (r, g, b) =
+            layer == .generation ? HeatPalette.phyRGB(value) : HeatPalette.bandRGB(value)
         return Color(red: r, green: g, blue: b)
     }
     let (r, g, b) = HeatPalette.rgb(Double(value), scale: scale)

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct AutomationSettingsView: View {
     @ObservedObject var viewModel: AnalyzerViewModel
+    @EnvironmentObject private var unattendedChecks: UnattendedCheckService
     @State private var enabled = UserDefaults.standard.bool(forKey: AppSettingsKey.reportsEnabled.rawValue)
     @State private var minutes = max(UserDefaults.standard.integer(forKey: AppSettingsKey.reportsMinutes.rawValue), 15)
     @State private var folder = UserDefaults.standard.string(forKey: AppSettingsKey.reportsFolder.rawValue) ?? ""
@@ -50,6 +51,7 @@ struct AutomationSettingsView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
             }
+            UnattendedCheckSettingsView(service: unattendedChecks)
         }
         .formStyle(.grouped)
         .padding(DesignToken.Spacing.large)

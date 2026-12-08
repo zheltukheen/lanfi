@@ -1,6 +1,34 @@
 import XCTest
 
 final class SurveyHeatmapTests: XCTestCase {
+    private func sample(
+        id: UUID = UUID(), x: Double = 0.5, y: Double = 0.5, rssi: Int = -50,
+        noise: Int? = nil, band: WiFiBand? = nil, download: Double? = nil,
+        latency: Double? = nil, generation: WiFiStandard? = nil, upload: Double? = nil,
+        responsiveness: Double? = nil, jitter: Double? = nil, txRate: Double? = nil,
+        neighbors: Int? = nil
+    ) -> SurveySample {
+        SurveySample(
+            id: id, x: x, y: y, rssi: rssi, ssid: "Office", bssid: "AA:BB:CC:DD:EE:01",
+            recordedAt: Date(), downloadMbps: download, latencyMilliseconds: latency,
+            band: band, noiseDbm: noise, generation: generation, uploadMbps: upload,
+            responsiveness: responsiveness, jitterMilliseconds: jitter,
+            txRateMbps: txRate, neighborCount: neighbors)
+    }
+
+    private func request(
+        samples: [SurveySample] = [], accessPoints: [SurveyAccessPoint] = [],
+        predictive: Bool = false, layer: SurveyHeatLayer = .signal,
+        threshold: Int = SurveyHeatLayer.apCountThresholdDbm,
+        selectedAccessPointID: UUID? = nil
+    ) -> SurveyHeatmapRequest {
+        SurveyHeatmapRequest(
+            columns: 4, rows: 4, cellSize: 25, pixelWidth: 100, pixelHeight: 100,
+            samples: samples, walls: [], obstacles: [], accessPoints: accessPoints,
+            predictiveMode: predictive, planWidthMeters: 30, planHeightMeters: 30,
+            layer: layer, apCountThresholdDbm: threshold,
+            selectedAccessPointID: selectedAccessPointID)
+    }
     func testRequestBuildsGridFromSamples() {
         let sample = SurveySample(
             id: UUID(), x: 0.5, y: 0.5, rssi: -50, ssid: "Office",
@@ -40,7 +68,7 @@ final class SurveyHeatmapTests: XCTestCase {
             samples: [sample], walls: [], obstacles: [], accessPoints: [],
             predictiveMode: false, planWidthMeters: 30, planHeightMeters: 30)
 
-        var grids: [HeatGridCache.Grid] = []
+        var grids: [SurveyHeatGrid] = []
         for await grid in request.stream(chunkRows: 1) {
             grids.append(grid)
         }
@@ -75,5 +103,123 @@ final class SurveyHeatmapTests: XCTestCase {
         XCTAssertNotNil(square)
         XCTAssertNotNil(stretched)
         XCTAssertGreaterThan(stretched ?? 0, square ?? 0)
+    }
+
+    func testKeyChangesWithEverySampleField() {
+        let id = UUID()
+        let base = request(samples: [sample(id: id)]).key
+        XCTAssertNotEqual(base, request(samples: [sample(id: id, noise: -90)]).key)
+        XCTAssertNotEqual(base, request(samples: [sample(id: id, band: .band5)]).key)
+        XCTAssertNotEqual(base, request(samples: [sample(id: id, download: 120)]).key)
+        XCTAssertNotEqual(base, request(samples: [sample(id: id, latency: 25)]).key)
+        XCTAssertNotEqual(base, request(samples: [sample(id: id, generation: .mode11ax)]).key)
+        XCTAssertNotEqual(base, request(samples: [sample(id: id, upload: 80)]).key)
+        XCTAssertNotEqual(
+            base, request(samples: [sample(id: id, responsiveness: 700)]).key)
+        XCTAssertNotEqual(base, request(samples: [sample(id: id, jitter: 8)]).key)
+        XCTAssertNotEqual(base, request(samples: [sample(id: id, txRate: 866)]).key)
+        XCTAssertNotEqual(base, request(samples: [sample(id: id, neighbors: 3)]).key)
+        XCTAssertNotEqual(base, request(samples: [sample(id: id, rssi: -70)]).key)
+    }
+
+    func testKeyChangesWithAntennaAndThreshold() {
+        let ap = SurveyAccessPoint.new(x: 0.5, y: 0.5, pattern: .omni)
+        var directional = ap
+        directional.pattern = .directional
+        directional.headingDegrees = 90
+        XCTAssertNotEqual(
+            request(accessPoints: [ap]).key, request(accessPoints: [directional]).key)
+        XCTAssertNotEqual(
+            request(accessPoints: [ap], threshold: -70).key,
+            request(accessPoints: [ap], threshold: -80).key)
+    }
+
+    func testNeighborLayerPaintsTheNearestCount() {
+        let point = sample(neighbors: 3)
+        let measured = request(samples: [point], layer: .neighbors).build()
+        XCTAssertEqual(measured.cells.first { $0 != nil }, 3)
+        let predictive = request(
+            samples: [point], accessPoints: [.new(x: 0.5, y: 0.5)], predictive: true,
+            layer: .neighbors
+        ).build()
+        XCTAssertTrue(predictive.cells.allSatisfy { $0 == nil })
+    }
+
+    func testGenerationLayerPaintsTheNearestPointAndStaysMeasured() {
+        let point = sample(x: 0.5, y: 0.5, generation: .mode11ac)
+        let measured = request(samples: [point], layer: .generation).build()
+        XCTAssertEqual(measured.cells.first { $0 != nil }, WiFiStandard.mode11ac.rawValue)
+        let predictive = request(
+            samples: [point], accessPoints: [.new(x: 0.5, y: 0.5)], predictive: true,
+            layer: .generation
+        ).build()
+        XCTAssertTrue(predictive.cells.allSatisfy { $0 == nil })
+    }
+
+    func testUploadLayerInterpolatesMeasuredUploadsOnly() {
+        let point = sample(upload: 55)
+        let measured = request(samples: [point], layer: .upload).build()
+        XCTAssertEqual(measured.cells.first { $0 != nil }, 55)
+        let predictive = request(
+            samples: [point], accessPoints: [.new(x: 0.5, y: 0.5)], predictive: true,
+            layer: .upload
+        ).build()
+        XCTAssertTrue(predictive.cells.allSatisfy { $0 == nil })
+    }
+
+    func testPredictiveSignalWithoutAPIsEmpty() {
+        let grid = request(samples: [sample()], predictive: true).build()
+        XCTAssertTrue(grid.cells.allSatisfy { $0 == nil })
+    }
+
+    func testConfidenceUsesTheConfiguredRadius() {
+        let point = sample(x: 0.5, y: 0.5)
+        XCTAssertEqual(
+            SurveyHeatConfidence.value(
+                x: 0.5, y: 1.0, samples: [point], planWidthMeters: 10,
+                planHeightMeters: 10, radius: 10), 0.5, accuracy: 0.0001)
+    }
+
+    func testSelectedAccessPointNarrowsAPrediction() {
+        let near = SurveyAccessPoint.new(x: 0.1, y: 0.5, txPowerDbm: 20)
+        let far = SurveyAccessPoint.new(x: 0.9, y: 0.5, txPowerDbm: 0)
+        let all = request(accessPoints: [near, far], predictive: true)
+        let onlyFar = request(
+            accessPoints: [near, far], predictive: true, selectedAccessPointID: far.id)
+        XCTAssertNotEqual(all.key, onlyFar.key)
+        XCTAssertGreaterThan(
+            all.build().cells[0] ?? 0, onlyFar.build().cells[0] ?? 0)
+    }
+
+    func testCellsFillTheDrawnRect() {
+        let rect = CGRect(x: 10, y: 20, width: 101, height: 61)
+        let last = SurveyHeatGeometry.rect(
+            column: 9, row: 5, in: rect, columns: 10, rows: 6)
+        XCTAssertEqual(last.maxX, rect.maxX, accuracy: 0.0001)
+        XCTAssertEqual(last.maxY, rect.maxY, accuracy: 0.0001)
+        XCTAssertEqual(
+            SurveyHeatGeometry.center(column: 0, row: 0, columns: 4, rows: 2).x, 0.125)
+        XCTAssertEqual(
+            SurveyHeatGeometry.center(column: 0, row: 0, columns: 4, rows: 2).y, 0.25)
+    }
+
+    func testConfidenceFadesWithDistanceAndHonoursBothPlanScales() {
+        let point = sample(x: 0.5, y: 0.5)
+        XCTAssertEqual(
+            SurveyHeatConfidence.value(
+                x: 0.5, y: 0.5, samples: [point], planWidthMeters: 10,
+                planHeightMeters: 10), 1, accuracy: 0.0001)
+        XCTAssertEqual(
+            SurveyHeatConfidence.value(
+                x: 0.5, y: 1.0, samples: [point], planWidthMeters: 10,
+                planHeightMeters: 10), 0, accuracy: 0.0001)
+        XCTAssertEqual(
+            SurveyHeatConfidence.value(
+                x: 0.5, y: 1.0, samples: [point], planWidthMeters: 10,
+                planHeightMeters: 1), 0.9, accuracy: 0.0001)
+        XCTAssertEqual(
+            SurveyHeatConfidence.value(
+                x: 2.0, y: 2.0, samples: [point], planWidthMeters: 10,
+                planHeightMeters: 10), 0, accuracy: 0.0001)
     }
 }

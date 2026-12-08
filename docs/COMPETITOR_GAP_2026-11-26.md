@@ -6,8 +6,7 @@ below; the last scheduled slice, G11 (spectrum recording and replay), shipped on
 2026-11-28. G12 was closed as **not planned** on 2026-12-01 (decision, not a
 blocker — see its section), so nothing here is waiting on a helper any more.
 The 6 December sweep (G30–G37) is delivered except G32, which needs a Zigbee
-adapter, and G35, which now covers the scheduled-check and delivery loop that
-used to be split across G35 and G36 — see
+adapter; G35 (scheduled checks and delivery) shipped on 2026-12-07. See
 [Backlog shape](#backlog-shape--consolidated-6-december-2026).
 
 > **5 December 2026.** A third read — this time of the v2.1.0 product site and
@@ -25,8 +24,9 @@ used to be split across G35 and G36 — see
 > checked against the code, so two candidates (Wake-on-LAN and BLE proximity
 > beacons) turned out to be shipped and are recorded as parity instead. G30,
 > G31, G33, G34 and G37 are delivered the same day (see their sections); the
-> open remainder was consolidated into three workstreams — G35 now absorbs G36,
-> and G32 stays a hardware-bound slice of the spectrum work.
+> open remainder was consolidated into three workstreams — G35 absorbed G36
+> and shipped on 7 December, and G32 stays a hardware-bound slice of the
+> spectrum work.
 
 ## Backlog shape — consolidated 6 December 2026
 
@@ -41,19 +41,22 @@ workstreams, and the open remainder is three items instead of five.
 | Scan, fields and inventory | G4, G4b, G6, G8, G15, G17, G19 | done |
 | Compare and switch context | G5, G28, G30, G31 | done |
 | Connection verdicts | G10, G20, G21, G22, G37 | done |
-| Survey and evidence | G9, G13, G17, G19, G29, G34 | done except the G9 residue |
+| Survey and evidence | G9, G13, G17, G19, G29, G34 | done (G9 residue delivered 2026-12-07) |
 | Spectrum | G11, G32, G33 | G33 done; G32 open (hardware) |
-| Unattended monitoring | G16, G35 (+ G36) | open |
+| Unattended monitoring | G16, G35 (+ G36) | done (G35 delivered 2026-12-07) |
 | Platform and distribution | G12, G14, G25–G27; P0.1, P1.6, P4.1 | decisions or external |
 
 **Open work after consolidation**
 
-1. **G35 — Unattended monitoring and delivery (P2, M/L).** One scheduled
-   pass/fail check that tells someone when it fails; absorbs G36.
+1. ~~**G35 — Unattended monitoring and delivery (P2, M/L).**~~ Delivered
+   2026-12-07: `ConnectivityCheckProfile`, one recorded pass/fail run per
+   execution, the monitor event and the webhook/email delivery loop with
+   batching, retries and Keychain-held secrets.
 2. **G32 — Spectrum: Zigbee network inspector (P3, M, hardware).** The only open
    spectrum slice; G33 shipped as the third spectrum view.
-3. **G9 residue — latency and issue heat layers (P2, S/M).** The last two
-   survey layers; everything else in G9 shipped.
+3. ~~**G9 residue — latency and issue heat layers (P2, S/M).**~~ Delivered
+   2026-12-07; everything in G9 now ships except a measured interference
+   source.
 
 Outside this document: G13's capacity scope is a product decision, G14 is
 scoped out, G12 is not planned, and notarization, the capture helper, the MAS
@@ -143,7 +146,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Legacy 802.11b presence on a channel | inSSIDer, Chanalyzer, LanFi | ✅ basic-rate flag, legacy data-rate count, column + inspector | delivered |
 | Client inventory with capabilities from monitor mode | Acrylic, MetaGeek App, NetAlly | ✅ captured clients + capability card from association IEs | delivered (G8) |
 | RSSI "radar" to physically locate one AP or client | WiFi Lens 1.6, Acrylic | ✅ smoothed RSSI locator on the captured BSSID, labelled signal guidance | delivered (G8b, not direction finding) |
-| 20+ heatmap visualisations (SNR, noise, SIR, AP count, band) | NetSpot, iBwave, NetAlly AirMapper | ✅ signal, noise, SNR, AP count, SIR, band and throughput layers + pass/fail overlay; not the full 20-layer set | partly delivered (G9), latency and issue layers open |
+| 20+ heatmap visualisations (SNR, noise, SIR, AP count, band) | NetSpot, iBwave, NetAlly AirMapper | ✅ signal, noise, SNR, AP count, SIR, band, throughput, latency and requirement-issue layers + pass/fail overlay; not the full 20-layer set | delivered (G9) |
 | User-defined pass/fail validation profiles | NetAlly AutoTest, Sidos, Ekahau, iBwave, LanFi | ✅ per-floor profile (RSSI, throughput, latency) with PDF/HTML verdict | delivered |
 | Network reliability score and problem history | WiFi Lens Pro | ✅ score, grade and ranked problems over the monitor window, also in the report | delivered (G10) |
 | Per-network reliability with recurrence and coverage | WiFi Lens Pro 2.x | ◐ score, coverage and observation gaps, but assessed over the whole monitor window | **G20** |
@@ -172,7 +175,7 @@ code and `CHANGELOG.md`, not against the marketing table.
 | Named column profiles | WiFi Explorer Pro 3 | ✅ save, apply and delete named profiles | delivered |
 | Aggregate spectrum heatmap (frequency × signal) | WiFi Lens 1.6 | ✅ PNG export from a recording | delivered |
 | Markdown / plain-text report export | WiFi Lens Pro 1.6 | ✅ plain and anonymized Markdown | delivered |
-| Scheduled pass/fail checks delivered to Slack, Teams, email or a webhook | NetAlly AutoTest + Link-Live, PingPlotter Cloud, Network Radar | ◐ per-target uptime checks and report files; local notifications only | **G35** (absorbs G36) |
+| Scheduled pass/fail checks delivered to Slack, Teams, email or a webhook | NetAlly AutoTest + Link-Live, PingPlotter Cloud, Network Radar | ✅ scheduled profiles with one recorded pass/fail row and webhook (generic/Slack/Teams) or email delivery | G35 |
 | Workload suitability verdict (calls, gaming, streaming) | PeakHour 6 | ✅ three workload verdicts on the dashboard | delivered |
 | Cloud collaboration and shared workspaces | Link-Live, Hamina, Ekahau Cloud | — | non-goal |
 | Notarized distribution | WiFi Explorer Pro, NetSpot, WiFi Signal | — | already P0.1 |
@@ -701,10 +704,23 @@ predictive mode the layer is empty because LanFi does not derive a rate from a
 signal level. `SurveyHeatLayerTests` covers the categorical mapping, the
 strongest-AP and nearest-point grids and the measured-only throughput grid.
 
-Not delivered: latency and issue layers are still open, and interference
+**Latency and issue layers delivered 2026-12-07.** The picker now has nine
+readings. Latency is measured-only like throughput and interpolates without
+wall loss (a network delay is not an RF level), and it is empty in predictive
+mode because an AP placement cannot predict a round trip. Issues is one bit per
+point: the nearest survey point is judged against the enabled
+`SurveyRequirement` through `SurveyValidator.judge`, the helper the Pass/fail
+card and report already use, so the layer and the verdict cannot disagree. It
+is painted from the nearest point rather than interpolated, because a blended
+pass/fail zone would be an invented "half an issue", and it stays empty with a
+legend hint until a requirement is enabled. `SurveyHeatLayerTests` covers the
+latency values, the predictive emptiness, the interpolation range and the
+requirement mapping.
+
+Still open: interference
 exists only as a prediction — a walk records the serving level, not the
-neighbours. The picker, the coloured dots and the legend were not
-viewed in a GUI session here.
+neighbours. The picker, the coloured dots and the legend were not viewed in a
+GUI session here.
 
 ### G10 — Reliability score and problem history (P2, S/M)
 
@@ -1068,12 +1084,12 @@ trace) followed, and G11 (bounded spectrum recording with cadence replay)
 closed the last scheduled slice on 2026-11-28 and the part-naming fix on
 2026-11-29; the AP optimiser, the bill of materials (G13) and sensor discovery
 (G3b) followed. The reads of 5 and 6 December 2026 added G20–G29 and G30–G37 at the end of this
-document. G30, G31, G33, G34 and G37 are delivered, G35 now absorbs G36, and
-the open remainder is the three workstreams in
+document. G30, G31, G33, G34, G35 and G37 are delivered, and
+the open remainder is the two workstreams in
 [Backlog shape](#backlog-shape--consolidated-6-december-2026), in this order:
-G35 (unattended monitoring and delivery — the only open item that closes a
-loop), the G9 residue (latency and issue survey layers, small), and G32 (Zigbee
-inspector, hardware-bound). G13's capacity model and G14 remain product
+G32 (Zigbee inspector, hardware-bound). G35 (unattended monitoring and
+delivery) shipped on 2026-12-07, and so did the G9 residue (latency and issue
+survey layers). G13's capacity model and G14 remain product
 decisions, G12 is not planned, and the “not delivered” notes under shipped gaps
 are depth rather than parity.
 
@@ -1645,8 +1661,8 @@ Nothing here re-opens G12, and nothing here is blocked on hardware.
 
 The consolidated reading of the whole list is in
 [Backlog shape](#backlog-shape--consolidated-6-december-2026) at the top;
-G30, G31, G33, G34 and G37 are delivered, G35 absorbs G36, and G32 remains the
-only hardware-bound item.
+G30, G31, G33, G34, G35 and G37 are delivered, and G32 remains the only
+hardware-bound item.
 
 Same rules as the two earlier reads: a capability is listed only where the
 vendor documents it, and every "LanFi today" column was checked against the
@@ -1843,6 +1859,28 @@ produce two records and one trend row; a local HTTP test server receives
 exactly one batched payload per burst with the expected shape, a 500 is retried
 and surfaced, and the settings screen refuses a non-http(s) URL. Email uses a
 transport fake, not a live SMTP run.
+
+**Delivered 2026-12-07.** `ConnectivityCheckProfile` (ordered probes, clamped
+5-minute–24-hour interval, optional latency limit), `ConnectivityCheckRun` with
+a verdict that fails on any failed probe, passes on a pass with no failure and
+is skipped when nothing ran, and `ConnectivityRunTrend` (n runs become n points
+in one trend, not n rows). `ConnectivityRunBuilder` orders the probes, fills a
+missing one as skipped, treats a silent gateway as skipped when HTTP passed
+(ICMP is often blocked), and turns a latency-limit breach into a failed probe.
+`UnattendedCheckService` runs due profiles on one 30 s loop, records the row,
+posts a monitor event (`MonitorEventKind.connectivityCheck`, neutral for the
+reliability score), and delivers a failure/recovery through `AlertBatcher`
+(one merged payload per burst, then a cooldown), `DeliveryRetryPolicy`
+(exponential backoff) and the injected transports: `URLSessionWebhookTransport`
+(generic/Slack/Teams JSON) and `CurlEmailTransport` (the system `curl`, with the
+SMTP password in a 0600 config file rather than argv). `UnattendedCheckStore`
+keeps 30 days of runs in `unattended-checks.json`; `UnattendedCheckKeychain`
+holds the webhook URL and SMTP password. The Automation settings screen edits
+profiles, delivery and the recent runs, with a test button. Covered by
+`Tests/UnattendedCheckTests` (verdict, schedule, assembly, trend, webhook
+shapes and URL refusal, backoff, batching, MIME and curl config, a URL-protocol
+stubbed delivery, a retried 500 and store round-trip). Not exercised here: a
+real SMTP exchange and the settings screen in a GUI session.
 
 ### G36 — merged into G35
 

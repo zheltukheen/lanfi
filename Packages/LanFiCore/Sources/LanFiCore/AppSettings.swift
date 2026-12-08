@@ -166,10 +166,68 @@ public struct AppSettings: Codable, Equatable, Sendable {
         public init() {}
     }
 
+    /// A manual heatmap window for one layer, in that layer's unit. Absent
+    /// means the layer keeps its automatic window.
+    public struct SurveyHeatRange: Codable, Equatable, Sendable {
+        public var lower: Double
+        public var upper: Double
+
+        public init(lower: Double, upper: Double) {
+            self.lower = lower
+            self.upper = upper
+        }
+
+        public var isValid: Bool { upper > lower }
+    }
+
     public struct SurveySettings: Codable, Equatable, Sendable {
         public var heatmapDetail: SurveyHeatmapDetail = .balanced
+        /// 0.1...1; the heat overlay's alpha over the floor plan.
+        public var heatmapOpacity: Double = 0.5
+        public var showsHeatmap: Bool = true
+        /// Metres from a measured point at which interpolated heat fades out.
+        public var heatmapRadiusMeters: Double = 5
+        /// Manual windows keyed by `SurveyHeatLayer.rawValue`.
+        public var heatmapRanges: [String: SurveyHeatRange] = [:]
+        /// `all`, `band24`, `band5` or `band6`: the bands the heatmap reads.
+        public var heatmapBandScope: String = "all"
 
         public init() {}
+
+        /// Tolerant decoding: a heatmap control added after a settings file was
+        /// written falls back to its default instead of failing the whole
+        /// record, which would reset every other setting on load.
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let defaults = SurveySettings()
+            heatmapDetail =
+                try container.decodeIfPresent(SurveyHeatmapDetail.self, forKey: .heatmapDetail)
+                ?? defaults.heatmapDetail
+            heatmapOpacity =
+                try container.decodeIfPresent(Double.self, forKey: .heatmapOpacity)
+                ?? defaults.heatmapOpacity
+            showsHeatmap =
+                try container.decodeIfPresent(Bool.self, forKey: .showsHeatmap)
+                ?? defaults.showsHeatmap
+            heatmapRadiusMeters =
+                try container.decodeIfPresent(Double.self, forKey: .heatmapRadiusMeters)
+                ?? defaults.heatmapRadiusMeters
+            heatmapRanges =
+                try container.decodeIfPresent(
+                    [String: SurveyHeatRange].self, forKey: .heatmapRanges)
+                ?? defaults.heatmapRanges
+            heatmapBandScope =
+                try container.decodeIfPresent(String.self, forKey: .heatmapBandScope)
+                ?? defaults.heatmapBandScope
+        }
+
+        public mutating func normalize() {
+            heatmapOpacity = min(max(heatmapOpacity, 0.1), 1)
+            heatmapRadiusMeters = min(max(heatmapRadiusMeters, 2), 20)
+            heatmapRanges = heatmapRanges.filter { $0.value.isValid }
+            let scopes = ["all", "band24", "band5", "band6"]
+            if !scopes.contains(heatmapBandScope) { heatmapBandScope = "all" }
+        }
     }
 
     public struct ReportSettings: Codable, Equatable, Sendable {

@@ -8,7 +8,13 @@ import Foundation
 /// shared without naming the network or the client.
 enum CombinedReportMarkdownExporter {
     static func markdown(for report: CombinedReport, anonymize: Bool = false) -> String {
-        let report = anonymize ? CombinedReportAnonymizer.anonymize(report) : report
+        var options = CombinedReportOptions.all
+        options.anonymize = anonymize
+        return markdown(for: report, options: options)
+    }
+
+    static func markdown(for report: CombinedReport, options: CombinedReportOptions) -> String {
+        let report = options.anonymize ? CombinedReportAnonymizer.anonymize(report) : report
         var lines: [String] = []
 
         lines.append("# \(report.branding?.title ?? "LanFi combined report")")
@@ -33,21 +39,23 @@ enum CombinedReportMarkdownExporter {
         lines.append("- **\(report.findings.count)** security findings")
         lines.append("- **\(report.diagnostics.count)** diagnostic checks")
 
-        lines.append("")
-        lines.append("## Scan")
-        lines.append("")
-        lines.append(
-            table(
-                ["SSID", "Alias", "BSSID", "Band", "Channel", "Width", "Signal", "Quality", "Security"],
-                report.scan.map { row in
-                    [
-                        row.ssid, row.alias ?? "—", row.bssid, row.band, String(row.channel),
-                        "\(row.widthMHz) MHz", "\(row.signal) dBm",
-                        row.quality.map(String.init) ?? "—", row.security,
-                    ]
-                }))
+        if options.scan {
+            lines.append("")
+            lines.append("## Scan")
+            lines.append("")
+            lines.append(
+                table(
+                    ["SSID", "Alias", "BSSID", "Band", "Channel", "Width", "Signal", "Quality", "Security"],
+                    report.scan.map { row in
+                        [
+                            row.ssid, row.alias ?? "—", row.bssid, row.band, String(row.channel),
+                            "\(row.widthMHz) MHz", "\(row.signal) dBm",
+                            row.quality.map(String.init) ?? "—", row.security,
+                        ]
+                    }))
+        }
 
-        if !report.decodedFields.isEmpty {
+        if options.decodedFields, !report.decodedFields.isEmpty {
             lines.append("")
             lines.append("## Decoded fields")
             lines.append("")
@@ -57,7 +65,7 @@ enum CombinedReportMarkdownExporter {
                     report.decodedFields.map { [$0.ssid, $0.bssid, $0.key, $0.label, $0.value] }))
         }
 
-        if let survey = report.survey {
+        if options.survey, let survey = report.survey {
             lines.append("")
             lines.append("## Survey — \(survey.name)")
             lines.append("")
@@ -81,12 +89,27 @@ enum CombinedReportMarkdownExporter {
             }
         }
 
-        if report.findings.isEmpty {
+        if options.bands, !report.bands.isEmpty {
+            lines.append("")
+            lines.append("## Survey bands")
+            lines.append("")
+            lines.append(
+                table(
+                    ["Band", "Samples", "Average", "Range"],
+                    report.bands.map { row in
+                        [
+                            row.band, String(row.sampleCount),
+                            row.averageRSSI.map { "\($0) dBm" } ?? "—", row.range,
+                        ]
+                    }))
+        }
+
+        if options.findings, report.findings.isEmpty {
             lines.append("")
             lines.append("## Security")
             lines.append("")
             lines.append("No security findings in this scan.")
-        } else {
+        } else if options.findings {
             lines.append("")
             lines.append("## Security")
             lines.append("")
@@ -98,7 +121,7 @@ enum CombinedReportMarkdownExporter {
                     }))
         }
 
-        if let reliability = report.reliability {
+        if options.reliability, let reliability = report.reliability {
             lines.append("")
             lines.append("## Reliability — \(reliability.grade)")
             lines.append("")
@@ -117,7 +140,7 @@ enum CombinedReportMarkdownExporter {
             }
         }
 
-        if !report.diagnostics.isEmpty {
+        if options.diagnostics, !report.diagnostics.isEmpty {
             lines.append("")
             lines.append("## Diagnostics")
             lines.append("")
@@ -127,7 +150,7 @@ enum CombinedReportMarkdownExporter {
                     report.diagnostics.map { [$0.title, $0.status, $0.value, $0.detail] }))
         }
 
-        if !report.speedTests.isEmpty {
+        if options.speedTests, !report.speedTests.isEmpty {
             lines.append("")
             lines.append("## Speed history")
             lines.append("")
@@ -145,7 +168,7 @@ enum CombinedReportMarkdownExporter {
                     }))
         }
 
-        if !report.events.isEmpty {
+        if options.events, !report.events.isEmpty {
             lines.append("")
             lines.append("## Monitor events")
             lines.append("")
@@ -302,7 +325,8 @@ enum CombinedReportAnonymizer {
                     ssid: ssids[row.ssid] ?? row.ssid,
                     bssid: bssids[row.bssid] ?? row.bssid,
                     key: row.key, label: row.label, value: row.value)
-            })
+            },
+            bands: report.bands)
     }
 
     private static func scrubMACs(

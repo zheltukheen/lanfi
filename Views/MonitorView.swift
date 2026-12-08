@@ -13,7 +13,6 @@ struct MonitorView: View {
     @ObservedObject private var problems = ProblemRecordService.shared
     @EnvironmentObject private var toolkit: ToolkitViewModel
     @State private var showingClear = false
-    @State private var showingAlerts = false
     @State private var comparisonWindow: ComparisonWindow = .hour
     /// G20: all networks by default, so the card keeps its old meaning.
     @State private var reliabilityScope: ReliabilityScope = .allNetworks
@@ -60,7 +59,6 @@ struct MonitorView: View {
                         problemHistoryCard
                         comparisonRow
                         chart
-                        peerList
                         events
                         Text(
                             "Sampling every \(Int(monitor.retention.sampleInterval)) s · stored locally in Application Support"
@@ -71,9 +69,6 @@ struct MonitorView: View {
                     .padding(DesignToken.Spacing.medium)
                 }
             }
-        }
-        .sheet(isPresented: $showingAlerts) {
-            MonitorAlertSettingsView(monitor: monitor)
         }
         .alert("Clear monitor history?", isPresented: $showingClear) {
             Button("Clear", role: .destructive) { monitor.clear() }
@@ -119,13 +114,6 @@ struct MonitorView: View {
                     .foregroundColor(.secondary)
             }
 
-            Button {
-                showingAlerts = true
-            } label: {
-                Image(systemName: monitor.alerts.anyEnabled ? "bell.badge" : "bell")
-            }
-            .help("Monitor alerts")
-            .accessibilityLabel("Monitor alerts")
             Menu {
                 Button("Connected samples…") { exportCSV(peers: false) }
                 Button("Visible networks…") { exportCSV(peers: true) }
@@ -584,53 +572,6 @@ struct MonitorView: View {
         .accessibilityValue(monitor.lastSample.map { "Latest \($0.rssi) dBm" } ?? "")
     }
 
-    private var peerList: some View {
-        VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
-            HStack {
-                Text("Visible networks").font(Theme.Typography.cardTitle)
-                Spacer()
-                Text("\(monitor.peers.count)").font(.caption).foregroundColor(.secondary)
-            }
-
-            if monitor.peers.isEmpty {
-                Text("No peer samples yet.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            } else {
-                ForEach(monitor.peers.prefix(15)) { peer in
-                    HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
-                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                            Text(peer.ssid.isEmpty ? "Hidden network" : peer.ssid)
-                                .font(.caption.bold())
-                            Text("\(peer.bssid) · \(peer.band) · channel \(peer.channel)")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: DesignToken.Spacing.hairline) {
-                            Text("\(peer.averageRSSI) dBm")
-                                .font(.caption.monospacedDigit())
-                            Text("min \(peer.rssiMin) · max \(peer.rssiMax) · \(peer.samples)×")
-                                .font(.caption2.monospacedDigit())
-                                .foregroundColor(.secondary)
-                        }
-                        if monitor.lastSample?.bssid == peer.bssid {
-                            Image(systemName: "wifi")
-                                .font(.caption2)
-                                .foregroundColor(.accentColor)
-                                .help("Connected network")
-                        }
-                    }
-                }
-                if monitor.peers.count > 15 {
-                    Text("+\(monitor.peers.count - 15) more")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                }
-            }
-        }
-    }
-
     private var events: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             HStack {
@@ -696,6 +637,7 @@ struct MonitorView: View {
         case .vpnDropped: return "lock.slash"
         case .vpnLeak: return "lock.trianglebadge.exclamationmark"
         case .newAccessPoint: return "plus.circle"
+        case .connectivityCheck: return "checkmark.shield"
         }
     }
 
@@ -714,6 +656,7 @@ struct MonitorView: View {
         case .vpnDropped: return AppPalette.danger
         case .vpnLeak: return AppPalette.warning
         case .newAccessPoint: return AppPalette.info
+        case .connectivityCheck: return AppPalette.warning
         }
     }
 

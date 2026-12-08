@@ -1,3 +1,4 @@
+import LanFiCore
 import XCTest
 
 final class HeatPaletteTests: XCTestCase {
@@ -61,6 +62,50 @@ final class HeatPaletteTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(veryWeak.lower, -100)
     }
 
+    func testReversedRampStillReadsBadToGood() {
+        let weak = HeatPalette.rgb(-90)
+        let strong = HeatPalette.rgb(-40)
+        let reversedStrong = HeatPalette.rgb(-40, reversed: true)
+        let reversedWeak = HeatPalette.rgb(-90, reversed: true)
+        XCTAssertEqual(reversedStrong.r, weak.r, accuracy: 0.01)
+        XCTAssertEqual(reversedStrong.g, weak.g, accuracy: 0.01)
+        XCTAssertEqual(reversedWeak.r, strong.r, accuracy: 0.01)
+        XCTAssertEqual(reversedWeak.g, strong.g, accuracy: 0.01)
+    }
+
+    func testWindowCentresOnTheReadings() {
+        XCTAssertEqual(
+            HeatPalette.window([20, 30], minimumSpan: 50),
+            HeatPalette.Scale(lower: 0, upper: 50))
+        XCTAssertEqual(
+            HeatPalette.window([-70], minimumSpan: 20),
+            HeatPalette.Scale(lower: -80, upper: -60))
+        XCTAssertNil(HeatPalette.window([], minimumSpan: 10))
+    }
+
+    func testGradientStopsFollowTheDirection() {
+        XCTAssertEqual(HeatPalette.gradientStops(count: 5).first, 0)
+        XCTAssertEqual(HeatPalette.gradientStops(count: 5).last, 1)
+        XCTAssertEqual(HeatPalette.gradientStops(count: 5, reversed: true).first, 1)
+        XCTAssertEqual(HeatPalette.gradientStops(count: 5, reversed: true).last, 0)
+    }
+
+    func testColorBlindRampIsDistinctAndMonotonicInLuminance() {
+        let standard = HeatPalette.interpolate(t: 0.5)
+        AccessibilityPalette.setEnabled(true)
+        defer { AccessibilityPalette.setEnabled(false) }
+        let safe = HeatPalette.interpolate(t: 0.5)
+        XCTAssertNotEqual(safe.r, standard.r)
+
+        var previous = -1.0
+        for step in 0...10 {
+            let rgb = HeatPalette.interpolate(t: Double(step) / 10)
+            let luminance = 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b
+            XCTAssertGreaterThan(luminance, previous, "luminance must only increase")
+            previous = luminance
+        }
+    }
+
     func testMonotonicGreenChannel() {
         var previous = -Double.greatestFiniteMagnitude
         for rssi in stride(from: -90.0, through: -40.0, by: 5.0) {
@@ -68,43 +113,5 @@ final class HeatPaletteTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(green, previous)
             previous = green
         }
-    }
-}
-
-final class HeatGridCacheTests: XCTestCase {
-    func testMemoizesUntilKeyChanges() {
-        let cache = HeatGridCache()
-        var calls = 0
-        let compute: (Int, Int) -> Int? = { _, _ in
-            calls += 1
-            return -70
-        }
-        let first = cache.grid(columns: 4, rows: 3, key: "a", compute: compute)
-        _ = cache.grid(columns: 4, rows: 3, key: "a", compute: compute)
-        XCTAssertEqual(calls, 12)  // computed exactly once
-        XCTAssertEqual(first.cells.count, 12)
-        _ = cache.grid(columns: 4, rows: 3, key: "b", compute: compute)
-        XCTAssertEqual(calls, 24)  // key change recomputes
-    }
-
-    func testGeometryChangeRecomputes() {
-        let cache = HeatGridCache()
-        var calls = 0
-        let compute: (Int, Int) -> Int? = { _, _ in
-            calls += 1
-            return nil
-        }
-        _ = cache.grid(columns: 2, rows: 2, key: "a", compute: compute)
-        _ = cache.grid(columns: 3, rows: 2, key: "a", compute: compute)
-        XCTAssertEqual(calls, 4 + 6)
-    }
-
-    func testNilCellsArePreserved() {
-        let cache = HeatGridCache()
-        let grid = cache.grid(columns: 2, rows: 1, key: "a") { column, _ in
-            column == 0 ? nil : -50
-        }
-        XCTAssertNil(grid.cells[0])
-        XCTAssertEqual(grid.cells[1], -50)
     }
 }

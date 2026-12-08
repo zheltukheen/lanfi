@@ -106,10 +106,15 @@ struct SurveyThroughputCurve: Equatable, Sendable {
         return last.mbps
     }
 
-    /// A stable fingerprint for the heatmap cache.
+    /// A stable fingerprint for the heatmap cache. Every field a lookup can
+    /// change with is included: two curves with the same buckets but a
+    /// different range or refusal state are not the same curve.
     var signature: String {
         buckets.map { "\($0.rssi):\(Int($0.mbps.rounded())):\($0.count)" }
-            .joined(separator: ",") + "|\(band?.rawValue ?? 0)|\(refusal == nil)"
+            .joined(separator: ",")
+            + "|band:\(band?.rawValue ?? 0)|pairs:\(pairCount)"
+            + "|range:\(rssiRange?.lowerBound ?? 0)-\(rssiRange?.upperBound ?? 0)"
+            + "|spread:\(spreadDb)|usable:\(isUsable)"
     }
 
     private static func bucketKey(for rssi: Int) -> Int {

@@ -46,6 +46,42 @@ final class MonitorAlertPolicyTests: XCTestCase {
             policy.shouldNotify(event: event, settings: settings, now: event.at, calendar: calendar))
     }
 
+    /// The sheet and Settings → Alerts share this list, so a row bound to the
+    /// wrong field would silently show the wrong switch on one of the screens.
+    func testEveryAlertToggleMapsToItsOwnField() {
+        let base = MonitorAlertSettings()
+
+        for row in MonitorAlertToggle.allCases {
+            var settings = MonitorAlertSettings()
+            for other in MonitorAlertToggle.allCases {
+                settings[keyPath: other.keyPath] = false
+            }
+            settings[keyPath: row.keyPath] = true
+
+            let enabled = MonitorAlertToggle.allCases.filter { settings[keyPath: $0.keyPath] }
+            XCTAssertEqual(enabled, [row], "\(row.rawValue) enabled the wrong fields")
+        }
+
+        // A fresh value still has the documented defaults.
+        XCTAssertTrue(base.weakSignal)
+        XCTAssertFalse(base.roam)
+    }
+
+    func testRoamAlertFollowsRoamSetting() {
+        var settings = MonitorAlertSettings()
+        var policy = MonitorAlertPolicy()
+        let event = event(.roamed, at: date(hour: 12))
+
+        // A normal hand-off between access points is off by default, so it does
+        // not buzz on every mesh move.
+        XCTAssertFalse(
+            policy.shouldNotify(event: event, settings: settings, now: event.at, calendar: calendar))
+
+        settings.roam = true
+        XCTAssertTrue(
+            policy.shouldNotify(event: event, settings: settings, now: event.at, calendar: calendar))
+    }
+
     func testOvernightQuietHours() {
         var settings = MonitorAlertSettings()
         settings.quietHoursEnabled = true
@@ -97,5 +133,37 @@ final class MonitorAlertPolicyTests: XCTestCase {
         let third = event(.securityChanged, at: first.at.addingTimeInterval(301))
         XCTAssertTrue(
             policy.shouldNotify(event: third, settings: settings, now: third.at, calendar: calendar))
+    }
+
+    func testNetworkScopeLimitsAlertsToChosenNetworks() {
+        var settings = MonitorAlertSettings()
+        settings.onlyNetworks = ["Office"]
+
+        var policy = MonitorAlertPolicy()
+        let office = event(.weakSignal, at: date(hour: 12))
+        XCTAssertTrue(
+            policy.shouldNotify(event: office, settings: settings, now: office.at, calendar: calendar))
+
+        var other = MonitorAlertPolicy()
+        let cafe = MonitorEvent(
+            at: date(hour: 12), kind: .securityChanged, bssid: "AA:BB:CC:DD:EE:02",
+            ssid: "Cafe", detail: "test")
+        XCTAssertFalse(
+            other.shouldNotify(event: cafe, settings: settings, now: cafe.at, calendar: calendar))
+    }
+
+    func testEmptyNetworkScopeAllowsEveryNetwork() {
+        let settings = MonitorAlertSettings()
+        XCTAssertTrue(settings.onlyNetworks.isEmpty)
+        XCTAssertTrue(settings.allows(ssid: "Office"))
+        XCTAssertTrue(settings.allows(ssid: "Cafe"))
+    }
+
+    /// Settings saved before the scope existed must keep alerting everywhere.
+    func testNetworkScopeDefaultsToEveryNetworkForOldSettings() throws {
+        let data = Data(#"{"weakSignal":true}"#.utf8)
+        let settings = try JSONDecoder().decode(MonitorAlertSettings.self, from: data)
+        XCTAssertTrue(settings.onlyNetworks.isEmpty)
+        XCTAssertTrue(settings.allows(ssid: "Cafe"))
     }
 }

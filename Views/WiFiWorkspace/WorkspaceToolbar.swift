@@ -395,6 +395,17 @@ struct ToolbarView: View {
             // 4. Right Controls
             HStack(spacing: DesignToken.Spacing.small) {
 
+                // Notifications live in Settings → Alerts; the bell is only a
+                // shortcut there, so the switches are never duplicated on the
+                // analyzer.
+                ToolbarIconButton(
+                    systemImage: "bell",
+                    label: "Notification settings",
+                    help: "Notification settings"
+                ) {
+                    SettingsRouter.shared.open(.alerts)
+                }
+
                 wifiToolsMenu
 
                 diagnosticsButton

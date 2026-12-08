@@ -250,6 +250,22 @@ public final class AppSettingsStore: @unchecked Sendable {
             AppSettings.SurveyHeatmapDetail(
                 rawValue: string(.surveyHeatmapDetail, settings.survey.heatmapDetail.rawValue))
             ?? settings.survey.heatmapDetail
+        settings.survey.heatmapOpacity = double(
+            .surveyHeatmapOpacity, settings.survey.heatmapOpacity)
+        settings.survey.heatmapRadiusMeters = double(
+            .surveyHeatmapRadius, settings.survey.heatmapRadiusMeters)
+        settings.survey.heatmapBandScope = string(
+            .surveyHeatmapBandScope, settings.survey.heatmapBandScope)
+        let ranges = string(.surveyHeatmapRanges, "")
+        if !ranges.isEmpty, let data = ranges.data(using: .utf8),
+            let decoded = try? JSONDecoder().decode(
+                [String: AppSettings.SurveyHeatRange].self, from: data)
+        {
+            settings.survey.heatmapRanges = decoded
+        }
+        settings.survey.showsHeatmap = bool(
+            .surveyShowHeatmap, settings.survey.showsHeatmap)
+        settings.survey.normalize()
 
         settings.reports.enabled = bool(.reportsEnabled, settings.reports.enabled)
         settings.reports.minutes = int(.reportsMinutes, settings.reports.minutes)
@@ -364,6 +380,23 @@ public final class AppSettingsStore: @unchecked Sendable {
         storage.set(
             settings.survey.heatmapDetail.rawValue,
             forKey: AppSettingsKey.surveyHeatmapDetail.rawValue)
+        storage.set(
+            settings.survey.heatmapOpacity,
+            forKey: AppSettingsKey.surveyHeatmapOpacity.rawValue)
+        storage.set(
+            settings.survey.heatmapRadiusMeters,
+            forKey: AppSettingsKey.surveyHeatmapRadius.rawValue)
+        storage.set(
+            settings.survey.heatmapBandScope,
+            forKey: AppSettingsKey.surveyHeatmapBandScope.rawValue)
+        if let data = try? JSONEncoder().encode(settings.survey.heatmapRanges),
+            let ranges = String(data: data, encoding: .utf8)
+        {
+            storage.set(ranges, forKey: AppSettingsKey.surveyHeatmapRanges.rawValue)
+        }
+        storage.set(
+            settings.survey.showsHeatmap,
+            forKey: AppSettingsKey.surveyShowHeatmap.rawValue)
 
         storage.set(settings.reports.enabled, forKey: AppSettingsKey.reportsEnabled.rawValue)
         storage.set(settings.reports.minutes, forKey: AppSettingsKey.reportsMinutes.rawValue)

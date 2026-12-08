@@ -57,6 +57,58 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(reloaded.settings, settings)
     }
 
+    func testHeatmapRangeRoundTripsAndDropsInvalidEntries() {
+        let store = AppSettingsStore(defaults: defaults)
+        var settings = store.settings
+        settings.survey.heatmapRanges = [
+            "signal": .init(lower: -80, upper: -50),
+            "latency": .init(lower: 400, upper: 100),
+        ]
+        store.save(settings)
+
+        let reloaded = AppSettingsStore(defaults: defaults)
+        XCTAssertEqual(
+            reloaded.settings.survey.heatmapRanges["signal"],
+            .init(lower: -80, upper: -50))
+        XCTAssertNil(reloaded.settings.survey.heatmapRanges["latency"])
+    }
+
+    func testBandScopeFallsBackToAll() {
+        defaults.set("nonsense", forKey: "LanFi.survey.heatmapBandScope")
+        XCTAssertEqual(
+            AppSettingsStore(defaults: defaults).settings.survey.heatmapBandScope, "all")
+    }
+
+    func testSettingsWithoutHeatmapControlsStillDecode() throws {
+        // A 5.11.0 blob has a survey section with only heatmapDetail; the new
+        // controls must default instead of failing the whole settings record.
+        var settings = AppSettings()
+        settings.appearance = .dark
+        settings.survey.heatmapDetail = .high
+        var object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(settings))
+        if var dictionary = object as? [String: Any],
+            var survey = dictionary["survey"] as? [String: Any]
+        {
+            survey.removeValue(forKey: "heatmapOpacity")
+            survey.removeValue(forKey: "showsHeatmap")
+            survey.removeValue(forKey: "heatmapRadiusMeters")
+            survey.removeValue(forKey: "heatmapRanges")
+            survey.removeValue(forKey: "heatmapBandScope")
+            dictionary["survey"] = survey
+            object = dictionary
+        }
+        let data = try JSONSerialization.data(withJSONObject: object)
+
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
+        XCTAssertEqual(decoded.appearance, .dark)
+        XCTAssertEqual(decoded.survey.heatmapDetail, .high)
+        XCTAssertEqual(decoded.survey.heatmapOpacity, 0.5)
+        XCTAssertTrue(decoded.survey.showsHeatmap)
+        XCTAssertEqual(decoded.survey.heatmapRadiusMeters, 5)
+        XCTAssertTrue(decoded.survey.heatmapRanges.isEmpty)
+        XCTAssertEqual(decoded.survey.heatmapBandScope, "all")
+    }
+
     func testExportImportRoundTrip() throws {
         let store = AppSettingsStore(defaults: defaults)
         var settings = store.settings

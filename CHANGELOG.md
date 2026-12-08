@@ -1,5 +1,116 @@
 # Changelog
 
+## 5.12.0 — 2026-12-08
+
+### Added
+
+- **Unattended connectivity checks (G35).** Automation settings now has named
+  check profiles: gateway, DNS, HTTP target and (optional) speed, on a 5-minute
+  to 24-hour schedule, with an optional latency limit. Every run records one
+  pass/fail row (a skipped probe never fails it; a silent gateway is treated as
+  skipped when HTTP passed, because ICMP is often blocked), and the row feeds the
+  monitor timeline and the combined report. A failure or recovery can be
+  delivered to a generic JSON webhook (Slack and Teams shapes included) or by
+  email through the system `curl`; a burst is batched into one payload, sends are
+  retried with backoff, and the webhook URL and SMTP password live in the
+  Keychain, not in the settings file. The settings screen has a test button and
+  refuses non-http(s) webhook URLs. The seeded check profile starts off, because
+  the connectivity watchdog already runs out of the box.
+- **Zoomable survey plan and vector export.** Zoom and pan now live in
+  `SurveyPlanViewport` instead of a scale effect over the whole plan, so walls
+  and sample positions scale while dots, labels, AP badges and stroke widths
+  keep their screen size; clicks and walk samples are mapped back through the
+  same transform. The heat grid is rebuilt at the zoomed resolution (capped),
+  so zooming in adds detail instead of stretching blocks, and the plan is
+  centred in its pane. The plan can be exported as SVG (heat cells, rooms,
+  cutouts, walls, APs, samples, requirement rings and legend as separate
+  vector groups, with the floor plan embedded as a data URI), and the heatmap
+  range can be overridden per layer and is remembered.
+- **Report Builder.** A window that chooses which sections the combined
+  handover report contains (scan, survey, per-band summary, security,
+  reliability, diagnostics, speed history, monitor events, decoded fields),
+  with a count beside each toggle, an anonymize switch for every format, and
+  HTML, Markdown and PDF export. The menu's quick exports keep working with
+  every section.
+- **Survey points as CSV, both ways.** The export now carries jitter,
+  transmit rate and the neighbour count as well, and the survey file menu can
+  merge points back from a CSV (ours or a hand-edited one) by header name, with
+  a line-numbered error for a malformed row.
+- **Survey points as CSV.** The survey file menu exports every measured point
+  with its position, RSSI, band, noise, SNR, download/upload, latency,
+  responsiveness, PHY generation, GPS and the reasons it fails the requirement,
+  in a fixed column order with proper CSV quoting.
+- **Band comparison and zone variations.** The survey menu can open the same
+  walk as three heatmaps side by side (2.4, 5 and 6 GHz) with each band's point
+  count, average and range, so a weak 6 GHz corner is not averaged away by a
+  strong 2.4 GHz cell. A “Zone variations” sheet keeps up to 50 named copies of
+  a floor's overlays, shows the deltas against the current survey and restores
+  one in a click; the floor plan and the project identity stay with the floor.
+  The PDF menu also exports a band report: one page per non-empty band, each
+  with its own scale, legend and requirement rings.
+- **More heatmap layers and band scoping.** A measured walk now stores the
+  upload rate and responsiveness from the same networkQuality run, plus the
+  jitter of five gateway pings, and Upload, Responsiveness and Jitter are their
+  own heatmap layers (measured-only, like download). A point also keeps the
+  connected interface's transmit rate, shown as the Tx rate layer. A
+  measured Neighbors layer counts the other BSSIDs heard at or above −70 dBm
+  at each point, which is the real congestion the predictive AP count only
+  estimates. The heatmap can also be narrowed to
+  2.4, 5 or 6 GHz, so a walk that crossed bands no longer blends a strong 2.4
+  GHz cell with a weak 6 GHz one; the lists and the pass/fail card still see the
+  whole walk. “Compare bands…” opens the same walk as three plans side by side,
+  each with its own point count, average and spread, and says when points have
+  no recorded band.
+- **Colour-blind-safe heatmap.** With “Colour-blind friendly palette” enabled,
+  the heat ramp switches from red–green to a cividis-like blue–grey–yellow ramp
+  whose lightness only increases, in the plan, the legend, the PDF, PNG and SVG.
+- **Heatmap overhaul.** The survey heatmap now uses one semantics for every
+  surface: the ramp is red → green in the direction the layer measures (noise,
+  latency and issues are reversed), the legend is generated from the layer
+  (ramp, band swatches or pass/issue, wall note only where walls apply, a hint
+  when the layer has no data), and the measured window comes from the layer's
+  own values in its own unit instead of falling back to the dBm ramp. The grid
+  cache key includes every sample and antenna field, cells fill the plan
+  exactly, confidence is one shared rule, and the PDF report exports the layer
+  on screen with the same scale, fade, cutouts, requirement rings and legend.
+  Heatmap visibility, opacity and detection radius are now controls, a
+  multi-AP predictive plan can show one AP at a time, and “Export Heatmap PNG…”
+  writes the active layer as an image. A PHY-mode layer paints the 802.11
+  generation the serving radio advertised, and the Points list now colours each
+  row by the selected layer instead of always by RSSI.
+- **Latency and issue survey layers (G9 residue).** The floor-plan heatmap can
+  now paint measured latency (interpolated without wall loss, empty in
+  predictive mode) and a per-point issue layer judged by the enabled survey
+  requirement through the same helper as the Pass/fail card. Issues are painted
+  from the nearest point instead of being interpolated, so the layer never
+  invents a half-failed zone; without a requirement it stays empty and the
+  legend says why.
+
+### Changed
+
+- **Alerts have one home.** Settings → Alerts now lists every Wi-Fi Monitor
+  alert, including roaming between access points, instead of the three menu-bar
+  switches alone, and quiet hours, the rate limit and the permission button sit
+  on that same page — there is no second nested alert menu. The duplicate bell
+  in the Monitor tab is gone. “Allow Notifications” falls back to System
+  Settings → Notifications → LanFi, because macOS never repeats a denied
+  prompt.
+- **A bell in the analyzer.** The Wi-Fi workspace toolbar has a bell that
+  opens Settings → Alerts, so notifications are one click away from the scan
+  table without a second copy of the switches.
+- **Alerts can follow chosen networks.** Settings → Alerts → Network scope
+  limits notifications to the SSIDs listed there; the list starts empty, which
+  keeps alerts for every network, and only networks the monitor has seen can be
+  added. Gateway and DNS events carry their SSID too, so the scope covers them.
+- **The scope is a right-click away.** Each row in the scan table now has a
+  Notification settings submenu: switch back to all networks, limit alerts to
+  that one SSID, or add it to and remove it from the existing list without
+  leaving the analyzer.
+- **The Monitor tab no longer repeats the scan table.** Its “Visible networks”
+  list, with the same SSIDs as the main table, is removed; the connected-link
+  chart, reliability card, problem history and event log remain, and the peer
+  aggregates are still exported as CSV.
+
 ## 5.11.0 — 2026-12-07
 
 ### Added

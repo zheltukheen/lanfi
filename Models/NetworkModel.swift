@@ -17,6 +17,16 @@ enum WiFiBand: Int, Codable, Hashable, CaseIterable {
     }
 
     var sortOrder: Int { rawValue }
+
+    /// Parses the technical label used by the CSV, the report and the inspector.
+    static func from(label: String) -> WiFiBand? {
+        switch label {
+        case "2.4GHz": return .band24
+        case "5GHz": return .band5
+        case "6GHz": return .band6
+        default: return nil
+        }
+    }
 }
 
 enum WiFiStandard: Int, Codable, Hashable, CaseIterable {
@@ -43,6 +53,17 @@ enum WiFiStandard: Int, Codable, Hashable, CaseIterable {
     }
 
     var sortOrder: Int { rawValue }
+}
+
+/// The band's display name. The legend, the spectrum lanes and a band chip each
+/// carried their own copy of this switch, and only one of them was localized.
+func bandLegendTitle(_ band: WiFiBand) -> String {
+    switch band {
+    case .band24: return String(localized: "2.4 GHz")
+    case .band5: return String(localized: "5 GHz")
+    case .band6: return String(localized: "6 GHz")
+    case .unknown: return String(localized: "Other")
+    }
 }
 
 struct NetworkModel: Identifiable, Equatable, Codable {

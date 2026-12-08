@@ -686,10 +686,78 @@ struct WiFiTableView: NSViewRepresentable {
             addItem(menu, "Show in History", #selector(showInHistory))
             addItem(menu, "Channel recommendation", #selector(showDetails))
             menu.addItem(.separator())
+            addNotificationScopeItem(to: menu, ssid: net.ssid)
+            menu.addItem(.separator())
             addItem(menu, "Copy cell", #selector(copyCell), key: "c")
             addItem(menu, "Copy row", #selector(copyRow))
             addItem(menu, "Copy BSSID", #selector(copyBSSID))
             addItem(menu, "Copy network report", #selector(copyRow))
+        }
+
+        /// Same scope list Settings → Alerts edits: an empty list means every
+        /// network, otherwise only the listed SSIDs raise notifications.
+        private func addNotificationScopeItem(to menu: NSMenu, ssid: String) {
+            guard !ssid.isEmpty else { return }
+            let scope = parent.viewModel.monitor.alerts.onlyNetworks
+
+            let notifications = NSMenuItem(
+                title: String(localized: "Notification settings"), action: nil, keyEquivalent: "")
+            let submenu = NSMenu()
+            notifications.submenu = submenu
+
+            let allNetworks = NSMenuItem(
+                title: String(localized: "All networks"),
+                action: #selector(scopeAllNetworks), keyEquivalent: "")
+            allNetworks.target = self
+            allNetworks.state = scope.isEmpty ? .on : .off
+            submenu.addItem(allNetworks)
+
+            let thisNetwork = NSMenuItem(
+                title: String(localized: "This network only"),
+                action: #selector(scopeThisNetworkOnly), keyEquivalent: "")
+            thisNetwork.target = self
+            thisNetwork.state = scope == [ssid] ? .on : .off
+            submenu.addItem(thisNetwork)
+
+            if !scope.isEmpty {
+                submenu.addItem(.separator())
+                let inScope = scope.contains(ssid)
+                let item = NSMenuItem(
+                    title: String(localized: inScope ? "Remove network" : "Add network"),
+                    action: inScope ? #selector(scopeRemoveNetwork) : #selector(scopeAddNetwork),
+                    keyEquivalent: "")
+                item.target = self
+                submenu.addItem(item)
+            }
+
+            menu.addItem(notifications)
+        }
+
+        private func clickedSSID() -> String? {
+            guard let net = clickedNetworkRow()?.network, !net.ssid.isEmpty else { return nil }
+            return net.ssid
+        }
+
+        @objc private func scopeAllNetworks() {
+            parent.viewModel.monitor.alerts.onlyNetworks = []
+        }
+
+        @objc private func scopeThisNetworkOnly() {
+            guard let ssid = clickedSSID() else { return }
+            parent.viewModel.monitor.alerts.onlyNetworks = [ssid]
+        }
+
+        @objc private func scopeAddNetwork() {
+            guard let ssid = clickedSSID() else { return }
+            var scope = parent.viewModel.monitor.alerts.onlyNetworks
+            guard !scope.contains(ssid) else { return }
+            scope.append(ssid)
+            parent.viewModel.monitor.alerts.onlyNetworks = scope
+        }
+
+        @objc private func scopeRemoveNetwork() {
+            guard let ssid = clickedSSID() else { return }
+            parent.viewModel.monitor.alerts.onlyNetworks.removeAll { $0 == ssid }
         }
 
         private func addItem(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "") {

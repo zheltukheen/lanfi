@@ -30,6 +30,11 @@ struct SurveyHeatmapRequest: Sendable {
     /// G13 Scope A: the measured Mbps-vs-RSSI curve the predicted throughput
     /// layer reads. Nil (or a refused curve) leaves that layer empty.
     var throughputCurve: SurveyThroughputCurve? = nil
+    /// G9 residue: the requirement the "issues" layer judges each point against.
+    var requirement: SurveyRequirement? = nil
+    /// Narrows a predictive layer to one placed AP, so a multi-AP plan can be
+    /// read AP by AP. Nil means every AP.
+    var selectedAccessPointID: UUID? = nil
 
     var key: String {
         var parts = [
@@ -40,7 +45,15 @@ struct SurveyHeatmapRequest: Sendable {
             layer.rawValue,
         ]
         for sample in samples {
-            parts.append("s:\(sample.id.uuidString):\(sample.x):\(sample.y):\(sample.rssi)")
+            // Every field a layer reads, so re-measuring a point or importing
+            // a walk with noise floors repaints instead of showing the old grid.
+            parts.append(
+                "s:\(sample.id.uuidString):\(sample.x):\(sample.y):\(sample.rssi):"
+                    + "\(sample.noiseDbm ?? -999):\(sample.band?.rawValue ?? 0):"
+                    + "\(sample.downloadMbps ?? -1):\(sample.latencyMilliseconds ?? -1):"
+                    + "\(sample.generation?.rawValue ?? -1):\(sample.uploadMbps ?? -1):"
+                    + "\(sample.responsiveness ?? -1):\(sample.jitterMilliseconds ?? -1):"
+                    + "\(sample.txRateMbps ?? -1):\(sample.neighborCount ?? -1)")
         }
         for wall in walls {
             parts.append("w:\(wall.id.uuidString):\(wall.x1):\(wall.y1):\(wall.x2):\(wall.y2):\(wall.attenuationDb)")
@@ -52,12 +65,19 @@ struct SurveyHeatmapRequest: Sendable {
             }
         }
         for ap in accessPoints {
-            parts.append("a:\(ap.id.uuidString):\(ap.x):\(ap.y):\(ap.band):\(ap.channel):\(ap.txPowerDbm)")
+            parts.append(
+                "a:\(ap.id.uuidString):\(ap.x):\(ap.y):\(ap.band):\(ap.channel):\(ap.txPowerDbm):"
+                    + "\(ap.antennaPattern.rawValue):\(ap.antennaHeading)")
         }
+        parts.append("apThreshold:\(apCountThresholdDbm)")
+        parts.append("apSelected:\(selectedAccessPointID?.uuidString ?? "all")")
         parts.append("plan:\(planWidthMeters)x\(planHeightMeters)")
         parts.append("cal:\(calibrationDb)")
         if let throughputCurve {
             parts.append("tp:\(throughputCurve.signature)")
+        }
+        if let requirement {
+            parts.append("req:\(requirement.isEnabled):\(requirement.summary)")
         }
         for cutout in cutouts {
             parts.append("c:\(cutout.id.uuidString)")
@@ -68,52 +88,81 @@ struct SurveyHeatmapRequest: Sendable {
 
     /// Yields the grid after every `chunkRows` rows, then a final complete
     /// grid. The view can paint the first rows while the rest is computed.
-    func stream(chunkRows: Int = 16) -> AsyncStream<HeatGridCache.Grid> {
+    func stream(chunkRows: Int = 16) -> AsyncStream<SurveyHeatGrid> {
         AsyncStream { continuation in
             let task = Task.detached(priority: .userInitiated) {
                 var cells = [Int?](repeating: nil, count: max(0, columns * rows))
                 guard columns > 0, rows > 0, pixelWidth > 0, pixelHeight > 0 else {
                     continuation.yield(
-                        HeatGridCache.Grid(columns: columns, rows: rows, cells: cells))
+                        SurveyHeatGrid(columns: columns, rows: rows, cells: cells))
                     continuation.finish()
                     return
                 }
 
                 let chunk = max(1, chunkRows)
+                let prepared = Preparation(samples: samples)
                 for row in 0..<rows {
                     if Task.isCancelled { break }
-                    let ny = (Double(row) * cellSize + cellSize / 2) / pixelHeight
+                    // Cell centres in plan fractions. The renderer maps the same
+                    // columns and rows onto its rect, stretched or not.
+                    let ny = (Double(row) + 0.5) / Double(rows)
                     for column in 0..<columns {
-                        let nx = (Double(column) * cellSize + cellSize / 2) / pixelWidth
-                        cells[row * columns + column] = estimate(nx: nx, ny: ny)
+                        let nx = (Double(column) + 0.5) / Double(columns)
+                        cells[row * columns + column] = estimate(
+                            nx: nx, ny: ny, prepared: prepared)
                     }
                     if (row + 1) % chunk == 0 {
                         continuation.yield(
-                            HeatGridCache.Grid(columns: columns, rows: rows, cells: cells))
+                            SurveyHeatGrid(columns: columns, rows: rows, cells: cells))
                     }
                 }
                 continuation.yield(
-                    HeatGridCache.Grid(columns: columns, rows: rows, cells: cells))
+                    SurveyHeatGrid(columns: columns, rows: rows, cells: cells))
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
         }
     }
 
-    func build() -> HeatGridCache.Grid {
+    /// `isCancelled` is checked once per row: a pinch that changes the key
+    /// every frame stops the previous grid instead of finishing it.
+    func build(isCancelled: () -> Bool = { false }) -> SurveyHeatGrid {
         var cells = [Int?](repeating: nil, count: columns * rows)
         guard columns > 0, rows > 0, pixelWidth > 0, pixelHeight > 0 else {
-            return HeatGridCache.Grid(columns: columns, rows: rows, cells: cells)
+            return SurveyHeatGrid(columns: columns, rows: rows, cells: cells)
         }
 
+        let prepared = Preparation(samples: samples)
         for row in 0..<rows {
-            let ny = (Double(row) * cellSize + cellSize / 2) / pixelHeight
+            if isCancelled() { break }
+            let ny = (Double(row) + 0.5) / Double(rows)
             for column in 0..<columns {
-                let nx = (Double(column) * cellSize + cellSize / 2) / pixelWidth
-                cells[row * columns + column] = estimate(nx: nx, ny: ny)
+                let nx = (Double(column) + 0.5) / Double(columns)
+                cells[row * columns + column] = estimate(
+                    nx: nx, ny: ny, prepared: prepared)
             }
         }
-        return HeatGridCache.Grid(columns: columns, rows: rows, cells: cells)
+        return SurveyHeatGrid(columns: columns, rows: rows, cells: cells)
+    }
+
+    /// Per-layer sample lists, computed once per grid instead of once per
+    /// cell: filtering the walk inside every cell allocated a new array
+    /// hundreds of thousands of times on a dense plan.
+    private struct Preparation {
+        private var usable: [SurveyHeatLayer: [SurveySample]] = [:]
+
+        init(samples: [SurveySample]) {
+            for layer in SurveyHeatLayer.allCases where layer != .signal {
+                let matching = samples.filter {
+                    SurveyHeatLayer.measuredValue($0, layer: layer) != nil
+                }
+                if !matching.isEmpty { usable[layer] = matching }
+            }
+        }
+
+        func samples(for layer: SurveyHeatLayer, all: [SurveySample]) -> [SurveySample] {
+            layer == .signal ? all : (usable[layer] ?? [])
+        }
     }
 
     /// Nearest survey point in plan metres, so a stretched plan does not bias
@@ -130,13 +179,26 @@ struct SurveyHeatmapRequest: Sendable {
         }
     }
 
-    private func estimate(nx: Double, ny: Double) -> Int? {
+    /// The placed APs a layer reads. One selected AP instead of all of them is
+    /// the same code path with a shorter list.
+    private var activeAccessPoints: [SurveyAccessPoint] {
+        guard let selectedAccessPointID,
+            accessPoints.contains(where: { $0.id == selectedAccessPointID })
+        else { return accessPoints }
+        return accessPoints.filter { $0.id == selectedAccessPointID }
+    }
+
+    private func estimate(nx: Double, ny: Double, prepared: Preparation) -> Int? {
         guard !cutouts.contains(where: { $0.contains(x: nx, y: ny) }) else { return nil }
         switch layer {
         case .signal:
-            if predictiveMode && !accessPoints.isEmpty {
+            if predictiveMode {
+                // With no placed AP there is no prediction. Falling back to the
+                // measured walk here made a predictive screen silently show
+                // measured heat.
+                guard !activeAccessPoints.isEmpty else { return nil }
                 return SurveyPredictor.estimate(
-                    x: nx, y: ny, accessPoints: accessPoints, walls: walls,
+                    x: nx, y: ny, accessPoints: activeAccessPoints, walls: walls,
                     obstacles: obstacles, planWidthMeters: planWidthMeters,
                     planHeightMeters: planHeightMeters, calibrationDb: calibrationDb,
                     cutouts: cutouts)
@@ -148,9 +210,7 @@ struct SurveyHeatmapRequest: Sendable {
             // A point recorded one serving radio; noise and SNR exist only where
             // the walk measured them.
             guard !predictiveMode else { return nil }
-            let usable = samples.filter {
-                SurveyHeatLayer.measuredValue($0, layer: layer) != nil
-            }
+            let usable = prepared.samples(for: layer, all: samples)
             guard !usable.isEmpty else { return nil }
             return SurveyInterpolator.estimate(
                 x: nx, y: ny, samples: usable, walls: walls, obstacles: obstacles,
@@ -180,14 +240,43 @@ struct SurveyHeatmapRequest: Sendable {
                 return curve.throughput(forRssi: strongest.rssi).map { Int($0.rounded()) }
             }
             // Measured mode paints only points where the user ran a test.
-            let usable = samples.filter {
-                SurveyHeatLayer.measuredValue($0, layer: layer) != nil
-            }
+            let usable = prepared.samples(for: layer, all: samples)
             guard !usable.isEmpty else { return nil }
             return SurveyInterpolator.estimate(
                 x: nx, y: ny, samples: usable, walls: walls, obstacles: obstacles,
                 value: { SurveyHeatLayer.measuredValue($0, layer: layer) ?? 0 },
                 appliesWallLoss: false)
+        case .upload, .latency, .responsiveness, .jitter, .txRate:
+            // A network rate or delay is not an RF level: walls do not attenuate it,
+            // and the predictor cannot invent one from an AP placement.
+            guard !predictiveMode else { return nil }
+            let usable = prepared.samples(for: layer, all: samples)
+            guard !usable.isEmpty else { return nil }
+            return SurveyInterpolator.estimate(
+                x: nx, y: ny, samples: usable, walls: walls, obstacles: obstacles,
+                value: { SurveyHeatLayer.measuredValue($0, layer: layer) ?? 0 },
+                appliesWallLoss: false)
+        case .neighbors:
+            // A count at a point is not a field: the nearest point's count is
+            // the honest answer, not a blended average of six and zero.
+            guard !predictiveMode, let nearest = nearestSample(nx: nx, ny: ny) else {
+                return nil
+            }
+            return nearest.neighborCount
+        case .generation:
+            // A generation is a category, and a placed AP has no measured one.
+            guard !predictiveMode, let nearest = nearestSample(nx: nx, ny: ny) else {
+                return nil
+            }
+            return nearest.generation?.rawValue
+        case .issues:
+            // One bit per point: interpolating pass/fail would paint a
+            // "half an issue" zone that no measurement supports.
+            guard !predictiveMode, let requirement, requirement.isEnabled,
+                let nearest = nearestSample(nx: nx, ny: ny)
+            else { return nil }
+            return SurveyHeatLayer.measuredValue(
+                nearest, layer: layer, requirement: requirement)
         case .apCount, .interference:
             guard predictiveMode else { return nil }
             let predicted = predictions(x: nx, y: ny)
@@ -203,11 +292,64 @@ struct SurveyHeatmapRequest: Sendable {
     /// The placed radios predicted at a cell. Three layers (band, throughput,
     /// AP count/interference) each wrote this prediction call out in full.
     private func predictions(x: Double, y: Double) -> [SurveyPredictor.Prediction] {
-        guard !accessPoints.isEmpty else { return [] }
+        guard !activeAccessPoints.isEmpty else { return [] }
         return SurveyPredictor.predictions(
-            x: x, y: y, accessPoints: accessPoints, walls: walls,
+            x: x, y: y, accessPoints: activeAccessPoints, walls: walls,
             obstacles: obstacles, planWidthMeters: planWidthMeters,
             planHeightMeters: planHeightMeters, calibrationDb: calibrationDb,
             cutouts: cutouts)
+    }
+}
+
+/// How far a drawn cell may trust an interpolated reading. One rule for the
+/// interactive plan and the PDF report, so the two cannot disagree.
+enum SurveyHeatConfidence {
+    /// Metres from the nearest measured point at which the heat fades out.
+    static let radiusMeters = 5.0
+
+    static func value(
+        x: Double, y: Double, samples: [SurveySample],
+        planWidthMeters: Double, planHeightMeters: Double,
+        radius: Double = radiusMeters
+    ) -> Double {
+        let radius = max(radius, 0.5)
+        var nearest = Double.greatestFiniteMagnitude
+        for sample in samples {
+            let dx = (sample.x - x) * max(planWidthMeters, 1)
+            let dy = (sample.y - y) * max(planHeightMeters, 1)
+            nearest = min(nearest, (dx * dx + dy * dy).squareRoot())
+        }
+        guard nearest.isFinite else { return 0 }
+        return max(0, 1 - nearest / radius)
+    }
+}
+
+/// Maps a grid onto the drawn rect. The grid resolution and the rect rarely
+/// divide evenly, so the cells are stretched instead of leaving an unpainted
+/// strip at the right and bottom edges.
+enum SurveyHeatGeometry {
+    static func cellSize(rect: CGRect, columns: Int, rows: Int) -> CGSize {
+        CGSize(
+            width: rect.width / CGFloat(max(1, columns)),
+            height: rect.height / CGFloat(max(1, rows)))
+    }
+
+    static func rect(
+        column: Int, row: Int, in rect: CGRect, columns: Int, rows: Int
+    ) -> CGRect {
+        let size = cellSize(rect: rect, columns: columns, rows: rows)
+        return CGRect(
+            x: rect.minX + CGFloat(column) * size.width,
+            y: rect.minY + CGFloat(row) * size.height,
+            width: size.width, height: size.height)
+    }
+
+    /// The plan fraction at the centre of a cell, in the same top-left
+    /// convention as the survey's normalized coordinates.
+    static func center(column: Int, row: Int, columns: Int, rows: Int) -> (x: Double, y: Double) {
+        (
+            x: (Double(column) + 0.5) / Double(max(1, columns)),
+            y: (Double(row) + 0.5) / Double(max(1, rows))
+        )
     }
 }

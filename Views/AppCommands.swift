@@ -222,6 +222,10 @@ struct LanFiCommands: Commands {
 
             Divider()
 
+            Button("Report Builder…") {
+                openWindow(id: "reportBuilder")
+            }
+
             Button("Export Combined Report…") {
                 exportCombinedReport()
             }
@@ -276,66 +280,19 @@ struct LanFiCommands: Commands {
     }
 
     private func exportCombinedReport() {
-        let report = combinedReport()
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.html]
-        panel.nameFieldStringValue = "LanFi-report-\(Self.dateStamp()).html"
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            try CombinedReportExporter.html(for: report)
-                .write(to: url, atomically: true, encoding: .utf8)
-        } catch {
-            let alert = NSAlert()
-            alert.messageText = String(localized: "Could not export the report")
-            alert.informativeText = error.localizedDescription
-            alert.runModal()
-        }
+        CombinedReportExport.export(.html, report: combinedReport(), options: .all)
     }
 
     /// G34: the same report as plain Markdown, optionally with SSIDs, BSSIDs
     /// and MAC addresses replaced by stable labels.
     private func exportCombinedReportMarkdown(anonymized: Bool = false) {
-        let report = combinedReport()
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
-        panel.nameFieldStringValue =
-            "LanFi-report-\(Self.dateStamp())\(anonymized ? "-anonymized" : "").md"
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            try CombinedReportMarkdownExporter.markdown(for: report, anonymize: anonymized)
-                .write(to: url, atomically: true, encoding: .utf8)
-        } catch {
-            let alert = NSAlert()
-            alert.messageText = String(localized: "Could not export the Markdown report")
-            alert.informativeText = error.localizedDescription
-            alert.runModal()
-        }
+        var options = CombinedReportOptions.all
+        options.anonymize = anonymized
+        CombinedReportExport.export(.markdown, report: combinedReport(), options: options)
     }
 
     private func exportCombinedReportPDF() {
-        let report = combinedReport()
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.pdf]
-        panel.nameFieldStringValue = "LanFi-report-\(Self.dateStamp()).pdf"
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        Task {
-            do {
-                let data = try await CombinedReportPDFExporter.pdf(for: report)
-                try data.write(to: url)
-            } catch {
-                let alert = NSAlert()
-                alert.messageText = String(localized: "Could not export the PDF")
-                alert.informativeText = error.localizedDescription
-                alert.runModal()
-            }
-        }
-    }
-
-    private static func dateStamp() -> String {
-        TimeFormat.day.string(from: Date())
+        CombinedReportExport.export(.pdf, report: combinedReport(), options: .all)
     }
 
     /// Bottom panels live inside the Wi-Fi analyzer workspace, so opening one

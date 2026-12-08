@@ -153,4 +153,20 @@ final class SurveyThroughputCurveTests: XCTestCase {
         ])
         XCTAssertTrue(unmeasured.build().cells.allSatisfy { $0 == nil })
     }
+
+    func testSignatureChangesWithRangeAndRefusal() {
+        let samples = (0..<12).map { index in
+            SurveySample(
+                id: UUID(), x: 0.5, y: 0.5, rssi: -80 + index * 3, ssid: "S",
+                bssid: "B", recordedAt: Date(), downloadMbps: Double(100 + index * 10),
+                band: .band5)
+        }
+        let usable = SurveyThroughputCurve.build(from: samples, band: .band5)
+        XCTAssertTrue(usable.isUsable)
+        let refused = SurveyThroughputCurve(
+            band: usable.band, buckets: usable.buckets, pairCount: usable.pairCount,
+            rssiRange: usable.rssiRange, spreadDb: usable.spreadDb,
+            refusal: .narrowSpread(haveDb: 1, needDb: SurveyThroughputCurve.minSpreadDb))
+        XCTAssertNotEqual(usable.signature, refused.signature)
+    }
 }

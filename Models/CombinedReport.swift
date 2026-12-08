@@ -90,6 +90,14 @@ struct CombinedReport: Equatable {
         let detail: String
     }
 
+    /// One band's slice of the survey walk, printed beside the survey summary.
+    struct BandRow: Equatable {
+        let band: String
+        let sampleCount: Int
+        let averageRSSI: Int?
+        let range: String
+    }
+
     /// G10 verdict over the stored monitor history. Absent when the monitor
     /// has no samples, so a report never claims a score it cannot back.
     struct ReliabilitySummary: Equatable {
@@ -168,6 +176,7 @@ struct CombinedReport: Equatable {
     let events: [EventRow]
     let reliability: ReliabilitySummary?
     var decodedFields: [FieldRow] = []
+    var bands: [BandRow] = []
 }
 
 enum CombinedReportBuilder {
@@ -290,6 +299,23 @@ enum CombinedReportBuilder {
                 }
                 .prefix(max(0, maximumFieldRows)))
 
+        let bandRows: [CombinedReport.BandRow] =
+            survey.map { project in
+                SurveyBandComparison.summaries(samples: project.samples)
+                    .filter(\.hasData)
+                    .map { summary in
+                        CombinedReport.BandRow(
+                            band: summary.scope.title,
+                            sampleCount: summary.sampleCount,
+                            averageRSSI: summary.averageRSSI,
+                            range: summary.weakestRSSI.map { weakest in
+                                String(
+                                    format: "%lld…%lld dBm", weakest,
+                                    summary.strongestRSSI ?? weakest)
+                            } ?? "—")
+                    }
+            } ?? []
+
         let branding = survey.flatMap { project -> CombinedReport.Branding? in
             let title = project.reportTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
             let client = project.clientName?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -314,7 +340,8 @@ enum CombinedReportBuilder {
             speedTests: speedRows,
             events: eventRows,
             reliability: reliability,
-            decodedFields: fieldRows
+            decodedFields: fieldRows,
+            bands: bandRows
         )
     }
 

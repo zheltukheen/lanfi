@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Continuous heatmap colour ramp from red (weak) through orange and
 /// yellow to green (strong). Pure functions only, so the mapping is
@@ -23,6 +24,16 @@ enum HeatPalette {
     /// Builds a scale from survey values: the outer tenth on each side is
     /// dropped so one outlier cannot flatten the whole map, a too-narrow span
     /// is widened, and the result stays inside a readable dBm window.
+    /// A window centred on a few readings, in the layer's own unit. Used when
+    /// the walk has fewer than four values: the dBm standard window would put
+    /// every latency reading at the same end of the ramp.
+    static func window(_ values: [Int], minimumSpan: Double) -> Scale? {
+        guard let low = values.min(), let high = values.max() else { return nil }
+        let span = max(minimumSpan, Double(high - low))
+        let center = (Double(low) + Double(high)) / 2
+        return Scale(lower: (center - span / 2).rounded(), upper: (center + span / 2).rounded())
+    }
+
     static func measured(
         _ values: [Int], minimumSpan: Double = 10, clampToDbm: Bool = true
     ) -> Scale {
@@ -50,14 +61,26 @@ enum HeatPalette {
         return Scale(lower: lower.rounded(), upper: upper.rounded())
     }
 
-    /// RGB components in 0...1 for an RSSI value; values outside the scale
-    /// clamp to the nearest end of the ramp.
+    /// RGB components in 0...1 for a value; values outside the scale clamp to
+    /// the nearest end of the ramp. `reversed` is for a layer where a smaller
+    /// number is better (noise, latency, issues), so the ramp still reads
+    /// red = bad, green = good.
     static func rgb(
-        _ rssi: Double, scale: Scale = .standard
+        _ value: Double, scale: Scale = .standard, reversed: Bool = false
     ) -> (r: Double, g: Double, b: Double) {
-        let t = min(max((rssi - scale.lower) / scale.span, 0), 1)
+        let t = min(max((value - scale.lower) / scale.span, 0), 1)
         // Four anchor stops: red → orange → yellow → green.
-        return interpolate(t: t)
+        return interpolate(t: reversed ? 1 - t : t)
+    }
+
+    /// The ramp sampled evenly, for a legend that must show the same colours as
+    /// the map in the same direction.
+    static func gradientStops(count: Int = 5, reversed: Bool = false) -> [Double] {
+        let steps = max(2, count)
+        return (0..<steps).map { index in
+            let t = Double(index) / Double(steps - 1)
+            return reversed ? 1 - t : t
+        }
     }
 
     /// One colour per band for the categorical layer: blue 2.4 GHz, green
@@ -71,9 +94,29 @@ enum HeatPalette {
         }
     }
 
-    /// 0 → red (-90 dBm), 0.5 → yellow (-65 dBm), 1 → green (-40 dBm).
+    /// One colour per 802.11 generation for the PHY-mode layer. Unknown is
+    /// grey, so a point without a stored generation is never painted as 11b.
+    static func phyRGB(_ generation: Int) -> (r: Double, g: Double, b: Double) {
+        switch generation {
+        case 1: return (0.55, 0.45, 0.30)  // 11b
+        case 2: return (0.20, 0.65, 0.70)  // 11a
+        case 3: return (0.20, 0.45, 0.90)  // 11g
+        case 4: return (0.18, 0.75, 0.40)  // 11n
+        case 5: return (0.95, 0.60, 0.15)  // 11ac
+        case 6: return (0.60, 0.35, 0.90)  // 11ax
+        case 7: return (0.90, 0.35, 0.65)  // 11be
+        default: return (0.55, 0.55, 0.58)  // unknown
+        }
+    }
+
+    /// 0 → red (-90 dBm), 0.5 → yellow (-65 dBm), 1 → green (-40 dBm). With
+    /// the colour-blind-safe palette on, the red–green ramp is replaced by a
+    /// cividis-like blue → grey → yellow one whose lightness only increases:
+    /// it stays readable for every common deficiency and still has a clear
+    /// "dull = bad, bright = good" direction.
     static func interpolate(t rawT: Double) -> (r: Double, g: Double, b: Double) {
         let t = min(max(rawT, 0), 1)
+        if AccessibilityPalette.isEnabled { return accessibleInterpolate(t: t) }
         let stops: [(Double, (Double, Double, Double))] = [
             (0.00, (0.85, 0.16, 0.12)),  // red
             (0.33, (0.95, 0.55, 0.10)),  // orange
@@ -94,47 +137,41 @@ enum HeatPalette {
         }
         return (r: stops.last!.1.0, g: stops.last!.1.1, b: stops.last!.1.2)
     }
-}
 
-/// Memoises the interpolated survey heat grid so hover redraws and layout
-/// passes never re-run IDW over every cell. The grid is recomputed only
-/// when the input fingerprint or the cell dimensions change.
-final class HeatGridCache: ObservableObject {
-    struct Grid {
-        let columns: Int
-        let rows: Int
-        /// Row-major RSSI per cell; nil marks cells with no usable sample.
-        let cells: [Int?]
-    }
-
-    private var storedKey: String = ""
-    private var storedGrid: Grid?
-
-    func grid(
-        columns: Int,
-        rows: Int,
-        key: String,
-        compute: (_ column: Int, _ row: Int) -> Int?
-    ) -> Grid {
-        if let storedGrid, storedKey == key,
-            storedGrid.columns == columns, storedGrid.rows == rows
-        {
-            return storedGrid
-        }
-        var cells = [Int?](repeating: nil, count: columns * rows)
-        for row in 0..<rows {
-            for column in 0..<columns {
-                cells[row * columns + column] = compute(column, row)
+    private static func accessibleInterpolate(t: Double) -> (r: Double, g: Double, b: Double) {
+        let stops: [(Double, (Double, Double, Double))] = [
+            (0.00, (0.00, 0.13, 0.30)),
+            (0.25, (0.16, 0.28, 0.47)),
+            (0.50, (0.37, 0.42, 0.50)),
+            (0.75, (0.65, 0.60, 0.39)),
+            (1.00, (0.99, 0.90, 0.14)),
+        ]
+        for index in stops.indices.dropLast() {
+            let (t0, c0) = stops[index]
+            let (t1, c1) = stops[index + 1]
+            if t >= t0, t <= t1 {
+                let local = (t - t0) / (t1 - t0)
+                return (
+                    r: c0.0 + (c1.0 - c0.0) * local,
+                    g: c0.1 + (c1.1 - c0.1) * local,
+                    b: c0.2 + (c1.2 - c0.2) * local
+                )
             }
         }
-        let grid = Grid(columns: columns, rows: rows, cells: cells)
-        storedGrid = grid
-        storedKey = key
-        return grid
+        return stops.last!.1
     }
+}
 
-    func invalidate() {
-        storedKey = ""
-        storedGrid = nil
+/// One built heatmap: row-major values with nil for a cell that has no
+/// reading. A plain value, shared by the view, the report and the export.
+struct SurveyHeatGrid: Equatable, Sendable {
+    let columns: Int
+    let rows: Int
+    /// Row-major RSSI per cell; nil marks cells with no usable sample.
+    let cells: [Int?]
+
+    subscript(column: Int, row: Int) -> Int? {
+        guard column >= 0, column < columns, row >= 0, row < rows else { return nil }
+        return cells[row * columns + column]
     }
 }

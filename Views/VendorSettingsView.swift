@@ -85,32 +85,6 @@ struct SettingsView: View {
     }
 }
 
-private struct AlertSettingsView: View {
-    var body: some View {
-        Form {
-            Section("Menu bar alerts") {
-                Toggle("Weak Wi-Fi signal", isOn: binding(AppSettingsKey.alertsWeakSignal.rawValue))
-                Toggle("Open networks visible", isOn: binding(AppSettingsKey.alertsOpenNetwork.rawValue))
-                Toggle("Connected channel changes", isOn: binding(AppSettingsKey.alertsChannelChange.rawValue))
-            }
-            Section {
-                Text("Weak signal alert triggers at −75 dBm for the connected network. Alerts update on each scan.")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            }
-        }
-        .formStyle(.grouped)
-        .padding(DesignToken.Spacing.large)
-    }
-
-    private func binding(_ key: String) -> Binding<Bool> {
-        Binding(
-            get: { UserDefaults.standard.object(forKey: key) as? Bool ?? true },
-            set: { UserDefaults.standard.set($0, forKey: key) }
-        )
-    }
-}
-
 private struct WiFiSettingsView: View {
     @EnvironmentObject private var analyzer: AnalyzerViewModel
     @AppStorage(AppSettingsKey.scanReduceInBackground.rawValue) private var reduceInBackground = true

@@ -643,17 +643,6 @@ extension ResultHeader where Details == EmptyView, Trailing == EmptyView {
     }
 }
 
-/// The band's display name. The legend, the spectrum lanes and a band chip each
-/// carried their own copy of this switch, and only one of them was localized.
-func bandLegendTitle(_ band: WiFiBand) -> String {
-    switch band {
-    case .band24: return String(localized: "2.4 GHz")
-    case .band5: return String(localized: "5 GHz")
-    case .band6: return String(localized: "6 GHz")
-    case .unknown: return String(localized: "Other")
-    }
-}
-
 struct BandChip: View {
     let band: WiFiBand
 

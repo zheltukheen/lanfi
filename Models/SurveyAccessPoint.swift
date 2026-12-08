@@ -123,9 +123,10 @@ struct SurveyFloorInput {
 enum SurveyPredictor {
     static func estimate3D(
         x: Double, y: Double, targetFloorLevel: Int, floors: [SurveyFloorInput],
-        planWidthMeters: Double = 30, floorAttenuationDb: Double = 12,
-        calibrationDb: Double = 0
+        planWidthMeters: Double = 30, planHeightMeters: Double? = nil,
+        floorAttenuationDb: Double = 12, calibrationDb: Double = 0
     ) -> Int? {
+        let heightMeters = planHeightMeters ?? planWidthMeters
         if let target = floors.first(where: { $0.floorLevel == targetFloorLevel }),
             target.cutouts.contains(where: { $0.contains(x: x, y: y) })
         {
@@ -154,7 +155,7 @@ enum SurveyPredictor {
                     } ?? 0
                 let antennaLoss = ap.antennaLossDb(
                     toX: x, y: y, planWidthMeters: planWidthMeters,
-                    planHeightMeters: planWidthMeters)
+                    planHeightMeters: heightMeters)
                 let rssi = Int(
                     (ap.txPowerDbm - fspl - floorLoss - wallLoss - antennaLoss + calibrationDb)
                         .rounded())
@@ -266,7 +267,10 @@ enum SurveyPredictor {
     }
 
     static func frequencyMHz(band: String, channel: Int) -> Double {
-        if band.contains("2.4") { return 2400 + Double(channel) * 5 }
+        if band.contains("2.4") {
+            // 2.4 GHz channel 1 is 2412 MHz; channel 14 is the odd one out.
+            return channel == 14 ? 2484 : 2407 + Double(channel) * 5
+        }
         if band.contains("6") { return 5950 + Double(channel) * 5 }
         return 5000 + Double(channel) * 5
     }

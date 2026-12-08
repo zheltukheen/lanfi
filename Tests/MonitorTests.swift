@@ -42,7 +42,11 @@ final class MonitorTests: XCTestCase {
             now: start.addingTimeInterval(5), sampleInterval: 0
         )
 
-        XCTAssertTrue(snapshot.events.contains { $0.kind == .roamed })
+        let roam = snapshot.events.first { $0.kind == .roamed }
+        XCTAssertNotNil(roam)
+        // The alert names the access point the link moved to.
+        XCTAssertEqual(roam?.bssid, "AA:BB:CC:DD:EE:02")
+        XCTAssertTrue(roam?.detail.contains("AA:BB:CC:DD:EE:02") == true)
         XCTAssertEqual(snapshot.state?.bssid, "AA:BB:CC:DD:EE:02")
         XCTAssertEqual(snapshot.samples.count, 2)
     }

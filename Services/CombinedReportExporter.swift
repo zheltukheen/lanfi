@@ -3,22 +3,33 @@ import Foundation
 /// Renders `CombinedReport` as a self-contained HTML document (no scripts, no
 /// external assets) so it opens in any browser and prints cleanly to PDF.
 enum CombinedReportExporter {
-    static func html(for report: CombinedReport) -> String {
+    static func html(
+        for report: CombinedReport, options: CombinedReportOptions = .all
+    ) -> String {
+        let report = options.anonymize ? CombinedReportAnonymizer.anonymize(report) : report
         var sections: [String] = []
-        sections.append(summary(report))
+        sections.append(summary(report, options: options))
         if let notes = report.branding?.notes { sections.append(brandingNotes(notes)) }
-        sections.append(scanSection(report.scan))
-        if !report.decodedFields.isEmpty {
+        if options.scan { sections.append(scanSection(report.scan)) }
+        if options.decodedFields, !report.decodedFields.isEmpty {
             sections.append(decodedFieldsSection(report.decodedFields))
         }
-        if let survey = report.survey { sections.append(surveySection(survey)) }
-        sections.append(findingsSection(CombinedReportBuilder.sortedFindings(report.findings)))
-        if let reliability = report.reliability {
+        if options.survey, let survey = report.survey {
+            sections.append(surveySection(survey))
+        }
+        if options.bands, !report.bands.isEmpty {
+            sections.append(bandsSection(report.bands))
+        }
+        if options.findings {
+            sections.append(
+                findingsSection(CombinedReportBuilder.sortedFindings(report.findings)))
+        }
+        if options.reliability, let reliability = report.reliability {
             sections.append(reliabilitySection(reliability))
         }
-        sections.append(diagnosticsSection(report.diagnostics))
-        sections.append(speedSection(report.speedTests))
-        sections.append(eventsSection(report.events))
+        if options.diagnostics { sections.append(diagnosticsSection(report.diagnostics)) }
+        if options.speedTests { sections.append(speedSection(report.speedTests)) }
+        if options.events { sections.append(eventsSection(report.events)) }
 
         return """
             <!doctype html>
@@ -59,15 +70,26 @@ enum CombinedReportExporter {
 
     // MARK: - Sections
 
-    private static func summary(_ report: CombinedReport) -> String {
-        """
-        <div class="tiles">
-          <div class="tile"><strong>\(report.networkCount)</strong><span>networks in scan</span></div>
-          <div class="tile"><strong>\(report.averageQuality)</strong><span>average quality</span></div>
-          <div class="tile"><strong>\(report.findings.count)</strong><span>security findings</span></div>
-          <div class="tile"><strong>\(report.diagnostics.count)</strong><span>diagnostic checks</span></div>
-        </div>
-        """
+    private static func summary(
+        _ report: CombinedReport, options: CombinedReportOptions
+    ) -> String {
+        var tiles: [String] = []
+        if options.scan {
+            tiles.append(
+                "<div class=\"tile\"><strong>\(report.networkCount)</strong><span>networks in scan</span></div>")
+            tiles.append(
+                "<div class=\"tile\"><strong>\(report.averageQuality)</strong><span>average quality</span></div>")
+        }
+        if options.findings {
+            tiles.append(
+                "<div class=\"tile\"><strong>\(report.findings.count)</strong><span>security findings</span></div>")
+        }
+        if options.diagnostics {
+            tiles.append(
+                "<div class=\"tile\"><strong>\(report.diagnostics.count)</strong><span>diagnostic checks</span></div>")
+        }
+        guard !tiles.isEmpty else { return "" }
+        return "<div class=\"tiles\">\n" + tiles.joined(separator: "\n") + "\n</div>"
     }
 
     private static func brandingLine(_ report: CombinedReport) -> String {
@@ -96,6 +118,19 @@ enum CombinedReportExporter {
                 ["SSID", "Alias", "BSSID", "Band", "Channel", "Width", "Signal", "Quality", "Security"],
                 body))
             """)
+    }
+
+    /// Per-band slices of the survey walk, beside the blended summary.
+    private static func bandsSection(_ rows: [CombinedReport.BandRow]) -> String {
+        let body = rows.map { row in
+            """
+            <tr><td>\(escape(row.band))</td><td>\(row.sampleCount)</td>\
+            <td>\(row.averageRSSI.map { "\($0) dBm" } ?? "—")</td>\
+            <td>\(escape(row.range))</td></tr>
+            """
+        }.joined()
+        return section(
+            "Survey bands", table(["Band", "Samples", "Average", "Range"], body))
     }
 
     /// G4: the catalogue's rows, as stable keys with their decoded values.

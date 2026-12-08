@@ -152,6 +152,8 @@ struct SurveyToolCard: View {
 struct SurveyPointsCard: View {
     let samples: [SurveySample]
     let heatLayer: SurveyHeatLayer
+    /// Judged against the same requirement as the plan's issue layer.
+    var requirement: SurveyRequirement?
     let isMeasuring: Bool
     let onMeasure: () -> Void
     let onUndo: () -> Void
@@ -197,7 +199,12 @@ struct SurveyPointsCard: View {
     private func row(_ sample: SurveySample) -> some View {
         HStack(spacing: DesignToken.Spacing.micro) {
             Circle()
-                .fill(surveyHeatColor(sample.rssi, layer: heatLayer))
+                .fill(
+                    SurveyHeatLayer.measuredValue(
+                        sample, layer: heatLayer, requirement: requirement
+                    ).map { surveyHeatColor($0, layer: heatLayer) }
+                        ?? Color.secondary.opacity(0.4)
+                )
                 .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             Text("\(sample.rssi) dBm")
                 .font(.caption2.monospacedDigit())
@@ -205,7 +212,9 @@ struct SurveyPointsCard: View {
             Text(sample.ssid)
                 .font(.caption2)
                 .lineLimit(1)
-            if sample.downloadMbps != nil || sample.latencyMilliseconds != nil {
+            if sample.downloadMbps != nil || sample.uploadMbps != nil
+                || sample.latencyMilliseconds != nil
+            {
                 Text(Self.measurementLabel(sample))
                     .font(.caption2.monospacedDigit())
                     .foregroundColor(.secondary)
@@ -225,8 +234,11 @@ struct SurveyPointsCard: View {
     }
 
     private static func measurementLabel(_ sample: SurveySample) -> String {
-        let down = ToolkitFormat.megabitsPerSecond(sample.downloadMbps)
-        let latency = ToolkitFormat.milliseconds(sample.latencyMilliseconds)
-        return "\(down) · \(latency)"
+        var parts = [ToolkitFormat.megabitsPerSecond(sample.downloadMbps)]
+        if sample.uploadMbps != nil {
+            parts.append("↑ " + ToolkitFormat.megabitsPerSecond(sample.uploadMbps))
+        }
+        parts.append(ToolkitFormat.milliseconds(sample.latencyMilliseconds))
+        return parts.joined(separator: " · ")
     }
 }

@@ -1,4 +1,8 @@
 import Foundation
+import LanFiCore
+
+/// The persisted manual window for a heatmap layer.
+typealias SurveyHeatRange = LanFiCore.AppSettings.SurveyHeatRange
 
 /// G9: the survey heatmap paints more than one reading. Signal, noise floor and
 /// SNR come from the walk; AP count and interference are computed from the
@@ -12,6 +16,22 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     case interference
     case band
     case throughput
+    case latency
+    /// G9 residue: points that fail the survey requirement, painted from the
+    /// nearest survey point instead of being interpolated into a fake gradient.
+    case issues
+    /// The 802.11 generation the serving radio advertised, as a category.
+    case generation
+    /// Upload rate measured at a point.
+    case upload
+    /// networkQuality's round trips per minute.
+    case responsiveness
+    /// Mean absolute RTT difference from gateway pings.
+    case jitter
+    /// The connected interface's transmit rate.
+    case txRate
+    /// Other BSSIDs heard at or above the AP-count threshold.
+    case neighbors
 
     var id: String { rawValue }
 
@@ -24,6 +44,14 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
         case .interference: return String(localized: "Interference")
         case .band: return String(localized: "Band")
         case .throughput: return String(localized: "Throughput")
+        case .latency: return String(localized: "Latency")
+        case .issues: return String(localized: "Issues")
+        case .generation: return String(localized: "PHY mode")
+        case .upload: return String(localized: "Upload")
+        case .responsiveness: return String(localized: "Responsiveness")
+        case .jitter: return String(localized: "Jitter")
+        case .txRate: return String(localized: "Tx rate")
+        case .neighbors: return String(localized: "Neighbors")
         }
     }
 
@@ -33,7 +61,22 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
         case .signal, .noise: return "dBm"
         case .snr, .interference: return "dB"
         case .apCount, .band: return ""
-        case .throughput: return "Mbps"
+        case .throughput, .upload, .txRate: return "Mbps"
+        case .latency, .jitter: return "ms"
+        case .responsiveness: return "RPM"
+        case .issues, .generation, .neighbors: return ""
+        }
+    }
+
+    /// Whether a larger number is a better network. The ramp is red → green in
+    /// that direction, so noise, latency and issues have to be reversed: a
+    /// quiet floor and a short round trip are the good end.
+    var higherIsBetter: Bool {
+        switch self {
+        case .signal, .snr, .apCount, .interference, .band, .throughput, .generation,
+            .upload, .responsiveness, .txRate:
+            return true
+        case .noise, .latency, .issues, .jitter, .neighbors: return false
         }
     }
 
@@ -41,12 +84,97 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     /// survey's own readings decide it.
     var fixedScale: HeatPalette.Scale? {
         switch self {
-        case .signal, .noise, .snr, .throughput: return nil
+        case .signal, .noise, .snr, .throughput, .latency, .upload, .responsiveness,
+            .jitter, .txRate:
+            return nil
+        case .neighbors: return HeatPalette.Scale(lower: 0, upper: 6)
         case .apCount: return HeatPalette.Scale(lower: 0, upper: 4)
         case .interference: return HeatPalette.Scale(lower: 0, upper: 30)
         // The categorical band cells hold a `WiFiBand` raw value.
         case .band: return HeatPalette.Scale(lower: 1, upper: 3)
+        case .issues: return HeatPalette.Scale(lower: 0, upper: 1)
+        case .generation: return nil
         }
+    }
+
+    /// The window used when a layer has no reading at all yet. It must be in
+    /// the layer's own unit: handing latency to the dBm ramp put every value at
+    /// the green end.
+    var fallbackScale: HeatPalette.Scale {
+        switch self {
+        case .signal, .noise: return .standard
+        case .snr: return HeatPalette.Scale(lower: 0, upper: 40)
+        case .throughput, .upload: return HeatPalette.Scale(lower: 0, upper: 1_000)
+        case .latency: return HeatPalette.Scale(lower: 0, upper: 200)
+        case .responsiveness: return HeatPalette.Scale(lower: 0, upper: 2_000)
+        case .jitter: return HeatPalette.Scale(lower: 0, upper: 100)
+        case .txRate: return HeatPalette.Scale(lower: 0, upper: 1_200)
+        case .apCount: return HeatPalette.Scale(lower: 0, upper: 4)
+        case .interference: return HeatPalette.Scale(lower: 0, upper: 30)
+        case .band: return HeatPalette.Scale(lower: 1, upper: 3)
+        case .issues: return HeatPalette.Scale(lower: 0, upper: 1)
+        case .generation: return HeatPalette.Scale(lower: 0, upper: 7)
+        case .neighbors: return HeatPalette.Scale(lower: 0, upper: 6)
+        }
+    }
+
+    /// The narrowest window worth drawing for a layer with only a few points.
+    var minimumSpan: Double {
+        switch self {
+        case .signal, .noise: return 20
+        case .snr: return 10
+        case .throughput, .upload: return 100
+        case .latency: return 50
+        case .responsiveness: return 100
+        case .jitter: return 20
+        case .txRate: return 100
+        default: return 10
+        }
+    }
+
+    /// One cell's value as the user reads it. The hover readout, the legend and
+    /// any future tooltip share it, so a value never appears with two units.
+    func reading(_ value: Int) -> String {
+        switch self {
+        case .signal, .noise: return "\(value) dBm"
+        case .snr, .interference: return "\(value) dB"
+        case .throughput, .upload, .txRate: return "\(value) Mbps"
+        case .latency, .jitter: return "\(value) ms"
+        case .responsiveness: return "\(value) RPM"
+        case .apCount, .neighbors: return "\(value)"
+        case .band: return bandLegendTitle(WiFiBand(rawValue: value) ?? .unknown)
+        case .generation: return WiFiStandard(rawValue: value)?.label ?? "—"
+        case .issues:
+            return value == 0 ? String(localized: "Pass") : String(localized: "Issue")
+        }
+    }
+
+    /// The lowest meaningful reading for a layer whose unit cannot be
+    /// negative, so a window around two small values does not print a negative
+    /// rate or round-trip time.
+    var lowerBound: Double? {
+        switch self {
+        case .throughput, .upload, .latency, .responsiveness, .jitter, .txRate: return 0
+        default: return nil
+        }
+    }
+
+    /// One scale for every surface: a fixed window where the layer has one,
+    /// otherwise the readings' own window, otherwise the layer fallback.
+    func scale(from values: [Int]) -> HeatPalette.Scale {
+        if let fixedScale { return fixedScale }
+        guard !values.isEmpty else { return fallbackScale }
+        let resolved: HeatPalette.Scale
+        if !clampsToDbmRange, values.count < 4,
+            let window = HeatPalette.window(values, minimumSpan: minimumSpan)
+        {
+            resolved = window
+        } else {
+            resolved = HeatPalette.measured(values, clampToDbm: clampsToDbmRange)
+        }
+        guard let lowerBound, resolved.lower < lowerBound else { return resolved }
+        return HeatPalette.Scale(
+            lower: lowerBound, upper: max(resolved.upper, lowerBound + minimumSpan))
     }
 
     /// Only a received-power window belongs in the dBm ramp range.
@@ -56,14 +184,37 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
 
     var isMeasured: Bool {
         switch self {
-        case .signal, .noise, .snr, .throughput: return true
+        case .signal, .noise, .snr, .throughput, .latency, .issues, .generation, .upload,
+            .responsiveness, .jitter, .txRate, .neighbors:
+            return true
         case .apCount, .interference, .band: return false
+        }
+    }
+
+    /// Whether the layer draws through walls. Noise, SNR, a measured rate, a
+    /// round trip and a requirement verdict are not received power, so the
+    /// legend must not claim a wall loss for them.
+    var appliesWallLoss: Bool {
+        switch self {
+        case .signal, .apCount, .interference: return true
+        case .noise, .snr, .band, .throughput, .latency, .issues, .generation, .upload,
+            .responsiveness, .jitter, .txRate, .neighbors:
+            return false
         }
     }
 
     /// A categorical layer paints one colour per band instead of a ramp. Its
     /// cell value is the `WiFiBand` raw value, not a measurement.
-    var isCategorical: Bool { self == .band }
+    var isCategorical: Bool { self == .band || self == .generation }
+
+    var legendStyle: SurveyHeatLegendStyle {
+        switch self {
+        case .band: return .bandSwatches
+        case .generation: return .generationSwatches
+        case .issues: return .passIssue
+        default: return .ramp
+        }
+    }
 
     static let categoricalBands: [WiFiBand] = [.band24, .band5, .band6]
 
@@ -83,14 +234,115 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
 
     /// One survey point's reading for this layer, or nil when that point did not
     /// measure it (a walk with no noise floor has no SNR either).
-    static func measuredValue(_ sample: SurveySample, layer: SurveyHeatLayer) -> Int? {
+    static func measuredValue(
+        _ sample: SurveySample, layer: SurveyHeatLayer,
+        requirement: SurveyRequirement? = nil
+    ) -> Int? {
         switch layer {
         case .signal: return sample.rssi
         case .noise: return sample.noiseDbm
         case .snr: return sample.noiseDbm.map { sample.rssi - $0 }
         case .band: return sample.band?.rawValue
         case .throughput: return sample.downloadMbps.map { Int($0.rounded()) }
+        case .upload: return sample.uploadMbps.map { Int($0.rounded()) }
+        case .responsiveness: return sample.responsiveness.map { Int($0.rounded()) }
+        case .jitter: return sample.jitterMilliseconds.map { Int($0.rounded()) }
+        case .txRate: return sample.txRateMbps.map { Int($0.rounded()) }
+        case .neighbors: return sample.neighborCount
+        case .latency: return sample.latencyMilliseconds.map { Int($0.rounded()) }
+        case .issues:
+            guard let requirement, requirement.isEnabled else { return nil }
+            return SurveyValidator.judge(sample, requirement: requirement).isFailure ? 1 : 0
+        case .generation: return sample.generation?.rawValue
         case .apCount, .interference: return nil
+        }
+    }
+}
+
+enum SurveyHeatLegendStyle: Equatable, Sendable {
+    case ramp
+    case bandSwatches
+    case generationSwatches
+    /// Green pass / red issue instead of a continuous ramp.
+    case passIssue
+}
+
+/// Why a layer has nothing to draw. The legend and the picker both read this
+/// instead of leaving a blank plan with no explanation.
+enum SurveyHeatAvailability: Equatable, Sendable {
+    case available
+    case needsSurveyPoints
+    case needsPlacedAccessPoints
+    case measuredModeOnly
+    case predictiveModeOnly
+    case needsRequirement
+
+    var isAvailable: Bool { self == .available }
+
+    var explanation: String? {
+        switch self {
+        case .available: return nil
+        case .needsSurveyPoints:
+            return String(localized: "Record survey points to see this layer.")
+        case .needsPlacedAccessPoints:
+            return String(localized: "Place an access point to predict this layer.")
+        case .measuredModeOnly:
+            return String(localized: "This layer is only available in measured mode.")
+        case .predictiveModeOnly:
+            return String(
+                localized: "This layer needs predictive mode and a placed access point.")
+        case .needsRequirement:
+            return String(localized: "Enable a survey requirement to judge issues.")
+        }
+    }
+}
+
+/// The survey state a layer's availability is judged against, kept small so a
+/// test can build one without a view or a project.
+struct SurveyHeatContext: Equatable, Sendable {
+    var isPredictive: Bool
+    var samples: [SurveySample]
+    var accessPointCount: Int
+    var requirement: SurveyRequirement
+    var hasThroughputCurve: Bool
+
+    func measuredCount(for layer: SurveyHeatLayer) -> Int {
+        samples.filter {
+            SurveyHeatLayer.measuredValue($0, layer: layer, requirement: requirement) != nil
+        }.count
+    }
+}
+
+extension SurveyHeatLayer {
+    func availability(in context: SurveyHeatContext) -> SurveyHeatAvailability {
+        switch self {
+        case .signal:
+            if context.isPredictive {
+                return context.accessPointCount > 0 ? .available : .needsPlacedAccessPoints
+            }
+            return context.samples.isEmpty ? .needsSurveyPoints : .available
+        case .noise, .snr, .latency, .generation, .upload, .responsiveness, .jitter,
+            .txRate, .neighbors:
+            if context.isPredictive { return .measuredModeOnly }
+            return context.measuredCount(for: self) > 0 ? .available : .needsSurveyPoints
+        case .throughput:
+            if context.isPredictive {
+                guard context.accessPointCount > 0 else { return .needsPlacedAccessPoints }
+                return context.hasThroughputCurve ? .available : .needsSurveyPoints
+            }
+            return context.measuredCount(for: self) > 0 ? .available : .needsSurveyPoints
+        case .band:
+            if context.isPredictive {
+                return context.accessPointCount > 0 ? .available : .needsPlacedAccessPoints
+            }
+            return context.samples.isEmpty ? .needsSurveyPoints : .available
+        case .apCount, .interference:
+            guard context.isPredictive else { return .predictiveModeOnly }
+            return context.accessPointCount > 0 ? .available : .needsPlacedAccessPoints
+        case .issues:
+            guard context.requirement.isEnabled else { return .needsRequirement }
+            if context.isPredictive { return .measuredModeOnly }
+            return context.samples.isEmpty ? .needsSurveyPoints : .available
         }
     }
 }

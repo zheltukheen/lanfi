@@ -1,0 +1,42 @@
+import XCTest
+
+final class SurveyBandComparisonTests: XCTestCase {
+    private func sample(rssi: Int, band: WiFiBand?) -> SurveySample {
+        SurveySample(
+            id: UUID(), x: 0.5, y: 0.5, rssi: rssi, ssid: "S", bssid: "B",
+            recordedAt: Date(), band: band)
+    }
+
+    func testSummariesSplitByBandAndIgnoreUnlabelledPoints() {
+        let samples = [
+            sample(rssi: -50, band: .band24), sample(rssi: -70, band: .band24),
+            sample(rssi: -65, band: .band5), sample(rssi: -80, band: nil),
+        ]
+        let summaries = SurveyBandComparison.summaries(samples: samples)
+        XCTAssertEqual(summaries.map(\.scope), [.band24, .band5, .band6])
+        XCTAssertEqual(summaries[0].sampleCount, 2)
+        XCTAssertEqual(summaries[0].averageRSSI, -60)
+        XCTAssertEqual(summaries[0].weakestRSSI, -70)
+        XCTAssertEqual(summaries[0].strongestRSSI, -50)
+        XCTAssertEqual(summaries[1].sampleCount, 1)
+        XCTAssertFalse(summaries[2].hasData)
+    }
+
+    func testEmptyBandSaysNoPoints() {
+        let summaries = SurveyBandComparison.summaries(samples: [])
+        XCTAssertEqual(summaries.count, 3)
+        for summary in summaries {
+            XCTAssertFalse(summary.hasData)
+            XCTAssertNil(summary.averageRSSI)
+            XCTAssertEqual(summary.detail, String(localized: "No points"))
+        }
+    }
+
+    func testDetailCarriesTheAverageAndRange() {
+        let summary = SurveyBandComparison.summaries(
+            samples: [sample(rssi: -40, band: .band6), sample(rssi: -80, band: .band6)]
+        )[2]
+        XCTAssertTrue(summary.detail.contains("-60"))
+        XCTAssertTrue(summary.detail.contains("-80"))
+    }
+}

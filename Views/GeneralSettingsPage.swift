@@ -347,7 +347,7 @@ struct GeneralSettingsPage: View {
                         .font(.caption2)
                         .foregroundColor(AppPalette.warning)
                     Spacer()
-                    Button("Open Notification Settings…") { openNotificationSettings() }
+                    Button("Open Notification Settings…") { NotificationSettingsLink.open() }
                         .controlSize(.small)
                 }
             }
@@ -484,14 +484,6 @@ struct GeneralSettingsPage: View {
                 }
             }
         )
-    }
-
-    private func openNotificationSettings() {
-        guard
-            let url = URL(
-                string: "x-apple.systempreferences:com.apple.preference.notifications")
-        else { return }
-        NSWorkspace.shared.open(url)
     }
 
     /// Resolve the palette cache before the defaults change, so the redraw that

@@ -61,6 +61,8 @@ enum MonitorEventKind: String, Codable, CaseIterable, Hashable, Sendable {
     case vpnLeak
     /// G6: a BSSID that was not in the environment baseline appeared.
     case newAccessPoint
+    /// G35: a scheduled connectivity check changed verdict.
+    case connectivityCheck
 
     var title: String {
         switch self {
@@ -77,6 +79,7 @@ enum MonitorEventKind: String, Codable, CaseIterable, Hashable, Sendable {
         case .vpnDropped: return String(localized: "VPN dropped")
         case .vpnLeak: return String(localized: "Possible VPN leak")
         case .newAccessPoint: return String(localized: "New access point")
+        case .connectivityCheck: return String(localized: "Connectivity check")
         }
     }
 }
@@ -96,7 +99,7 @@ extension MonitorEventKind {
         case .dnsMismatch: return .dnsMismatch
         case .vpnDropped: return .vpnDropped
         case .vpnLeak: return .vpnLeak
-        case .connected, .roamed, .newAccessPoint: return nil
+        case .connected, .roamed, .newAccessPoint, .connectivityCheck: return nil
         }
     }
 }
