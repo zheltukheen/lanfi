@@ -186,9 +186,7 @@ public struct ScanSnapshotStore: Sendable {
     }
 
     public static var defaultURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LanFi", isDirectory: true)
-            .appendingPathComponent("scan-snapshots.json")
+        LanFiDirectory.support().appendingPathComponent("scan-snapshots.json")
     }
 
     public func load() -> [ScanSnapshot] {

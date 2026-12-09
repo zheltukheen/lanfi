@@ -5,9 +5,7 @@ import Foundation
 /// a recording never leaves the Mac.
 public enum SpectrumRecordingStore: Sendable {
     public static var directory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LanFi", isDirectory: true)
-            .appendingPathComponent("spectrum-recordings", isDirectory: true)
+        LanFiDirectory.support(subdirectory: "spectrum-recordings")
     }
 
     public static func save(_ recording: SpectrumRecording, name: String) throws -> URL {

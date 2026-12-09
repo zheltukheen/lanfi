@@ -295,9 +295,9 @@ Ordered by value, all software-only:
 
 ## 5. Deliberately not in this pass (future)
 
-- The remaining active-test layers (upload, jitter, transmit rate, secondary
-  signal): they need measurements LanFi does not store yet. PHY mode is
-  delivered because the scan already knows the generation.
+- ~~The remaining active-test layers (upload, jitter, transmit rate, secondary
+  signal).~~ Upload, jitter, transmit rate and PHY mode shipped on 2026-12-08;
+  secondary signal shipped on 2026-12-09 as a measured layer.
 - Zone variations/snapshots: worth doing, but a project-model change rather
   than heatmap correctness. Manual range editing shipped on 2026-12-08.
 - A configurable detection proximity: the radius becomes one constant now so
@@ -395,8 +395,71 @@ Ordered by value, all software-only:
   break passed validation, and a centred window around two small latency or
   throughput values could go negative. Each has a test now.
 
-Still open, as planned in §5: manual range editing, a configurable detection
-proximity, the active-test layers (upload, jitter, transmit rate, PHY mode,
-secondary signal), zone variations, a report builder, and side-by-side
-compare of 2.4/5/6 GHz. The heatmap screens were exercised by the headless UI
-smoke test, not by a human in a GUI session; the PNG export was not clicked.
+- **Secondary signal (2026-12-09):** the strongest other BSSID heard at a
+  point is stored with the sample and painted as its own dBm layer, so the
+  second radio a client could roam to is visible without spoiling the serving
+  level. It is measured-only, interpolated without wall loss, exported and
+  imported with the CSV, and covered by `SurveyHeatLayerTests`,
+  `SurveyHeatmapTests` and the CSV round-trip.
+
+- **Co-channel layer (2026-12-09):** each point now stores how many other
+  BSSIDs the scan heard on the serving radio's own channel at or above -82 dBm
+  (`SurveySample.coChannelNeighbors`, threshold `SurveyHeatLayer.coChannelThresholdDbm`).
+  The "Co-channel" layer paints that count from the nearest point, because a
+  count is not a field, and reverses the ramp: overlap is bad. Two radios on
+  channel 36 share airtime even when both read -45 dBm, which the level map
+  cannot show. Measured mode only, no wall loss, carried through the CSV and the
+  grid key. This closes the last G9 residue item (a measured interference
+  source).
+- **Channel load (2026-12-09):** each point also stores an estimated airtime
+  load on the serving channel (`SurveySample.channelUtilization`, percent).
+  macOS exposes no airtime counter, so `SurveyChannelUtilization` models it:
+  every neighbour the scan heard on that channel at or above -82 dBm adds a
+  share that grows with its level, up to 25 % at -70 dBm, and the sum is capped
+  at 100 %. It is written to the CSV (`channelUtilization`) and averaged into
+  the Channels report, so a clean channel and a crowded one with the same RSSI
+  no longer read alike. A point on an unknown channel stores nothing.
+- **Per-channel report (2026-12-09):** each survey point now stores the channel
+  the serving radio used, and Report ▸ Channels writes a plan page plus one
+  appendix page: channel, band, points, average and weakest level, failures.
+  A per-band average hides a busy 5 GHz channel, so this page answers which
+  channel a building should prefer with measured points. Points from older
+  walks have no channel and are counted in a footnote instead of being dropped
+  silently. `SurveyChannelReport` is pure; `SurveyChannelReportTests` covers
+  grouping order, averages, the unrecorded count, the failure rule and the two
+  PDF pages.
+- **Slab materials (2026-12-09):** the multi-floor sheet names the material of
+  each floor's slab instead of offering bare numbers: Drywall 3, Wood 6,
+  Concrete 15 and Metal deck 25 dB, plus Custom… for a hand-typed loss. The
+  project stores both the name and the loss, a custom number clears the name,
+  and a floor saved before materials existed still shows a name when its dB
+  matches a preset. `SurveySlabMaterial` owns the table; `SurveySlabMaterialTests`
+  pins the values, the match and both project formats.
+- **Zones (2026-12-09):** named areas inside one floor (`SurveyZone`), drawn
+  with the new Zone tool and named in a prompt when the outline is finished.
+  Each zone reports the points inside it, the average and weakest level, its
+  area in square metres and its own requirement verdict, so a floor that passes
+  overall can still name the area that fails. The PDF verdict line prints
+  "zones n/m pass"; zones carry no attenuation, because walls and rooms already
+  own that. Covered by `SurveyZoneTests` (containment, area, per-zone verdict,
+  project round-trip and an older file without the `zones` key).
+- **Packet loss (2026-12-09):** the five gateway pings the measure action
+  already runs now also record loss, painted as its own percent layer (lower is
+  better) and carried through the CSV. It reuses the ping result, so a measured
+  point gains a second active reading without a second network test.
+- **AP-by-AP report (2026-12-09):** `SurveyAPReport` walks a 40 × 40 plan grid,
+  asks the same `SurveyPredictor` the map uses, and attributes each cell to the
+  strongest radio at or above −70 dBm. The plan PDF menu now has "AP by AP":
+  the plan page plus one appendix page listing every placed AP with its band,
+  channel, tx power, the share of the plan it wins and the mean level in those
+  cells. An AP that wins nothing keeps a row with zero coverage, because a
+  missing row would hide a misplaced radio. Covered by `SurveyAPReportTests`
+  (even split, weak AP, cutouts, unnamed APs, the two-page PDF).
+
+The remaining §5 items are now closed: manual range editing, upload, jitter,
+transmit rate, PHY mode, secondary signal, zone variations, side-by-side
+2.4/5/6 GHz comparison and the AP-by-AP report all ship. The configurable
+detection radius already ships as `SurveySettings.heatmapRadiusMeters` (2–20 m,
+shared by the plan, the PDF, the PNG and the SVG). The heatmap screens were
+exercised by the headless UI smoke test, not by a human in a GUI session; the
+new layer and the AP appendix were not clicked.

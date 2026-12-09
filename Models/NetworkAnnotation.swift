@@ -77,17 +77,12 @@ final class AnnotationStore {
     }
 
     private func persist(_ snapshot: [String: NetworkAnnotation], to url: URL) {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(snapshot) else { return }
-        try? data.write(to: url, options: .atomic)
+        LocalJSONFile<[String: NetworkAnnotation]>(url: url, dates: .iso8601, pretty: true)
+            .save(snapshot)
     }
 
     private static func load(from url: URL) -> [String: NetworkAnnotation] {
-        guard let data = try? Data(contentsOf: url) else { return [:] }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode([String: NetworkAnnotation].self, from: data)) ?? [:]
+        LocalJSONFile<[String: NetworkAnnotation]>(url: url, dates: .iso8601, pretty: true)
+            .load() ?? [:]
     }
 }

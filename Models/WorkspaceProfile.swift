@@ -28,20 +28,13 @@ struct WorkspaceProfile: Codable, Identifiable {
 }
 
 final class WorkspaceProfileStore {
-    private let defaults: UserDefaults
-    private let key = AppSettingsKey.workspaceProfiles.rawValue
-    private let encoder = JSONEncoder()
-    private let decoder = JSONDecoder()
+    private let store: PreferencesJSON<[WorkspaceProfile]>
 
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
-
-    func load() -> [WorkspaceProfile] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        return (try? decoder.decode([WorkspaceProfile].self, from: data)) ?? []
+    init(defaults: UserDefaults = .standard) {
+        store = PreferencesJSON(.workspaceProfiles, defaults: defaults)
     }
 
-    func save(_ profiles: [WorkspaceProfile]) {
-        guard let data = try? encoder.encode(profiles) else { return }
-        defaults.set(data, forKey: key)
-    }
+    func load() -> [WorkspaceProfile] { store.load() ?? [] }
+
+    func save(_ profiles: [WorkspaceProfile]) { store.save(profiles) }
 }

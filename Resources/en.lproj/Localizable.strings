@@ -1812,6 +1812,7 @@
 "Visible, not saved" = "Visible, not saved";
 "Saved" = "Saved";
 "Access points" = "Access points";
+"AP by AP" = "AP by AP";
 "Sort" = "Sort";
 "The network is open; traffic is not encrypted over the air." = "The network is open; traffic is not encrypted over the air.";
 "WEP is cryptographically broken." = "WEP is cryptographically broken.";
@@ -3578,6 +3579,7 @@
 "Some columns were not imported" = "Some columns were not imported";
 "Store the current column order, widths and visibility." = "Store the current column order, widths and visibility.";
 "Neighbors" = "Neighbors";
+"Secondary signal" = "Secondary signal";
 "No measurement" = "en";
 "Import Points CSV…" = "Import Points CSV…";
 "Import points CSV" = "Import points CSV";
@@ -3598,3 +3600,20 @@
 "Add network" = "Add network";
 "Remove network" = "Remove network";
 "This network only" = "This network only";
+"Draw zone" = "Draw zone";
+"Zone" = "Zone";
+"Finish Zone" = "Finish Zone";
+"Clear Zones" = "Clear Zones";
+"Name this zone" = "Name this zone";
+"Zone %lld" = "Zone %lld";
+"Zone added · %lld zones." = "Zone added · %lld zones.";
+"Zone vertices: %lld. Finish Zone when ready." = "Zone vertices: %lld. Finish Zone when ready.";
+"Click the zone corners, then choose Finish Zone from Structure." = "Click the zone corners, then choose Finish Zone from Structure.";
+"Zone mode: click vertices, then Finish Zone." = "Zone mode: click vertices, then Finish Zone.";
+"Zones cleared." = "Zones cleared.";
+"%lld failing" = "%lld failing";
+"Custom…" = "Custom…";
+"Slab loss in dB" = "Slab loss in dB";
+"Co-channel" = "Co-channel";
+"Load" = "Load";
+"%lld%% average load" = "%lld%% average load";

@@ -1848,6 +1848,7 @@
 "Visible, not saved" = "Видны, но не сохранены";
 "Saved" = "Сохранено";
 "Access points" = "Точки доступа";
+"AP by AP" = "По точкам доступа";
 "Sort" = "Сортировка";
 "The network is open; traffic is not encrypted over the air." = "Сеть открыта; трафик не шифруется в эфире.";
 "WEP is cryptographically broken." = "WEP криптографически сломан.";
@@ -3614,6 +3615,7 @@
 "Some columns were not imported" = "Некоторые столбцы не импортированы";
 "Store the current column order, widths and visibility." = "Сохранить текущий порядок, ширину и видимость столбцов.";
 "Neighbors" = "Соседи";
+"Secondary signal" = "Вторичный сигнал";
 "No measurement" = "Нет измерения";
 "Import Points CSV…" = "Импортировать точки из CSV…";
 "Import points CSV" = "Импорт точек из CSV";
@@ -3634,3 +3636,20 @@
 "Add network" = "Добавить сеть";
 "Remove network" = "Удалить сеть";
 "This network only" = "Только эта сеть";
+"Draw zone" = "Нарисовать зону";
+"Zone" = "Зона";
+"Finish Zone" = "Завершить зону";
+"Clear Zones" = "Очистить зоны";
+"Name this zone" = "Назвать зону";
+"Zone %lld" = "Зона %lld";
+"Zone added · %lld zones." = "Зона добавлена · %lld зон.";
+"Zone vertices: %lld. Finish Zone when ready." = "Точек зоны: %lld. Завершите зону, когда будете готовы.";
+"Click the zone corners, then choose Finish Zone from Structure." = "Нажмите углы зоны, затем выберите «Завершить зону» в меню Structure.";
+"Zone mode: click vertices, then Finish Zone." = "Режим зоны: нажмите точки, затем «Завершить зону».";
+"Zones cleared." = "Зоны очищены.";
+"%lld failing" = "%lld с ошибкой";
+"Custom…" = "Своё…";
+"Slab loss in dB" = "Потери в перекрытии, дБ";
+"Co-channel" = "Тот же канал";
+"Load" = "Загрузка";
+"%lld%% average load" = "%lld%% средняя загрузка";

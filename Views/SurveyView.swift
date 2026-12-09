@@ -14,6 +14,7 @@ struct SurveyView: View {
     @State private var useCalibration = true
     @State private var roomPoints: [SurveyPoint] = []
     @State private var cutoutPoints: [SurveyPoint] = []
+    @State private var zonePoints: [SurveyPoint] = []
     @State private var lastWalkSample = Date.distantPast
     @State private var showReportSettings = false
     @AppStorage(AppSettingsKey.surveyHeatmapDetail.rawValue) private var heatmapDetail = "balanced"
@@ -302,6 +303,14 @@ struct SurveyView: View {
                         layer: heatLayer, predictive: mode == .predictive,
                         radiusMeters: heatRadius, scaleOverride: manualHeatScale)
                 }
+                Button(String(localized: "AP by AP")) {
+                    survey.exportAccessPointReportPDF(
+                        networkName: selectedNetwork?.displaySSID ?? "All networks")
+                }
+                Button(String(localized: "Channels")) {
+                    survey.exportChannelReportPDF(
+                        networkName: selectedNetwork?.displaySSID ?? "All networks")
+                }
             }
             Button(String(localized: "Report"), systemImage: "doc.badge.gearshape") {
                 showReportSettings = true
@@ -386,6 +395,17 @@ struct SurveyView: View {
                 roomPoints = []
             }
             .disabled(survey.obstacles.isEmpty)
+            Button(String(localized: "Draw zone"), systemImage: "square.dashed") {
+                select(.zone)
+            }
+            .disabled(mode == .zone)
+            Button(String(localized: "Finish Zone")) { finishZone() }
+                .disabled(zonePoints.count < 3)
+            Button(String(localized: "Clear Zones"), role: .destructive) {
+                survey.clearZones()
+                zonePoints = []
+            }
+            .disabled(survey.project.zones.isEmpty)
             Button(String(localized: "Finish Cutout")) { finishCutout() }
                 .disabled(cutoutPoints.count < 3)
             Button(String(localized: "Clear Cutouts"), role: .destructive) {
@@ -525,6 +545,7 @@ struct SurveyView: View {
         if newMode != .calibrate { calibrationPoints = [] }
         if newMode != .room { roomPoints = [] }
         if newMode != .cutout { cutoutPoints = [] }
+        if newMode != .zone { zonePoints = [] }
         if newMode != .wall { pendingWallStart = nil }
         survey.statusMessage = newMode.activationMessage
     }
@@ -657,7 +678,7 @@ struct SurveyView: View {
                                 isPredictive: mode == .predictive,
                                 heatLayer: heatLayer, pendingWallStart: pendingWallStart,
                                 roomPoints: roomPoints, cutoutPoints: cutoutPoints,
-                                calibrationPoints: calibrationPoints)
+                                zonePoints: zonePoints, calibrationPoints: calibrationPoints)
                             if survey.floorPlanImage == nil {
                                 renderer.drawPlanGrid(context: context, rect: zoomedSheet)
                             }
@@ -693,6 +714,7 @@ struct SurveyView: View {
                             }
                             renderer.drawWalls(context: context, rect: zoomedSheet)
                             renderer.drawRooms(context: context, rect: zoomedSheet)
+                            renderer.drawZones(context: context, rect: zoomedSheet)
                             renderer.drawCutouts(context: context, rect: zoomedSheet)
                             renderer.drawAccessPoints(context: context, rect: zoomedSheet)
                             renderer.drawCalibration(context: context, rect: zoomedSheet)
@@ -862,7 +884,10 @@ struct SurveyView: View {
                         lastWalkSample = now
                         survey.addSample(
                             x: Double(point.x), y: Double(point.y), network: network,
-                            neighborCount: neighborCount(for: network))
+                            neighborCount: neighborCount(for: network),
+                            secondarySignalDbm: secondarySignal(for: network),
+                            coChannelNeighbors: coChannelNeighbors(for: network),
+                            channelUtilization: channelUtilization(for: network))
                     }
                     .simultaneousGesture(
                         MagnificationGesture()
@@ -975,6 +1000,13 @@ struct SurveyView: View {
             cutoutPoints.append(SurveyPoint(x: x, y: y))
             return
         }
+        if mode == .zone {
+            zonePoints.append(SurveyPoint(x: x, y: y))
+            survey.statusMessage = String(
+                format: String(localized: "Zone vertices: %lld. Finish Zone when ready."),
+                zonePoints.count)
+            return
+        }
         if mode == .room {
             roomPoints.append(SurveyPoint(x: x, y: y))
             survey.statusMessage = String(
@@ -1004,7 +1036,10 @@ struct SurveyView: View {
             return
         }
         survey.addSample(
-            x: x, y: y, network: network, neighborCount: neighborCount(for: network))
+            x: x, y: y, network: network, neighborCount: neighborCount(for: network),
+            secondarySignalDbm: secondarySignal(for: network),
+            coChannelNeighbors: coChannelNeighbors(for: network),
+            channelUtilization: channelUtilization(for: network))
     }
 
     /// Other BSSIDs the current scan hears at or above -70 dBm. Measured at the
@@ -1014,6 +1049,34 @@ struct SurveyView: View {
             $0.bssid != network.bssid
                 && $0.signal >= SurveyHeatLayer.apCountThresholdDbm
         }.count
+    }
+
+    /// The strongest other BSSID in the same scan. It is a measured level, not
+    /// a count: the second radio is often the one a client may roam to.
+    private func secondarySignal(for network: NetworkModel) -> Int? {
+        analyzer.networks.filter { $0.bssid != network.bssid }.map(\.signal).max()
+    }
+
+    /// Other BSSIDs on the serving radio's own channel. Two radios on channel 36
+    /// share airtime even when both read -45 dBm, which the level map cannot
+    /// show. Nil when the serving radio's channel is unknown.
+    private func coChannelNeighbors(for network: NetworkModel) -> Int? {
+        guard network.channel > 0 else { return nil }
+        return analyzer.networks.filter {
+            $0.bssid != network.bssid && $0.channel == network.channel
+                && $0.signal >= SurveyHeatLayer.coChannelThresholdDbm
+        }.count
+    }
+
+    /// Estimated airtime load on the serving channel from the other radios in
+    /// the same scan. The model lives in `SurveyChannelUtilization`, so the
+    /// stored number and its tests read the same rule.
+    private func channelUtilization(for network: NetworkModel) -> Int? {
+        let neighbors = analyzer.networks
+            .filter { $0.bssid != network.bssid }
+            .map { SurveyChannelNeighbor(channel: $0.channel, rssi: $0.signal) }
+        return SurveyChannelUtilization.percent(
+            channel: network.channel, neighbors: neighbors)
     }
 
     private func onboardingStep(
@@ -1072,6 +1135,26 @@ struct SurveyView: View {
         guard cutoutPoints.count >= 3 else { return }
         survey.addCutout(points: cutoutPoints)
         cutoutPoints = []
+        mode = .sample
+    }
+
+    /// Asks for a name once the shape is closed, because the zone name is what
+    /// the report prints.
+    private func finishZone() {
+        guard zonePoints.count >= 3 else { return }
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        field.stringValue = String(
+            format: String(localized: "Zone %lld"), survey.project.zones.count + 1)
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Name this zone")
+        alert.accessoryView = field
+        alert.addButton(withTitle: String(localized: "Create"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        let confirmed = alert.runModal() == .alertFirstButtonReturn
+        if confirmed {
+            survey.addZone(points: zonePoints, name: field.stringValue)
+        }
+        zonePoints = []
         mode = .sample
     }
 

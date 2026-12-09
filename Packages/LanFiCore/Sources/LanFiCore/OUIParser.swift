@@ -148,9 +148,7 @@ public struct OUIParser {
     /// vendor. The index is therefore cached as a binary file next to the
     /// database and reused while its fingerprint still matches.
     public static var indexFileURL: URL {
-        let support = FileManager.default.urls(
-            for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return support.appendingPathComponent("LanFi/oui-index.bin")
+        LanFiDirectory.support().appendingPathComponent("oui-index.bin")
     }
 
     public static let indexMagic = Data("LFOI1".utf8)
@@ -328,8 +326,7 @@ public struct OUIParser {
 
     private static func loadDatabase() -> [String: String] {
         var database = builtIn
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let customURL = support.appendingPathComponent("LanFi/oui.txt")
+        let customURL = LanFiDirectory.support().appendingPathComponent("oui.txt")
         if let text = try? String(contentsOf: customURL, encoding: .utf8) {
             let parsed = parseDatabase(text)
             if !parsed.isEmpty { database = parsed }

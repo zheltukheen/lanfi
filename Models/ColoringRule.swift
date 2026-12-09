@@ -13,19 +13,14 @@ struct ColoringRule: Codable, Identifiable, Equatable {
 }
 
 final class ColoringRuleStore {
-    private let defaults: UserDefaults
-    private let key = AppSettingsKey.coloringRules.rawValue
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
-
-    func load() -> [ColoringRule] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        return (try? JSONDecoder().decode([ColoringRule].self, from: data)) ?? []
+    private let store: PreferencesJSON<[ColoringRule]>
+    init(defaults: UserDefaults = .standard) {
+        store = PreferencesJSON(.coloringRules, defaults: defaults)
     }
 
-    func save(_ rules: [ColoringRule]) {
-        guard let data = try? JSONEncoder().encode(rules) else { return }
-        defaults.set(data, forKey: key)
-    }
+    func load() -> [ColoringRule] { store.load() ?? [] }
+
+    func save(_ rules: [ColoringRule]) { store.save(rules) }
 }
 
 enum ColorHex {

@@ -6,14 +6,15 @@ final class SurveyHeatmapTests: XCTestCase {
         noise: Int? = nil, band: WiFiBand? = nil, download: Double? = nil,
         latency: Double? = nil, generation: WiFiStandard? = nil, upload: Double? = nil,
         responsiveness: Double? = nil, jitter: Double? = nil, txRate: Double? = nil,
-        neighbors: Int? = nil
+        neighbors: Int? = nil, secondary: Int? = nil, loss: Double? = nil
     ) -> SurveySample {
         SurveySample(
             id: id, x: x, y: y, rssi: rssi, ssid: "Office", bssid: "AA:BB:CC:DD:EE:01",
             recordedAt: Date(), downloadMbps: download, latencyMilliseconds: latency,
             band: band, noiseDbm: noise, generation: generation, uploadMbps: upload,
             responsiveness: responsiveness, jitterMilliseconds: jitter,
-            txRateMbps: txRate, neighborCount: neighbors)
+            txRateMbps: txRate, neighborCount: neighbors, secondarySignalDbm: secondary,
+            lossPercent: loss)
     }
 
     private func request(
@@ -57,6 +58,28 @@ final class SurveyHeatmapTests: XCTestCase {
         }
 
         XCTAssertNotEqual(request(rssi: -50).key, request(rssi: -70).key)
+    }
+
+    func testKeyChangesWhenTheSecondarySignalChanges() {
+        let first = sample(rssi: -50, secondary: -65)
+        let second = sample(id: first.id, rssi: -50, secondary: -80)
+        XCTAssertNotEqual(
+            request(samples: [first], layer: .secondarySignal).key,
+            request(samples: [second], layer: .secondarySignal).key)
+    }
+
+    func testKeyChangesWhenPacketLossChanges() {
+        let first = sample(rssi: -50, loss: 0)
+        let second = sample(id: first.id, rssi: -50, loss: 40)
+        XCTAssertNotEqual(
+            request(samples: [first], layer: .packetLoss).key,
+            request(samples: [second], layer: .packetLoss).key)
+    }
+
+    func testSecondarySignalPaintsMeasuredCells() {
+        let grid = request(samples: [sample(rssi: -55, secondary: -70)], layer: .secondarySignal)
+            .build()
+        XCTAssertTrue(grid.cells.compactMap { $0 }.contains(-70))
     }
 
     func testStreamYieldsPartialGridsBeforeCompletion() async {

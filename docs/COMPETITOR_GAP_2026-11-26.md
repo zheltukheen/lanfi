@@ -55,8 +55,9 @@ workstreams, and the open remainder is three items instead of five.
 2. **G32 — Spectrum: Zigbee network inspector (P3, M, hardware).** The only open
    spectrum slice; G33 shipped as the third spectrum view.
 3. ~~**G9 residue — latency and issue heat layers (P2, S/M).**~~ Delivered
-   2026-12-07; everything in G9 now ships except a measured interference
-   source.
+   2026-12-07; the measured interference source followed on 2026-12-09 as the
+   "Co-channel" layer: each point counts the other BSSIDs heard on its own
+   channel. G9 is now fully closed.
 
 Outside this document: G13's capacity scope is a product decision, G14 is
 scoped out, G12 is not planned, and notarization, the capture helper, the MAS

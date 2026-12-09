@@ -149,6 +149,7 @@ public enum AppSettingsKey: String, CaseIterable, Sendable {
     case expressionColumns = "LanFi.expressionColumns"
     case remoteSensors = "LanFi.remoteSensors"
     case controllerAccounts = "LanFi.controllerAccounts"
+    case globalHotKey = "LanFi.globalHotKey"
     case customOUIOverrides = "LanFi.customOUIOverrides"
 
     /// Every key the app persists, sorted, for audits and migration tests.

@@ -74,17 +74,12 @@ struct CaptureProfile: Codable, Identifiable, Equatable {
 }
 
 final class CaptureProfileStore {
-    private let defaults: UserDefaults
-    private let key = AppSettingsKey.captureProfiles.rawValue
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
-
-    func load() -> [CaptureProfile] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        return (try? JSONDecoder().decode([CaptureProfile].self, from: data)) ?? []
+    private let store: PreferencesJSON<[CaptureProfile]>
+    init(defaults: UserDefaults = .standard) {
+        store = PreferencesJSON(.captureProfiles, defaults: defaults)
     }
 
-    func save(_ profiles: [CaptureProfile]) {
-        guard let data = try? JSONEncoder().encode(profiles) else { return }
-        defaults.set(data, forKey: key)
-    }
+    func load() -> [CaptureProfile] { store.load() ?? [] }
+
+    func save(_ profiles: [CaptureProfile]) { store.save(profiles) }
 }

@@ -1811,6 +1811,7 @@
 "Visible, not saved" = "Sichtbar, nicht gespeichert";
 "Saved" = "Gespeichert";
 "Access points" = "Zugangspunkte";
+"AP by AP" = "AP für AP";
 "Sort" = "Sortierung";
 "The network is open; traffic is not encrypted over the air." = "Das Netz ist offen; der Verkehr wird nicht über die Luft verschlüsselt.";
 "WEP is cryptographically broken." = "WEP ist kryptografisch gebrochen.";
@@ -3577,6 +3578,7 @@
 "Some columns were not imported" = "Einige Spalten wurden nicht importiert";
 "Store the current column order, widths and visibility." = "Aktuelle Spaltenreihenfolge, -breiten und -sichtbarkeit speichern.";
 "Neighbors" = "Nachbarn";
+"Secondary signal" = "Sekundärsignal";
 "No measurement" = "Keine Messung";
 "Import Points CSV…" = "Punkte aus CSV importieren…";
 "Import points CSV" = "Punkte aus CSV importieren";
@@ -3597,3 +3599,20 @@
 "Add network" = "Netzwerk hinzufügen";
 "Remove network" = "Netzwerk entfernen";
 "This network only" = "Nur dieses Netzwerk";
+"Draw zone" = "Zone zeichnen";
+"Zone" = "Zone";
+"Finish Zone" = "Zone fertigstellen";
+"Clear Zones" = "Zonen löschen";
+"Name this zone" = "Diese Zone benennen";
+"Zone %lld" = "Zone %lld";
+"Zone added · %lld zones." = "Zone hinzugefügt · %lld Zonen.";
+"Zone vertices: %lld. Finish Zone when ready." = "Zonen-Punkte: %lld. Zone fertigstellen, wenn fertig.";
+"Click the zone corners, then choose Finish Zone from Structure." = "Klicke die Ecken der Zone, dann „Zone fertigstellen“ unter Struktur.";
+"Zone mode: click vertices, then Finish Zone." = "Zonenmodus: Punkte klicken, dann Zone fertigstellen.";
+"Zones cleared." = "Zonen gelöscht.";
+"%lld failing" = "%lld fehlerhaft";
+"Custom…" = "Eigene…";
+"Slab loss in dB" = "Deckenverlust in dB";
+"Co-channel" = "Gleicher Kanal";
+"Load" = "Auslastung";
+"%lld%% average load" = "%lld%% mittlere Auslastung";

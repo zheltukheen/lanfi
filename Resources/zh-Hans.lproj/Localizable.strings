@@ -1811,6 +1811,7 @@
 "Visible, not saved" = "可见但未保存";
 "Saved" = "已保存";
 "Access points" = "接入点";
+"AP by AP" = "逐 AP";
 "Sort" = "排序";
 "The network is open; traffic is not encrypted over the air." = "该网络开放；空口流量未加密。";
 "WEP is cryptographically broken." = "WEP 已被密码学攻破。";
@@ -3577,6 +3578,7 @@
 "Some columns were not imported" = "部分列未能导入";
 "Store the current column order, widths and visibility." = "保存当前列顺序、宽度和可见性。";
 "Neighbors" = "邻居";
+"Secondary signal" = "次要信号";
 "No measurement" = "无测量";
 "Import Points CSV…" = "从 CSV 导入点…";
 "Import points CSV" = "从 CSV 导入点";
@@ -3597,3 +3599,20 @@
 "Add network" = "添加网络";
 "Remove network" = "移除网络";
 "This network only" = "仅此网络";
+"Draw zone" = "绘制区域";
+"Zone" = "区域";
+"Finish Zone" = "完成区域";
+"Clear Zones" = "清除区域";
+"Name this zone" = "命名区域";
+"Zone %lld" = "区域 %lld";
+"Zone added · %lld zones." = "已添加区域 · %lld 个";
+"Zone vertices: %lld. Finish Zone when ready." = "区域顶点：%lld。准备好后完成区域。";
+"Click the zone corners, then choose Finish Zone from Structure." = "点击区域的角点，然后在结构中选择完成区域。";
+"Zone mode: click vertices, then Finish Zone." = "区域模式：点击顶点，然后完成区域。";
+"Zones cleared." = "已清除区域。";
+"%lld failing" = "%lld 项失败";
+"Custom…" = "自定义…";
+"Slab loss in dB" = "楼板损耗 (dB)";
+"Co-channel" = "同信道";
+"Load" = "负载";
+"%lld%% average load" = "%lld%% 平均负载";

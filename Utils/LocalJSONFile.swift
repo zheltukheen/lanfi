@@ -36,6 +36,13 @@ struct LocalJSONFile<Value: Codable> {
         decode(Value.self)
     }
 
+    /// Throwing read for a store whose caller must see a malformed document.
+    /// A missing file still reads as `nil`.
+    func read() throws -> Value? {
+        guard let data = data() else { return nil }
+        return try decoder.decode(Value.self, from: data)
+    }
+
     /// The file's bytes, and a decode of them into another shape. A store with
     /// a legacy on-disk format needs one decoder, not its own second one.
     func data() -> Data? {
@@ -47,11 +54,18 @@ struct LocalJSONFile<Value: Codable> {
         return try? decoder.decode(type, from: data)
     }
 
+    /// Silent write: a store whose caller cannot act on a failure uses this.
     func save(_ value: Value) {
-        guard let data = try? encoder.encode(value) else { return }
-        try? FileManager.default.createDirectory(
+        try? write(value)
+    }
+
+    /// Throwing write for a store whose caller must know that the file did not
+    /// land. `save` above would hide it.
+    func write(_ value: Value) throws {
+        let data = try encoder.encode(value)
+        try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+        try data.write(to: url, options: .atomic)
     }
 
     func clear() {

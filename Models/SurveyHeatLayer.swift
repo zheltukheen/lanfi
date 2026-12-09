@@ -32,6 +32,13 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     case txRate
     /// Other BSSIDs heard at or above the AP-count threshold.
     case neighbors
+    /// The strongest other BSSID heard at a point, not the serving one.
+    case secondarySignal
+    /// Packet loss from the gateway pings taken at a point.
+    case packetLoss
+    /// Other BSSIDs heard at a point on the serving radio's own channel: the
+    /// overlap that makes a clean level still feel slow.
+    case coChannel
 
     var id: String { rawValue }
 
@@ -52,19 +59,23 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
         case .jitter: return String(localized: "Jitter")
         case .txRate: return String(localized: "Tx rate")
         case .neighbors: return String(localized: "Neighbors")
+        case .secondarySignal: return String(localized: "Secondary signal")
+        case .packetLoss: return String(localized: "Packet loss")
+        case .coChannel: return String(localized: "Co-channel")
         }
     }
 
     /// Unit printed at the end of the legend; empty for a count or a category.
     var unit: String {
         switch self {
-        case .signal, .noise: return "dBm"
+        case .signal, .noise, .secondarySignal: return "dBm"
         case .snr, .interference: return "dB"
         case .apCount, .band: return ""
         case .throughput, .upload, .txRate: return "Mbps"
         case .latency, .jitter: return "ms"
+        case .packetLoss: return "%"
         case .responsiveness: return "RPM"
-        case .issues, .generation, .neighbors: return ""
+        case .issues, .generation, .neighbors, .coChannel: return ""
         }
     }
 
@@ -74,9 +85,10 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     var higherIsBetter: Bool {
         switch self {
         case .signal, .snr, .apCount, .interference, .band, .throughput, .generation,
-            .upload, .responsiveness, .txRate:
+            .upload, .responsiveness, .txRate, .secondarySignal:
             return true
-        case .noise, .latency, .issues, .jitter, .neighbors: return false
+        case .noise, .latency, .issues, .jitter, .neighbors, .packetLoss, .coChannel:
+            return false
         }
     }
 
@@ -85,9 +97,10 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     var fixedScale: HeatPalette.Scale? {
         switch self {
         case .signal, .noise, .snr, .throughput, .latency, .upload, .responsiveness,
-            .jitter, .txRate:
+            .jitter, .txRate, .secondarySignal, .packetLoss:
             return nil
         case .neighbors: return HeatPalette.Scale(lower: 0, upper: 6)
+        case .coChannel: return HeatPalette.Scale(lower: 0, upper: 4)
         case .apCount: return HeatPalette.Scale(lower: 0, upper: 4)
         case .interference: return HeatPalette.Scale(lower: 0, upper: 30)
         // The categorical band cells hold a `WiFiBand` raw value.
@@ -102,12 +115,13 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     /// the green end.
     var fallbackScale: HeatPalette.Scale {
         switch self {
-        case .signal, .noise: return .standard
+        case .signal, .noise, .secondarySignal: return .standard
         case .snr: return HeatPalette.Scale(lower: 0, upper: 40)
         case .throughput, .upload: return HeatPalette.Scale(lower: 0, upper: 1_000)
         case .latency: return HeatPalette.Scale(lower: 0, upper: 200)
         case .responsiveness: return HeatPalette.Scale(lower: 0, upper: 2_000)
         case .jitter: return HeatPalette.Scale(lower: 0, upper: 100)
+        case .packetLoss: return HeatPalette.Scale(lower: 0, upper: 100)
         case .txRate: return HeatPalette.Scale(lower: 0, upper: 1_200)
         case .apCount: return HeatPalette.Scale(lower: 0, upper: 4)
         case .interference: return HeatPalette.Scale(lower: 0, upper: 30)
@@ -115,13 +129,14 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
         case .issues: return HeatPalette.Scale(lower: 0, upper: 1)
         case .generation: return HeatPalette.Scale(lower: 0, upper: 7)
         case .neighbors: return HeatPalette.Scale(lower: 0, upper: 6)
+        case .coChannel: return HeatPalette.Scale(lower: 0, upper: 4)
         }
     }
 
     /// The narrowest window worth drawing for a layer with only a few points.
     var minimumSpan: Double {
         switch self {
-        case .signal, .noise: return 20
+        case .signal, .noise, .secondarySignal: return 20
         case .snr: return 10
         case .throughput, .upload: return 100
         case .latency: return 50
@@ -136,12 +151,13 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     /// any future tooltip share it, so a value never appears with two units.
     func reading(_ value: Int) -> String {
         switch self {
-        case .signal, .noise: return "\(value) dBm"
+        case .signal, .noise, .secondarySignal: return "\(value) dBm"
         case .snr, .interference: return "\(value) dB"
         case .throughput, .upload, .txRate: return "\(value) Mbps"
         case .latency, .jitter: return "\(value) ms"
+        case .packetLoss: return "\(value) %"
         case .responsiveness: return "\(value) RPM"
-        case .apCount, .neighbors: return "\(value)"
+        case .apCount, .neighbors, .coChannel: return "\(value)"
         case .band: return bandLegendTitle(WiFiBand(rawValue: value) ?? .unknown)
         case .generation: return WiFiStandard(rawValue: value)?.label ?? "—"
         case .issues:
@@ -154,7 +170,8 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     /// rate or round-trip time.
     var lowerBound: Double? {
         switch self {
-        case .throughput, .upload, .latency, .responsiveness, .jitter, .txRate: return 0
+        case .throughput, .upload, .latency, .responsiveness, .jitter, .txRate, .packetLoss:
+            return 0
         default: return nil
         }
     }
@@ -179,13 +196,14 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
 
     /// Only a received-power window belongs in the dBm ramp range.
     var clampsToDbmRange: Bool {
-        self == .signal || self == .noise
+        self == .signal || self == .noise || self == .secondarySignal
     }
 
     var isMeasured: Bool {
         switch self {
         case .signal, .noise, .snr, .throughput, .latency, .issues, .generation, .upload,
-            .responsiveness, .jitter, .txRate, .neighbors:
+            .responsiveness, .jitter, .txRate, .neighbors, .secondarySignal, .packetLoss,
+            .coChannel:
             return true
         case .apCount, .interference, .band: return false
         }
@@ -198,7 +216,8 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
         switch self {
         case .signal, .apCount, .interference: return true
         case .noise, .snr, .band, .throughput, .latency, .issues, .generation, .upload,
-            .responsiveness, .jitter, .txRate, .neighbors:
+            .responsiveness, .jitter, .txRate, .neighbors, .secondarySignal, .packetLoss,
+            .coChannel:
             return false
         }
     }
@@ -232,6 +251,11 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
     /// APs at or above this level count as covering a cell.
     static let apCountThresholdDbm = -70
 
+    /// A radio at or above this level shares the air with the serving one. It
+    /// is the usual clear-channel-assessment sensitivity, lower than the AP
+    /// count threshold because a weak neighbour still takes airtime.
+    static let coChannelThresholdDbm = -82
+
     /// One survey point's reading for this layer, or nil when that point did not
     /// measure it (a walk with no noise floor has no SNR either).
     static func measuredValue(
@@ -249,6 +273,9 @@ enum SurveyHeatLayer: String, CaseIterable, Identifiable {
         case .jitter: return sample.jitterMilliseconds.map { Int($0.rounded()) }
         case .txRate: return sample.txRateMbps.map { Int($0.rounded()) }
         case .neighbors: return sample.neighborCount
+        case .secondarySignal: return sample.secondarySignalDbm
+        case .packetLoss: return sample.lossPercent.map { Int($0.rounded()) }
+        case .coChannel: return sample.coChannelNeighbors
         case .latency: return sample.latencyMilliseconds.map { Int($0.rounded()) }
         case .issues:
             guard let requirement, requirement.isEnabled else { return nil }
@@ -322,7 +349,7 @@ extension SurveyHeatLayer {
             }
             return context.samples.isEmpty ? .needsSurveyPoints : .available
         case .noise, .snr, .latency, .generation, .upload, .responsiveness, .jitter,
-            .txRate, .neighbors:
+            .txRate, .neighbors, .secondarySignal, .packetLoss, .coChannel:
             if context.isPredictive { return .measuredModeOnly }
             return context.measuredCount(for: self) > 0 ? .available : .needsSurveyPoints
         case .throughput:

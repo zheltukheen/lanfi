@@ -13,24 +13,14 @@ struct ColumnProfile: Codable, Identifiable {
 }
 
 final class ColumnProfileStore {
-    private let defaults: UserDefaults
-    private let key = AppSettingsKey.columnProfiles.rawValue
-    private let encoder = JSONEncoder()
-    private let decoder = JSONDecoder()
+    private let store: PreferencesJSON<[ColumnProfile]>
 
     init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        encoder.dateEncodingStrategy = .millisecondsSince1970
+        store = PreferencesJSON(
+            .columnProfiles, defaults: defaults, dates: .millisecondsSince1970)
     }
 
-    func profiles() -> [ColumnProfile] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        decoder.dateDecodingStrategy = .millisecondsSince1970
-        return (try? decoder.decode([ColumnProfile].self, from: data)) ?? []
-    }
+    func profiles() -> [ColumnProfile] { store.load() ?? [] }
 
-    func save(_ profiles: [ColumnProfile]) {
-        guard let data = try? encoder.encode(profiles) else { return }
-        defaults.set(data, forKey: key)
-    }
+    func save(_ profiles: [ColumnProfile]) { store.save(profiles) }
 }

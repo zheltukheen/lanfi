@@ -1813,6 +1813,7 @@
 "Visible, not saved" = "表示されますが、保存されません";
 "Saved" = "保存済み";
 "Access points" = "アクセスポイント";
+"AP by AP" = "AP ごと";
 "Sort" = "並べ替え";
 "The network is open; traffic is not encrypted over the air." = "ネットワークはオープンです。トラフィックは無線で暗号化されません。";
 "WEP is cryptographically broken." = "WEP は暗号化が破られています。";
@@ -3579,6 +3580,7 @@
 "Some columns were not imported" = "一部の列は読み込まれませんでした";
 "Store the current column order, widths and visibility." = "現在の列の順序、幅、表示状態を保存します。";
 "Neighbors" = "近隣ネットワーク";
+"Secondary signal" = "セカンダリ信号";
 "No measurement" = "測定なし";
 "Import Points CSV…" = "CSV からポイントを読み込む…";
 "Import points CSV" = "CSV からポイントを読み込む";
@@ -3599,3 +3601,20 @@
 "Add network" = "ネットワークを追加";
 "Remove network" = "ネットワークを削除";
 "This network only" = "このネットワークのみ";
+"Draw zone" = "ゾーンを描画";
+"Zone" = "ゾーン";
+"Finish Zone" = "ゾーンを完了";
+"Clear Zones" = "ゾーンを消去";
+"Name this zone" = "このゾーンに名前を付ける";
+"Zone %lld" = "ゾーン %lld";
+"Zone added · %lld zones." = "ゾーンを追加しました · %lld 件";
+"Zone vertices: %lld. Finish Zone when ready." = "ゾーンの頂点: %lld。準備ができたらゾーンを完了してください。";
+"Click the zone corners, then choose Finish Zone from Structure." = "ゾーンの角をクリックし、構成の「ゾーンを完了」を選びます。";
+"Zone mode: click vertices, then Finish Zone." = "ゾーンモード: 頂点をクリックしてからゾーンを完了します。";
+"Zones cleared." = "ゾーンを消去しました。";
+"%lld failing" = "%lld 件が失敗";
+"Custom…" = "カスタム…";
+"Slab loss in dB" = "スラブ損失 (dB)";
+"Co-channel" = "同一チャネル";
+"Load" = "負荷";
+"%lld%% average load" = "平均負荷 %lld%%";

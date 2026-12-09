@@ -158,19 +158,11 @@ struct GPSTripStore {
         LanFiPaths.support().appendingPathComponent("gps-trips.json")
     }
 
-    func load() -> [GPSTrip] {
-        guard let data = try? Data(contentsOf: url) else { return [] }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode([GPSTrip].self, from: data)) ?? []
+    private var file: LocalJSONFile<[GPSTrip]> {
+        LocalJSONFile(url: url, dates: .iso8601, pretty: true)
     }
 
-    func save(_ trips: [GPSTrip]) throws {
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(trips).write(to: url, options: .atomic)
-    }
+    func load() -> [GPSTrip] { file.load() ?? [] }
+
+    func save(_ trips: [GPSTrip]) throws { try file.write(trips) }
 }

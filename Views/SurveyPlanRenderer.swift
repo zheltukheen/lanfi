@@ -18,6 +18,7 @@ struct SurveyPlanRenderer {
     let pendingWallStart: CGPoint?
     let roomPoints: [SurveyPoint]
     let cutoutPoints: [SurveyPoint]
+    var zonePoints: [SurveyPoint] = []
     let calibrationPoints: [SurveyPoint]
 
     /// One-metre grid for hand-drawn plans, with a label every two metres.
@@ -193,6 +194,40 @@ struct SurveyPlanRenderer {
                     Path(ellipseIn: CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)),
                     with: .color(AppPalette.warning))
             }
+        }
+    }
+
+    /// Named areas: a faint fill, a dashed edge and the name in the middle, so
+    /// a zone reads as a label on the plan and not as an obstacle.
+    func drawZones(context: GraphicsContext, rect: CGRect) {
+        for zone in project.zones where zone.points.count >= 3 {
+            var path = Path()
+            var centroid = CGPoint.zero
+            for (index, point) in zone.points.enumerated() {
+                let p = CGPoint(
+                    x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
+                if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                centroid.x += p.x / CGFloat(zone.points.count)
+                centroid.y += p.y / CGFloat(zone.points.count)
+            }
+            path.closeSubpath()
+            context.fill(path, with: .color(AppPalette.info.opacity(0.10)))
+            context.stroke(
+                path, with: .color(AppPalette.info.opacity(0.75)),
+                style: StrokeStyle(lineWidth: 1.2, dash: [6, 3]))
+            context.draw(
+                Text(zone.name).font(.system(size: 10, weight: .semibold)).foregroundColor(
+                    AppPalette.info),
+                at: centroid)
+        }
+        if zonePoints.count > 1 {
+            var path = Path()
+            for (index, point) in zonePoints.enumerated() {
+                let p = CGPoint(
+                    x: rect.minX + point.x * rect.width, y: rect.minY + point.y * rect.height)
+                if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
+            }
+            context.stroke(path, with: .color(AppPalette.info), lineWidth: 2)
         }
     }
 

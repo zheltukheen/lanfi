@@ -53,7 +53,10 @@ struct SurveyHeatmapRequest: Sendable {
                     + "\(sample.downloadMbps ?? -1):\(sample.latencyMilliseconds ?? -1):"
                     + "\(sample.generation?.rawValue ?? -1):\(sample.uploadMbps ?? -1):"
                     + "\(sample.responsiveness ?? -1):\(sample.jitterMilliseconds ?? -1):"
-                    + "\(sample.txRateMbps ?? -1):\(sample.neighborCount ?? -1)")
+                    + "\(sample.txRateMbps ?? -1):\(sample.neighborCount ?? -1):"
+                    + "\(sample.secondarySignalDbm ?? -999):\(sample.lossPercent ?? -1):"
+                    + "\(sample.channel ?? -1):\(sample.coChannelNeighbors ?? -1):"
+                    + "\(sample.channelUtilization ?? -1)")
         }
         for wall in walls {
             parts.append("w:\(wall.id.uuidString):\(wall.x1):\(wall.y1):\(wall.x2):\(wall.y2):\(wall.attenuationDb)")
@@ -246,9 +249,11 @@ struct SurveyHeatmapRequest: Sendable {
                 x: nx, y: ny, samples: usable, walls: walls, obstacles: obstacles,
                 value: { SurveyHeatLayer.measuredValue($0, layer: layer) ?? 0 },
                 appliesWallLoss: false)
-        case .upload, .latency, .responsiveness, .jitter, .txRate:
+        case .upload, .latency, .responsiveness, .jitter, .txRate, .secondarySignal, .packetLoss:
             // A network rate or delay is not an RF level: walls do not attenuate it,
-            // and the predictor cannot invent one from an AP placement.
+            // and the predictor cannot invent one from an AP placement. The
+            // secondary level is measured on another radio's path, so the
+            // serving path's walls do not apply to it either.
             guard !predictiveMode else { return nil }
             let usable = prepared.samples(for: layer, all: samples)
             guard !usable.isEmpty else { return nil }
@@ -256,13 +261,13 @@ struct SurveyHeatmapRequest: Sendable {
                 x: nx, y: ny, samples: usable, walls: walls, obstacles: obstacles,
                 value: { SurveyHeatLayer.measuredValue($0, layer: layer) ?? 0 },
                 appliesWallLoss: false)
-        case .neighbors:
+        case .neighbors, .coChannel:
             // A count at a point is not a field: the nearest point's count is
             // the honest answer, not a blended average of six and zero.
             guard !predictiveMode, let nearest = nearestSample(nx: nx, ny: ny) else {
                 return nil
             }
-            return nearest.neighborCount
+            return layer == .neighbors ? nearest.neighborCount : nearest.coChannelNeighbors
         case .generation:
             // A generation is a category, and a placed AP has no measured one.
             guard !predictiveMode, let nearest = nearestSample(nx: nx, ny: ny) else {

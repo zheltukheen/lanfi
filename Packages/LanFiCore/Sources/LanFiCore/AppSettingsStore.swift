@@ -6,15 +6,12 @@ public enum AppSettingsError: Error, Equatable {
 
 /// Loads, migrates, exports and persists `AppSettings`.
 ///
-/// The JSON blob is canonical. Two kinds of keys exist:
-///
-/// - keys this store owns (`appearance`, density, graphs, toolbar, scan-on-
-///   launch, refresh interval, menu-bar meter) — the model wins and the legacy
-///   key is a mirror the older `@AppStorage` readers observe;
-/// - keys an older screen still writes directly (monitor, capture, survey,
-///   reports, alerts, MCP, layout, automation) — those values are read back from
-///   their key before every save, so a save from General Settings cannot roll
-///   back a setting the user just changed elsewhere.
+/// The JSON blob is canonical, but the keys are the wire format every screen
+/// writes through: `@AppStorage`, a toggle binding or a `UserDefaults` call.
+/// Any key with a direct writer is therefore read back from the defaults
+/// before every save, so a save from General Settings cannot roll back a value
+/// the user just changed on another screen. `writeLegacy` and
+/// `writeLegacyOwned` mirror the model back for import and reset.
 public final class AppSettingsStore: @unchecked Sendable {
     public static let shared = AppSettingsStore()
 
@@ -199,6 +196,33 @@ public final class AppSettingsStore: @unchecked Sendable {
             return storage.double(forKey: key.rawValue)
         }
 
+        settings.appearance =
+            AppSettings.Appearance(rawValue: string(.appearance, settings.appearance.rawValue))
+            ?? settings.appearance
+        let density = double(.rowDensity, settings.rowDensity)
+        if density > 0 { settings.rowDensity = density }
+        settings.highContrast = bool(.highContrast, settings.highContrast)
+        settings.hideEmptyGraphs = bool(.hideEmptyGraphs, settings.hideEmptyGraphs)
+        settings.showChannelRecommendations = bool(.graphChannel, settings.showChannelRecommendations)
+        settings.showSecurityAudit = bool(.graphSecurity, settings.showSecurityAudit)
+        settings.showChannelOccupancy = bool(.graphOccupancy, settings.showChannelOccupancy)
+        settings.toolbarSearch = bool(.toolbarSearch, settings.toolbarSearch)
+        settings.toolbarExport = bool(.toolbarExport, settings.toolbarExport)
+        settings.scanOnLaunch = bool(.scanOnLaunch, settings.scanOnLaunch)
+        settings.refreshInterval = double(.refreshInterval, settings.refreshInterval)
+        settings.menuBar.metric =
+            AppSettings.MenuBarMeterSettings.Metric(
+                rawValue: string(.menuBarMetric, settings.menuBar.metric.rawValue))
+            ?? settings.menuBar.metric
+        settings.menuBar.labelStyle =
+            AppSettings.MenuBarMeterSettings.LabelStyle(
+                rawValue: string(.menuBarStyle, settings.menuBar.labelStyle.rawValue))
+            ?? settings.menuBar.labelStyle
+        settings.menuBar.unit =
+            AppSettings.MenuBarMeterSettings.Unit(
+                rawValue: string(.menuBarUnit, settings.menuBar.unit.rawValue))
+            ?? settings.menuBar.unit
+
         settings.scan.band24 = bool(.filterBand24, settings.scan.band24)
         settings.scan.band5 = bool(.filterBand5, settings.scan.band5)
         settings.scan.band6 = bool(.filterBand6, settings.scan.band6)
@@ -327,6 +351,24 @@ public final class AppSettingsStore: @unchecked Sendable {
 
     /// Writes the legacy-owned keys after an import or a reset.
     private static func writeLegacyOwned(_ settings: AppSettings, storage: any SettingsStorage) {
+        storage.set(settings.appearance.rawValue, forKey: AppSettingsKey.appearance.rawValue)
+        storage.set(settings.rowDensity, forKey: AppSettingsKey.rowDensity.rawValue)
+        storage.set(settings.highContrast, forKey: AppSettingsKey.highContrast.rawValue)
+        storage.set(settings.hideEmptyGraphs, forKey: AppSettingsKey.hideEmptyGraphs.rawValue)
+        storage.set(
+            settings.showChannelRecommendations, forKey: AppSettingsKey.graphChannel.rawValue)
+        storage.set(settings.showSecurityAudit, forKey: AppSettingsKey.graphSecurity.rawValue)
+        storage.set(settings.showChannelOccupancy, forKey: AppSettingsKey.graphOccupancy.rawValue)
+        storage.set(settings.toolbarSearch, forKey: AppSettingsKey.toolbarSearch.rawValue)
+        storage.set(settings.toolbarExport, forKey: AppSettingsKey.toolbarExport.rawValue)
+        storage.set(settings.scanOnLaunch, forKey: AppSettingsKey.scanOnLaunch.rawValue)
+        storage.set(settings.refreshInterval, forKey: AppSettingsKey.refreshInterval.rawValue)
+        storage.set(
+            settings.menuBar.metric.rawValue, forKey: AppSettingsKey.menuBarMetric.rawValue)
+        storage.set(
+            settings.menuBar.labelStyle.rawValue, forKey: AppSettingsKey.menuBarStyle.rawValue)
+        storage.set(settings.menuBar.unit.rawValue, forKey: AppSettingsKey.menuBarUnit.rawValue)
+
         storage.set(settings.scan.band24, forKey: AppSettingsKey.filterBand24.rawValue)
         storage.set(settings.scan.band5, forKey: AppSettingsKey.filterBand5.rawValue)
         storage.set(settings.scan.band6, forKey: AppSettingsKey.filterBand6.rawValue)

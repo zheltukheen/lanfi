@@ -188,19 +188,16 @@ extension CustomFilter {
 }
 
 final class CustomFilterStore {
-    private let defaults: UserDefaults
-    private let key = AppSettingsKey.customFilters.rawValue
+    private let store: PreferencesJSON<[CustomFilter]>
 
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
-
-    func load() -> [CustomFilter] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        return (try? JSONDecoder().decode([CustomFilter].self, from: data)) ?? []
+    init(defaults: UserDefaults = .standard) {
+        store = PreferencesJSON(.customFilters, defaults: defaults)
     }
 
+    func load() -> [CustomFilter] { store.load() ?? [] }
+
+    /// Built-in rows are code, not data, so they are never written back.
     func save(_ filters: [CustomFilter]) {
-        let custom = filters.filter { !$0.isBuiltIn }
-        guard let data = try? JSONEncoder().encode(custom) else { return }
-        defaults.set(data, forKey: key)
+        store.save(filters.filter { !$0.isBuiltIn })
     }
 }

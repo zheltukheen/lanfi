@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import Foundation
+import LanFiCore
 
 enum GlobalHotKeyError: LocalizedError, Equatable {
     case needsModifier
@@ -124,20 +125,21 @@ struct GlobalHotKey: Equatable, Codable, Sendable {
 /// Persists the one shortcut. Only one owner, and no default: until the user
 /// records something, LanFi registers nothing.
 enum GlobalHotKeyStore {
-    static let key = "LanFi.globalHotKey"
+    static let key = AppSettingsKey.globalHotKey.rawValue
+
+    private static func store(_ defaults: UserDefaults) -> PreferencesJSON<GlobalHotKey> {
+        PreferencesJSON(.globalHotKey, defaults: defaults)
+    }
 
     static func load(from defaults: UserDefaults = .standard) -> GlobalHotKey? {
-        guard let data = defaults.data(forKey: key) else { return nil }
-        return try? JSONDecoder().decode(GlobalHotKey.self, from: data)
+        store(defaults).load()
     }
 
     static func save(_ hotKey: GlobalHotKey?, to defaults: UserDefaults = .standard) {
-        guard let hotKey else {
-            defaults.removeObject(forKey: key)
-            return
-        }
-        if let data = try? JSONEncoder().encode(hotKey) {
-            defaults.set(data, forKey: key)
+        if let hotKey {
+            store(defaults).save(hotKey)
+        } else {
+            store(defaults).clear()
         }
     }
 }

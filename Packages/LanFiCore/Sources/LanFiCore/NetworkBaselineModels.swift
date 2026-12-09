@@ -53,9 +53,7 @@ public struct NetworkBaselineStore: Sendable {
     }
 
     public static var defaultURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LanFi", isDirectory: true)
-            .appendingPathComponent("network-baseline.json")
+        LanFiDirectory.support().appendingPathComponent("network-baseline.json")
     }
 
     public func load() -> NetworkBaselineState {

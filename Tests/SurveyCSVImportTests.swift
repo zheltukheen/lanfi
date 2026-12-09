@@ -6,6 +6,7 @@ final class SurveyCSVImportTests: XCTestCase {
         noise: Int? = -90, download: Double? = 120.5, upload: Double? = 40.25,
         latency: Double? = 18.5, responsiveness: Double? = 700,
         jitter: Double? = 8.5, txRate: Double? = 866, neighbors: Int? = 3,
+        secondary: Int? = -72, loss: Double? = 12.5,
         generation: WiFiStandard? = .mode11ax, band: WiFiBand? = .band5
     ) -> SurveySample {
         SurveySample(
@@ -13,7 +14,8 @@ final class SurveyCSVImportTests: XCTestCase {
             recordedAt: Date(timeIntervalSince1970: 0), downloadMbps: download,
             latencyMilliseconds: latency, band: band, noiseDbm: noise,
             generation: generation, uploadMbps: upload, responsiveness: responsiveness,
-            jitterMilliseconds: jitter, txRateMbps: txRate, neighborCount: neighbors)
+            jitterMilliseconds: jitter, txRateMbps: txRate, neighborCount: neighbors,
+            secondarySignalDbm: secondary, lossPercent: loss)
     }
 
     func testExportedCSVRoundTrips() throws {
@@ -35,6 +37,8 @@ final class SurveyCSVImportTests: XCTestCase {
         XCTAssertEqual(point.jitterMilliseconds, original.jitterMilliseconds)
         XCTAssertEqual(point.txRateMbps, original.txRateMbps)
         XCTAssertEqual(point.neighborCount, original.neighborCount)
+        XCTAssertEqual(point.secondarySignalDbm, original.secondarySignalDbm)
+        XCTAssertEqual(point.lossPercent, original.lossPercent)
         XCTAssertEqual(point.generation, original.generation)
         XCTAssertEqual(point.recordedAt, original.recordedAt)
     }

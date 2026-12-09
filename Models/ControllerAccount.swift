@@ -49,19 +49,14 @@ struct ControllerAccessPoint: Identifiable, Equatable {
 }
 
 final class ControllerAccountStore {
-    private let defaults: UserDefaults
-    private let key = AppSettingsKey.controllerAccounts.rawValue
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
-
-    func load() -> [ControllerAccount] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        return (try? JSONDecoder().decode([ControllerAccount].self, from: data)) ?? []
+    private let store: PreferencesJSON<[ControllerAccount]>
+    init(defaults: UserDefaults = .standard) {
+        store = PreferencesJSON(.controllerAccounts, defaults: defaults)
     }
 
-    func save(_ accounts: [ControllerAccount]) {
-        guard let data = try? JSONEncoder().encode(accounts) else { return }
-        defaults.set(data, forKey: key)
-    }
+    func load() -> [ControllerAccount] { store.load() ?? [] }
+
+    func save(_ accounts: [ControllerAccount]) { store.save(accounts) }
 }
 
 enum ControllerKeychain {

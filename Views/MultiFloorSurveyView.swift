@@ -152,32 +152,64 @@ struct MultiFloorSurveyView: View {
         }
     }
 
-    private static let slabPresets: [(name: String, db: Double)] = [
-        ("Drywall", 3), ("Wood", 6), ("Concrete", 15), ("Metal deck", 25),
-    ]
-
     /// Per-floor slab material. The floor's own value wins over the “Floor
-    /// loss” slider, which stays the default for floors nobody set.
+    /// loss” slider, which stays the default for floors nobody set. The menu
+    /// picks a named material; a hand-typed loss clears the name.
     private func slabMenu(_ floor: SurveyProject) -> some View {
         Menu {
-            Button("Use the default") { survey.setSlabAttenuation(nil, for: floor.id) }
+            Button(String(localized: "Use the default")) {
+                survey.setSlabMaterial(nil, for: floor.id)
+            }
             Divider()
-            ForEach(Self.slabPresets, id: \.db) { preset in
-                Button("\(preset.name) · \(Int(preset.db)) dB") {
-                    survey.setSlabAttenuation(preset.db, for: floor.id)
+            ForEach(SurveySlabMaterial.allCases) { material in
+                Button {
+                    survey.setSlabMaterial(material, for: floor.id)
+                } label: {
+                    Text("\(material.title) · \(Int(material.attenuationDb)) dB")
                 }
             }
+            Divider()
+            Button(String(localized: "Custom…")) { customSlabLoss(for: floor) }
         } label: {
-            Text(
-                floor.slabAttenuationDb.map {
-                    String(format: String(localized: "slab %@ dB"), String(format: "%.0f", $0))
-                }
-                    ?? String(localized: "slab default")
-            )
-            .font(.caption2)
+            Text(slabLabel(floor))
+                .font(.caption2)
         }
         .appMenuStyle()
-        .help("Loss through this floor's slab, used by the 3D coverage prediction")
+        .help(
+            String(localized: "Loss through this floor's slab, used by the 3D coverage prediction")
+        )
+    }
+
+    /// "Concrete · 15 dB", or the bare number for a custom loss, or the
+    /// sheet's own default. A floor saved before materials existed still shows
+    /// a name when its number matches a preset.
+    private func slabLabel(_ floor: SurveyProject) -> String {
+        if let material = floor.slabMaterial ?? SurveySlabMaterial.matching(floor.slabAttenuationDb) {
+            return "\(material.title) · \(Int(material.attenuationDb)) dB"
+        }
+        if let value = floor.slabAttenuationDb {
+            return String(format: String(localized: "slab %@ dB"), String(format: "%.0f", value))
+        }
+        return String(localized: "slab default")
+    }
+
+    private func customSlabLoss(for floor: SurveyProject) {
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
+        if let value = floor.slabAttenuationDb {
+            field.stringValue = String(format: "%.0f", value)
+        }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Slab loss in dB")
+        alert.informativeText = String(
+            localized: "Loss through this floor's slab, used by the 3D coverage prediction")
+        alert.accessoryView = field
+        alert.addButton(withTitle: String(localized: "Apply"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn,
+            let typed = Double(field.stringValue.replacingOccurrences(of: ",", with: ".")),
+            typed >= 0
+        else { return }
+        survey.setSlabAttenuation(min(typed, 60), for: floor.id)
     }
 
     private func floorCard(_ floor: SurveyProject, index: Int, total: Int, size: CGSize) -> some View {

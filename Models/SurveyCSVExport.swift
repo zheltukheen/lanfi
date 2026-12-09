@@ -7,8 +7,9 @@ enum SurveyCSVExport {
     static let columns = [
         "recordedAt", "x", "y", "rssi", "ssid", "bssid", "band", "noiseDbm", "snr",
         "downloadMbps", "uploadMbps", "latencyMilliseconds", "responsiveness",
-        "jitterMilliseconds", "txRateMbps", "neighborCount", "generation", "latitude",
-        "longitude", "measuredAt", "failedRequirement",
+        "jitterMilliseconds", "txRateMbps", "neighborCount", "secondarySignalDbm",
+        "lossPercent", "generation", "latitude", "longitude", "measuredAt",
+        "failedRequirement", "channel", "coChannelNeighbors", "channelUtilization",
     ]
 
     static func csv(
@@ -37,11 +38,16 @@ enum SurveyCSVExport {
                 optionalNumber(sample.jitterMilliseconds),
                 optionalNumber(sample.txRateMbps),
                 sample.neighborCount.map(String.init) ?? "",
+                sample.secondarySignalDbm.map(String.init) ?? "",
+                optionalNumber(sample.lossPercent),
                 sample.generation?.label ?? "",
                 optionalNumber(sample.latitude),
                 optionalNumber(sample.longitude),
                 sample.measuredAt.map { formatter.string(from: $0) } ?? "",
                 judgement?.reasons.joined(separator: "; ") ?? "",
+                sample.channel.map(String.init) ?? "",
+                sample.coChannelNeighbors.map(String.init) ?? "",
+                sample.channelUtilization.map(String.init) ?? "",
             ]
             lines.append(values.map(escape).joined(separator: ","))
         }

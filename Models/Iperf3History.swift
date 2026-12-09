@@ -57,25 +57,14 @@ struct Iperf3HistoryStore: Sendable {
             fileURL ?? LanFiPaths.support().appendingPathComponent("iperf3-history.json")
     }
 
-    func load() throws -> [Iperf3Measurement] {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
-        let data = try Data(contentsOf: fileURL)
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode([Iperf3Measurement].self, from: data)
+    private var file: LocalJSONFile<[Iperf3Measurement]> {
+        LocalJSONFile(url: fileURL, dates: .iso8601, pretty: true)
     }
 
-    func save(_ measurements: [Iperf3Measurement]) throws {
-        try FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(measurements).write(to: fileURL, options: .atomic)
-    }
+    /// A missing file is an empty history; a malformed one still throws.
+    func load() throws -> [Iperf3Measurement] { try file.read() ?? [] }
 
-    func clear() {
-        try? FileManager.default.removeItem(at: fileURL)
-    }
+    func save(_ measurements: [Iperf3Measurement]) throws { try file.write(measurements) }
+
+    func clear() { file.clear() }
 }

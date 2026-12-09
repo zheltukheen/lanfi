@@ -105,7 +105,8 @@ final class SurveyViewModel: ObservableObject {
 
     func addSample(
         x: Double, y: Double, network: NetworkModel, coordinate: GeoPoint? = nil,
-        neighborCount: Int? = nil
+        neighborCount: Int? = nil, secondarySignalDbm: Int? = nil,
+        coChannelNeighbors: Int? = nil, channelUtilization: Int? = nil
     ) {
         let clampedX = min(max(x, 0), 1)
         let clampedY = min(max(y, 0), 1)
@@ -124,7 +125,11 @@ final class SurveyViewModel: ObservableObject {
             noiseDbm: network.noise,
             generation: network.generation == .unknown ? nil : network.generation,
             txRateMbps: Self.transmitRate(for: network),
-            neighborCount: neighborCount
+            neighborCount: neighborCount,
+            secondarySignalDbm: secondarySignalDbm,
+            channel: network.channel > 0 ? network.channel : nil,
+            coChannelNeighbors: coChannelNeighbors,
+            channelUtilization: channelUtilization
         )
         project.samples.append(sample)
         project.updatedAt = Date()
@@ -154,7 +159,7 @@ final class SurveyViewModel: ObservableObject {
             defer { isMeasuringPoint = false }
             do {
                 let report = try await ThroughputTester.run(timeout: 10)
-                let jitter = await Self.gatewayJitter()
+                let ping = await Self.gatewayPing()
                 guard let index = project.samples.firstIndex(where: { $0.id == sample.id }) else {
                     return
                 }
@@ -162,7 +167,8 @@ final class SurveyViewModel: ObservableObject {
                 project.samples[index].uploadMbps = report.uploadMbps
                 project.samples[index].latencyMilliseconds = report.latencyMilliseconds
                 project.samples[index].responsiveness = report.responsiveness
-                project.samples[index].jitterMilliseconds = jitter
+                project.samples[index].jitterMilliseconds = ping?.jitterMilliseconds
+                project.samples[index].lossPercent = ping?.packetLossPercent
                 project.samples[index].measuredAt = report.testedAt
                 project.updatedAt = Date()
                 save()
@@ -180,17 +186,16 @@ final class SurveyViewModel: ObservableObject {
         }
     }
 
-    /// Five pings to the default gateway: local jitter, the part of the
-    /// round trip Wi-Fi owns. Nil when there is no gateway to ask.
-    private static func gatewayJitter() async -> Double? {
+    /// Five pings to the default gateway: local jitter and loss, the parts of
+    /// the path Wi-Fi owns. Nil when there is no gateway to ask.
+    private static func gatewayPing() async -> PingStatistics? {
         guard
             let gateway = (try? await RouteTableReader().read())?
                 .first(where: \.isDefault)?.gateway,
             !gateway.isEmpty
         else { return nil }
-        let statistics = await PingService(probe: ICMPPingProbe()).run(
+        return await PingService(probe: ICMPPingProbe()).run(
             host: gateway, count: 5, interval: 0.2, timeout: 1)
-        return statistics.jitterMilliseconds
     }
 
     func removeSample(id: UUID) {
@@ -255,6 +260,33 @@ final class SurveyViewModel: ObservableObject {
         scheduleSave()
         statusMessage = String(
             format: String(localized: "Cutout added · %lld areas."), project.cutouts.count)
+    }
+
+    /// Adds a named area. An empty name falls back to a numbered one, so the
+    /// list in the report never shows a blank row.
+    func addZone(points: [SurveyPoint], name: String) {
+        guard points.count >= 3 else { return }
+        let clamped = points.map {
+            SurveyPoint(x: min(max($0.x, 0), 1), y: min(max($0.y, 0), 1))
+        }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolved =
+            trimmed.isEmpty
+            ? String(format: String(localized: "Zone %lld"), project.zones.count + 1)
+            : trimmed
+        project.zones.append(.new(name: resolved, points: clamped))
+        project.updatedAt = Date()
+        scheduleSave()
+        statusMessage = String(
+            format: String(localized: "Zone added · %lld zones."), project.zones.count)
+    }
+
+    func clearZones() {
+        guard !project.zones.isEmpty else { return }
+        project.zones.removeAll()
+        project.updatedAt = Date()
+        scheduleSave()
+        statusMessage = String(localized: "Zones cleared.")
     }
 
     func clearCutouts() {
@@ -381,6 +413,22 @@ final class SurveyViewModel: ObservableObject {
         guard var target = store.projects().first(where: { $0.id == projectID }) else { return }
         guard target.slabAttenuationDb != value else { return }
         target.slabAttenuationDb = value
+        // A hand-typed number is not a preset, so the name goes away with it.
+        target.slabMaterial = SurveySlabMaterial.matching(value)
+        target.updatedAt = Date()
+        store.save(target, imageData: store.imageData(for: target))
+        projects = store.projects()
+        if project.id == projectID { project = target }
+    }
+
+    /// Picks a named material and stores both the name and its loss, so the
+    /// predictor and the label can never disagree.
+    func setSlabMaterial(_ material: SurveySlabMaterial?, for projectID: UUID) {
+        guard var target = store.projects().first(where: { $0.id == projectID }) else { return }
+        let value = material?.attenuationDb
+        guard target.slabMaterial != material || target.slabAttenuationDb != value else { return }
+        target.slabMaterial = material
+        target.slabAttenuationDb = value
         target.updatedAt = Date()
         store.save(target, imageData: store.imageData(for: target))
         projects = store.projects()
@@ -489,6 +537,31 @@ final class SurveyViewModel: ObservableObject {
             radiusMeters: radiusMeters, selectedAccessPointID: selectedAccessPointID,
             scaleOverride: scaleOverride
         )
+        try? data.write(to: url, options: .atomic)
+    }
+
+    /// The plan plus the AP-by-AP appendix: one row per placed radio.
+    func exportAccessPointReportPDF(networkName: String) {
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Export survey report")
+        panel.nameFieldStringValue = "LanFi-Survey-\(project.name)-APs.pdf"
+        panel.allowedContentTypes = [.pdf]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let data = SurveyReportExporter.makeAPReportPDF(
+            project: project, image: floorPlanImage, networkName: networkName)
+        try? data.write(to: url, options: .atomic)
+    }
+
+    /// The plan plus the per-channel appendix: one row per channel the walk
+    /// used.
+    func exportChannelReportPDF(networkName: String) {
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Export survey report")
+        panel.nameFieldStringValue = "LanFi-Survey-\(project.name)-Channels.pdf"
+        panel.allowedContentTypes = [.pdf]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let data = SurveyReportExporter.makeChannelReportPDF(
+            project: project, image: floorPlanImage, networkName: networkName)
         try? data.write(to: url, options: .atomic)
     }
 

@@ -70,17 +70,14 @@ enum MCPLiveActionStore {
         { $0.appendingPathComponent("outbox", isDirectory: true) }
     }
 
-    private static func encoder() -> JSONEncoder {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
-        return encoder
+    /// One value per file in the mailbox, with the same date strategy on both
+    /// sides of the queue.
+    private static func requestFile(at url: URL) -> LocalJSONFile<MCPLiveActionRequest> {
+        LocalJSONFile(url: url, dates: .iso8601, sortedKeys: true)
     }
 
-    private static func decoder() -> JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return decoder
+    private static func responseFile(at url: URL) -> LocalJSONFile<MCPLiveActionResponse> {
+        LocalJSONFile(url: url, dates: .iso8601, sortedKeys: true)
     }
 
     private static func prepare(_ directory: URL) throws {
@@ -97,10 +94,9 @@ enum MCPLiveActionStore {
         _ request: MCPLiveActionRequest, directory: URL = defaultDirectory
     ) throws -> UUID {
         try prepare(directory)
-        let data = try encoder().encode(request)
-        try data.write(
-            to: inbox(directory).appendingPathComponent("\(request.id.uuidString).json"),
-            options: .atomic)
+        try requestFile(
+            at: inbox(directory).appendingPathComponent("\(request.id.uuidString).json")
+        ).write(request)
         return request.id
     }
 
@@ -111,14 +107,10 @@ enum MCPLiveActionStore {
             let files = try? FileManager.default.contentsOfDirectory(
                 at: inbox(directory), includingPropertiesForKeys: nil)
         else { return [] }
-        let decoder = decoder()
         return
             files
             .filter { $0.pathExtension == "json" }
-            .compactMap { url in
-                guard let data = try? Data(contentsOf: url) else { return nil }
-                return try? decoder.decode(MCPLiveActionRequest.self, from: data)
-            }
+            .compactMap { requestFile(at: $0).decode(MCPLiveActionRequest.self) }
             .sorted { $0.createdAt < $1.createdAt }
     }
 
@@ -133,18 +125,16 @@ enum MCPLiveActionStore {
         _ response: MCPLiveActionResponse, directory: URL = defaultDirectory
     ) throws {
         try prepare(directory)
-        let data = try encoder().encode(response)
-        try data.write(
-            to: outbox(directory).appendingPathComponent("\(response.id.uuidString).json"),
-            options: .atomic)
+        try responseFile(
+            at: outbox(directory).appendingPathComponent("\(response.id.uuidString).json")
+        ).write(response)
     }
 
     static func response(
         id: UUID, directory: URL = defaultDirectory
     ) -> MCPLiveActionResponse? {
         let url = outbox(directory).appendingPathComponent("\(id.uuidString).json")
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? decoder().decode(MCPLiveActionResponse.self, from: data)
+        return responseFile(at: url).decode(MCPLiveActionResponse.self)
     }
 
     /// Blocks the calling thread until the response appears or the deadline

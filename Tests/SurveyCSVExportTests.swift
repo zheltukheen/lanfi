@@ -34,7 +34,7 @@ final class SurveyCSVExportTests: XCTestCase {
         XCTAssertEqual(String(cells[10]), "40.2500")
         XCTAssertEqual(String(cells[11]), "18.5000")
         XCTAssertEqual(String(cells[12]), "700.0000")
-        XCTAssertEqual(String(cells[16]), "11ax")
+        XCTAssertEqual(String(cells[18]), "11ax")
     }
 
     func testFieldsWithCommasQuotesAndNewlinesAreEscaped() {

@@ -34,20 +34,13 @@ struct RemoteNetwork: Identifiable, Equatable {
 }
 
 final class RemoteSensorStore {
-    private let defaults: UserDefaults
-    private let key = AppSettingsKey.remoteSensors.rawValue
+    private let store: PreferencesJSON<[RemoteSensor]>
 
     init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
+        store = PreferencesJSON(.remoteSensors, defaults: defaults)
     }
 
-    func sensors() -> [RemoteSensor] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        return (try? JSONDecoder().decode([RemoteSensor].self, from: data)) ?? []
-    }
+    func sensors() -> [RemoteSensor] { store.load() ?? [] }
 
-    func save(_ sensors: [RemoteSensor]) {
-        guard let data = try? JSONEncoder().encode(sensors) else { return }
-        defaults.set(data, forKey: key)
-    }
+    func save(_ sensors: [RemoteSensor]) { store.save(sensors) }
 }

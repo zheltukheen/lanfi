@@ -55,6 +55,60 @@ enum SurveyReportExporter {
         return document.dataRepresentation() ?? Data()
     }
 
+    /// The plan plus an AP-by-AP appendix: which radio wins which part of the
+    /// floor, at what mean level, and how much of the plan it covers.
+    static func makeAPReportPDF(
+        project: SurveyProject, image: NSImage?, networkName: String
+    ) -> Data {
+        let document = PDFDocument()
+        let plan = makePDF(
+            project: project, image: image, networkName: networkName,
+            predictive: !project.accessPoints.isEmpty)
+        appendPages(of: plan, to: document)
+        let page = NSSize(width: 842, height: 595)  // A4 landscape at 72 dpi
+        let appendix = SurveyAPReportView(
+            frame: NSRect(origin: .zero, size: page), project: project,
+            networkName: networkName,
+            summaries: SurveyAPReport.summaries(project: project))
+        if let data = PDFDocument(data: appendix.dataWithPDF(inside: appendix.bounds)) {
+            for index in 0..<data.pageCount {
+                if let page = data.page(at: index) {
+                    document.insert(page, at: document.pageCount)
+                }
+            }
+        }
+        return document.dataRepresentation() ?? Data()
+    }
+
+    /// The plan plus a per-channel appendix: one row per channel the walk used,
+    /// with the points, the average and weakest level and the requirement
+    /// failures. Points without a stored channel are counted in a footnote.
+    static func makeChannelReportPDF(
+        project: SurveyProject, image: NSImage?, networkName: String
+    ) -> Data {
+        let document = PDFDocument()
+        let plan = makePDF(
+            project: project, image: image, networkName: networkName)
+        appendPages(of: plan, to: document)
+        let page = NSSize(width: 842, height: 595)  // A4 landscape at 72 dpi
+        let appendix = SurveyChannelReportView(
+            frame: NSRect(origin: .zero, size: page), project: project,
+            networkName: networkName,
+            summaries: SurveyChannelReport.summaries(project: project),
+            unrecorded: SurveyChannelReport.unrecordedCount(project: project))
+        appendPages(of: appendix.dataWithPDF(inside: appendix.bounds), to: document)
+        return document.dataRepresentation() ?? Data()
+    }
+
+    private static func appendPages(of data: Data, to document: PDFDocument) {
+        guard let source = PDFDocument(data: data) else { return }
+        for index in 0..<source.pageCount {
+            if let page = source.page(at: index) {
+                document.insert(page, at: document.pageCount)
+            }
+        }
+    }
+
     static func makePortfolioPDF(
         projects: [SurveyProject], images: [UUID: NSImage?], networkName: String
     ) -> Data {
@@ -70,6 +124,195 @@ enum SurveyReportExporter {
             }
         }
         return document.dataRepresentation() ?? Data()
+    }
+}
+
+/// The AP-by-AP page: one row per placed radio, ordered by coverage. It prints
+/// the same numbers the plan predicts, so the appendix and the map cannot
+/// disagree about which AP serves an area.
+private final class SurveyAPReportView: NSView {
+    private let project: SurveyProject
+    private let networkName: String
+    private let summaries: [SurveyAPSummary]
+
+    init(
+        frame: NSRect, project: SurveyProject, networkName: String,
+        summaries: [SurveyAPSummary]
+    ) {
+        self.project = project
+        self.networkName = networkName
+        self.summaries = summaries
+        super.init(frame: frame)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.white.setFill()
+        bounds.fill()
+
+        "LanFi Site Survey — AP by AP".draw(
+            at: NSPoint(x: 28, y: bounds.height - 42),
+            withAttributes: [.font: NSFont.boldSystemFont(ofSize: 20), .foregroundColor: NSColor.black])
+        let subtitle =
+            "\(project.reportTitle ?? project.name) · \(networkName) · "
+            + "\(summaries.count) placed APs · threshold \(SurveyHeatLayer.apCountThresholdDbm) dBm"
+        subtitle.draw(
+            at: NSPoint(x: 28, y: bounds.height - 62),
+            withAttributes: [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.darkGray])
+
+        if summaries.isEmpty {
+            "Place an access point to see its coverage share.".draw(
+                at: NSPoint(x: 28, y: bounds.height - 110),
+                withAttributes: [
+                    .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.gray,
+                ])
+            return
+        }
+
+        let headerY = bounds.height - 100
+        let columns: [(String, CGFloat)] = [
+            ("Access point", 28), ("Band", 250), ("Channel", 330), ("Tx power", 410),
+            ("Coverage", 520), ("Average", 640),
+        ]
+        let headerAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.boldSystemFont(ofSize: 9), .foregroundColor: NSColor.darkGray,
+        ]
+        for (title, x) in columns {
+            title.draw(at: NSPoint(x: x, y: headerY), withAttributes: headerAttributes)
+        }
+        NSColor.lightGray.setStroke()
+        let rule = NSBezierPath()
+        rule.move(to: NSPoint(x: 28, y: headerY - 6))
+        rule.line(to: NSPoint(x: bounds.width - 28, y: headerY - 6))
+        rule.lineWidth = 0.5
+        rule.stroke()
+
+        let rowAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.black,
+        ]
+        let maxRows = 16
+        for (index, summary) in summaries.prefix(maxRows).enumerated() {
+            let y = headerY - 24 - CGFloat(index) * 20
+            let values = [
+                summary.name, summary.band, "\(summary.channel)", summary.txPowerText,
+                summary.coverageText, summary.averageText,
+            ]
+            for ((_, x), value) in zip(columns, values) {
+                value.draw(at: NSPoint(x: x, y: y), withAttributes: rowAttributes)
+            }
+        }
+        if summaries.count > maxRows {
+            "… and \(summaries.count - maxRows) more".draw(
+                at: NSPoint(x: 28, y: headerY - 24 - CGFloat(maxRows) * 20),
+                withAttributes: rowAttributes)
+        }
+
+        let note =
+            "Coverage is the share of the plan where this AP is the strongest radio at or above "
+            + "the threshold. Average is the mean predicted level in those cells."
+        note.draw(
+            at: NSPoint(x: 28, y: 40),
+            withAttributes: [.font: NSFont.systemFont(ofSize: 8), .foregroundColor: NSColor.darkGray])
+    }
+}
+
+/// The per-channel page: one row per channel the walk used. It answers which
+/// channel the building should prefer with measured points, not with a per-band
+/// average that mixes a quiet 36 with a busy 149.
+private final class SurveyChannelReportView: NSView {
+    private let project: SurveyProject
+    private let networkName: String
+    private let summaries: [SurveyChannelSummary]
+    private let unrecorded: Int
+
+    init(
+        frame: NSRect, project: SurveyProject, networkName: String,
+        summaries: [SurveyChannelSummary], unrecorded: Int
+    ) {
+        self.project = project
+        self.networkName = networkName
+        self.summaries = summaries
+        self.unrecorded = unrecorded
+        super.init(frame: frame)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.white.setFill()
+        bounds.fill()
+
+        "LanFi Site Survey — Channels".draw(
+            at: NSPoint(x: 28, y: bounds.height - 42),
+            withAttributes: [.font: NSFont.boldSystemFont(ofSize: 20), .foregroundColor: NSColor.black])
+        let subtitle =
+            "\(project.reportTitle ?? project.name) · \(networkName) · "
+            + "\(summaries.count) channels · \(project.samples.count) points"
+        subtitle.draw(
+            at: NSPoint(x: 28, y: bounds.height - 62),
+            withAttributes: [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.darkGray])
+
+        if summaries.isEmpty {
+            "Record survey points with a channel to compare them.".draw(
+                at: NSPoint(x: 28, y: bounds.height - 110),
+                withAttributes: [
+                    .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.gray,
+                ])
+            return
+        }
+
+        let headerY = bounds.height - 100
+        let columns: [(String, CGFloat)] = [
+            ("Channel", 28), ("Band", 150), ("Points", 250), ("Average", 340),
+            ("Weakest", 450), ("Failing", 560), ("Load", 660),
+        ]
+        let headerAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.boldSystemFont(ofSize: 9), .foregroundColor: NSColor.darkGray,
+        ]
+        for (title, x) in columns {
+            title.draw(at: NSPoint(x: x, y: headerY), withAttributes: headerAttributes)
+        }
+        NSColor.lightGray.setStroke()
+        let rule = NSBezierPath()
+        rule.move(to: NSPoint(x: 28, y: headerY - 6))
+        rule.line(to: NSPoint(x: bounds.width - 28, y: headerY - 6))
+        rule.lineWidth = 0.5
+        rule.stroke()
+
+        let rowAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.black,
+        ]
+        let maxRows = 16
+        for (index, summary) in summaries.prefix(maxRows).enumerated() {
+            let y = headerY - 24 - CGFloat(index) * 20
+            let values = [
+                "\(summary.channel)", summary.bandTitle, "\(summary.sampleCount)",
+                summary.averageRSSI.map { "\($0) dBm" } ?? "—",
+                summary.weakestRSSI.map { "\($0) dBm" } ?? "—",
+                "\(summary.failingCount)",
+                summary.averageUtilization.map { "\($0) %" } ?? "—",
+            ]
+            for ((_, x), value) in zip(columns, values) {
+                value.draw(at: NSPoint(x: x, y: y), withAttributes: rowAttributes)
+            }
+        }
+        if summaries.count > maxRows {
+            "… and \(summaries.count - maxRows) more".draw(
+                at: NSPoint(x: 28, y: headerY - 24 - CGFloat(maxRows) * 20),
+                withAttributes: rowAttributes)
+        }
+
+        var note =
+            "Average and weakest are the measured serving level per channel. Failing counts points "
+            + "outside the survey requirement. Load is the estimated airtime taken by other radios "
+            + "on the channel."
+        if unrecorded > 0 {
+            note += " Points without a stored channel: \(unrecorded)."
+        }
+        note.draw(
+            at: NSPoint(x: 28, y: 40),
+            withAttributes: [.font: NSFont.systemFont(ofSize: 8), .foregroundColor: NSColor.darkGray])
     }
 }
 
@@ -164,8 +407,14 @@ private final class SurveyReportView: NSView {
             let validation = SurveyValidator.evaluate(
                 samples: samples, requirement: project.requirement)
         {
-            let line =
+            var line =
                 "Requirement: \(project.requirement.summary) — \(validation.reportLine)"
+            let zones = SurveyZoneReport.passingCount(project: project)
+            if zones.total > 0 {
+                // One number for the floor is not enough for a handover: a floor
+                // can pass overall while one named area fails.
+                line += " · zones \(zones.passing)/\(zones.total) pass"
+            }
             line.draw(
                 at: NSPoint(x: 28, y: 66),
                 withAttributes: [

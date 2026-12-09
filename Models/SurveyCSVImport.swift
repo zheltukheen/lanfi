@@ -75,7 +75,12 @@ enum SurveyCSVImport {
                     responsiveness: value("responsiveness").flatMap(Double.init),
                     jitterMilliseconds: value("jitterMilliseconds").flatMap(Double.init),
                     txRateMbps: value("txRateMbps").flatMap(Double.init),
-                    neighborCount: value("neighborCount").flatMap(Int.init)))
+                    neighborCount: value("neighborCount").flatMap(Int.init),
+                    secondarySignalDbm: value("secondarySignalDbm").flatMap(Int.init),
+                    lossPercent: value("lossPercent").flatMap(Double.init),
+                    channel: value("channel").flatMap(Int.init),
+                    coChannelNeighbors: value("coChannelNeighbors").flatMap(Int.init),
+                    channelUtilization: value("channelUtilization").flatMap(Int.init)))
         }
         return samples
     }

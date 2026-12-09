@@ -162,6 +162,42 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(decoded.menuBar, AppSettings.MenuBarMeterSettings())
     }
 
+    /// A screen may write a settings key directly (an `@AppStorage` toggle, a
+    /// key written before this store existed). The next save from General
+    /// Settings must keep that value instead of writing the older model back.
+    func testDirectKeyWritesSurviveASave() {
+        let store = AppSettingsStore(defaults: defaults)
+        var settings = store.settings
+        settings.highContrast = true
+
+        defaults.set(false, forKey: AppSettingsKey.scanOnLaunch.rawValue)
+        defaults.set(false, forKey: AppSettingsKey.toolbarSearch.rawValue)
+        defaults.set(10.0, forKey: AppSettingsKey.refreshInterval.rawValue)
+        defaults.set(false, forKey: AppSettingsKey.hideEmptyGraphs.rawValue)
+        defaults.set("latency", forKey: AppSettingsKey.menuBarMetric.rawValue)
+        defaults.set("bytes", forKey: AppSettingsKey.menuBarUnit.rawValue)
+        defaults.set("dark", forKey: AppSettingsKey.appearance.rawValue)
+        defaults.set(24.0, forKey: AppSettingsKey.rowDensity.rawValue)
+
+        store.save(settings)
+
+        let saved = store.settings
+        XCTAssertFalse(saved.scanOnLaunch)
+        XCTAssertFalse(saved.toolbarSearch)
+        XCTAssertEqual(saved.refreshInterval, 10)
+        XCTAssertFalse(saved.hideEmptyGraphs)
+        XCTAssertEqual(saved.menuBar.metric, .latency)
+        XCTAssertEqual(saved.menuBar.unit, .bytes)
+        XCTAssertEqual(saved.appearance, .dark)
+        XCTAssertEqual(saved.rowDensity, 24)
+        XCTAssertTrue(saved.highContrast)
+
+        // The keys themselves keep the direct value too, so @AppStorage readers
+        // stay live after the save.
+        XCTAssertEqual(defaults.object(forKey: AppSettingsKey.scanOnLaunch.rawValue) as? Bool, false)
+        XCTAssertEqual(defaults.double(forKey: AppSettingsKey.rowDensity.rawValue), 24)
+    }
+
     func testNormalizeClampsUnsupportedValues() {
         var settings = AppSettings()
         settings.rowDensity = 99

@@ -13,17 +13,9 @@ struct ScanSession: Codable, Identifiable, Equatable {
 
 final class SessionStore {
     private let directory: URL
-    private let encoder: JSONEncoder
-    private let decoder: JSONDecoder
 
     init(directory: URL? = nil) {
         self.directory = LanFiPaths.support(subdirectory: "Sessions", override: directory)
-
-        encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .millisecondsSince1970
-        decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .millisecondsSince1970
     }
 
     func save(name: String, networks: [NetworkModel], annotations: [String: NetworkAnnotation]) throws -> ScanSession {
@@ -34,8 +26,7 @@ final class SessionStore {
             networks: networks,
             annotations: annotations
         )
-        let data = try encoder.encode(session)
-        try data.write(to: fileURL(for: session), options: .atomic)
+        try file(at: fileURL(for: session)).write(session)
         return session
     }
 
@@ -49,10 +40,7 @@ final class SessionStore {
         return
             urls
             .filter { $0.pathExtension == "json" }
-            .compactMap { url in
-                guard let data = try? Data(contentsOf: url) else { return nil }
-                return try? decoder.decode(ScanSession.self, from: data)
-            }
+            .compactMap { file(at: $0).decode(ScanSession.self) }
             .sorted {
                 if $0.createdAt != $1.createdAt { return $0.createdAt > $1.createdAt }
                 return $0.id.uuidString > $1.id.uuidString
@@ -66,5 +54,9 @@ final class SessionStore {
 
     private func fileURL(for session: ScanSession) -> URL {
         directory.appendingPathComponent("\(session.id.uuidString).json")
+    }
+
+    private func file(at url: URL) -> LocalJSONFile<ScanSession> {
+        LocalJSONFile(url: url, dates: .millisecondsSince1970, pretty: true)
     }
 }

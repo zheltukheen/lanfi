@@ -14,4 +14,22 @@ final class Iperf3HistoryTests: XCTestCase {
         let loaded = try store.load()
         XCTAssertEqual(loaded, [measurement])
     }
+
+    func testMissingFileIsAnEmptyHistory() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("iperf3-history-\(UUID().uuidString).json")
+        let store = Iperf3HistoryStore(fileURL: url)
+        XCTAssertEqual(try store.load(), [])
+    }
+
+    /// A damaged history must reach the caller as an error, not as an empty
+    /// list that a later save would overwrite.
+    func testMalformedFileThrows() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("iperf3-history-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("not json".utf8).write(to: url)
+        let store = Iperf3HistoryStore(fileURL: url)
+        XCTAssertThrowsError(try store.load())
+    }
 }

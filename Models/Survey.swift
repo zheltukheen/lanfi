@@ -40,6 +40,23 @@ struct SurveySample: Codable, Identifiable, Equatable {
     var txRateMbps: Double? = nil
     /// Other BSSIDs the scan heard at or above -70 dBm at this point.
     var neighborCount: Int? = nil
+    /// The strongest other BSSID heard at this point — NetSpot's secondary
+    /// signal level. Nil when the scan saw only the serving radio.
+    var secondarySignalDbm: Int? = nil
+    /// Packet loss from the five gateway pings taken with the measure action.
+    /// Nil for points recorded without a measurement.
+    var lossPercent: Double? = nil
+    /// The channel the serving radio used at this point, so a report can group
+    /// points per channel. Nil for walks recorded before it was stored.
+    var channel: Int? = nil
+    /// Other BSSIDs the scan heard on that same channel, at or above the
+    /// co-channel threshold. That overlap, not the raw level, is what makes a
+    /// strong signal slow. Nil for walks recorded before it was stored.
+    var coChannelNeighbors: Int? = nil
+    /// Estimated airtime load on the serving channel at this point, in percent,
+    /// from the neighbours the scan heard there. Nil for walks recorded before
+    /// it was stored, and when the channel was unknown.
+    var channelUtilization: Int? = nil
 }
 
 struct SurveyPoint: Codable, Equatable {
@@ -150,6 +167,8 @@ struct SurveyProject: Codable, Identifiable, Equatable {
     var accessPoints: [SurveyAccessPoint]
     /// No-coverage regions. Optional in the initializer so old projects decode.
     var cutouts: [SurveyCutout] = []
+    /// Named areas of this floor, for the per-zone verdict.
+    var zones: [SurveyZone] = []
     var floorLevel: Int
     var floorHeightMeters: Double
     var planWidthMeters: Double?
@@ -162,6 +181,10 @@ struct SurveyProject: Codable, Identifiable, Equatable {
     /// dB. Optional: older files, and floors nobody set, fall back to the
     /// multi-floor view's own value.
     var slabAttenuationDb: Double? = nil
+    /// The named slab material, so the UI shows "Concrete" instead of a bare
+    /// number. Optional: a custom dB value, and every file written before
+    /// materials existed, leaves it nil.
+    var slabMaterial: SurveySlabMaterial? = nil
     var reportTitle: String?
     var clientName: String?
     var reportNotes: String?
@@ -194,8 +217,9 @@ struct SurveyProject: Codable, Identifiable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, imageFileName, samples, walls, obstacles, accessPoints, cutouts, floorLevel,
-            floorHeightMeters, planWidthMeters, planHeightMeters, gpsTrack, slabAttenuationDb
+        case id, name, imageFileName, samples, walls, obstacles, accessPoints, cutouts, zones,
+            floorLevel, floorHeightMeters, planWidthMeters, planHeightMeters, gpsTrack,
+            slabAttenuationDb, slabMaterial
         case reportTitle, clientName, reportNotes, requirement, updatedAt
     }
 
@@ -208,12 +232,14 @@ struct SurveyProject: Codable, Identifiable, Equatable {
         obstacles: [SurveyObstacle] = [],
         accessPoints: [SurveyAccessPoint] = [],
         cutouts: [SurveyCutout] = [],
+        zones: [SurveyZone] = [],
         floorLevel: Int = 0,
         floorHeightMeters: Double = 3.0,
         planWidthMeters: Double? = nil,
         planHeightMeters: Double? = nil,
         gpsTrack: [GeoPoint]? = nil,
         slabAttenuationDb: Double? = nil,
+        slabMaterial: SurveySlabMaterial? = nil,
         reportTitle: String? = nil,
         clientName: String? = nil,
         reportNotes: String? = nil,
@@ -228,12 +254,14 @@ struct SurveyProject: Codable, Identifiable, Equatable {
         self.obstacles = obstacles
         self.accessPoints = accessPoints
         self.cutouts = cutouts
+        self.zones = zones
         self.floorLevel = floorLevel
         self.floorHeightMeters = floorHeightMeters
         self.planWidthMeters = planWidthMeters
         self.planHeightMeters = planHeightMeters
         self.gpsTrack = gpsTrack
         self.slabAttenuationDb = slabAttenuationDb
+        self.slabMaterial = slabMaterial
         self.reportTitle = reportTitle
         self.clientName = clientName
         self.reportNotes = reportNotes
@@ -251,12 +279,14 @@ struct SurveyProject: Codable, Identifiable, Equatable {
         obstacles = try container.decodeIfPresent([SurveyObstacle].self, forKey: .obstacles) ?? []
         accessPoints = try container.decodeIfPresent([SurveyAccessPoint].self, forKey: .accessPoints) ?? []
         cutouts = try container.decodeIfPresent([SurveyCutout].self, forKey: .cutouts) ?? []
+        zones = try container.decodeIfPresent([SurveyZone].self, forKey: .zones) ?? []
         floorLevel = try container.decodeIfPresent(Int.self, forKey: .floorLevel) ?? 0
         floorHeightMeters = try container.decodeIfPresent(Double.self, forKey: .floorHeightMeters) ?? 3.0
         planWidthMeters = try container.decodeIfPresent(Double.self, forKey: .planWidthMeters)
         planHeightMeters = try container.decodeIfPresent(Double.self, forKey: .planHeightMeters)
         gpsTrack = try container.decodeIfPresent([GeoPoint].self, forKey: .gpsTrack)
         slabAttenuationDb = try container.decodeIfPresent(Double.self, forKey: .slabAttenuationDb)
+        slabMaterial = try container.decodeIfPresent(SurveySlabMaterial.self, forKey: .slabMaterial)
         reportTitle = try container.decodeIfPresent(String.self, forKey: .reportTitle)
         clientName = try container.decodeIfPresent(String.self, forKey: .clientName)
         reportNotes = try container.decodeIfPresent(String.self, forKey: .reportNotes)
@@ -278,8 +308,6 @@ final class SurveyStore {
     }
 
     func projects() -> [SurveyProject] {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .millisecondsSince1970
         let enumerator = FileManager.default.enumerator(
             at: directory,
             includingPropertiesForKeys: [.isRegularFileKey],
@@ -288,8 +316,7 @@ final class SurveyStore {
         var projects: [SurveyProject] = []
         while let url = enumerator?.nextObject() as? URL {
             guard url.lastPathComponent == "survey.json",
-                let data = try? Data(contentsOf: url),
-                let project = try? decoder.decode(SurveyProject.self, from: data)
+                let project = file(at: url).decode(SurveyProject.self)
             else { continue }
             projects.append(project)
         }
@@ -297,12 +324,7 @@ final class SurveyStore {
     }
 
     func save(_ project: SurveyProject, imageData: Data?) {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .millisecondsSince1970
-        guard let data = try? encoder.encode(project) else { return }
-        try? FileManager.default.createDirectory(at: projectDirectory(project), withIntermediateDirectories: true)
-        try? data.write(to: projectDirectory(project).appendingPathComponent("survey.json"), options: .atomic)
+        file(at: projectDirectory(project).appendingPathComponent("survey.json")).save(project)
         if let imageData, let name = project.imageFileName {
             try? imageData.write(to: projectDirectory(project).appendingPathComponent(name), options: .atomic)
         }
@@ -315,5 +337,9 @@ final class SurveyStore {
 
     private func projectDirectory(_ project: SurveyProject) -> URL {
         directory.appendingPathComponent(project.id.uuidString, isDirectory: true)
+    }
+
+    private func file(at url: URL) -> LocalJSONFile<SurveyProject> {
+        LocalJSONFile(url: url, dates: .millisecondsSince1970, pretty: true)
     }
 }

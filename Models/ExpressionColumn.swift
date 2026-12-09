@@ -38,17 +38,12 @@ enum ExpressionEvaluator {
 }
 
 final class ExpressionColumnStore {
-    private let defaults: UserDefaults
-    private let key = AppSettingsKey.expressionColumns.rawValue
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
-
-    func load() -> [ExpressionColumn] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        return (try? JSONDecoder().decode([ExpressionColumn].self, from: data)) ?? []
+    private let store: PreferencesJSON<[ExpressionColumn]>
+    init(defaults: UserDefaults = .standard) {
+        store = PreferencesJSON(.expressionColumns, defaults: defaults)
     }
 
-    func save(_ columns: [ExpressionColumn]) {
-        guard let data = try? JSONEncoder().encode(columns) else { return }
-        defaults.set(data, forKey: key)
-    }
+    func load() -> [ExpressionColumn] { store.load() ?? [] }
+
+    func save(_ columns: [ExpressionColumn]) { store.save(columns) }
 }

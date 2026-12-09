@@ -12,6 +12,7 @@ enum SurveyToolMode: String, CaseIterable, Identifiable, Sendable {
     case wall
     case room
     case cutout
+    case zone
     case predictive
     case calibrate
 
@@ -24,6 +25,7 @@ enum SurveyToolMode: String, CaseIterable, Identifiable, Sendable {
         case .wall: return String(localized: "Draw wall")
         case .room: return String(localized: "Draw room")
         case .cutout: return String(localized: "No-coverage area")
+        case .zone: return String(localized: "Draw zone")
         case .predictive: return String(localized: "Predictive AP")
         case .calibrate: return String(localized: "Calibrate scale")
         }
@@ -37,6 +39,7 @@ enum SurveyToolMode: String, CaseIterable, Identifiable, Sendable {
         case .wall: return String(localized: "Wall")
         case .room: return String(localized: "Room")
         case .cutout: return String(localized: "Cutout")
+        case .zone: return String(localized: "Zone")
         case .predictive: return String(localized: "AP")
         case .calibrate: return String(localized: "Scale")
         }
@@ -49,6 +52,7 @@ enum SurveyToolMode: String, CaseIterable, Identifiable, Sendable {
         case .wall: return "pencil.tip"
         case .room: return "rectangle.dashed"
         case .cutout: return "rectangle.slash"
+        case .zone: return "square.dashed"
         case .predictive: return "antenna.radiowaves.left.and.right"
         case .calibrate: return "ruler"
         }
@@ -70,6 +74,7 @@ enum SurveyToolMode: String, CaseIterable, Identifiable, Sendable {
         case .walk: return .green
         case .wall, .room: return .orange
         case .cutout: return .purple
+        case .zone: return .accent
         case .predictive: return .purple
         case .calibrate: return .cyan
         }
@@ -93,6 +98,9 @@ enum SurveyToolMode: String, CaseIterable, Identifiable, Sendable {
                 localized:
                     "Click the corners of an area with no coverage (outside the building, a shaft), then Finish Cutout."
             )
+        case .zone:
+            return String(
+                localized: "Click the zone corners, then choose Finish Zone from Structure.")
         case .predictive:
             return String(
                 localized:
@@ -110,6 +118,7 @@ enum SurveyToolMode: String, CaseIterable, Identifiable, Sendable {
         case .wall: return String(localized: "Wall mode: click two points to draw a wall.")
         case .room: return String(localized: "Room mode: click vertices, then Finish Room.")
         case .cutout: return String(localized: "Cutout mode: click vertices, then Finish Cutout.")
+        case .zone: return String(localized: "Zone mode: click vertices, then Finish Zone.")
         case .predictive: return String(localized: "Predictive mode: click the plan to place an AP.")
         case .calibrate: return String(localized: "Calibration: click two points and enter the real distance.")
         }
@@ -117,7 +126,7 @@ enum SurveyToolMode: String, CaseIterable, Identifiable, Sendable {
 
     /// Modes that draw on the plan need a crosshair rather than an arrow.
     var isDrawing: Bool {
-        self == .wall || self == .room || self == .cutout || self == .predictive
+        self == .wall || self == .room || self == .cutout || self == .zone || self == .predictive
             || self == .calibrate || self == .walk
     }
 }

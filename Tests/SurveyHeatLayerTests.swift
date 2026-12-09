@@ -8,7 +8,7 @@ final class SurveyHeatLayerTests: XCTestCase {
         band: WiFiBand? = nil, downloadMbps: Double? = nil, latency: Double? = nil,
         generation: WiFiStandard? = nil, upload: Double? = nil,
         responsiveness: Double? = nil, jitter: Double? = nil, txRate: Double? = nil,
-        neighbors: Int? = nil
+        neighbors: Int? = nil, secondary: Int? = nil, loss: Double? = nil
     ) -> SurveySample {
         SurveySample(
             id: UUID(), x: x, y: y, rssi: rssi, ssid: "Lab", bssid: "AA:00:00:00:00:01",
@@ -16,7 +16,8 @@ final class SurveyHeatLayerTests: XCTestCase {
             latencyMilliseconds: latency, band: band, noiseDbm: noise,
             generation: generation, uploadMbps: upload,
             responsiveness: responsiveness, jitterMilliseconds: jitter,
-            txRateMbps: txRate, neighborCount: neighbors)
+            txRateMbps: txRate, neighborCount: neighbors, secondarySignalDbm: secondary,
+            lossPercent: loss)
     }
 
     func testMeasuredValuesComeFromThePoint() {
@@ -49,6 +50,37 @@ final class SurveyHeatLayerTests: XCTestCase {
         XCTAssertEqual(SurveyHeatLayer.bandIndex(forAccessPointBand: "5GHz"), 2)
         XCTAssertEqual(SurveyHeatLayer.bandIndex(forAccessPointBand: "6GHz"), 3)
         XCTAssertEqual(SurveyHeatLayer.bandIndex(forAccessPointBand: "nonsense"), 0)
+    }
+
+    /// NetSpot's secondary signal level: the second radio, measured at the
+    /// point, with the same dBm semantics as the serving level.
+    func testSecondarySignalIsAMeasuredLevel() {
+        let point = sample(x: 0.5, y: 0.5, rssi: -58, secondary: -71)
+        XCTAssertEqual(SurveyHeatLayer.measuredValue(point, layer: .secondarySignal), -71)
+        XCTAssertEqual(SurveyHeatLayer.secondarySignal.unit, "dBm")
+        XCTAssertEqual(SurveyHeatLayer.secondarySignal.reading(-71), "-71 dBm")
+        XCTAssertTrue(SurveyHeatLayer.secondarySignal.higherIsBetter)
+        XCTAssertTrue(SurveyHeatLayer.secondarySignal.clampsToDbmRange)
+        XCTAssertFalse(SurveyHeatLayer.secondarySignal.appliesWallLoss)
+        XCTAssertFalse(SurveyHeatLayer.secondarySignal.isCategorical)
+
+        let alone = sample(x: 0.5, y: 0.5, rssi: -58)
+        XCTAssertNil(SurveyHeatLayer.measuredValue(alone, layer: .secondarySignal))
+    }
+
+    /// Packet loss is the active measurement NetSpot paints next to jitter:
+    /// lower is better, in percent, and absent when the point was not measured.
+    func testPacketLossReversesTheRampAndUsesPercent() {
+        let point = sample(x: 0.5, y: 0.5, rssi: -58, loss: 20)
+        XCTAssertEqual(SurveyHeatLayer.measuredValue(point, layer: .packetLoss), 20)
+        XCTAssertEqual(SurveyHeatLayer.packetLoss.unit, "%")
+        XCTAssertEqual(SurveyHeatLayer.packetLoss.reading(20), "20 %")
+        XCTAssertFalse(SurveyHeatLayer.packetLoss.higherIsBetter)
+        XCTAssertFalse(SurveyHeatLayer.packetLoss.isCategorical)
+        XCTAssertFalse(SurveyHeatLayer.packetLoss.appliesWallLoss)
+
+        let unmeasured = sample(x: 0.5, y: 0.5, rssi: -58)
+        XCTAssertNil(SurveyHeatLayer.measuredValue(unmeasured, layer: .packetLoss))
     }
 
     func testPointWithoutANoiseFloorHasNoSnr() {
@@ -207,12 +239,35 @@ final class SurveyHeatLayerTests: XCTestCase {
     func testRampDirectionPerLayer() {
         for layer in SurveyHeatLayer.allCases {
             switch layer {
-            case .noise, .latency, .issues, .jitter, .neighbors:
+            case .noise, .latency, .issues, .jitter, .neighbors, .packetLoss, .coChannel:
                 XCTAssertFalse(layer.higherIsBetter, "\(layer) must reverse the ramp")
             default:
                 XCTAssertTrue(layer.higherIsBetter, "\(layer) reads high as good")
             }
         }
+    }
+
+    /// Co-channel is a count at a point: it needs a measured walk, it reads the
+    /// point's own number, and it never applies wall loss.
+    func testCoChannelLayerReadsThePointCount() {
+        var sample = SurveySample(
+            id: UUID(), x: 0.5, y: 0.5, rssi: -50, ssid: "Lab", bssid: "AA:00:00:00:00:01",
+            recordedAt: Date())
+        XCTAssertNil(SurveyHeatLayer.measuredValue(sample, layer: .coChannel))
+        sample.coChannelNeighbors = 3
+        XCTAssertEqual(SurveyHeatLayer.measuredValue(sample, layer: .coChannel), 3)
+        XCTAssertEqual(SurveyHeatLayer.coChannel.reading(3), "3")
+        XCTAssertFalse(SurveyHeatLayer.coChannel.appliesWallLoss)
+        XCTAssertEqual(SurveyHeatLayer.coChannel.fixedScale?.upper, 4)
+
+        let context = SurveyHeatContext(
+            isPredictive: false, samples: [sample], accessPointCount: 0,
+            requirement: .off, hasThroughputCurve: false)
+        XCTAssertEqual(SurveyHeatLayer.coChannel.availability(in: context), .available)
+        let predictive = SurveyHeatContext(
+            isPredictive: true, samples: [sample], accessPointCount: 1,
+            requirement: .off, hasThroughputCurve: false)
+        XCTAssertEqual(SurveyHeatLayer.coChannel.availability(in: predictive), .measuredModeOnly)
     }
 
     func testWallLossOnlyWhereTheModelAppliesIt() {
