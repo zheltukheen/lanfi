@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.13.0 — 2026-12-09
+## 5.13.1 — 2026-12-09
 
 ### Added
 
@@ -47,6 +47,13 @@
 - User-default stores now share one helper (`PreferencesJSON`) and one folder
   resolver (`LanFiDirectory`) instead of repeating the read/save code. Keys and
   file locations are unchanged.
+
+### Fixed
+
+- The zone detail line matched a `Bool?` with bare `true`/`false` cases. The
+  Xcode 16.4 toolchain on the release runner rejected that as
+  "switch must be exhaustive", which failed the 5.13.0 release build; the
+  cases are now written as `.some(...)` and `.none`.
 
 ### Tests
 

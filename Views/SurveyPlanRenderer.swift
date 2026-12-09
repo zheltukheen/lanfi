@@ -216,7 +216,7 @@ struct SurveyPlanRenderer {
                 path, with: .color(AppPalette.info.opacity(0.75)),
                 style: StrokeStyle(lineWidth: 1.2, dash: [6, 3]))
             context.draw(
-                Text(zone.name).font(.system(size: 10, weight: .semibold)).foregroundColor(
+                Text(zone.name).font(Theme.Typography.sectionLabel).foregroundColor(
                     AppPalette.info),
                 at: centroid)
         }

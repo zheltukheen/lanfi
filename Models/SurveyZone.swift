@@ -71,11 +71,11 @@ struct SurveyZoneSummary: Equatable, Identifiable, Sendable {
             String(format: "%.0f m²", areaSquareMeters),
         ]
         switch isPassing {
-        case true: parts.append(String(localized: "Pass"))
-        case false:
+        case .some(true): parts.append(String(localized: "Pass"))
+        case .some(false):
             parts.append(
                 String(format: String(localized: "%lld failing"), failingCount))
-        case nil: break
+        case .none: break
         }
         return parts.joined(separator: " · ")
     }
