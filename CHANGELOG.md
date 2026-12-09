@@ -1,5 +1,60 @@
 # Changelog
 
+## 5.13.0 — 2026-12-09
+
+### Added
+
+- **Zones.** A floor can now hold named areas (`SurveyZone`), drawn with the
+  Zone tool and named when the outline is finished. Each zone reports the
+  points inside it, the average and weakest level, its area in square metres
+  and its own requirement verdict, so a floor that passes overall can still
+  name the area that fails. The PDF verdict line prints "zones n/m pass".
+  Zones carry no attenuation, because walls and rooms already own that.
+- **Slab materials.** The multi-floor sheet names the material of each floor's
+  slab instead of offering bare numbers: Drywall 3, Wood 6, Concrete 15 and
+  Metal deck 25 dB, plus Custom for a hand-typed loss. The project stores the
+  name and the loss, and a floor saved before materials existed still shows a
+  name when its number matches a preset.
+- **Channels report.** Every survey point now stores the channel the serving
+  radio used, and Report ▸ Channels writes a plan page plus one appendix page:
+  channel, band, points, average and weakest level, estimated load and
+  failures. A per-band average hides a busy 5 GHz channel, so this page answers
+  which channel a building should prefer with measured points. Points from
+  older walks have no channel and are counted in a footnote.
+- **AP by AP report.** A new plan PDF export attributes every cell of a
+  40 × 40 grid to the strongest radio at or above −70 dBm and lists each placed
+  AP with its band, channel, tx power, the share of the plan it wins and the
+  mean level there. An AP that wins nothing keeps a row with zero coverage,
+  because a missing row would hide a misplaced radio.
+- **Three more heatmap layers.** Secondary signal stores the strongest other
+  BSSID heard at a point, so the radio a client could roam to is visible
+  without spoiling the serving level. Packet loss reuses the five gateway pings
+  the measure action already runs. Co-channel counts the other BSSIDs heard on
+  the serving radio's own channel at or above −82 dBm and reverses the ramp,
+  because overlap is bad.
+- **Channel load per point.** Each point stores an estimated airtime load on
+  its channel (percent). macOS exposes no airtime counter, so
+  `SurveyChannelUtilization` models it: every neighbour heard on that channel
+  adds a share that grows with its level, up to 25 % at −70 dBm, and the sum is
+  capped at 100 %. It is written to the CSV and averaged into the Channels
+  report, so a clean channel and a crowded one with the same RSSI no longer
+  read alike.
+
+### Changed
+
+- Survey point export and import keep the new fields at the end of the CSV,
+  so a file made by an older version still imports by column name.
+- User-default stores now share one helper (`PreferencesJSON`) and one folder
+  resolver (`LanFiDirectory`) instead of repeating the read/save code. Keys and
+  file locations are unchanged.
+
+### Tests
+
+- New suites: `SurveyZoneTests`, `SurveySlabMaterialTests`,
+  `SurveyChannelReportTests`, `SurveyChannelUtilizationTests`,
+  `SurveyAPReportTests`, `PreferencesJSONTests` and `LanFiDirectoryTests`; the
+  heatmap and CSV suites cover the new layers and columns.
+
 ## 5.12.0 — 2026-12-08
 
 ### Added
