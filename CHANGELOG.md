@@ -1,5 +1,238 @@
 # Changelog
 
+## 5.14.0 — 2026-12-12
+
+### Added
+
+- **Broadcast TWT is decoded and shown as a schedule.** The TWT element now
+  gives each broadcast schedule its ID, wake interval, minimum wake duration,
+  recommendation (including Restricted TWT) and persistence. TWT Required from
+  HE Operation is a separate fact. A beacon cannot show individual agreements,
+  so the detail line says they are negotiated per client instead of implying
+  who wakes when. `TWTSchedule` is a pure `LanFiCore` type with tests.
+- **BSS color is audited against the real scan.** Insights has a "BSS color"
+  card. It lists one colour announced by several BSSIDs on one channel as a
+  suspect collision, and an AP that publishes BSS Color Disabled as a state.
+  Colour 0, disabled colours, colours on different channels and networks with
+  no HE Operation are quiet. The card says a repeated colour is not
+  interference and only the APs can confirm a collision.
+- **The BSS colour flags were swapped.** Bit 6 of BSS Color Information is
+  Partial BSS Color and bit 7 is BSS Color Disabled. The decoder treated bit 6
+  as "disabled", so every AP with partial colour looked switched off.
+  `HEOperationInfo` now exposes both flags, the colour and TWT Required.
+- **Two element names were wrong.** Extension 39 is the Spatial Reuse
+  Parameter Set; extension 55 is Multiple BSSID Configuration and was decoded
+  as spatial reuse. The BSS Color Change Announcement (extension 42) now shows
+  its countdown and the new colour.
+- **Capabilities and operation are separate in the Protocols view.** A new
+  "Channel operation" block states the width the BSS uses now, decoded from
+  the HT, VHT, HE and EHT operation elements, and names the element it came
+  from. "Radio capabilities" keeps what the radio says it can do. The width
+  follows 802.11ac Table 10-19: a VHT width of 0 means "use the HT width", and
+  the HT width bit plus the secondary channel offset decide 20 or 40 MHz. A
+  missing layer stays unknown, and a legacy BSS without an HT operation
+  element reads as 20 MHz. 320 MHz is decoded from EHT Operation, and 80+80 is
+  kept as two segments instead of one wider channel. `ChannelWidthAudit` is a
+  pure `LanFiCore` type with eleven tests.
+- **Width contradictions are reported, not hidden.** Only a real conflict
+  between two operation elements warns: an HT width bit of 40 MHz with no
+  secondary channel, a secondary channel with a 20 MHz-only width bit, VHT
+  wider than the HT width, a reserved VHT or EHT value, 320 MHz on a 2.4 or
+  5 GHz channel or without channel center segment 1, HT or VHT elements on a
+  6 GHz beacon, and 6 GHz Operation Information on the wrong band. A VHT width
+  of 0, or EHT without its operation information, is normal inheritance and
+  stays quiet.
+- **The 6 GHz Operation Information field is read from the right bits.** The
+  HE Operation decoder looked at bits 10, 11 and 13 of the parameters, which
+  belong to other fields. The standard places VHT Operation Information
+  Present at bit 14, Co-Hosted BSS at bit 15 and the 6 GHz Operation
+  Information Present bit at bit 17, so real beacons now decode their 6 GHz
+  width and power mode. A test pins the old bit 13 to "not 6 GHz".
+- **Missing translations added.** Picker labels for intervals (5/15/30/60
+  minutes, 2 minutes, 5 seconds), one survey hint, and the WPA3 v4.0
+  protocol facts (mixed security, per-device credentials, post-quantum,
+  RSN override) now have entries in all seven locales. The fact detail
+  text in the Protocols view is localized as well.
+- **Diagnostic check text is localized.** The detail and recommendation
+  lines in the Internet check now use the string catalogue, with entries
+  in all seven locales, so no English lines remain in other languages.
+- **Protocol facts are fully localized.** The remaining Protocol Analyzer
+  values and details (authentication mode, PMF, generation notes, DFS and
+  puncturing text, and the noise-floor line in diagnostics) now have
+  entries in all seven locales.
+- **Scan health, network issues and channel advice are localized.** The
+  scan banner messages, Inspector issue titles and details, channel
+  recommendation rationale and advisor reasons now use the string
+  catalogue in all seven locales.
+- **Information element audit is honest.** The protocol view now says
+  "Decoded N of M elements" for the beacon it actually read. Elements with no
+  decoder are listed as a coverage gap, not as a fault, because the standard
+  tells a receiver to ignore elements it does not know. Only conflicting
+  copies of a single-slot element (SSID, DS, RSN, HT/VHT Operation) show a
+  warning; repeated vendor elements stay normal.
+- **A cut element chain is reported.** The parser used to stop silently when
+  an element's declared length ran past the frame body. It now records the
+  element ID and the leftover byte count, and tests cover a truncated frame,
+  a trailing byte, and a clean frame.
+- **The internet check now names the failing layer.** The run times DNS, TCP,
+  TLS and time to first byte per phase, feeds them with the link and ping
+  numbers into the path diagnoser, and shows a "Where the problem is" card.
+  A slow server no longer reads as a bad Wi-Fi link, and an unmeasured phase
+  leaves its layer unchecked instead of passing by default. Two tests cover
+  the server-only case and the missing-timings case.
+- **Spanish and Japanese now have Info.plist permission text.** These two
+  languages shipped without `InfoPlist.strings`, so the location and local
+  network prompts stayed in English for them.
+- **Protocol coverage no longer compares every AP with every AP.** The
+  coverage summary groups networks by band once, so a large scan stops doing
+  the whole overlap work again for each row.
+- **The spectrum block says "unknown" instead of "good" when nothing was
+  measured**, and the utilisation fact now uses the measured thresholds:
+  above 50 % is a warning, above 70 % is critical.
+- **Survey CSV import accepts spreadsheet-style integers.** A value such as
+  `-74.0` or `55,0` keeps its integer part, while a real fraction is still
+  rejected. The derived `snr` and `failedRequirement` columns stay output
+  only, and a test proves an edited verdict cannot override measured values.
+- **Channel load is no longer counted twice.** A network's own BSS Load
+  already includes the neighbours' airtime and non-Wi-Fi energy on the channel,
+  so the analyser now uses the larger of the reported utilisation and the
+  neighbour estimate instead of adding them. A clean network next to a weak
+  neighbour no longer reads as congested, and the "Congested channel" issue
+  fires on real busy air. Two tests cover the rule.
+- **MTR loss counting stays honest.** A round that reaches the target early
+  sends nothing past that TTL, so those hops keep their sent count. The
+  existing `testShortPathDoesNotCountUnprobedHops` was right; a change that
+  counted them was reverted, and the comment now says why.
+- **HTTP phase timing for the path test.** `HTTPTimingProbe` measures name
+  lookup, TCP connect, TLS handshake and time to first byte from
+  `URLSessionTaskMetrics`. Each sample uses a fresh ephemeral session, a random
+  query value and `reloadIgnoringLocalCacheData`, so the numbers come from the
+  network and not from a warm socket. Reused connections, local cache entries
+  and missing end dates are reported as "not measured" instead of zero, and a
+  proxy connection is visible in the protocol field.
+- **The local network prompt now covers the path test.** The
+  `NSLocalNetworkUsageDescription` text and its de, fr, ru and zh-Hans
+  translations say that LanFi checks the router for the path test, because a
+  gateway probe is a local network operation on macOS 15+.
+- **A release disk image from one command.** `scripts/package.sh` stages the
+  universal bundle with an Applications link, builds a compressed read-only
+  image, verifies it, and writes a SHA-256 next to it. It uses
+  `diskutil image create from` on macOS 27, where `hdiutil create` is
+  deprecated, and falls back to `hdiutil` on older systems. The image is
+  ad-hoc signed because notarization needs a paid Developer ID; the README and
+  the script say so.
+- **A layered "Wi-Fi or provider" verdict.** `PathDiagnoser` walks one test
+  in packet order: link, router, provider, name lookup, secure handshake,
+  server. It blames the first layer that fails, not the layer with the worst
+  number, and an unmeasured layer stays nil instead of reading as a pass. The
+  rules follow Apple's roaming and SNR targets, the ISP rule that real loss
+  starts at one hop and continues, and the usual DNS, handshake and first-byte
+  cutoffs. `PathDiagnosisTests` covers each branch. No screen calls it yet: the
+  next step is the sampler that fills `PathSignals` from gateway latency,
+  upstream pings and URLSession task metrics.
+- **Repeater and mesh evidence from the scan.** Insights now has a
+  "Repeaters and mesh" card. Five rules read beacon data: a vendor repeater
+  suffix with the parent name on air (strong), a hidden 5/6 GHz radio of the
+  same vendor with high channel load and no stations (moderate), one busy radio
+  next to idle siblings (moderate), 802.11r on one radio but not another (weak),
+  and one BSSID on two channels (weak). Each row states its confidence and what
+  the data cannot prove. No rule prints "mesh detected". `MeshScanner` is pure
+  and covered by `MeshEvidenceTests`; the card was not opened in a running app.
+- **One colour role per status enum.** Reliability grade, monitor event,
+  capture severity, device risk, visibility advice, roaming verdict,
+  diagnostic status and insight tone now expose `color` instead of a private
+  switch in each view. The roles live in `Views/DesignRoles.swift`, so the
+  model files stay free of the palette and the test target still builds.
+- **Free-first roadmap.** `docs/ROADMAP_FREE_2026-12.md` records the market
+  review, the position, and the items that are already shipped.
+- **Functional fixes from the audit.** 2.4 GHz RF overview now uses the
+  correct 2412 MHz centre for channel 1 (was 2407). Channel advisor now
+  compares the same channel width instead of a 20 MHz current against an
+  80 MHz candidate. Legacy WPA security is detected when `security` is
+  exactly "WPA". The IPv4 check no longer prints IPv6 text. Monitor peer
+  RSSI no longer mixes channels on a roam, and trim no longer forgets the
+  connected link. HAR CSV writes a numeric status and pins its decimal
+  point to a POSIX locale. Survey CSV import accepts comma decimals.
+- **Design audit: title fonts and band/severity colours are roles now.**
+  Title text styles and text-style system fonts no longer appear in screens:
+  new `Theme.Typography` roles (`pageTitle`, `leadingGlyph`,
+  `leadingGlyphLarge`, `codeCaption`, `codeCaptionSmall`, `cidrValue`)
+  replace 32 hand-picked sites, and three new lint tests keep it so. The
+  band colour switches copied in Insights and Protocols now use the one
+  palette role `AppPalette.band(_:)`, and the two severity colour switches
+  use the new shared `IssueSeverity.color`.
+- **Congestion scoring fixes.** The interference load now reports the
+  clamped value used for the score, utilization above 100% is clamped
+  before scoring, and three Russian code comments in NetworkModel are
+  now in English.
+- **VoiceOver audio graph for the floor-plan heatmap.** The plan is drawn in
+  `Canvas`, so the heat layer was inaudible before. The descriptor sweeps one
+  value per horizontal band of the plan, top to bottom: the average reading
+  for numeric layers, the most common value for Band and PHY mode. Bands
+  with no measurement stay gaps, never zeros.
+- **VoiceOver audio graph for the GPS network map.** The map reads one point
+  per pin. Latitude runs on one axis and longitude on the other, so the pitch
+  follows the position of each network. The map value is now a localized
+  format string.
+- **VoiceOver audio graphs for the inspector history charts.** The
+  signal/noise/SNR chart and the channel utilization chart read one series
+  per metric. Missing noise or SNR samples stay gaps, never zeros. The
+  menu-bar sparkline stays decorative: the label already gives the metric.
+- **VoiceOver audio graphs for the iperf3 chart, the throughput curve, and
+  the monitor signal history.** The iperf3 throughput chart reads one point
+  per interval. The throughput-versus-RSSI card reads one point per bucket.
+  The monitor history reads at most 200 evenly spaced samples. The monitor
+  chart value is now a localized format string.
+- **VoiceOver audio graphs for the survey band comparison and the 3D-view
+  floor strip.** Each band panel now reads its weakest point, its average,
+  and its strongest point as a short three-point series. Each floor-diff
+  chip now reads its measured and predicted averages, with a missing value
+  as a gap instead of a zero. The chip label is now a localized format
+  string.
+- **VoiceOver audio graph for the all-band RF overview.** Each band panel
+  now carries an accessibility chart descriptor: one point per channel
+  showing the strongest network on that channel, ordered by frequency.
+  The pitch follows the signal strength, and each point speaks its network
+  name, channel, and signal. The panel summary is now a localized format
+  string.
+- **VoiceOver audio graph for the band spectrum.** The main spectrum chart
+  now carries an accessibility chart descriptor: one point per channel
+  showing the strongest network on that channel, ordered by frequency.
+  The pitch follows the signal strength, and each point speaks its network
+  name, channel, and signal.
+- **VoiceOver audio graph for the hardware spectrum trace.** The spectrum
+  chart now carries an accessibility chart descriptor: the live sweep across
+  frequency, plus the max-hold trace when it is on the same grid. The point
+  list reads at most 200 evenly spaced samples, so a dense sweep stays
+  short while the pitch still follows the trace.
+- **Network Monitor route change log.** Re-reading the routing table now
+  records what changed since the last read: a route added, removed, or
+  repointed to a new gateway or interface is one line under the table,
+  newest first, capped at 50 entries. The first read only sets the baseline,
+  and an empty read never clears the log.
+- **VoiceOver audio graph for the uptime latency chart.** The Uptime latency
+  chart now carries an accessibility chart descriptor like the other toolkit
+  charts, so VoiceOver reads the plotted latencies by time. Up checks are one
+  continuous series; down checks are a separate marker series, not a zero.
+- **VoiceOver audio graphs for the toolkit charts.** The Ping round-trip
+  chart, the MTR hop chart and the Route Monitor heatmap now carry an
+  accessibility chart descriptor like the signal-history and occupancy
+  charts already had, so VoiceOver reads the plotted values instead of one
+  static label. Lost probes and unanswered hops are gaps, not zeros, and the
+  heatmap's spoken value names the worst hop's window average and loss.
+- **Channel load heatmap layer.** The per-point airtime estimate that already
+  fed the CSV and the Channels report is now a survey layer. It is measured
+  only, interpolates without wall loss, reads lower as better and prints its
+  value in percent, so a clean level on a crowded channel no longer paints as
+  green.
+
+### Fixed
+
+- `NativePingTests.testUnresolvableHostDoesNotHang` no longer asks a DNS
+  resolver for a `.invalid` name. The old fixture could hang the full test
+  suite on a Mac with a slow or absent resolver; the test now uses a name the
+  resolver rejects immediately.
+
 ## 5.13.1 — 2026-12-09
 
 ### Added

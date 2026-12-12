@@ -66,4 +66,23 @@ final class Iperf3Tests: XCTestCase {
                 host: "example.com", port: 5201, durationSeconds: 10, direction: .bidirectional
             ).contains("--bidir"))
     }
+
+    func testAccessibilityPointsCarryIntervalEndsAndRates() throws {
+        let json = """
+            {"intervals": [
+              {"sum": {"start": 0, "end": 1, "bits_per_second": 100000000}},
+              {"sum": {"start": 1, "end": 2, "bits_per_second": 120000000}}
+            ], "end": {}}
+            """
+        let report = try Iperf3Parser.parse(
+            Data(json.utf8), host: "h", port: 5201, direction: .download)
+        XCTAssertEqual(report.accessibilityPoints.map(\.seconds), [1, 2])
+        XCTAssertEqual(report.accessibilityPoints.map(\.mbps), [100, 120])
+    }
+
+    func testAccessibilityPointsAreEmptyWithoutIntervals() throws {
+        let report = try Iperf3Parser.parse(
+            Data(#"{"intervals": [], "end": {}}"#.utf8), host: "h", port: 5201, direction: .upload)
+        XCTAssertTrue(report.accessibilityPoints.isEmpty)
+    }
 }

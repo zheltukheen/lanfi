@@ -216,7 +216,7 @@ struct RoamingTestToolView: View {
                     ForEach(assessment.verdicts) { verdict in
                         HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(systemName: icon(for: verdict.kind))
-                                .foregroundColor(tint(for: verdict.kind))
+                                .foregroundColor(verdict.kind.color)
                             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(verdict.title).font(.caption.bold())
                                 Text(verdict.detail)
@@ -364,14 +364,6 @@ struct RoamingTestToolView: View {
         case .sticky: return "pin.slash"
         case .bandSteering: return "arrow.left.arrow.right"
         case .weak: return "exclamationmark.triangle"
-        }
-    }
-
-    private func tint(for kind: RoamingVerdict.Kind) -> Color {
-        switch kind {
-        case .sticky: return AppPalette.danger
-        case .bandSteering: return AppPalette.info
-        case .weak: return AppPalette.warning
         }
     }
 

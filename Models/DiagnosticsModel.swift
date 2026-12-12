@@ -74,6 +74,8 @@ struct DiagnosticsReport: Identifiable, Equatable, Codable {
     let finishedAt: Date
     let snapshot: LinkSnapshot
     let checks: [DiagnosticCheck]
+    /// The ordered path verdict. Older stored history has no value here.
+    var pathDiagnosis: PathDiagnosis? = nil
 
     var overall: DiagnosticStatus {
         if checks.contains(where: { $0.status == .fail }) { return .fail }

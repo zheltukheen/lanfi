@@ -86,9 +86,12 @@ public struct SixGHzOperationInfo: Equatable, Sendable {
         guard data.count >= 6 else { return nil }
         let parameters =
             UInt32(data[0]) | (UInt32(data[1]) << 8) | (UInt32(data[2]) << 16)
-        let hasVHTOperation = (parameters & (1 << 10)) != 0
-        let hasCoHostedBSS = (parameters & (1 << 11)) != 0
-        let hasSixGHz = (parameters & (1 << 13)) != 0
+        // HE Operation Parameters, 802.11ax: B14 is VHT Operation Information
+        // Present, B15 is Co-Hosted BSS, and the 6 GHz Operation Information
+        // Present bit is B1 of the third octet (B17 of the field).
+        let hasVHTOperation = (parameters & (1 << 14)) != 0
+        let hasCoHostedBSS = (parameters & (1 << 15)) != 0
+        let hasSixGHz = (parameters & (1 << 17)) != 0
         guard hasSixGHz else { return nil }
 
         // HE Operation Parameters (3) + BSS Color Info (1) + Basic HE-MCS (2).

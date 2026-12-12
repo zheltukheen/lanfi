@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 import AppKit
 import Combine
@@ -490,10 +491,18 @@ struct HardwareSpectrumView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
+            .accessibilityChartDescriptor(
+                HardwareSpectrumDescriptor(
+                    sweep: sweep,
+                    maxHold: controller.maxHoldSweep.flatMap {
+                        $0.isSameGrid(as: sweep) ? $0 : nil
+                    })
+            )
             .accessibilityLabel("Hardware spectrum trace")
             .accessibilityValue(
                 String(
-                    format: "%.3f to %.3f MHz, %d points, peak %.1f dBm",
+                    format:
+                        String(localized: "%.3f to %.3f MHz, %lld points, peak %.1f dBm"),
                     sweep.startMHz, sweep.endMHz, sweep.pointCount,
                     sweep.peak()?.dbm ?? 0
                 )
@@ -622,5 +631,52 @@ struct HardwareSpectrumView: View {
             guard response == .OK, let url = panel.url else { return }
             try? SpectrumCSVExporter.csv(sweep).write(to: url, atomically: true, encoding: .utf8)
         }
+    }
+}
+
+/// VoiceOver audio graph for the spectrum trace: the live sweep as a
+/// continuous series across frequency, plus the max-hold trace when it is on
+/// the same grid. Points are the sweep's evenly spaced accessibility points,
+/// so a dense sweep stays a short list and the pitch still follows the trace.
+private struct HardwareSpectrumDescriptor: AXChartDescriptorRepresentable {
+    let sweep: SpectrumSweep
+    let maxHold: SpectrumSweep?
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "dBm",
+            range: (maxHold?.amplitudes.min() ?? sweep.amplitudes.min() ?? -110)...(max(
+                sweep.amplitudes.max() ?? -20, maxHold?.amplitudes.max() ?? -20)),
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) dBm" }
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: "Frequency",
+            range: sweep.startMHz...max(sweep.endMHz, sweep.startMHz + 0.001),
+            gridlinePositions: []
+        ) { value in String(format: "%.1f MHz", value) }
+        func series(name: String, source: SpectrumSweep) -> AXDataSeriesDescriptor {
+            AXDataSeriesDescriptor(
+                name: name,
+                isContinuous: true,
+                dataPoints: source.accessibilityPoints().map { point in
+                    AXDataPoint(
+                        x: point.mhz,
+                        y: point.dbm,
+                        label: String(format: "%.1f MHz, %.1f dBm", point.mhz, point.dbm))
+                })
+        }
+        var allSeries = [series(name: sweep.source, source: sweep)]
+        if let maxHold {
+            allSeries.append(series(name: "Max hold", source: maxHold))
+        }
+        return AXChartDescriptor(
+            title: "Hardware spectrum trace",
+            summary: String(
+                format: String(localized: "%.3f to %.3f MHz, %lld points, peak %.1f dBm"),
+                sweep.startMHz, sweep.endMHz, sweep.pointCount, sweep.peak()?.dbm ?? 0),
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: allSeries)
     }
 }

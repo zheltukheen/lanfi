@@ -43,7 +43,7 @@ struct WiFiCallingToolView: View {
 
     private var pageHeader: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-            Text("Wi-Fi Calling").font(.title2.bold())
+            Text("Wi-Fi Calling").font(Theme.Typography.pageTitle)
             Text(
                 "Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested."
             )

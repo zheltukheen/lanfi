@@ -156,6 +156,23 @@ struct MonitorSample: Codable, Identifiable, Equatable, Sendable {
         utilization = network.channelUtilization
         security = network.security
     }
+
+    init(
+        id: UUID = UUID(), at: Date, bssid: String, ssid: String, rssi: Int,
+        snr: Int? = nil, channel: Int, band: String, utilization: Int? = nil,
+        security: String
+    ) {
+        self.id = id
+        self.at = at
+        self.bssid = bssid
+        self.ssid = ssid
+        self.rssi = rssi
+        self.snr = snr
+        self.channel = channel
+        self.band = band
+        self.utilization = utilization
+        self.security = security
+    }
 }
 
 struct MonitorEvent: Codable, Identifiable, Equatable, Sendable {
@@ -223,7 +240,7 @@ struct MonitorPeer: Codable, Identifiable, Equatable, Sendable {
     }
 
     init(network: NetworkModel, at: Date) {
-        id = network.id
+        id = network.bssid.isEmpty ? network.id : network.bssid
         bssid = network.bssid
         ssid = network.displaySSID
         band = network.band.label
@@ -237,10 +254,13 @@ struct MonitorPeer: Codable, Identifiable, Equatable, Sendable {
     }
 
     mutating func observe(_ network: NetworkModel, at: Date) {
+        // Only aggregate RSSI and refresh metadata that does not change the
+        // identity of the link. The channel and band belong to the link the
+        // peer represents, so a roam keeps them stable instead of mixing them.
         ssid = network.displaySSID
-        band = network.band.label
-        channel = network.channel
         security = network.security
+        if channel == 0 { channel = network.channel }
+        if band.isEmpty { band = network.band.label }
         rssiMin = min(rssiMin, network.signal)
         rssiMax = max(rssiMax, network.signal)
         rssiSum += network.signal
@@ -419,7 +439,6 @@ struct MonitorSnapshot: Codable, Equatable {
         }
         if let lastSampleAt, lastSampleAt < cutoff {
             self.lastSampleAt = nil
-            state = nil
         }
     }
 
@@ -430,6 +449,20 @@ struct MonitorSnapshot: Codable, Equatable {
             MonitorEvent(at: at, kind: kind, bssid: bssid, ssid: ssid, detail: detail))
         if events.count > 500 {
             events.removeFirst(events.count - 500)
+        }
+    }
+}
+
+extension Array where Element == MonitorSample {
+    /// At most `limit` evenly spaced samples for the VoiceOver audio graph,
+    /// always including the first and the last. A long monitor history
+    /// stays a short list while the pitch still follows the signal.
+    func accessibilityPoints(limit: Int = 200) -> [MonitorSample] {
+        guard !isEmpty, limit > 0 else { return [] }
+        if count <= limit { return self }
+        let step = Double(count - 1) / Double(limit - 1)
+        return (0..<limit).map { slot in
+            self[Swift.min(count - 1, Int((Double(slot) * step).rounded()))]
         }
     }
 }

@@ -245,4 +245,35 @@ final class SurveyHeatmapTests: XCTestCase {
                 x: 2.0, y: 2.0, samples: [point], planWidthMeters: 10,
                 planHeightMeters: 10), 0, accuracy: 0.0001)
     }
+
+    func testAccessibilityPointsAverageBandsAndSkipEmptyOnes() {
+        // 4 rows x 2 columns; the second row band is empty and must stay a gap.
+        let grid = SurveyHeatGrid(
+            columns: 2, rows: 4,
+            cells: [-40, -60, nil, nil, -50, -70, -90, nil])
+        let points = grid.accessibilityPoints(layer: .signal, limit: 4)
+        XCTAssertEqual(points.count, 3)
+        for (point, expected) in zip(points.map(\.position), [0.125, 0.625, 0.875]) {
+            XCTAssertEqual(point, expected, accuracy: 0.0001)
+        }
+        for (point, expected) in zip(points.map(\.value), [-50.0, -60.0, -90.0]) {
+            XCTAssertEqual(point, expected, accuracy: 0.0001)
+        }
+    }
+
+    func testAccessibilityPointsTakeTheModalValueForCategoricalLayers() {
+        let grid = SurveyHeatGrid(
+            columns: 3, rows: 1, cells: [2, 2, 3])
+        let points = grid.accessibilityPoints(layer: .band, limit: 1)
+        XCTAssertEqual(points.count, 1)
+        XCTAssertEqual(points.first?.value ?? 0, 2, accuracy: 0.0001)
+    }
+
+    func testAccessibilityPointsRespectTheLimit() {
+        let grid = SurveyHeatGrid(
+            columns: 1, rows: 100,
+            cells: Array(repeating: -50, count: 100))
+        XCTAssertEqual(grid.accessibilityPoints(layer: .signal).count, 20)
+        XCTAssertEqual(grid.accessibilityPoints(layer: .signal, limit: 5).count, 5)
+    }
 }

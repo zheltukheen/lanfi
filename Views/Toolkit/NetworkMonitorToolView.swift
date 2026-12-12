@@ -8,6 +8,7 @@ struct NetworkMonitorToolView: View {
         ProcessInfo.processInfo.arguments.contains("--routes") ? .routes : .overview
     @State private var routes: [NetworkRoute] = []
     @State private var routesLoaded = false
+    @State private var routeChangeLog = RouteTableChangeLog()
     @State private var isLoadingRoutes = false
     @State private var routesError: String?
 
@@ -68,6 +69,9 @@ struct NetworkMonitorToolView: View {
                 if !routes.isEmpty {
                     summary
                     routesTable
+                    if !routeChangeLog.entries.isEmpty {
+                        routeChangesCard
+                    }
                 } else if !isLoadingRoutes {
                     ToolkitEmptyState(
                         icon: "arrow.triangle.branch",
@@ -209,12 +213,59 @@ struct NetworkMonitorToolView: View {
         }
     }
 
+    private var routeChangesCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Route changes")
+                    Spacer()
+                    Text(String(format: String(localized: "%lld changes"), routeChangeLog.entries.count))
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+                ForEach(routeChangeLog.entries) { change in
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                        Image(systemName: routeChangeIcon(change.kind))
+                            .font(.caption2)
+                            .foregroundColor(routeChangeColor(change.kind))
+                            .frame(width: DesignToken.Layout.rowIconSlot)
+                        Text(verbatim: change.summary)
+                            .font(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: DesignToken.Spacing.small)
+                        Text(change.at.formatted(date: .omitted, time: .shortened))
+                            .font(.caption2.monospacedDigit())
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func routeChangeIcon(_ kind: RouteTableChange.Kind) -> String {
+        switch kind {
+        case .added: return "plus.circle.fill"
+        case .removed: return "minus.circle.fill"
+        case .changed: return "arrow.right.circle.fill"
+        }
+    }
+
+    private func routeChangeColor(_ kind: RouteTableChange.Kind) -> Color {
+        switch kind {
+        case .added: return AppPalette.ok
+        case .removed: return AppPalette.danger
+        case .changed: return AppPalette.warning
+        }
+    }
+
     private func loadRoutes() async {
         guard !isLoadingRoutes else { return }
         isLoadingRoutes = true
         routesError = nil
         do {
-            routes = try await RouteTableReader().read()
+            let read = try await RouteTableReader().read()
+            routes = read
+            routeChangeLog.observe(read, at: Date())
             routesLoaded = true
         } catch {
             routesError = error.localizedDescription

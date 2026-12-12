@@ -142,8 +142,8 @@ struct QualityInspectorSection: View {
                         )
                         .foregroundColor(issue.severity == .critical ? AppPalette.danger : AppPalette.warning)
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                            Text(issue.title).font(.caption.bold())
-                            Text(issue.detail).font(.caption2).foregroundColor(.secondary)
+                            Text(LocalizedStringKey(issue.title)).font(.caption.bold())
+                            Text(LocalizedStringKey(issue.detail)).font(.caption2).foregroundColor(.secondary)
                         }
                     }
                 }
@@ -185,7 +185,7 @@ struct ChannelAdviceSection: View {
                     Label("Keep current channel", systemImage: "checkmark.circle.fill")
                         .font(.caption.bold()).foregroundColor(AppPalette.ok)
                 }
-                Text(advice.reason).font(.caption2).foregroundColor(.secondary)
+                Text(LocalizedStringKey(advice.reason)).font(.caption2).foregroundColor(.secondary)
                 if let model = advice.routerModel {
                     Text("Router model: \(model)").font(.caption2).monospaced().textSelection(.enabled)
                 }
@@ -215,7 +215,7 @@ struct SignalBadge: View {
     var body: some View {
         VStack {
             Text(label)
-                .font(.title3).bold()
+                .font(Theme.Typography.heading)
                 .foregroundColor(color)
             if !unit.isEmpty {
                 Text(unit)

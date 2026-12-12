@@ -47,10 +47,10 @@ struct FirstRunView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             HStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "wifi")
-                    .font(.title2)
+                    .font(Theme.Typography.leadingGlyphLarge)
                     .foregroundColor(AppPalette.info)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                    Text("Welcome to LanFi").font(.title2.bold())
+                    Text("Welcome to LanFi").font(Theme.Typography.pageTitle)
                     Text("A native Wi-Fi analyzer for this Mac")
                         .font(.callout)
                         .foregroundColor(.secondary)

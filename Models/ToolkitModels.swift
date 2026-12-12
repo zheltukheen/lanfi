@@ -47,6 +47,17 @@ struct PingStatistics: Equatable, Sendable {
 
     var rttValues: [Double] { samples.compactMap(\.rttMilliseconds) }
 
+    /// The points the round-trip chart draws, in probe order with lost probes
+    /// left out. The chart's VoiceOver descriptor reads the same list, so a
+    /// timed-out probe is silent in the audio graph instead of reading as
+    /// zero milliseconds.
+    var roundTripAccessibilityPoints: [(sequence: Int, rttMilliseconds: Double)] {
+        samples.compactMap { sample in
+            guard let rtt = sample.rttMilliseconds else { return nil }
+            return (sequence: sample.sequence, rttMilliseconds: rtt)
+        }
+    }
+
     var minMilliseconds: Double? { rttValues.min() }
     var maxMilliseconds: Double? { rttValues.max() }
 

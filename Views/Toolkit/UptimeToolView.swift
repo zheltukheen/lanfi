@@ -1,3 +1,4 @@
+import Accessibility
 import Charts
 import SwiftUI
 
@@ -351,6 +352,16 @@ struct UptimeToolView: View {
                     .chartXAxis { chartAxis }
                     .chartYAxis { chartAxis }
                     .chartYAxisLabel("ms", position: .leading)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityChartDescriptor(
+                        UptimeLatencyDescriptor(checks: checks, targetName: target.name)
+                    )
+                    .accessibilityLabel("Latency")
+                    .accessibilityValue(
+                        String(
+                            format: String(localized: "%lld checks, %lld down"),
+                            checks.count, checks.filter { !$0.isUp }.count)
+                    )
                     .frame(height: 190)
                 }
             }
@@ -570,5 +581,67 @@ private struct UptimeAddTargetView: View {
             }
         }
         .appSheet(width: DesignToken.Layout.sheetWidthCompact, minHeight: 300)
+    }
+}
+
+/// VoiceOver audio graph for the uptime latency chart: one continuous series
+/// for the latencies of up checks and one discrete series for the down
+/// checks, so an outage is audible as a marker instead of a zero latency.
+private struct UptimeLatencyDescriptor: AXChartDescriptorRepresentable {
+    let checks: [UptimeCheck]
+    let targetName: String
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = checks.latencyChartPoints
+        let peak = max(1, points.compactMap(\.latencyMilliseconds).max() ?? 1)
+        let start = points.first?.at ?? Date()
+        let end = points.last?.at ?? start
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: "Time",
+            range: start
+                .timeIntervalSinceReferenceDate...max(
+                    end.timeIntervalSinceReferenceDate, start.timeIntervalSinceReferenceDate + 1),
+            gridlinePositions: []
+        ) { value in
+            TimeFormat.clock.string(from: Date(timeIntervalSinceReferenceDate: value))
+        }
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "Latency",
+            range: 0...peak,
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) milliseconds" }
+        let latencyPoints = points.compactMap { point -> AXDataPoint? in
+            guard let latency = point.latencyMilliseconds else { return nil }
+            return AXDataPoint(
+                x: point.at.timeIntervalSinceReferenceDate,
+                y: latency,
+                label:
+                    "\(TimeFormat.clock.string(from: point.at)), \(Int(latency.rounded())) milliseconds"
+            )
+        }
+        let downPoints = points.filter { !$0.isUp }.map { point in
+            AXDataPoint(
+                x: point.at.timeIntervalSinceReferenceDate,
+                y: 0,
+                label: "\(TimeFormat.clock.string(from: point.at)), down")
+        }
+        return AXChartDescriptor(
+            title: "Latency",
+            summary: String(
+                format: String(localized: "%lld checks, %lld down"),
+                checks.count, downPoints.count),
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: targetName,
+                    isContinuous: true,
+                    dataPoints: latencyPoints),
+                AXDataSeriesDescriptor(
+                    name: "Down",
+                    isContinuous: false,
+                    dataPoints: downPoints),
+            ])
     }
 }

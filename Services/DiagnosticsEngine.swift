@@ -220,17 +220,24 @@ struct NetworkDiagnosticsEngine {
     let snapshotProvider: () -> LinkSnapshot
     let gatewayTimeoutMilliseconds: Int
     let publicHost: String
+    /// Phase timings for the path verdict. Injected so a test never needs the
+    /// network; returning nil simply leaves those layers unchecked.
+    let timingProbe: (URL) async -> HTTPTimings?
 
     init(
         transport: DiagnosticsTransport = SystemDiagnosticsTransport(),
         snapshotProvider: @escaping () -> LinkSnapshot = DiagnosticsSystem.snapshot,
         gatewayTimeoutMilliseconds: Int = 3000,
-        publicHost: String = "1.1.1.1"
+        publicHost: String = "1.1.1.1",
+        timingProbe: @escaping (URL) async -> HTTPTimings? = { url in
+            try? await HTTPTimingProbe.measure(url)
+        }
     ) {
         self.transport = transport
         self.snapshotProvider = snapshotProvider
         self.gatewayTimeoutMilliseconds = gatewayTimeoutMilliseconds
         self.publicHost = publicHost
+        self.timingProbe = timingProbe
     }
 
     func run() async -> DiagnosticsReport {
@@ -251,11 +258,18 @@ struct NetworkDiagnosticsEngine {
             await transport.httpCheck(url: URL(string: "https://captive.apple.com/hotspot-detect.html")!)
         }
         let latencyTask = Task { await transport.ping(host: publicHost, count: 4) }
+        // The same page the HTTP check uses, timed per phase. A failure here
+        // only removes evidence from the path verdict; it never fails the run.
+        let probe = timingProbe
+        let timingTask = Task {
+            await probe(URL(string: "https://captive.apple.com/hotspot-detect.html")!)
+        }
 
         let gateway = await gatewayTask.value
         let dns = await dnsTask.value
         let http = await httpTask.value
         let latency = await latencyTask.value
+        let timings = await timingTask.value
         let elapsed = max(0, Self.monotonicMilliseconds() - startedMilliseconds)
 
         let checks = DiagnosticCheckBuilder.checks(
@@ -268,12 +282,26 @@ struct NetworkDiagnosticsEngine {
             publicHost: publicHost
         )
 
+        // Every number is the measured one, or nil. A phase that did not run
+        // leaves its layer unchecked instead of passing by default.
+        let signals = PathSignals(
+            rssi: snapshot.rssi,
+            snr: snapshot.snr,
+            gatewayMs: gateway?.averageMilliseconds,
+            upstreamMs: latency?.averageMilliseconds,
+            lossPercent: latency?.packetLossPercent,
+            dnsMs: timings?.dns.map { $0 * 1000 },
+            tlsMs: timings?.tlsHandshake.map { $0 * 1000 },
+            firstByteMs: timings?.timeToFirstByte.map { $0 * 1000 }
+        )
+
         return DiagnosticsReport(
             id: UUID().uuidString,
             startedAt: startedAt,
             finishedAt: Date(),
             snapshot: snapshot,
-            checks: checks
+            checks: checks,
+            pathDiagnosis: PathDiagnoser.diagnose(signals)
         )
     }
 

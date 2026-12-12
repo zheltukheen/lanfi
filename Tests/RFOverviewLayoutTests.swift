@@ -2,8 +2,8 @@ import XCTest
 
 final class RFOverviewLayoutTests: XCTestCase {
     func testCenterFrequencyPerBand() {
-        XCTAssertEqual(RFBandGeometry.centerFrequencyMHz(channel: 1, band: .band24), 2407)
-        XCTAssertEqual(RFBandGeometry.centerFrequencyMHz(channel: 6, band: .band24), 2432)
+        XCTAssertEqual(RFBandGeometry.centerFrequencyMHz(channel: 1, band: .band24), 2412)
+        XCTAssertEqual(RFBandGeometry.centerFrequencyMHz(channel: 6, band: .band24), 2437)
         XCTAssertEqual(RFBandGeometry.centerFrequencyMHz(channel: 14, band: .band24), 2484)
         XCTAssertEqual(RFBandGeometry.centerFrequencyMHz(channel: 36, band: .band5), 5180)
         XCTAssertEqual(RFBandGeometry.centerFrequencyMHz(channel: 149, band: .band5), 5745)
@@ -86,7 +86,7 @@ final class RFOverviewLayoutTests: XCTestCase {
 
         let span = try? XCTUnwrap(layout.spans.first)
         XCTAssertEqual(span?.startMHz, RFBandGeometry.domainMHz(for: .band24).lowerBound)
-        XCTAssertEqual(span?.endMHz, 2427)
+        XCTAssertEqual(span?.endMHz, 2432)
     }
 
     func testMarkerFollowsRecommendation() {
@@ -161,6 +161,50 @@ final class RFOverviewLayoutTests: XCTestCase {
 
         XCTAssertEqual(layout.busiestChannel, 6)
         XCTAssertEqual(layout.maxDepth, 3)
+    }
+
+    // MARK: - Accessibility points
+
+    func testAccessibilityPointsKeepTheStrongestPerChannel() {
+        let layout = RFOverviewLayout.build(
+            band: .band5,
+            networks: [
+                makeNetwork(id: "weak", channel: 36, width: 20, signal: -85),
+                makeNetwork(id: "strong", channel: 36, width: 20, signal: -55),
+                makeNetwork(id: "other", channel: 44, width: 20, signal: -70),
+            ],
+            connectedBSSID: nil,
+            recommendation: nil
+        )
+
+        let points = layout.accessibilityPoints
+        XCTAssertEqual(points.map(\.id), ["strong", "other"])
+        XCTAssertEqual(points.map(\.centerMHz), [5180, 5220])
+    }
+
+    func testAccessibilityPointsOrderByFrequency() {
+        let layout = RFOverviewLayout.build(
+            band: .band5,
+            networks: [
+                makeNetwork(id: "high", channel: 149, width: 20, signal: -50),
+                makeNetwork(id: "low", channel: 36, width: 20, signal: -50),
+            ],
+            connectedBSSID: nil,
+            recommendation: nil
+        )
+
+        XCTAssertEqual(layout.accessibilityPoints.map(\.id), ["low", "high"])
+    }
+
+    func testAccessibilityPointsAreEmptyForAnEmptyBand() {
+        let layout = RFOverviewLayout.build(
+            band: .band24,
+            networks: [makeNetwork(id: "a", band: .band5, channel: 36, width: 20)],
+            connectedBSSID: nil,
+            recommendation: nil
+        )
+
+        XCTAssertTrue(layout.accessibilityPoints.isEmpty)
     }
 
     // MARK: - Helpers

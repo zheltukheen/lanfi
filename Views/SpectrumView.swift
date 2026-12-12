@@ -1,4 +1,5 @@
 import SwiftUI
+import Accessibility
 
 struct SpectrumView: View {
     @ObservedObject var viewModel: AnalyzerViewModel
@@ -99,7 +100,13 @@ struct SpectrumView: View {
                 }
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: networks)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Spectrum, all bands, \(networks.count) networks")
+                .accessibilityChartDescriptor(SpectrumChartDescriptor(networks: networks))
+                .accessibilityLabel(
+                    String(localized: "Spectrum, all bands, %lld networks")
+                )
+                .accessibilityValue(
+                    String(format: String(localized: "Spectrum, all bands, %lld networks"), networks.count)
+                )
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onEnded { value in
@@ -413,5 +420,49 @@ struct SpectrumView: View {
                 < abs(location.x - xPosition(for: $1, plotRect: plotRect))
         }
         viewModel.selectedNetworkId = best?.id
+    }
+}
+
+/// VoiceOver audio graph for the band spectrum: one continuous series across
+/// frequency, one point per channel showing the strongest network on that
+/// channel. The pitch follows the signal strength, and each point speaks
+/// its network name, channel, and signal.
+private struct SpectrumChartDescriptor: AXChartDescriptorRepresentable {
+    let networks: [NetworkModel]
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = networks.channelStrongestPoints
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "dBm",
+            range: -100...(-20),
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) dBm" }
+        let weakest = points.first?.spectrumFrequencyMHz ?? 2400
+        let strongest = points.last?.spectrumFrequencyMHz ?? 2401
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: String(localized: "Frequency"),
+            range: (points.isEmpty ? 2400...2401 : weakest...max(strongest, weakest + 1)),
+            gridlinePositions: []
+        ) { value in String(format: "%.1f MHz", value) }
+        return AXChartDescriptor(
+            title: String(localized: "Spectrum, all bands, %lld networks"),
+            summary: String(
+                format: String(localized: "Spectrum, all bands, %lld networks"),
+                networks.count),
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: String(localized: "Spectrum, all bands, %lld networks"),
+                    isContinuous: true,
+                    dataPoints: points.map { network in
+                        AXDataPoint(
+                            x: network.spectrumFrequencyMHz,
+                            y: Double(max(-100, min(-20, network.signal))),
+                            label: "\(network.displayName), ch \(network.channel), \(network.signal) dBm"
+                        )
+                    })
+            ])
     }
 }

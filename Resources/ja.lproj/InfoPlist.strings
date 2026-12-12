@@ -1,0 +1,3 @@
+"NSLocationUsageDescription" = "LanFiは、macOSがWi‑Fiネットワーク名（SSID）とアクセスポイント識別子（BSSID）を表示するためだけに位置情報を使用します。位置情報がMacの外に出ることはありません。";
+"NSLocationWhenInUseUsageDescription" = "LanFiは、macOSがWi‑Fiネットワーク名（SSID）とアクセスポイント識別子（BSSID）を表示するためだけに位置情報を使用します。位置情報がMacの外に出ることはありません。";
+"NSLocalNetworkUsageDescription" = "LanFiは、経路テスト、LANスキャン、リモートセンサーのためだけに、ルーターの確認とローカルネットワークのスキャンを行います。データがMacの外に出ることはありません。";

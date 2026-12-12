@@ -69,7 +69,7 @@ func bandLegendTitle(_ band: WiFiBand) -> String {
 struct NetworkModel: Identifiable, Equatable, Codable {
     let id: String
 
-    // Основные поля
+    // Core fields
     let bssid: String
     let ssid: String
     let band: WiFiBand
@@ -84,7 +84,7 @@ struct NetworkModel: Identifiable, Equatable, Codable {
     let noise: Int?
     let snr: Int?
 
-    // Частично доступные данные
+    // Optional fields
     let basicRates: [Double]?
     let minBasicRate: Double?
     let maxBasicRate: Double?
@@ -111,7 +111,7 @@ struct NetworkModel: Identifiable, Equatable, Codable {
     let ratesEstimated: Bool
     let informationElements: [InformationElement]
 
-    // Временные метрики
+    // Runtime metrics
     let count: Int
     let firstSeen: Date?
     let lastSeen: Date?

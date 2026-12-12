@@ -10,7 +10,7 @@ enum ChannelAdvisor {
         )
         guard !candidates.isEmpty else { return nil }
 
-        let current = candidates.first { $0.channel == network.channel }
+        let current = candidates.first { $0.channel == network.channel && $0.widthMHz == network.channelWidthMHz }
         let currentIsDFS = current?.isDFS ?? false
         let model = network.routerModel
 
@@ -53,13 +53,15 @@ enum ChannelAdvisor {
         let shouldChange = current == nil || improvement >= 10
         let reason: String
         if !shouldChange {
-            reason = "Current channel is already the best available for this router and band."
+            reason = String(localized: "Current channel is already the best available for this router and band.")
         } else if currentIsDFS {
-            reason = "Current DFS channel is busy; recommended a less loaded supported channel."
+            reason = String(localized: "Current DFS channel is busy; recommended a less loaded supported channel.")
         } else if recommended.isDFS {
-            reason = "Only DFS channels are less loaded; confirm the router/region allows DFS."
+            reason = String(localized: "Only DFS channels are less loaded; confirm the router/region allows DFS.")
         } else {
-            reason = "Less loaded channel for \(network.band.label); DFS candidates were avoided."
+            reason = String(
+                format: String(localized: "Less loaded channel for %@; DFS candidates were avoided."),
+                network.band.label)
         }
         return ChannelAdvice(
             currentChannel: network.channel,

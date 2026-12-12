@@ -361,7 +361,7 @@ struct KnownNetworksToolView: View {
         ToolkitCard {
             HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
                 Image(systemName: "qrcode")
-                    .font(.title3)
+                    .font(Theme.Typography.leadingGlyph)
                     .foregroundColor(.accentColor)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text("Guest QR code").font(.callout.weight(.semibold))

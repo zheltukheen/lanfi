@@ -99,7 +99,7 @@ struct StatCard: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
             Text(value)
-                .font(.title2.bold())
+                .font(Theme.Typography.pageTitle)
                 .foregroundColor(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -141,7 +141,7 @@ struct RecommendationCard: View {
 
             HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.micro) {
                 Text("Ch \(recommendation.channel)")
-                    .font(.title2.bold())
+                    .font(Theme.Typography.pageTitle)
                 Text("\(recommendation.widthMHz) MHz")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -149,7 +149,7 @@ struct RecommendationCard: View {
 
             ScoreRow(label: "Channel quality", score: recommendation.score, showsValue: false)
 
-            Text(recommendation.rationale)
+            Text(LocalizedStringKey(recommendation.rationale))
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .lineLimit(3)
@@ -214,6 +214,12 @@ struct InsightsView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 scopeBanner
                 summary
+                if !meshFindings.isEmpty {
+                    meshSection
+                }
+                if !colorFindings.isEmpty {
+                    bssColorSection
+                }
                 if showChannelGraphs {
                     channelSection
                 }
@@ -291,6 +297,105 @@ struct InsightsView: View {
         }
     }
 
+    private var meshFindings: [MeshFinding] {
+        MeshScanner.findings(in: viewModel.networks)
+    }
+
+    private var colorFindings: [BssColorFinding] {
+        BssColorAudit.findings(in: viewModel.networks)
+    }
+
+    /// Colours are identities, not measurements. The card repeats that limit so
+    /// a repeated colour is never read as interference.
+    private var bssColorSection: some View {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            Text("BSS color")
+                .font(Theme.Typography.cardTitle)
+            Text("Colors read from the HE Operation element. A repeated color is not interference.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            VStack(spacing: 0) {
+                ForEach(colorFindings.prefix(6)) { finding in
+                    if finding.id != colorFindings.prefix(6).first?.id { Divider() }
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                        Image(systemName: finding.kind == .sameColor ? "paintpalette" : "paintpalette.fill")
+                            .foregroundColor(finding.kind == .sameColor ? AppPalette.warning : .secondary)
+                            .frame(width: DesignToken.Layout.rowIconSlot)
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                            Text(finding.detail)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(finding.bssids.joined(separator: ", "))
+                                .font(Theme.Typography.codeCaption)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                    }
+                    .padding(.vertical, DesignToken.Spacing.tight)
+                }
+            }
+            .padding(.horizontal, DesignToken.Spacing.compact)
+            .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
+        }
+    }
+
+    /// What the scan says about repeaters and mesh nodes. No field proves a
+    /// repeater, so every row states the confidence and what it cannot prove.
+    private var meshSection: some View {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            Text("Repeaters and mesh")
+                .font(Theme.Typography.cardTitle)
+            Text("Read from beacon data only. Each row says how strong the evidence is.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            VStack(spacing: 0) {
+                ForEach(meshFindings.prefix(6)) { finding in
+                    if finding.id != meshFindings.prefix(6).first?.id { Divider() }
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                        Image(systemName: meshIcon(for: finding.kind))
+                            .foregroundColor(meshTint(for: finding.confidence))
+                            .frame(width: DesignToken.Layout.rowIconSlot)
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                            Text(finding.detail)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(finding.bssids.joined(separator: ", "))
+                                .font(Theme.Typography.codeCaption)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        AppBadge(
+                            text: finding.confidence.title,
+                            color: meshTint(for: finding.confidence), style: .pill)
+                    }
+                    .padding(.vertical, DesignToken.Spacing.tight)
+                }
+            }
+            .padding(.horizontal, DesignToken.Spacing.compact)
+            .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
+        }
+    }
+
+    private func meshTint(for confidence: MeshFinding.Confidence) -> Color {
+        switch confidence {
+        case .strong: return AppPalette.warning
+        case .moderate: return AppPalette.info
+        case .weak: return .secondary
+        }
+    }
+
+    private func meshIcon(for kind: MeshFinding.Kind) -> String {
+        switch kind {
+        case .repeaterName: return "arrow.triangle.branch"
+        case .hiddenBackhaul: return "eye.slash"
+        case .loadedBackhaul: return "waveform.path.ecg"
+        case .transitionAsymmetry: return "arrow.left.arrow.right"
+        case .sharedMAC: return "questionmark.diamond"
+        }
+    }
+
     private var channelSection: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             Text("Channel Recommendations")
@@ -334,7 +439,7 @@ struct InsightsView: View {
                         if index > 0 { Divider() }
                         HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(systemName: icon(for: group.severity))
-                                .foregroundColor(color(for: group.severity))
+                                .foregroundColor(group.severity.color)
                                 .frame(width: DesignToken.Layout.rowIconSlot)
                             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 Text(group.title)
@@ -347,10 +452,10 @@ struct InsightsView: View {
                             Spacer()
                             Text("\(group.count)")
                                 .font(.caption2.bold())
-                                .foregroundColor(color(for: group.severity))
+                                .foregroundColor(group.severity.color)
                                 .padding(.horizontal, DesignToken.Spacing.tight)
                                 .padding(.vertical, DesignToken.Spacing.hairline)
-                                .background(color(for: group.severity).opacity(0.12))
+                                .background(group.severity.color.opacity(0.12))
                                 .clipShape(Capsule())
                         }
                         .padding(.vertical, DesignToken.Spacing.tight)
@@ -426,7 +531,7 @@ struct InsightsView: View {
                         x: .value("Channel", item.channel),
                         y: .value("Networks", item.networkCount)
                     )
-                    .foregroundStyle(color(for: item.band))
+                    .foregroundStyle(AppPalette.band(item.band))
                     .cornerRadius(Theme.Radius.badge)
                     .annotation(position: .top) {
                         if item.networkCount > 1 {
@@ -476,22 +581,7 @@ struct InsightsView: View {
         return "Ch \(best.channel)"
     }
 
-    private func color(for band: WiFiBand) -> Color {
-        switch band {
-        case .band24: return AppPalette.warning
-        case .band5: return AppPalette.info
-        case .band6: return AppPalette.info
-        case .unknown: return .gray
-        }
-    }
-
-    private func color(for severity: IssueSeverity) -> Color {
-        switch severity {
-        case .critical: return AppPalette.danger
-        case .warning: return AppPalette.warning
-        case .info: return AppPalette.info
-        }
-    }
+    // Band colour comes from AppPalette.band(band), the one measured role.
 
     private func icon(for severity: IssueSeverity) -> String {
         switch severity {
@@ -521,7 +611,7 @@ private struct OccupancyDescriptor: AXChartDescriptorRepresentable {
             range: 0...Double(maxCount),
             gridlinePositions: []
         ) { value in "\(Int(value)) networks" }
-        let points = rows.map { row in
+        let points = rows.accessibilityPoints().map { row in
             AXDataPoint(
                 x: Double(row.channel),
                 y: Double(row.networkCount),

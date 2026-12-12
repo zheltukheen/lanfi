@@ -46,7 +46,7 @@ struct NetworkInspectorView: View {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                                 Text(viewModel.displayName(for: network))
-                                    .font(.title2).bold()
+                                    .font(Theme.Typography.pageTitle)
                                     .foregroundColor(
                                         network.bssid == viewModel.currentConnectedBSSID ? .accentColor : .primary
                                     )

@@ -1,3 +1,4 @@
+import Accessibility
 import AppKit
 import SwiftUI
 
@@ -107,14 +108,29 @@ struct MultiFloorSurveyView: View {
                     .appCardSurface(radius: Theme.Radius.badge)
                     .help("Measured vs predicted average RSSI")
                     .accessibilityElement(children: .combine)
+                    .accessibilityChartDescriptor(
+                        FloorDiffDescriptor(comparison: comparison)
+                    )
                     .accessibilityLabel(
-                        "Measured \(comparison.measuredAverage.map(String.init) ?? "none"), predicted \(comparison.predictedAverage.map(String.init) ?? "none")"
+                        floorDiffLabel(comparison)
                     )
                 }
             }
             .padding(.horizontal, DesignToken.Spacing.card)
             .padding(.vertical, DesignToken.Spacing.tight)
         }
+    }
+
+    private func floorDiffLabel(_ comparison: SurveyFloorComparison) -> String {
+        let measured =
+            comparison.measuredAverage.map {
+                String(format: String(localized: "Measured %lld dBm"), $0)
+            } ?? String(localized: "Measured none")
+        let predicted =
+            comparison.predictedAverage.map {
+                String(format: String(localized: "Predicted %lld dBm"), $0)
+            } ?? String(localized: "Predicted none")
+        return "\(measured), \(predicted)"
     }
 
     private func calibrationOffset(for floor: SurveyProject) -> Double {
@@ -263,5 +279,52 @@ struct MultiFloorSurveyView: View {
             dismiss()
         }
         .accessibilityLabel("Floor \(floor.name), \(floor.samples.count) samples")
+    }
+}
+
+/// VoiceOver audio graph for one measured-versus-predicted strip chip:
+/// region 0 is measured, region 1 is predicted. A missing value is a gap,
+/// not a zero, so a floor with no samples reads only its prediction.
+private struct FloorDiffDescriptor: AXChartDescriptorRepresentable {
+    let comparison: SurveyFloorComparison
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = comparison.accessibilityPoints
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "dBm",
+            range: -100...(-20),
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) dBm" }
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: "",
+            range: 0...1,
+            gridlinePositions: []
+        ) { value in
+            switch Int(value.rounded()) {
+            case 0: return String(localized: "Measured")
+            default: return String(localized: "Predicted")
+            }
+        }
+        let title = comparison.floorName
+        return AXChartDescriptor(
+            title: title,
+            summary: title,
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: title,
+                    isContinuous: true,
+                    dataPoints: points.map { point in
+                        let name =
+                            Int(point.region.rounded()) == 0
+                            ? String(localized: "Measured") : String(localized: "Predicted")
+                        return AXDataPoint(
+                            x: point.region,
+                            y: point.dbm,
+                            label: "\(name), \(Int(point.dbm.rounded())) dBm")
+                    })
+            ])
     }
 }

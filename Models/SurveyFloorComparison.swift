@@ -17,6 +17,16 @@ struct SurveyFloorComparison: Identifiable, Equatable {
         guard let measuredAverage, let predictedAverage else { return nil }
         return measuredAverage - predictedAverage
     }
+
+    /// One point at the floor's centre for the VoiceOver audio graph:
+    /// region 0 is measured, region 1 is predicted. A missing value reads
+    /// as a gap, not a zero, so the series is built only from what exists.
+    var accessibilityPoints: [(region: Double, dbm: Double)] {
+        var points: [(region: Double, dbm: Double)] = []
+        if let measuredAverage { points.append((region: 0, dbm: Double(measuredAverage))) }
+        if let predictedAverage { points.append((region: 1, dbm: Double(predictedAverage))) }
+        return points
+    }
 }
 
 enum SurveyFloorComparator {

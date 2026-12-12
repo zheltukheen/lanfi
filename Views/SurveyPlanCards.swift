@@ -1,3 +1,4 @@
+import Accessibility
 import Charts
 import SwiftUI
 
@@ -31,6 +32,17 @@ struct SurveyThroughputCard: View {
                         .foregroundStyle(Color.accentColor)
                     }
                     .chartYAxis { AxisMarks(position: .leading) }
+                    .accessibilityChartDescriptor(
+                        SurveyThroughputDescriptor(curve: curve)
+                    )
+                    .accessibilityLabel("Throughput vs RSSI")
+                    .accessibilityValue(
+                        String(
+                            format: String(
+                                localized: "%lld points · %lld to %lld dBm · %lld dB spread"),
+                            curve.pairCount, curve.rssiRange?.lowerBound ?? 0,
+                            curve.rssiRange?.upperBound ?? 0, curve.spreadDb)
+                    )
                     .frame(height: 90)
                     Text(
                         String(
@@ -240,5 +252,52 @@ struct SurveyPointsCard: View {
         }
         parts.append(ToolkitFormat.milliseconds(sample.latencyMilliseconds))
         return parts.joined(separator: " · ")
+    }
+}
+
+/// VoiceOver audio graph for the throughput-versus-RSSI curve: one continuous
+/// series, one point per bucket. The pitch climbs with the signal level.
+private struct SurveyThroughputDescriptor: AXChartDescriptorRepresentable {
+    let curve: SurveyThroughputCurve
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = curve.accessibilityPoints
+        let peak = points.map(\.mbps).max() ?? 1
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "Mbps",
+            range: 0...max(peak, 1),
+            gridlinePositions: []
+        ) { value in String(format: "%.0f Mbps", value) }
+        let low = points.first?.rssi ?? -90
+        let high = points.last?.rssi ?? -30
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: "RSSI",
+            range: low...max(high, low + 1),
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) dBm" }
+        let title = String(localized: "Throughput vs RSSI")
+        return AXChartDescriptor(
+            title: title,
+            summary: String(
+                format: String(
+                    localized: "%lld points · %lld to %lld dBm · %lld dB spread"),
+                curve.pairCount, curve.rssiRange?.lowerBound ?? 0,
+                curve.rssiRange?.upperBound ?? 0, curve.spreadDb),
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: title,
+                    isContinuous: true,
+                    dataPoints: points.map { point in
+                        AXDataPoint(
+                            x: point.rssi,
+                            y: point.mbps,
+                            label: String(
+                                format: "%lld dBm, %.1f Mbps",
+                                Int(point.rssi.rounded()), point.mbps))
+                    })
+            ])
     }
 }

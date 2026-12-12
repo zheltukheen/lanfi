@@ -58,7 +58,7 @@ struct SubnetToolView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(subnet.cidr)
-                        .font(.system(.title2, design: .rounded).weight(.semibold))
+                        .font(Theme.Typography.cidrValue)
                     Spacer()
                     Text("/\(subnet.prefixLength)")
                         .font(.caption.monospaced())

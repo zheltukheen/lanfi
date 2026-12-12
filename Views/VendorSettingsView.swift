@@ -227,7 +227,7 @@ private struct VendorSettingsView: View {
                     .foregroundColor(.secondary)
                 ForEach(overrides.sorted(by: { $0.key < $1.key }), id: \.key) { key, value in
                     HStack {
-                        Text(key).font(.system(.caption, design: .monospaced))
+                        Text(key).font(Theme.Typography.codeCaption)
                         Text(value).font(.caption)
                         Spacer()
                         Button(role: .destructive) {

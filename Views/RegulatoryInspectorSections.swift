@@ -128,7 +128,7 @@ struct VisibilityInspectorSection: View {
                             HStack(spacing: DesignToken.Spacing.tight) {
                                 Image(systemName: icon(for: item.kind))
                                     .font(.caption2)
-                                    .foregroundColor(tint(for: item.kind))
+                                    .foregroundColor(item.kind.color)
                                 Text(item.title).font(.caption.bold())
                             }
                             Text(item.detail)
@@ -155,14 +155,6 @@ struct VisibilityInspectorSection: View {
         }
     }
 
-    private func tint(for kind: VisibilityAdvice.Kind) -> Color {
-        switch kind {
-        case .preferredScanning: return AppPalette.ok
-        case .notPreferredScanning: return AppPalette.warning
-        case .dfs: return AppPalette.info
-        case .hiddenSSID: return AppPalette.warning
-        }
-    }
 }
 
 struct OtherRadiosInspectorSection: View {

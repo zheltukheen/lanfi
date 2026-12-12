@@ -14,6 +14,26 @@ final class InformationElementParserTests: XCTestCase {
         let data = Data([0, 20, 0x41, 0x42])
         let parsed = InformationElementParser.parse(data)
         XCTAssertNotNil(parsed)
+        // A declared length past the frame body is a real defect, and the walk
+        // must name the element that cuts the chain.
+        XCTAssertEqual(parsed.truncatedElementId, 0)
+        XCTAssertTrue(parsed.elements.isEmpty)
+    }
+
+    func testTrailingBytesAreCounted() {
+        // One SSID element, then a lone byte that cannot hold a header.
+        let data = Data([0, 3, 0x41, 0x42, 0x43, 0x7F])
+        let parsed = InformationElementParser.parse(data)
+        XCTAssertNil(parsed.truncatedElementId)
+        XCTAssertEqual(parsed.elements.count, 1)
+        XCTAssertEqual(parsed.trailingByteCount, 1)
+    }
+
+    func testCleanFrameHasNoDefectFlags() {
+        let data = Data([0, 3, 0x41, 0x42, 0x43])
+        let parsed = InformationElementParser.parse(data)
+        XCTAssertNil(parsed.truncatedElementId)
+        XCTAssertEqual(parsed.trailingByteCount, 0)
     }
 
     func testParsesSSIDBSSLoadRSNAndWPS() {

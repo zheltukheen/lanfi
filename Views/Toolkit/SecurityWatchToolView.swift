@@ -261,7 +261,7 @@ struct SecurityWatchToolView: View {
         ToolkitCard {
             HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
                 Image(systemName: "checkmark.shield.fill")
-                    .font(.title2)
+                    .font(Theme.Typography.leadingGlyphLarge)
                     .foregroundColor(AppPalette.ok)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text("No twin or downgrade signatures in this scan").font(.callout.bold())
@@ -289,15 +289,15 @@ struct SecurityWatchToolView: View {
         ToolkitCard {
             HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
                 Image(systemName: alert.kind.icon)
-                    .font(.title3)
-                    .foregroundColor(tint(for: alert.severity))
+                    .font(Theme.Typography.leadingGlyph)
+                    .foregroundColor(alert.severity.color)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     HStack(spacing: DesignToken.Spacing.micro) {
                         Text(alert.kind.title).font(.callout.bold())
                         AppBadge(
                             text: alert.severity.label,
-                            color: tint(for: alert.severity),
+                            color: alert.severity.color,
                             style: .pill)
                     }
                     Text("\(alert.ssid) · \(alert.bssid)")
@@ -408,11 +408,4 @@ struct SecurityWatchToolView: View {
         }
     }
 
-    private func tint(for severity: IssueSeverity) -> Color {
-        switch severity {
-        case .critical: return AppPalette.danger
-        case .warning: return AppPalette.warning
-        case .info: return AppPalette.info
-        }
-    }
 }

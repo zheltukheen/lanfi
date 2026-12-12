@@ -18,6 +18,11 @@ public struct InformationElementParser {
         public let wpsEnabled: Bool?
         public let wpsSummary: String?
         public let protectionMode: String?
+        /// The element whose declared length ran past the frame body, if any.
+        /// The chain after it cannot be trusted, so the walk stops there.
+        public let truncatedElementId: Int?
+        /// Bytes left over that cannot hold a two-octet element header.
+        public let trailingByteCount: Int
 
         public static let empty = ParsedIEInfo(
             elements: [],
@@ -31,7 +36,9 @@ public struct InformationElementParser {
             pmfCapable: nil,
             wpsEnabled: nil,
             wpsSummary: nil,
-            protectionMode: nil
+            protectionMode: nil,
+            truncatedElementId: nil,
+            trailingByteCount: 0
         )
     }
 
@@ -59,12 +66,19 @@ public struct InformationElementParser {
         var htStreams: Int? = nil
         var vhtStreams: Int? = nil
         var heStreams: Int? = nil
+        var truncatedElementId: Int? = nil
+        var trailingByteCount = 0
 
         while index + 2 <= data.count {
             let elementId = Int(data[index])
             let length = Int(data[index + 1])
             index += 2
-            guard index + length <= data.count else { break }
+            guard index + length <= data.count else {
+                // A declared length that overruns the frame is a real defect:
+                // the remaining chain is lost, so the caller must know.
+                truncatedElementId = elementId
+                break
+            }
 
             let payload = data.subdata(in: index..<(index + length))
             index += length
@@ -130,6 +144,10 @@ public struct InformationElementParser {
             elements.append(withId)
         }
 
+        if truncatedElementId == nil, index < data.count {
+            trailingByteCount = data.count - index
+        }
+
         if !supportedRates.isEmpty {
             let summary = formatSupportedRates(supportedRates)
             let rawHex = "-"
@@ -165,7 +183,9 @@ public struct InformationElementParser {
             pmfCapable: pmfCapable,
             wpsEnabled: wpsEnabled,
             wpsSummary: wpsSummary,
-            protectionMode: protectionMode
+            protectionMode: protectionMode,
+            truncatedElementId: truncatedElementId,
+            trailingByteCount: trailingByteCount
         )
     }
 
@@ -643,9 +663,25 @@ public struct InformationElementParser {
         case 36:
             let info = decodeHeOperation(Data(payload))
             return (name: "Extension: HE Operation", summary: info.summary, detailLines: info.detailLines)
-        case 55:
+        case 39:
+            // 802.11ax: the Spatial Reuse Parameter Set is extension 39.
             let summary = decodeSpatialReuse(Data(payload))
             return (name: "Extension: Spatial Reuse Parameter Set", summary: summary, detailLines: [summary])
+        case 42:
+            let change = decodeBssColorChange(Data(payload))
+            return (
+                name: "Extension: BSS Color Change Announcement", summary: change.summary,
+                detailLines: change.detailLines
+            )
+        case 55:
+            // Extension 55 is the Multiple BSSID Configuration element; the
+            // Spatial Reuse Parameter Set is 39. Reading 55 as spatial reuse
+            // named the wrong element for every 6 GHz beacon.
+            let summary = "Multiple BSSID Configuration (\(payload.count) bytes)"
+            return (
+                name: "Extension: Multiple BSSID Configuration", summary: summary,
+                detailLines: ["Multiple BSSID Configuration: \(hexString(Data(payload)))"]
+            )
         case 12:
             let summary = "Wireless Multimedia (WMM)"
             return (
@@ -952,12 +988,15 @@ public struct InformationElementParser {
     private static func decodeHeOperation(_ data: Data) -> (summary: String, detailLines: [String]) {
         guard data.count >= 1 else { return (summary: "HE Operation", detailLines: ["HE Operation"]) }
         // HE Operation Parameters is three octets; BSS Color Info follows it.
-        let colorByte = data.count >= 4 ? data[3] : data[0]
-        let color = colorByte & 0x3F
-        let disabled = (colorByte & 0x40) != 0
+        let info = HEOperationInfo.parse(heOperationPayload: data)
+        let color = info?.bssColor ?? (data.count >= 4 ? Int(data[3] & 0x3F) : 0)
         var summary = "BSS Color: \(color)"
-        if disabled { summary += " (Disabled)" }
+        // Bit 6 is Partial BSS Color, bit 7 is BSS Color Disabled. Treating bit
+        // 6 as "disabled" made every partial-colour AP look switched off.
+        if info?.partialBSSColor == true { summary += " (Partial)" }
+        if info?.bssColorDisabled == true { summary += " (Disabled)" }
         var details = [summary]
+        if let info, info.twtRequired { details.append("TWT Required: yes") }
         if let sixGHz = SixGHzOperationInfo.parse(heOperationPayload: data) {
             summary += " · 6 GHz \(sixGHz.powerMode.shortLabel)"
             details.append(contentsOf: sixGHz.detailLines)
@@ -971,7 +1010,28 @@ public struct InformationElementParser {
         var parts: [String] = []
         if (first & 0x01) != 0 { parts.append("PSR Disallowed") }
         if (first & 0x02) != 0 { parts.append("Non-SRG OBSS PD SR Disallowed") }
+        if (first & 0x04) != 0 { parts.append("Non-SRG OBSS PD Max Offset present") }
+        if (first & 0x08) != 0 { parts.append("SRG Information present") }
+        if (first & 0x10) != 0 { parts.append("HE-SIG-A SR 15 allowed") }
         return parts.isEmpty ? "Spatial Reuse Parameters" : parts.joined(separator: ", ")
+    }
+
+    /// BSS Color Change Announcement: switch countdown in TBTTs, then the new
+    /// 6-bit colour. The countdown tells the client when the switch happens.
+    private static func decodeBssColorChange(_ data: Data) -> (summary: String, detailLines: [String]) {
+        guard data.count >= 2 else {
+            return ("BSS Color Change Announcement (truncated)", ["BSS Color Change: \(hexString(data))"])
+        }
+        let countdown = Int(data[0])
+        let color = Int(data[1] & 0x3F)
+        let summary = "New color \(color) in \(countdown) TBTT\(countdown == 1 ? "" : "s")"
+        return (
+            summary,
+            [
+                "BSS Color Change: countdown \(countdown) TBTT\(countdown == 1 ? "" : "s")",
+                "BSS Color Change: new color \(color)",
+            ]
+        )
     }
 
     private static func parseHeStreams(_ data: Data) -> Int {

@@ -1,4 +1,5 @@
 import AppKit
+import Accessibility
 import Charts
 import SwiftUI
 import LanFiCore
@@ -157,6 +158,14 @@ struct PingToolView: View {
                 .chartXAxis { chartAxis }
                 .chartYAxis { chartAxis }
                 .chartYAxisLabel("ms", position: .leading)
+                .accessibilityElement(children: .ignore)
+                .accessibilityChartDescriptor(PingBarDescriptor(stats: stats))
+                .accessibilityLabel("Round trip")
+                .accessibilityValue(
+                    String(
+                        format: String(localized: "Replies: %lld/%lld · %lld%% loss"),
+                        stats.received, stats.transmitted, Int(stats.packetLossPercent))
+                )
                 .frame(height: 150)
             }
         }
@@ -226,6 +235,47 @@ struct PingToolView: View {
                         .foregroundColor(sample.succeeded ? .secondary : AppPalette.warning))
                 }),
         ]
+    }
+
+    /// VoiceOver audio graph for the round-trip chart: one point per answered
+    /// probe in probe order, so the pitch follows the RTTs and lost probes are
+    /// silent instead of reading as zero.
+    private struct PingBarDescriptor: AXChartDescriptorRepresentable {
+        let stats: PingStatistics
+
+        func makeChartDescriptor() -> AXChartDescriptor {
+            let points = stats.roundTripAccessibilityPoints
+            let peak = points.map(\.rttMilliseconds).max() ?? 1
+            let xAxis = AXNumericDataAxisDescriptor(
+                title: "Probe",
+                range: Double(points.first?.sequence ?? 1)...Double(max(points.last?.sequence ?? 1, 1)),
+                gridlinePositions: []
+            ) { value in "Probe \(Int(value))" }
+            let yAxis = AXNumericDataAxisDescriptor(
+                title: "RTT",
+                range: 0...max(peak, 1),
+                gridlinePositions: []
+            ) { value in "\(Int(value.rounded())) milliseconds" }
+            return AXChartDescriptor(
+                title: "Round trip",
+                summary: String(
+                    format: String(localized: "Replies: %lld/%lld · %lld%% loss"),
+                    stats.received, stats.transmitted, Int(stats.packetLossPercent)),
+                xAxis: xAxis,
+                yAxis: yAxis,
+                additionalAxes: [],
+                series: [
+                    AXDataSeriesDescriptor(
+                        name: stats.host,
+                        isContinuous: true,
+                        dataPoints: points.map { point in
+                            AXDataPoint(
+                                x: Double(point.sequence),
+                                y: point.rttMilliseconds,
+                                label: "Probe \(point.sequence), \(Int(point.rttMilliseconds.rounded())) milliseconds")
+                        })
+                ])
+        }
     }
 
     private func copy() {

@@ -21,6 +21,14 @@ struct GPSNetworkPin: Codable, Equatable, Identifiable {
     }
 }
 
+extension Array where Element == GPSNetworkPin {
+    /// Pins for the VoiceOver audio graph, strongest signal first. Empty
+    /// strings and empty bands are kept: the graph reads only coordinates.
+    func accessibilityPoints() -> [GPSNetworkPin] {
+        sorted { $0.rssi > $1.rssi }
+    }
+}
+
 /// A named recording session. Pins and the walked track stay together so a
 /// saved trip can be reopened or exported without the live scan.
 struct GPSTrip: Codable, Equatable, Identifiable {

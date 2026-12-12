@@ -1,3 +1,4 @@
+import Accessibility
 import Charts
 import SwiftUI
 
@@ -28,6 +29,21 @@ struct HistoryInspectorSection: View {
         return result
     }
 
+    private var series: [InspectorSeries] {
+        let signal = viewModel.signalHistory[network.id] ?? []
+        let noise = viewModel.noiseHistory[network.id] ?? []
+        let snr = viewModel.snrHistory[network.id] ?? []
+        return [
+            InspectorSeries(
+                name: String(localized: "Signal"), values: signal.map { Optional($0) },
+                unit: "dBm"),
+            InspectorSeries(
+                name: String(localized: "Noise"), values: noise, unit: "dBm"),
+            InspectorSeries(
+                name: String(localized: "SNR"), values: snr, unit: "dB"),
+        ]
+    }
+
     private var statistics: HistoryStatistics? {
         viewModel.history.signalStatistics(for: network.id)
     }
@@ -51,6 +67,7 @@ struct HistoryInspectorSection: View {
                     }
                     .chartYScale(domain: -105...5)
                     .chartXAxis(.hidden)
+                    .accessibilityChartDescriptor(HistoryChartDescriptor(series: series))
                     .frame(height: 120)
                     .accessibilityLabel("Signal, noise and SNR history")
                     .accessibilityValue(
@@ -108,6 +125,14 @@ struct UtilizationInspectorSection: View {
                     }
                     .chartYScale(domain: 0...100)
                     .chartXAxis(.hidden)
+                    .accessibilityChartDescriptor(
+                        HistoryChartDescriptor(
+                            series: [
+                                InspectorSeries(
+                                    name: String(localized: "Channel utilization"),
+                                    values: values.map { Optional($0) }, unit: "%")
+                            ])
+                    )
                     .frame(height: 100)
                     .accessibilityLabel("Channel utilization history")
                     .accessibilityValue("Latest \(values.last ?? 0) percent, maximum \(values.max() ?? 0) percent")
@@ -131,5 +156,47 @@ struct UtilizationInspectorSection: View {
                 }
             }
         }
+    }
+}
+
+/// VoiceOver audio graph for a rolling history chart: one continuous series
+/// per metric. Missing samples stay gaps; the pitch follows each series.
+private struct HistoryChartDescriptor: AXChartDescriptorRepresentable {
+    let series: [InspectorSeries]
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let populated = series.filter { !$0.accessibilityValues.isEmpty }
+        let allValues = populated.flatMap { $0.accessibilityValues }
+        let unit = populated.first?.unit ?? "dBm"
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: unit,
+            range: Double(allValues.min() ?? -105)...Double(allValues.max() ?? 5),
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) \(unit)" }
+        let sampleCount = populated.map { $0.accessibilityValues.count }.max() ?? 0
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: String(localized: "Sample"),
+            range: 0...Double(max(1, sampleCount)),
+            gridlinePositions: []
+        ) { value in "\(Int(value))" }
+        let title = String(localized: "Signal, noise and SNR history")
+        return AXChartDescriptor(
+            title: title,
+            summary: String(
+                format: String(localized: "%lld series, %lld samples"),
+                populated.count, sampleCount),
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: populated.map { item in
+                AXDataSeriesDescriptor(
+                    name: item.name,
+                    isContinuous: true,
+                    dataPoints: item.accessibilityValues.enumerated().map { index, value in
+                        AXDataPoint(
+                            x: Double(index), y: Double(value),
+                            label: "\(item.name), \(value) \(item.unit)")
+                    })
+            })
     }
 }

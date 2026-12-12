@@ -12,6 +12,9 @@ struct InternetCheckToolView: View {
                 controls
                 if let report = diagnostics.report {
                     verdictCard(report)
+                    if let diagnosis = report.pathDiagnosis {
+                        pathVerdictCard(diagnosis)
+                    }
                     pathCard(report)
                     evidenceCard(report)
                     if mode == .full, speedTest.isRunning {
@@ -177,6 +180,55 @@ struct InternetCheckToolView: View {
         )
     }
 
+    /// The ordered verdict: the first layer that failed gets the blame, so a
+    /// slow server never reads as a bad Wi-Fi link.
+    private func pathVerdictCard(_ diagnosis: PathDiagnosis) -> some View {
+        let measured = diagnosis.checks.filter { $0.passed != nil }
+        return ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack {
+                    SectionLabel("Where the problem is")
+                    Spacer()
+                    Image(systemName: ownerIcon(diagnosis.owner))
+                        .foregroundColor(ownerTint(diagnosis.owner))
+                }
+                Text(diagnosis.owner.title)
+                    .font(Theme.Typography.cardTitle)
+                ForEach(measured) { check in
+                    HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.tight) {
+                        Image(systemName: check.passed == true ? "checkmark.circle" : "exclamationmark.triangle")
+                            .font(.caption2)
+                            .foregroundColor(check.passed == true ? .green : .orange)
+                        Text(check.layer.title)
+                            .font(.caption.weight(.semibold))
+                        Text(check.detail)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func ownerIcon(_ owner: PathOwner) -> String {
+        switch owner {
+        case .wifi: return "wifi.exclamationmark"
+        case .localNetwork, .isp, .path: return "network"
+        case .dns: return "magnifyingglass"
+        case .server: return "server.rack"
+        case .healthy: return "checkmark.seal"
+        case .unknown: return "questionmark.circle"
+        }
+    }
+
+    private func ownerTint(_ owner: PathOwner) -> Color {
+        switch owner {
+        case .healthy: return .green
+        case .unknown: return .secondary
+        default: return .orange
+        }
+    }
+
     private func pathCard(_ report: DiagnosticsReport) -> some View {
         let nodes = pathNodes(report)
         return ToolkitCard {
@@ -245,11 +297,11 @@ struct InternetCheckToolView: View {
                         .font(.caption.monospaced())
                         .foregroundColor(.secondary)
                 }
-                Text(check.detail)
+                Text(LocalizedStringKey(check.detail))
                     .font(.caption2)
                     .foregroundColor(.secondary)
                 if let recommendation = check.recommendation {
-                    Text(recommendation)
+                    Text(LocalizedStringKey(recommendation))
                         .font(.caption2)
                         .foregroundColor(AppPalette.warning)
                 }

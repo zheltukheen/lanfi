@@ -190,7 +190,7 @@ struct MenuBarView: View {
                     Spacer()
                     VStack(alignment: .trailing, spacing: DesignToken.Spacing.hairline) {
                         Text("\(viewModel.metrics(for: connected)?.qualityScore ?? 0)")
-                            .font(.title3.weight(.semibold))
+                            .font(Theme.Typography.leadingGlyph.weight(.semibold))
                             .foregroundColor(
                                 AppPalette.quality(
                                     viewModel.metrics(for: connected)?.qualityScore ?? 0))
@@ -234,7 +234,7 @@ struct MenuBarView: View {
                     ForEach(diagnostics.latencyChecks.prefix(3)) { check in
                         HStack(spacing: DesignToken.Spacing.micro) {
                             Circle()
-                                .fill(color(for: check.status))
+                                .fill(check.status.color)
                                 .frame(
                                     width: DesignToken.Layout.statusDotSmall, height: DesignToken.Layout.statusDotSmall)
                             Text(check.title)
@@ -397,15 +397,6 @@ struct MenuBarView: View {
     }
 
     // MARK: - Helpers
-
-    private func color(for status: DiagnosticStatus) -> Color {
-        switch status {
-        case .pass: return AppPalette.ok
-        case .warning: return AppPalette.warning
-        case .fail: return AppPalette.danger
-        default: return AppPalette.muted
-        }
-    }
 
     private func showTool(_ tool: ToolboxTool) {
         NotificationCenter.default.post(

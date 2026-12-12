@@ -32,7 +32,7 @@ struct SurveySnapshotsView: View {
             if survey.snapshots.isEmpty {
                 VStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "clock.arrow.circlepath")
-                        .font(.largeTitle)
+                        .font(Theme.Typography.emptyStateIconSmall)
                         .foregroundColor(.secondary)
                     Text("No variations yet. Save the current survey to keep a baseline.")
                         .font(.caption)

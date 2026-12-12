@@ -39,4 +39,20 @@ final class SurveyBandComparisonTests: XCTestCase {
         XCTAssertTrue(summary.detail.contains("-60"))
         XCTAssertTrue(summary.detail.contains("-80"))
     }
+
+    func testAccessibilityPointsCarryWeakestAverageStrongest() {
+        let summary = SurveyBandSummary(
+            scope: .band5, sampleCount: 3, averageRSSI: -60,
+            weakestRSSI: -80, strongestRSSI: -40)
+        let points = summary.accessibilityPoints
+        XCTAssertEqual(points.map(\.region), [0, 1, 2])
+        XCTAssertEqual(points.map(\.dbm), [-80, -60, -40])
+    }
+
+    func testAccessibilityPointsAreEmptyWithoutData() {
+        let summary = SurveyBandSummary(
+            scope: .band6, sampleCount: 0, averageRSSI: nil,
+            weakestRSSI: nil, strongestRSSI: nil)
+        XCTAssertTrue(summary.accessibilityPoints.isEmpty)
+    }
 }

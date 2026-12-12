@@ -185,6 +185,29 @@ enum UptimeTransition {
     }
 }
 
+extension Array where Element == UptimeCheck {
+    /// The points the latency chart draws in time order: an up check with a
+    /// measured latency, or a down check. A down check is kept as its own
+    /// point instead of a zero latency, so the chart and its VoiceOver
+    /// descriptor can mark it as down instead of reading it as instant.
+    var latencyChartPoints: [UptimeChartPoint] {
+        compactMap { check in
+            if check.isUp {
+                guard let latency = check.latencyMilliseconds else { return nil }
+                return UptimeChartPoint(at: check.at, latencyMilliseconds: latency, isUp: true)
+            }
+            return UptimeChartPoint(at: check.at, latencyMilliseconds: nil, isUp: false)
+        }
+    }
+}
+
+/// One plotted point of the uptime latency chart.
+struct UptimeChartPoint: Equatable, Sendable {
+    let at: Date
+    let latencyMilliseconds: Double?
+    let isUp: Bool
+}
+
 struct UptimeTargetState: Identifiable, Equatable, Sendable {
     let target: UptimeTarget
     let lastCheck: UptimeCheck?

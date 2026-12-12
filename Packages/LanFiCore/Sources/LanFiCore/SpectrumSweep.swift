@@ -35,6 +35,24 @@ public struct SpectrumSweep: Equatable, Sendable {
         return (index, frequencyMHz(at: index), max)
     }
 
+    /// At most `limit` evenly spaced points across the sweep, always
+    /// including the first and the last sample. The accessibility graph
+    /// reads these instead of every bin of a dense sweep, so the pitch
+    /// still follows the trace but the point list stays small.
+    public func accessibilityPoints(limit: Int = 200) -> [(mhz: Double, dbm: Double)] {
+        guard pointCount > 0, limit > 0 else { return [] }
+        if pointCount <= limit {
+            return amplitudes.enumerated().map { index, dbm in
+                (mhz: frequencyMHz(at: index), dbm: dbm)
+            }
+        }
+        let step = Double(pointCount - 1) / Double(limit - 1)
+        return (0..<limit).map { slot in
+            let index = min(pointCount - 1, Int((Double(slot) * step).rounded()))
+            return (mhz: frequencyMHz(at: index), dbm: amplitudes[index])
+        }
+    }
+
     /// Element-wise maximum. Returns nil when the grids do not match,
     /// so a max-hold trace never silently mixes different spans.
     public func maxHold(with other: SpectrumSweep) -> SpectrumSweep? {

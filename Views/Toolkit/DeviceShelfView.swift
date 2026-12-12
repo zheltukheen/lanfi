@@ -415,7 +415,7 @@ struct DeviceShelfView: View {
                 if let device = model.selectedDevice {
                     HStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: device.category.icon)
-                            .font(.title3)
+                            .font(Theme.Typography.leadingGlyph)
                             .foregroundColor(.accentColor)
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(device.displayName)
@@ -610,7 +610,7 @@ struct DeviceShelfView: View {
                             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                 HStack(spacing: DesignToken.Spacing.tight) {
                                     Circle()
-                                        .fill(color(for: risk.severity))
+                                        .fill(risk.severity.color)
                                         .frame(
                                             width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
                                     Text("\(risk.port)/tcp · \(risk.title)")
@@ -618,7 +618,7 @@ struct DeviceShelfView: View {
                                     Spacer()
                                     Text(risk.severity.title)
                                         .font(DesignToken.Typography.badge)
-                                        .foregroundColor(color(for: risk.severity))
+                                        .foregroundColor(risk.severity.color)
                                 }
                                 Text(risk.advice)
                                     .font(.caption2)
@@ -705,15 +705,6 @@ struct DeviceShelfView: View {
                     }
                 }
             }
-        }
-    }
-
-    private func color(for severity: DeviceRiskFinding.Severity) -> Color {
-        switch severity {
-        case .high: return AppPalette.danger
-        case .medium: return AppPalette.warning
-        case .low: return AppPalette.warning
-        case .info: return .secondary
         }
     }
 

@@ -239,7 +239,8 @@ final class SurveyHeatLayerTests: XCTestCase {
     func testRampDirectionPerLayer() {
         for layer in SurveyHeatLayer.allCases {
             switch layer {
-            case .noise, .latency, .issues, .jitter, .neighbors, .packetLoss, .coChannel:
+            case .noise, .latency, .issues, .jitter, .neighbors, .packetLoss, .coChannel,
+                .channelLoad:
                 XCTAssertFalse(layer.higherIsBetter, "\(layer) must reverse the ramp")
             default:
                 XCTAssertTrue(layer.higherIsBetter, "\(layer) reads high as good")
@@ -268,6 +269,50 @@ final class SurveyHeatLayerTests: XCTestCase {
             isPredictive: true, samples: [sample], accessPointCount: 1,
             requirement: .off, hasThroughputCurve: false)
         XCTAssertEqual(SurveyHeatLayer.coChannel.availability(in: predictive), .measuredModeOnly)
+    }
+
+    /// Channel load is the stored airtime percentage: lower is better, it is a
+    /// measured reading, and a wall does not change a channel's load.
+    func testChannelLoadLayerReadsThePointPercent() {
+        var sample = SurveySample(
+            id: UUID(), x: 0.5, y: 0.5, rssi: -50, ssid: "Lab", bssid: "AA:00:00:00:00:01",
+            recordedAt: Date())
+        XCTAssertNil(SurveyHeatLayer.measuredValue(sample, layer: .channelLoad))
+        sample.channelUtilization = 45
+        XCTAssertEqual(SurveyHeatLayer.measuredValue(sample, layer: .channelLoad), 45)
+        XCTAssertEqual(SurveyHeatLayer.channelLoad.unit, "%")
+        XCTAssertEqual(SurveyHeatLayer.channelLoad.reading(45), "45 %")
+        XCTAssertFalse(SurveyHeatLayer.channelLoad.appliesWallLoss)
+        XCTAssertTrue(SurveyHeatLayer.channelLoad.isMeasured)
+        XCTAssertEqual(
+            SurveyHeatLayer.channelLoad.scale(from: []),
+            HeatPalette.Scale(lower: 0, upper: 100))
+        XCTAssertGreaterThanOrEqual(SurveyHeatLayer.channelLoad.scale(from: [45]).lower, 0)
+
+        let context = SurveyHeatContext(
+            isPredictive: false, samples: [sample], accessPointCount: 0,
+            requirement: .off, hasThroughputCurve: false)
+        XCTAssertEqual(SurveyHeatLayer.channelLoad.availability(in: context), .available)
+        var predictive = context
+        predictive.isPredictive = true
+        XCTAssertEqual(SurveyHeatLayer.channelLoad.availability(in: predictive), .measuredModeOnly)
+    }
+
+    func testChannelLoadLayerInterpolatesTheWalkWithoutWallLoss() {
+        var low = sample(x: 0.2, y: 0.5, rssi: -60)
+        low.channelUtilization = 20
+        var high = sample(x: 0.8, y: 0.5, rssi: -60)
+        high.channelUtilization = 60
+        let grid = request(layer: .channelLoad, samples: [low, high]).build()
+        let middle = center(grid)
+        XCTAssertNotNil(middle)
+        XCTAssertTrue((20...60).contains(middle ?? 0))
+
+        let predicted = request(
+            layer: .channelLoad, samples: [low, high],
+            accessPoints: [SurveyAccessPoint.new(x: 0.5, y: 0.5)], predictive: true
+        ).build()
+        XCTAssertTrue(predicted.cells.allSatisfy { $0 == nil })
     }
 
     func testWallLossOnlyWhereTheModelAppliesIt() {

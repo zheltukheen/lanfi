@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 import LanFiCore
 
@@ -378,7 +379,24 @@ private struct RouteHeatmapChart: View {
             }
         }
         .frame(height: 220)
+        .accessibilityElement(children: .ignore)
+        .accessibilityChartDescriptor(RouteHeatmapDescriptor(samples: samples))
         .accessibilityLabel("Per-hop latency and loss over time")
+        .accessibilityValue(statisticsSummary)
+    }
+
+    /// One spoken line over the window: the worst hop's latency, loss and
+    /// sample count, so the heatmap's audio graph starts from the same numbers
+    /// the summary card shows.
+    private var statisticsSummary: String {
+        let stats = RouteHopStatistics.compute(samples: samples)
+        guard let worst = stats.max(by: { $0.lossPercent < $1.lossPercent }),
+            let average = worst.averageMilliseconds
+        else { return "" }
+        return String(
+            localized:
+                "Hop \(worst.hop): average \(Int(average.rounded())) milliseconds, \(Int(worst.lossPercent.rounded())) percent loss over \(samples.count) samples"
+        )
     }
 
     private func latencyColor(_ latency: Double) -> Color {
@@ -393,5 +411,49 @@ private struct RouteHeatmapChart: View {
         default:
             return AppPalette.danger.opacity(0.85)
         }
+    }
+}
+
+/// VoiceOver audio graph for the route heatmap: one series per hop with the
+/// latency of every round, so a flapping hop is audible as a rising pitch and
+/// a missed reply is a gap instead of a zero.
+private struct RouteHeatmapDescriptor: AXChartDescriptorRepresentable {
+    let samples: [RouteSample]
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let hopNumbers = Array(Set(samples.flatMap { $0.hops.map(\.hop) })).sorted()
+        let peak = max(
+            1, samples.flatMap { $0.hops }.compactMap(\.latencyMilliseconds).max() ?? 1)
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: "Round",
+            range: 1...Double(max(samples.count, 1)),
+            gridlinePositions: []
+        ) { value in "Round \(Int(value))" }
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "Latency",
+            range: 0...peak,
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) milliseconds" }
+        let series = hopNumbers.map { hop in
+            AXDataSeriesDescriptor(
+                name: "Hop \(hop)",
+                isContinuous: true,
+                dataPoints: samples.enumerated().compactMap { index, sample -> AXDataPoint? in
+                    guard let value = sample.hop(hop),
+                        let latency = value.latencyMilliseconds
+                    else { return nil }
+                    return AXDataPoint(
+                        x: Double(index + 1),
+                        y: latency,
+                        label: "Round \(index + 1), hop \(hop), \(Int(latency.rounded())) milliseconds")
+                })
+        }
+        return AXChartDescriptor(
+            title: "Per-hop latency and loss over time",
+            summary: "\(samples.count) rounds, \(hopNumbers.count) hops",
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: series)
     }
 }

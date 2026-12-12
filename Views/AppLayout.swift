@@ -64,7 +64,7 @@ struct AppSheetHeader<Trailing: View>: View {
     var body: some View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
             Image(systemName: icon)
-                .font(.title2)
+                .font(Theme.Typography.leadingGlyphLarge)
                 .foregroundColor(.accentColor)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {

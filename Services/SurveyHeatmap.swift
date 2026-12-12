@@ -249,7 +249,8 @@ struct SurveyHeatmapRequest: Sendable {
                 x: nx, y: ny, samples: usable, walls: walls, obstacles: obstacles,
                 value: { SurveyHeatLayer.measuredValue($0, layer: layer) ?? 0 },
                 appliesWallLoss: false)
-        case .upload, .latency, .responsiveness, .jitter, .txRate, .secondarySignal, .packetLoss:
+        case .upload, .latency, .responsiveness, .jitter, .txRate, .secondarySignal, .packetLoss,
+            .channelLoad:
             // A network rate or delay is not an RF level: walls do not attenuate it,
             // and the predictor cannot invent one from an AP placement. The
             // secondary level is measured on another radio's path, so the

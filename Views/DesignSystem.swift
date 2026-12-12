@@ -82,6 +82,19 @@ enum StatusTone {
     }
 }
 
+/// The palette role of an issue severity, so an inspector, an insights card
+/// and the security watch tint the same severity the same way instead of
+/// keeping a private switch each.
+extension IssueSeverity {
+    var color: Color {
+        switch self {
+        case .critical: return AppPalette.danger
+        case .warning: return AppPalette.warning
+        case .info: return AppPalette.info
+        }
+    }
+}
+
 /// A status badge: tone colour, an optional glyph or dot, and the label in
 /// primary text. It is the badge primitive with a tone, so a status word and a
 /// type badge cannot drift into different padding.

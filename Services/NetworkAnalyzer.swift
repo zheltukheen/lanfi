@@ -107,6 +107,14 @@ struct ChannelOccupancy: Identifiable, Equatable {
     let averageRSSI: Int
 }
 
+extension Array where Element == ChannelOccupancy {
+    /// Occupancy rows for the VoiceOver audio graph, sorted by channel. The
+    /// chart shows one band at a time; the pitch follows the network count.
+    func accessibilityPoints() -> [ChannelOccupancy] {
+        sorted { $0.channel < $1.channel }
+    }
+}
+
 struct AnalysisReport {
     static let empty = AnalysisReport(
         metricsByNetworkId: [:],
@@ -245,11 +253,17 @@ enum NetworkAnalyzer {
             load += fraction * strengthWeight(rssi: other.signal) * utilizationMultiplier(other)
         }
 
-        load = min(1.0, load)
-        let congestion = max(0, min(100, Int(round((1.0 - load) * 100.0))))
+        // The AP's own BSS Load already counts the neighbours' airtime and
+        // non-Wi-Fi energy on the channel. Adding it to the neighbour estimate
+        // charged the same busy air twice, so the larger of the two is used.
+        let ownUtilization = network.channelUtilization.map {
+            Double(min(100, max(0, $0))) / 100.0
+        }
+        let clampedLoad = min(1.0, max(load, ownUtilization ?? 0))
+        let congestion = max(0, min(100, Int(round((1.0 - clampedLoad) * 100.0))))
         let signal = signalScore(rssi: network.signal)
         let snr = network.snr.map(snrScore)
-        let utilization = network.channelUtilization.map { max(0, 100 - $0) }
+        let utilization = network.channelUtilization.map { 100 - max(0, min(100, $0)) }
         let security = securityScore(for: network)
 
         // Weighted blend, normalised over the sub-scores that are available.
@@ -275,7 +289,7 @@ enum NetworkAnalyzer {
                     severity: .critical,
                     category: .security,
                     title: "Open network",
-                    detail: "Traffic is not encrypted. Avoid signing in or sending sensitive data."
+                    detail: String(localized: "Traffic is not encrypted. Avoid signing in or sending sensitive data.")
                 ))
         } else if securityLower.contains("wep") {
             issues.append(
@@ -284,9 +298,9 @@ enum NetworkAnalyzer {
                     severity: .critical,
                     category: .security,
                     title: "WEP encryption",
-                    detail: "WEP is broken and can be cracked in minutes. Upgrade the access point."
+                    detail: String(localized: "WEP is broken and can be cracked in minutes. Upgrade the access point.")
                 ))
-        } else if securityLower.contains("wpa ") {
+        } else if securityLower.contains("wpa ") || securityLower == "wpa" {
             issues.append(
                 NetworkIssue(
                     id: "wpa1",
@@ -304,7 +318,8 @@ enum NetworkAnalyzer {
                     severity: .warning,
                     category: .security,
                     title: "WPS enabled",
-                    detail: "Wi-Fi Protected Setup is enabled and may be vulnerable to brute-force attacks."
+                    detail: String(
+                        localized: "Wi-Fi Protected Setup is enabled and may be vulnerable to brute-force attacks.")
                 ))
         }
 
@@ -317,7 +332,7 @@ enum NetworkAnalyzer {
                     severity: .info,
                     category: .security,
                     title: "No management frame protection",
-                    detail: "PMF (802.11w) is not required, so management frames are not protected."
+                    detail: String(localized: "PMF (802.11w) is not required, so management frames are not protected.")
                 ))
         }
 
@@ -328,7 +343,10 @@ enum NetworkAnalyzer {
                     severity: .warning,
                     category: .performance,
                     title: "Weak signal",
-                    detail: "RSSI \(network.signal) dBm is below the usable threshold for reliable voice and video."
+                    detail: String(
+                        format: String(
+                            localized: "RSSI %lld dBm is below the usable threshold for reliable voice and video."),
+                        network.signal)
                 ))
         }
 
@@ -339,7 +357,12 @@ enum NetworkAnalyzer {
                     severity: load >= 0.80 ? .critical : .warning,
                     category: .performance,
                     title: "Congested channel",
-                    detail: "\(overlapping) overlapping AP\(overlapping == 1 ? "" : "s") compete for airtime."
+                    detail: String(
+                        format: String(
+                            localized: overlapping == 1
+                                ? "1 overlapping AP competes for airtime."
+                                : "%lld overlapping APs compete for airtime."),
+                        overlapping)
                 ))
         }
 
@@ -355,7 +378,7 @@ enum NetworkAnalyzer {
             securityScore: security,
             coChannelCount: coChannel,
             overlappingCount: overlapping,
-            interferenceLoad: load,
+            interferenceLoad: clampedLoad,
             issues: issues
         )
     }
@@ -386,20 +409,33 @@ enum NetworkAnalyzer {
                 load += fraction * strengthWeight(rssi: network.signal) * utilizationMultiplier(network)
             }
 
-            load = min(1.0, load)
-            var score = max(0, min(100, Int(round((1.0 - load) * 100.0))))
+            let clampedLoad = min(1.0, load)
+            var score = max(0, min(100, Int(round((1.0 - clampedLoad) * 100.0))))
             if bandNetworks.isEmpty { score = 100 }
 
             let isDFS = band == .band5 && (52...144).contains(candidate.channel)
             let rationale: String
             if bandNetworks.isEmpty {
-                rationale = "No \(band.label) networks detected — clear air."
+                rationale = String(
+                    format: String(localized: "No %@ networks detected — clear air."), band.label)
             } else if score >= 85 {
-                rationale = "Clean \(candidate.widthMHz) MHz channel with minimal overlap."
+                rationale = String(
+                    format: String(localized: "Clean %lld MHz channel with minimal overlap."),
+                    candidate.widthMHz)
             } else if score >= 60 {
-                rationale = "Moderate overlap from \(overlapping) AP\(overlapping == 1 ? "" : "s"); still usable."
+                rationale = String(
+                    format: String(
+                        localized: overlapping == 1
+                            ? "1 AP with moderate overlap; still usable."
+                            : "Moderate overlap from %lld APs; still usable."),
+                    overlapping)
             } else {
-                rationale = "Busy channel — \(overlapping) overlapping AP\(overlapping == 1 ? "" : "s")."
+                rationale = String(
+                    format: String(
+                        localized: overlapping == 1
+                            ? "Busy channel — 1 overlapping AP."
+                            : "Busy channel — %lld overlapping APs."),
+                    overlapping)
             }
 
             return ChannelRecommendation(
@@ -410,7 +446,7 @@ enum NetworkAnalyzer {
                 overlappingCount: overlapping,
                 coChannelCount: coChannel,
                 isDFS: isDFS,
-                rationale: isDFS ? rationale + " DFS channel requires CAC." : rationale
+                rationale: isDFS ? rationale + String(localized: " DFS channel requires CAC.") : rationale
             )
         }
 

@@ -20,7 +20,10 @@ enum SurveyCSVImportError: Error, Equatable, LocalizedError {
 /// Reads the CSV that `SurveyCSVExport` writes (and a hand-edited version of
 /// it) back into survey points. Columns are read by header name, so their
 /// order and unknown extras do not matter; x, y and rssi are the only
-/// required ones.
+/// required ones. The derived columns `snr` and `failedRequirement` are
+/// skipped on purpose: SNR is `rssi - noiseDbm` and the requirement verdict
+/// comes from this version's thresholds, so a value left in the file from an
+/// older version must not decide anything.
 enum SurveyCSVImport {
     static func parse(_ text: String) throws -> [SurveySample] {
         let rows = parseRows(text)
@@ -42,7 +45,7 @@ enum SurveyCSVImport {
             }
             guard let xText = value("x"), let x = Double(xText), (0...1).contains(x),
                 let yText = value("y"), let y = Double(yText), (0...1).contains(y),
-                let rssiText = value("rssi"), let rssi = Int(rssiText)
+                let rssiText = value("rssi"), let rssi = Self.posixInt(rssiText)
             else {
                 throw SurveyCSVImportError.row(
                     line: line,
@@ -61,26 +64,26 @@ enum SurveyCSVImport {
                     ssid: value("ssid") ?? "",
                     bssid: value("bssid") ?? "",
                     recordedAt: value("recordedAt").flatMap(date) ?? Date(),
-                    latitude: value("latitude").flatMap(Double.init),
-                    longitude: value("longitude").flatMap(Double.init),
-                    downloadMbps: value("downloadMbps").flatMap(Double.init),
-                    latencyMilliseconds: value("latencyMilliseconds").flatMap(Double.init),
+                    latitude: value("latitude").flatMap(Self.posixDouble),
+                    longitude: value("longitude").flatMap(Self.posixDouble),
+                    downloadMbps: value("downloadMbps").flatMap(Self.posixDouble),
+                    latencyMilliseconds: value("latencyMilliseconds").flatMap(Self.posixDouble),
                     measuredAt: value("measuredAt").flatMap(date),
                     band: band,
-                    noiseDbm: value("noiseDbm").flatMap(Int.init),
+                    noiseDbm: value("noiseDbm").flatMap(Self.posixInt),
                     generation: value("generation").flatMap { label in
                         WiFiStandard.allCases.first { $0.label == label }
                     },
-                    uploadMbps: value("uploadMbps").flatMap(Double.init),
-                    responsiveness: value("responsiveness").flatMap(Double.init),
-                    jitterMilliseconds: value("jitterMilliseconds").flatMap(Double.init),
-                    txRateMbps: value("txRateMbps").flatMap(Double.init),
-                    neighborCount: value("neighborCount").flatMap(Int.init),
-                    secondarySignalDbm: value("secondarySignalDbm").flatMap(Int.init),
-                    lossPercent: value("lossPercent").flatMap(Double.init),
-                    channel: value("channel").flatMap(Int.init),
-                    coChannelNeighbors: value("coChannelNeighbors").flatMap(Int.init),
-                    channelUtilization: value("channelUtilization").flatMap(Int.init)))
+                    uploadMbps: value("uploadMbps").flatMap(Self.posixDouble),
+                    responsiveness: value("responsiveness").flatMap(Self.posixDouble),
+                    jitterMilliseconds: value("jitterMilliseconds").flatMap(Self.posixDouble),
+                    txRateMbps: value("txRateMbps").flatMap(Self.posixDouble),
+                    neighborCount: value("neighborCount").flatMap(Self.posixInt),
+                    secondarySignalDbm: value("secondarySignalDbm").flatMap(Self.posixInt),
+                    lossPercent: value("lossPercent").flatMap(Self.posixDouble),
+                    channel: value("channel").flatMap(Self.posixInt),
+                    coChannelNeighbors: value("coChannelNeighbors").flatMap(Self.posixInt),
+                    channelUtilization: value("channelUtilization").flatMap(Self.posixInt)))
         }
         return samples
     }
@@ -137,6 +140,25 @@ enum SurveyCSVImport {
             rows.append(row)
         }
         return rows
+    }
+
+    static func posixDouble(_ text: String) -> Double? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let value = Double(trimmed) { return value }
+        let normalized = trimmed.replacingOccurrences(of: ",", with: ".")
+        return Double(normalized)
+    }
+
+    /// Spreadsheets often rewrite an integer as `-74.0` or `55.0`. Such a
+    /// value keeps its integer part; anything with a real fraction is rejected
+    /// instead of being silently truncated.
+    static func posixInt(_ text: String) -> Int? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let value = Int(trimmed) { return value }
+        guard let value = posixDouble(trimmed), value.rounded() == value,
+            value >= Double(Int.min), value <= Double(Int.max)
+        else { return nil }
+        return Int(value)
     }
 
     private static func date(_ text: String) -> Date? {

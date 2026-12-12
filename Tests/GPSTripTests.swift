@@ -115,4 +115,16 @@ final class GPSTripRecorderTests: XCTestCase {
         XCTAssertEqual(recorder.trips.first?.pins.count, 1, "stopped recorder adds nothing")
         try? FileManager.default.removeItem(at: directory)
     }
+
+    func testPinsAccessibilityPointsSortStrongestFirst() {
+        let pins = [
+            GPSNetworkPin(
+                bssid: "B1", ssid: "Weak", latitude: 51.5, longitude: 0.0, rssi: -80, isOpen: false, band: "2.4GHz",
+                channel: 6, seenAt: Date()),
+            GPSNetworkPin(
+                bssid: "B2", ssid: "Strong", latitude: 51.6, longitude: 0.1, rssi: -50, isOpen: true, band: "5GHz",
+                channel: 36, seenAt: Date()),
+        ]
+        XCTAssertEqual(pins.accessibilityPoints().map(\.ssid), ["Strong", "Weak"])
+    }
 }

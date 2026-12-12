@@ -3,6 +3,30 @@ import LanFiCore
 
 final class ProtocolAnalyzerTests: XCTestCase {
 
+    func testSpectrumBlockWithoutMetricsIsUnknown() {
+        let network = makeNetwork(id: "bare", ssid: "Bare", channel: 6)
+        let profile = ProtocolAnalyzer.profile(for: network, metrics: nil)
+        let spectrum = profile.blocks.first { $0.id == "spectrum" }
+        XCTAssertEqual(spectrum?.status, .unknown)
+    }
+
+    func testUtilizationStatusFollowsMeasuredThresholds() {
+        let quiet = makeNetwork(id: "quiet", ssid: "Quiet", channel: 6, utilization: 30)
+        let busy = makeNetwork(id: "busy", ssid: "Busy", channel: 6, utilization: 60)
+        let jammed = makeNetwork(id: "jammed", ssid: "Jammed", channel: 6, utilization: 85)
+
+        func status(_ network: NetworkModel) -> ProtocolFactStatus? {
+            let metrics = NetworkAnalyzer.metricsFor(network, among: [network])
+            let profile = ProtocolAnalyzer.profile(for: network, metrics: metrics)
+            return profile.blocks.first { $0.id == "spectrum" }?
+                .facts.first { $0.id == "utilization" }?.status
+        }
+
+        XCTAssertEqual(status(quiet), .good)
+        XCTAssertEqual(status(busy), .warning)
+        XCTAssertEqual(status(jammed), .critical)
+    }
+
     func testProfileContainsAllProtocolBlocks() {
         let network = makeNetwork(
             id: "proto",
@@ -25,8 +49,8 @@ final class ProtocolAnalyzerTests: XCTestCase {
         let metrics = NetworkAnalyzer.metricsFor(network, among: [network])
         let profile = ProtocolAnalyzer.profile(for: network, metrics: metrics)
 
-        XCTAssertEqual(profile.blocks.count, 7)
-        XCTAssertEqual(Set(profile.blocks.map(\.id)).count, 7)
+        XCTAssertEqual(profile.blocks.count, 8)
+        XCTAssertEqual(Set(profile.blocks.map(\.id)).count, 8)
         XCTAssertEqual(profile.formatLine, "6GHz · 11be · 160 MHz · WPA3 Enterprise")
         XCTAssertEqual(profile.band, .band6)
         XCTAssertTrue(profile.blocks.allSatisfy { !$0.facts.isEmpty })
@@ -39,6 +63,33 @@ final class ProtocolAnalyzerTests: XCTestCase {
         let radio = profile.blocks.first { $0.id == "radio" }
         XCTAssertEqual(radio?.facts.first?.value, "11be")
         XCTAssertTrue(radio?.facts.contains { $0.id == "band" && $0.value == "6GHz" } == true)
+    }
+
+    func testOperationBlockReadsWidthFromElements() {
+        // CoreWLAN reports no width, but the HT Operation element says 40 MHz.
+        let ht = InformationElement(
+            id: "61-1", elementId: 61, length: 3, name: "HT Operation",
+            summary: "Primary Channel: 6", detailLines: [], rawHex: "06 05 00")
+        let network = makeNetwork(id: "ht", channel: 6, width: 0, informationElements: [ht])
+        let profile = ProtocolAnalyzer.profile(for: network, metrics: nil)
+        let operation = profile.blocks.first { $0.id == "operation" }
+
+        XCTAssertEqual(operation?.facts.first { $0.id == "operating-width" }?.value, "40 MHz")
+        XCTAssertEqual(operation?.facts.first { $0.id == "width-consistency" }?.status, .good)
+        XCTAssertEqual(profile.blocks.first { $0.id == "radio" }?.title, "Radio capabilities")
+    }
+
+    func testContradictingWidthElementsWarn() {
+        let ht = InformationElement(
+            id: "61-1", elementId: 61, length: 3, name: "HT Operation",
+            summary: "Primary Channel: 6", detailLines: [], rawHex: "06 04 00")
+        let network = makeNetwork(id: "bad", channel: 6, informationElements: [ht])
+        let profile = ProtocolAnalyzer.profile(for: network, metrics: nil)
+        let operation = profile.blocks.first { $0.id == "operation" }
+
+        XCTAssertEqual(operation?.status, .warning)
+        XCTAssertEqual(operation?.facts.first { $0.id == "width-consistency" }?.status, .warning)
+        XCTAssertTrue(profile.warnings.contains { $0.contains("Channel operation") })
     }
 
     func testWPA3V4SafetyFacts() {

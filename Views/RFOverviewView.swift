@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 
 /// All-band RF overview: every nearby access point is drawn as a frequency span
@@ -217,6 +218,7 @@ private struct RFBandPanel: View {
                     }
             )
             .accessibilityElement(children: .ignore)
+            .accessibilityChartDescriptor(RFBandDescriptor(layout: layout))
             .accessibilityLabel(accessibilitySummary)
         }
     }
@@ -248,9 +250,18 @@ private struct RFBandPanel: View {
 
     private var accessibilitySummary: String {
         let count = layout.spans.count
-        let overlap = layout.maxDepth > 1 ? "up to \(layout.maxDepth) overlapping" : "no overlap"
-        let recommendation = layout.marker.map { ", best channel \($0.channel)" } ?? ""
-        return "\(layout.band.label), \(count) networks\(recommendation), \(overlap)"
+        let overlap =
+            layout.maxDepth > 1
+            ? String(format: String(localized: "up to %lld overlapping"), layout.maxDepth)
+            : String(localized: "no overlap")
+        let recommendation =
+            layout.marker.map {
+                String(
+                    format: String(localized: ", best channel %lld"), $0.channel)
+            } ?? ""
+        return String(
+            format: String(localized: "%@, %lld networks%@, %@"),
+            layout.band.label, count, recommendation, overlap)
     }
 
     // MARK: Drawing
@@ -435,5 +446,48 @@ private struct RFOverviewLegend: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
+    }
+}
+
+/// VoiceOver audio graph for one band panel: one continuous series across
+/// frequency, one point per channel showing the strongest network on that
+/// channel. The pitch follows the signal strength, and each point speaks
+/// its network name, channel, and signal.
+private struct RFBandDescriptor: AXChartDescriptorRepresentable {
+    let layout: RFOverviewLayout
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = layout.accessibilityPoints
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "dBm",
+            range: -100...(-20),
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) dBm" }
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: String(localized: "Frequency"),
+            range: layout.domainMHz,
+            gridlinePositions: []
+        ) { value in String(format: "%.1f MHz", value) }
+        let title = String(
+            format: String(localized: "%@, %lld networks"), layout.band.label,
+            layout.spans.count)
+        return AXChartDescriptor(
+            title: title,
+            summary: title,
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: title,
+                    isContinuous: true,
+                    dataPoints: points.map { span in
+                        AXDataPoint(
+                            x: span.centerMHz,
+                            y: Double(max(-100, min(-20, span.signal))),
+                            label: "\(span.ssid), ch \(span.channel), \(span.signal) dBm"
+                        )
+                    })
+            ])
     }
 }

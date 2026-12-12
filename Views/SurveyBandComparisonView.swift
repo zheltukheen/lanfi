@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 
 /// Three heatmaps side by side, one per band, from the same walk. The band
@@ -153,6 +154,16 @@ private struct SurveyBandPanel: View {
                             }
                         }
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityChartDescriptor(
+                        SurveyBandDescriptor(summary: summary, layer: layer)
+                    )
+                    .accessibilityLabel(
+                        String(
+                            format: String(localized: "%@, %lld points"),
+                            summary.scope.title, summary.sampleCount)
+                    )
+                    .accessibilityValue(summary.detail)
                     if summary.sampleCount == 0 {
                         Text("No points on this band")
                             .font(.caption)
@@ -216,5 +227,59 @@ private struct SurveyBandPanel: View {
             layer: layer,
             throughputCurve: SurveyThroughputCurve.build(from: bandSamples),
             requirement: requirement)
+    }
+}
+
+/// VoiceOver audio graph for one band panel: a short continuous series at
+/// the band centre — weakest point, average, strongest. The pitch follows
+/// the band spread, and the summary speaks the same three numbers.
+private struct SurveyBandDescriptor: AXChartDescriptorRepresentable {
+    let summary: SurveyBandSummary
+    let layer: SurveyHeatLayer
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = summary.accessibilityPoints
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: layer.unit,
+            range: -100...(-20),
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) \(layer.unit)" }
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: summary.scope.title,
+            range: 0...2,
+            gridlinePositions: []
+        ) { value in
+            switch Int(value.rounded()) {
+            case 0: return String(localized: "Weakest")
+            case 1: return String(localized: "Average")
+            default: return String(localized: "Strongest")
+            }
+        }
+        let title = String(
+            format: String(localized: "%@, %lld points"),
+            summary.scope.title, summary.sampleCount)
+        return AXChartDescriptor(
+            title: title,
+            summary: summary.detail,
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: title,
+                    isContinuous: true,
+                    dataPoints: points.map { point in
+                        let name: String
+                        switch Int(point.region.rounded()) {
+                        case 0: name = String(localized: "Weakest")
+                        case 1: name = String(localized: "Average")
+                        default: name = String(localized: "Strongest")
+                        }
+                        return AXDataPoint(
+                            x: point.region,
+                            y: point.dbm,
+                            label: "\(name), \(Int(point.dbm.rounded())) \(layer.unit)")
+                    })
+            ])
     }
 }

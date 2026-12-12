@@ -66,7 +66,7 @@ struct ToolConsoleView: View {
                 .controlSize(.small)
                 ScrollView {
                     Text(output.isEmpty ? "Run the tool to see output." : output)
-                        .font(.system(.caption, design: .monospaced))
+                        .font(Theme.Typography.codeCaption)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                         .padding(DesignToken.Spacing.small)
@@ -131,7 +131,7 @@ struct ToolConsoleView: View {
             }
             if let installOutput, !installOutput.isEmpty {
                 Text(installOutput)
-                    .font(.system(.caption2, design: .monospaced))
+                    .font(Theme.Typography.codeCaptionSmall)
                     .foregroundColor(installSucceeded == true ? .secondary : AppPalette.warning)
                     .lineLimit(8)
                     .textSelection(.enabled)

@@ -1,3 +1,4 @@
+import Accessibility
 import AppKit
 import SwiftUI
 import LanFiCore
@@ -383,6 +384,58 @@ private struct MTRHopChart: View {
             }
         }
         .frame(height: 170)
+        .accessibilityElement(children: .ignore)
+        .accessibilityChartDescriptor(MTRHopChartDescriptor(hops: hops))
         .accessibilityLabel("Average latency and packet loss per hop")
+    }
+}
+
+/// VoiceOver audio graph for the hop latency chart: the average latency per
+/// hop as a continuous series, and loss as discrete points so a hop that
+/// cannot be reached reads as loss, not as zero latency.
+private struct MTRHopChartDescriptor: AXChartDescriptorRepresentable {
+    let hops: [MTRHop]
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let peak = max(1, hops.compactMap(\.averageMilliseconds).max() ?? 1)
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: "Hop",
+            range: Double(min(hops.first?.hop ?? 1, 1))...Double(max(hops.last?.hop ?? 1, 1)),
+            gridlinePositions: []
+        ) { value in "Hop \(Int(value))" }
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "Average latency",
+            range: 0...peak,
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) milliseconds" }
+        let latencyPoints = hops.compactMap { hop -> AXDataPoint? in
+            guard let average = hop.averageMilliseconds else { return nil }
+            return AXDataPoint(
+                x: Double(hop.hop),
+                y: average,
+                label: "Hop \(hop.hop), \(Int(average.rounded())) milliseconds")
+        }
+        let lossPoints = hops.filter { $0.lossPercent > 0 }.map { hop in
+            AXDataPoint(
+                x: Double(hop.hop),
+                y: hop.lossPercent,
+                label: "Hop \(hop.hop), \(Int(hop.lossPercent.rounded())) percent loss")
+        }
+        return AXChartDescriptor(
+            title: "Average latency and packet loss per hop",
+            summary: "\(hops.count) hops",
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: "Average latency",
+                    isContinuous: true,
+                    dataPoints: latencyPoints),
+                AXDataSeriesDescriptor(
+                    name: "Loss",
+                    isContinuous: false,
+                    dataPoints: lossPoints),
+            ])
     }
 }

@@ -15,6 +15,10 @@ elements, and turns the raw radio data into **quality scores, ranked channel
 recommendations and a security audit** — then proves the path end-to-end with
 protocol blocks, a local network diagnostics engine and monitoring.
 
+**Free, today and always.** There is no paid tier, no trial limit, no in-app
+purchase and no upsell. Every feature on the screen is the free feature. The
+project runs on donations and its source code.
+
 ## Why LanFi
 
 Most analyzers show a table and leave the diagnosis to you. LanFi scores every
@@ -106,6 +110,16 @@ brew install --cask lanfi
 Existing preferences, Sparkle updates and local annotation, session and survey
 data are preserved across updates; macOS may ask for Location Services again
 after an update or a bundle change.
+
+To build the same image locally:
+
+```bash
+./build.sh            # universal app in build/LanFi-Universal
+./scripts/package.sh  # build/dist/LanFi-<version>.dmg plus .sha256
+```
+
+The packaging script signs nothing new: the bundle keeps its ad-hoc signature,
+and the SHA-256 next to the image is the value to compare after a download.
 
 On first launch, allow Location Services when macOS asks. If the prompt was
 dismissed, enable it in

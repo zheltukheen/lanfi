@@ -12,7 +12,7 @@ struct NetworkInsightsSection: View {
                 ForEach(insights.insights) { insight in
                     HStack(alignment: .top, spacing: DesignToken.Spacing.micro) {
                         Image(systemName: icon(insight.tone))
-                            .foregroundColor(color(insight.tone))
+                            .foregroundColor(insight.tone.color)
                             .frame(width: DesignToken.Layout.rowIconSlot)
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(insight.title)
@@ -48,12 +48,4 @@ struct NetworkInsightsSection: View {
         }
     }
 
-    private func color(_ tone: NetworkInsights.Tone) -> Color {
-        switch tone {
-        case .good: return AppPalette.ok
-        case .info: return AppPalette.info
-        case .warning: return AppPalette.warning
-        case .critical: return AppPalette.danger
-        }
-    }
 }

@@ -141,8 +141,8 @@ enum DiagnosticCheckBuilder {
                 category: .network,
                 status: snapshot.primaryIPv4 == nil ? .fail : .pass,
                 value: snapshot.primaryIPv4 ?? "No address",
-                detail: snapshot.ipv6Addresses.isEmpty
-                    ? "No IPv6 address" : "IPv6: \(snapshot.ipv6Addresses.prefix(2).joined(separator: ", "))"
+                detail: snapshot.primaryIPv4 == nil
+                    ? "No IPv4 address" : "IPv4: \(snapshot.primaryIPv4!)"
             )
         )
 

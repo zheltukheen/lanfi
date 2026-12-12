@@ -154,8 +154,8 @@ struct ScanHealthBanner: View {
 
     var body: some View {
         AppBanner(
-            Text(health.message),
-            title: Text(health.title),
+            Text(LocalizedStringKey(health.message)),
+            title: Text(LocalizedStringKey(health.title)),
             tone: .danger,
             icon: "eye.slash.fill",
             style: .strip,

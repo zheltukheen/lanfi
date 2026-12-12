@@ -88,7 +88,7 @@ targets:
         NSHumanReadableCopyright: "© 2026 LanFi Contributors"
         NSLocationUsageDescription: "LanFi uses your location only so macOS can reveal Wi-Fi network names (SSIDs) and access point identifiers (BSSIDs). No location data leaves your Mac."
         NSLocationWhenInUseUsageDescription: "LanFi uses your location so macOS can reveal Wi-Fi network names (SSIDs) and access point identifiers (BSSIDs), and only while you record a GPS trip so scanned networks can be pinned on a map. Location stays on this Mac."
-        NSLocalNetworkUsageDescription: "LanFi scans your local network for the LAN Scanner and connects to remote sensors over SSH when you ask it to."
+        NSLocalNetworkUsageDescription: "LanFi checks your router and scans your local network only for the path test, the LAN Scanner and remote sensors. Nothing leaves your Mac."
         NSBluetoothAlwaysUsageDescription: "LanFi listens for iBeacon and Eddystone advertisements only when you start a beacon scan. Nothing is connected, written or sent off this Mac."
         NSBonjourServices:
           - _http._tcp

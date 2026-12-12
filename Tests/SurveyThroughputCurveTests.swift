@@ -169,4 +169,25 @@ final class SurveyThroughputCurveTests: XCTestCase {
             refusal: .narrowSpread(haveDb: 1, needDb: SurveyThroughputCurve.minSpreadDb))
         XCTAssertNotEqual(usable.signature, refused.signature)
     }
+
+    func testAccessibilityPointsCarryBucketLevelsAndRates() {
+        var samples: [SurveySample] = []
+        for index in 0..<14 {
+            samples.append(
+                SurveySample(
+                    id: UUID(), x: 0.5, y: 0.5, rssi: -90 + index * 3, ssid: "S", bssid: "B",
+                    recordedAt: Date(), downloadMbps: Double(100 + index * 10)))
+        }
+        let curve = SurveyThroughputCurve.build(from: samples)
+        XCTAssertTrue(curve.isUsable)
+        XCTAssertEqual(curve.accessibilityPoints.count, curve.buckets.count)
+        XCTAssertEqual(curve.accessibilityPoints.map(\.rssi), curve.buckets.map { Double($0.rssi) })
+        XCTAssertEqual(curve.accessibilityPoints.map(\.mbps), curve.buckets.map(\.mbps))
+    }
+
+    func testAccessibilityPointsAreEmptyWithoutMeasurements() {
+        let curve = SurveyThroughputCurve.build(from: [])
+        XCTAssertFalse(curve.isUsable)
+        XCTAssertTrue(curve.accessibilityPoints.isEmpty)
+    }
 }

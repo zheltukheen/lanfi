@@ -36,6 +36,9 @@ struct MTRService: Sendable {
                 completed += 1
                 continue
             }
+            // A round that reaches the target early really sent nothing past
+            // that TTL, so those hops must not gain a sent count. Counting
+            // them would lower their loss with every shorter round.
             for ttl in 1...roundMax {
                 let hop = report.hops.first { $0.ttl == ttl }
                 var accumulator = accumulators[ttl] ?? Accumulator()

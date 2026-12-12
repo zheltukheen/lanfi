@@ -1,3 +1,4 @@
+import Accessibility
 import AppKit
 import MapKit
 import SwiftUI
@@ -93,11 +94,16 @@ struct GPSMapToolView: View {
                     .strokeBorder(Theme.Surface.cardStroke, lineWidth: Theme.Stroke.hairline)
             )
             .accessibilityElement(children: .ignore)
+            .accessibilityChartDescriptor(
+                GPSMapDescriptor(pins: recorder.displayedTrip?.pins ?? [])
+            )
             .accessibilityLabel("GPS network map")
             .accessibilityValue(
                 Text(
-                    "\(recorder.displayedTrip?.pins.count ?? 0) pinned networks, \(recorder.displayedTrip?.openCount ?? 0) open"
-                ))
+                    String(
+                        format: String(localized: "%lld pinned networks, %lld open"),
+                        recorder.displayedTrip?.pins.count ?? 0,
+                        recorder.displayedTrip?.openCount ?? 0)))
     }
 
     private var summary: some View {
@@ -394,5 +400,51 @@ private final class CurrentPositionAnnotation: NSObject, MKAnnotation {
 
     init(coordinate: CLLocationCoordinate2D) {
         self.coordinate = coordinate
+    }
+}
+
+/// VoiceOver audio graph for the GPS map: one discontinuous series, one
+/// point per pin. Latitude runs on the x axis and longitude on the y axis,
+/// so the pitch follows the east–west position of each pinned network.
+private struct GPSMapDescriptor: AXChartDescriptorRepresentable {
+    let pins: [GPSNetworkPin]
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = pins.accessibilityPoints()
+        let latitudes = points.map(\.latitude)
+        let longitudes = points.map(\.longitude)
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: "Latitude",
+            range: (latitudes.min() ?? 0)...(latitudes.max() ?? 1),
+            gridlinePositions: []
+        ) { value in String(format: "%.5f°", value) }
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "Longitude",
+            range: (longitudes.min() ?? 0)...(longitudes.max() ?? 1),
+            gridlinePositions: []
+        ) { value in String(format: "%.5f°", value) }
+        let title = String(localized: "GPS network map")
+        return AXChartDescriptor(
+            title: title,
+            summary: String(
+                format: String(localized: "%lld pinned networks, %lld open"),
+                points.count, points.filter(\.isOpen).count),
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: title,
+                    isContinuous: false,
+                    dataPoints: points.map { pin in
+                        AXDataPoint(
+                            x: pin.latitude,
+                            y: pin.longitude,
+                            label: String(
+                                format: "%@, %.5f°, %.5f°, %lld dBm, %@",
+                                pin.ssid.isEmpty ? pin.bssid : pin.ssid, pin.latitude,
+                                pin.longitude, pin.rssi, String(localized: pin.isOpen ? "Open" : "Secured")))
+                    })
+            ])
     }
 }

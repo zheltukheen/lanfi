@@ -175,3 +175,53 @@ struct SurveyHeatGrid: Equatable, Sendable {
         return cells[row * columns + column]
     }
 }
+
+/// One VoiceOver point for the floor-plan heatmap: the average (or, for a
+/// categorical layer, the most common) reading of one horizontal band of
+/// cells, and the plan fraction on both axes. A missing band is a gap in
+/// the audio graph, never a zero.
+struct SurveyHeatAccessibilityPoint: Equatable, Sendable {
+    /// Plan fraction of the band centre on the vertical axis, 0 at the top.
+    let position: Double
+    /// The band's average (or most common) reading, in the layer's unit.
+    let value: Double
+}
+
+extension SurveyHeatGrid {
+    /// Reduces the grid to at most `limit` horizontal bands for the
+    /// VoiceOver audio graph. Numeric layers average the non-nil cells of a
+    /// band; categorical layers (Band, PHY mode) take the most common cell
+    /// value, because an average of two bands is a third band that never
+    /// existed. A band with no reading yields no point at all.
+    func accessibilityPoints(
+        layer: SurveyHeatLayer, limit: Int = 20
+    ) -> [SurveyHeatAccessibilityPoint] {
+        let bandCount = Swift.min(limit, rows)
+        guard bandCount > 0, columns > 0 else { return [] }
+        var points: [SurveyHeatAccessibilityPoint] = []
+        for band in 0..<bandCount {
+            let firstRow = band * rows / bandCount
+            let lastRow = max(firstRow + 1, (band + 1) * rows / bandCount)
+            var values: [Int] = []
+            for row in firstRow..<Swift.min(lastRow, rows) {
+                for column in 0..<columns {
+                    if let value = self[column, row] { values.append(value) }
+                }
+            }
+            guard !values.isEmpty else { continue }
+            let value: Double
+            if layer.isCategorical {
+                var counts: [Int: Int] = [:]
+                for item in values { counts[item, default: 0] += 1 }
+                value = Double(counts.max { $0.value < $1.value }?.key ?? values[0])
+            } else {
+                value = Double(values.reduce(0, +)) / Double(values.count)
+            }
+            points.append(
+                SurveyHeatAccessibilityPoint(
+                    position: (Double(firstRow) + Double(lastRow)) / (2 * Double(rows)),
+                    value: value))
+        }
+        return points
+    }
+}

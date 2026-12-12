@@ -198,6 +198,25 @@ enum Theme {
         /// headers both picked `title3.bold()` by hand in 27 places before the
         /// role was named.
         static let heading = Font.title3.bold()
+        /// A page or topic title larger than a sheet heading: the Help topic,
+        /// the inspector network name, an empty-state title. Drawn as
+        /// `title2.bold()` by hand in nine places.
+        static let pageTitle = Font.title2.bold()
+        /// A leading glyph at title3 size: an inspector device icon, a QR
+        /// card mark, a survey mode hint. Drawn as `.title3` in eight places.
+        static let leadingGlyph = Font.title3
+        /// A leading glyph at title2 size: a sheet header icon beside the
+        /// heading it introduces. Drawn as `.title2` in six places.
+        static let leadingGlyphLarge = Font.title2
+        /// Machine output at caption size: a tool console log, an install
+        /// transcript. One step up from `code` (11 pt) so a long log stays
+        /// readable in a small panel.
+        static let codeCaption = Font.system(.caption, design: .monospaced)
+        /// The same output at caption2 size, for a cramped install row.
+        static let codeCaptionSmall = Font.system(.caption2, design: .monospaced)
+        /// A CIDR value in a subnet summary: a title2 rounded semibold number
+        /// with a plain prefix beside it.
+        static let cidrValue = Font.system(.title2, design: .rounded).weight(.semibold)
         /// The leading score of a result card: a mail-check count, a bufferbloat
         /// grade. Drawn at 40 and 42 pt by hand in two tools.
         static let resultScore = Font.system(size: 40, weight: .bold, design: .rounded)

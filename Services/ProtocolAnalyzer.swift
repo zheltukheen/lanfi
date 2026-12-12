@@ -8,6 +8,7 @@ enum ProtocolAnalyzer {
 
     static func profile(for network: NetworkModel, metrics: NetworkMetrics?) -> ProtocolProfile {
         let radio = radioBlock(network)
+        let operation = channelOperationBlock(network)
         let eht = ehtBlock(network)
         let security = securityBlock(network)
         let mobility = mobilityBlock(network)
@@ -15,7 +16,7 @@ enum ProtocolAnalyzer {
         let format = formatBlock(network)
         let vendor = vendorBlock(network)
 
-        let blocks = [radio, eht, security, spectrum, mobility, format, vendor]
+        let blocks = [radio, operation, eht, security, spectrum, mobility, format, vendor]
         let warnings = blocks.flatMap { block in
             block.facts
                 .filter { $0.status == .critical || $0.status == .warning }
@@ -52,6 +53,10 @@ enum ProtocolAnalyzer {
         var fastTransition = 0
         var open = 0
         var critical = 0
+        // Overlap is only meaningful inside one band, and grouping once keeps
+        // the scan linear in practice instead of comparing every AP with every
+        // other AP for each row.
+        let networksByBand = Dictionary(grouping: networks, by: \.band)
 
         for network in networks {
             bandCounts[network.band.label, default: 0] += 1
@@ -65,7 +70,7 @@ enum ProtocolAnalyzer {
             if network.fastTransition == true { fastTransition += 1 }
             if network.security.lowercased().contains("open") { open += 1 }
 
-            let metrics = NetworkAnalyzer.metricsFor(network, among: networks)
+            let metrics = NetworkAnalyzer.metricsFor(network, among: networksByBand[network.band] ?? [])
             if metrics.securityScore < 40 || metrics.qualityScore < 30 { critical += 1 }
         }
 
@@ -125,6 +130,18 @@ enum ProtocolAnalyzer {
             ),
         ]
 
+        let audit = InformationElementAudit.summary(for: network.informationElements)
+        if audit.total > 0 {
+            facts.append(
+                ProtocolFact(
+                    id: "ie-audit",
+                    label: "Information elements",
+                    value: audit.valueText,
+                    detail: audit.detailText,
+                    status: audit.hasDefect ? .warning : .good
+                ))
+        }
+
         if let country = network.countryCode {
             facts.append(ProtocolFact(id: "country", label: "Regulatory domain", value: country))
         }
@@ -135,7 +152,7 @@ enum ProtocolAnalyzer {
                 ProtocolFact(
                     id: "features",
                     label: "Detected capabilities",
-                    value: features.joined(separator: ", "),
+                    value: features.map { String(localized: "\($0)") }.joined(separator: ", "),
                     status: .good
                 )
             )
@@ -143,12 +160,117 @@ enum ProtocolAnalyzer {
 
         return ProtocolBlock(
             id: "radio",
-            title: "Radio & PHY",
-            subtitle: "802.11 generation, band and channel plan",
+            title: "Radio capabilities",
+            subtitle: "What the radio says it can do: generation, band and streams",
             systemImage: "antenna.radiowaves.left.and.right",
             facts: facts,
             status: network.channel > 0 ? .good : .unknown
         )
+    }
+
+    /// The operation block is separate from the capabilities block on purpose:
+    /// a capability IE says what the radio supports, an operation IE says what
+    /// the BSS uses now. Mixing them let a 160 MHz-capable AP read as a
+    /// 160 MHz BSS.
+    private static func channelOperationBlock(_ network: NetworkModel) -> ProtocolBlock {
+        let audit = ChannelWidthAudit.inspect(
+            elements: network.informationElements,
+            band: widthBand(network.band))
+
+        let operatingValue =
+            audit.effectiveMHz.map { "\($0) MHz" }
+            ?? (audit.eightPlusEight ? "80+80 MHz" : "Not advertised")
+        var facts: [ProtocolFact] = [
+            ProtocolFact(
+                id: "operating-width",
+                label: "Operating width",
+                value: operatingValue,
+                detail: sourceText(audit.source),
+                status: audit.effectiveMHz == nil
+                    ? .unknown
+                    : (audit.defects.isEmpty ? .good : .warning)
+            ),
+            ProtocolFact(
+                id: "reported-width",
+                label: "Reported by macOS",
+                value: network.channelWidthMHz > 0 ? "\(network.channelWidthMHz) MHz" : "Not reported",
+                detail: "CoreWLAN stops at 160 MHz and does not decode operation elements",
+                status: network.channelWidthMHz > 0 ? .info : .unknown
+            ),
+            ProtocolFact(
+                id: "ht-width",
+                label: "HT width",
+                value: audit.htWidthMHz.map { "\($0) MHz" } ?? "Not advertised",
+                status: audit.htWidthMHz == nil ? .unknown : .info
+            ),
+            ProtocolFact(
+                id: "vht-width",
+                label: "VHT width",
+                value: audit.eightPlusEight ? "80+80 MHz" : (audit.vhtWidthMHz.map { "\($0) MHz" } ?? "Not advertised"),
+                status: audit.vhtWidthMHz == nil && !audit.eightPlusEight ? .unknown : .info
+            ),
+            ProtocolFact(
+                id: "he-width",
+                label: "6 GHz width (HE)",
+                value: audit.heSixGHzWidthMHz.map { "\($0) MHz" } ?? "Not advertised",
+                status: audit.heSixGHzWidthMHz == nil ? .unknown : .info
+            ),
+            ProtocolFact(
+                id: "eht-width",
+                label: "EHT width",
+                value: audit.ehtWidthMHz.map { "\($0) MHz" } ?? "Not advertised",
+                status: audit.ehtWidthMHz == nil ? .unknown : .info
+            ),
+        ]
+
+        facts.append(
+            ProtocolFact(
+                id: "width-consistency",
+                label: "Width consistency",
+                value: audit.defects.isEmpty
+                    ? String(localized: "Consistent")
+                    : String(format: String(localized: "%lld contradictions"), audit.defects.count),
+                detail: audit.defects.isEmpty
+                    ? "Each operation element agrees with the one below it"
+                    : audit.defects.map { String(localized: "\($0.text)") }.joined(separator: "; "),
+                status: audit.defects.isEmpty ? .good : .warning
+            ))
+
+        let status: ProtocolFactStatus =
+            audit.defects.isEmpty
+            ? (audit.effectiveMHz == nil ? .unknown : .good)
+            : .warning
+
+        return ProtocolBlock(
+            id: "operation",
+            title: "Channel operation",
+            subtitle: "The width the BSS uses now, from the HT, VHT, HE and EHT operation elements",
+            systemImage: "arrow.left.and.right",
+            facts: facts,
+            status: status
+        )
+    }
+
+    private static func widthBand(_ band: WiFiBand) -> ChannelWidthAudit.Band {
+        switch band {
+        case .band24: return .band24
+        case .band5: return .band5
+        case .band6: return .band6
+        case .unknown: return .unknown
+        }
+    }
+
+    /// What the effective width was read from. `nil` means no operation element
+    /// supplied one, so LanFi says so instead of copying the OS field.
+    private static func sourceText(_ source: ChannelWidthAudit.Source?) -> String? {
+        switch source {
+        case .eht?: return "Decoded from the EHT Operation element"
+        case .he6GHz?: return "Decoded from the 6 GHz Operation Information field"
+        case .vht?: return "Decoded from the VHT Operation element"
+        case .ht?: return "Decoded from the HT Operation element and its secondary channel offset"
+        case .legacy?: return "No HT operation element: a legacy BSS is 20 MHz"
+        case nil: return "No operation element reports a width"
+        }
     }
 
     private static func ehtBlock(_ network: NetworkModel) -> ProtocolBlock {
@@ -175,9 +297,12 @@ enum ProtocolAnalyzer {
                 puncturingStatus = .good
             } else {
                 puncturingValue = puncturing.puncturedSubchannels.map(String.init).joined(separator: ", ")
-                puncturingDetail =
-                    "Punctured 20 MHz subchannels (from lowest frequency, of "
-                    + "\(puncturing.validSubchannelCount)); AP avoids them due to interference"
+                puncturingDetail = String(
+                    format: String(
+                        localized:
+                            "Punctured 20 MHz subchannels (from lowest frequency, of %lld); AP avoids them due to interference"
+                    ),
+                    puncturing.validSubchannelCount)
                 puncturingStatus = .info
             }
         } else {
@@ -412,6 +537,51 @@ enum ProtocolAnalyzer {
             facts.append(ProtocolFact(id: "twt", label: "Target Wake Time", value: "Supported", status: .good))
         }
 
+        // Capability (TWT Responder) and operation (broadcast schedules) are
+        // different claims: the schedule is advertised, who joins it is not.
+        if let twt = TWTSchedule.parse(elements: network.informationElements) {
+            if let required = twt.requiresTWT {
+                facts.append(
+                    ProtocolFact(
+                        id: "twt-required",
+                        label: "TWT Required",
+                        value: required ? "Required by the AP" : "Not required",
+                        detail: required
+                            ? "The AP asks clients to use TWT before they join this BSS"
+                            : nil,
+                        status: .info))
+            }
+            if twt.broadcastSchedules.isEmpty {
+                facts.append(
+                    ProtocolFact(
+                        id: "twt-broadcast",
+                        label: "Broadcast TWT",
+                        value: twt.individualOnly ? "Individual setup only" : "No broadcast schedule",
+                        detail: "A beacon cannot show individual TWT agreements; they are negotiated per client",
+                        status: .unknown))
+            } else {
+                for schedule in twt.broadcastSchedules.prefix(2) {
+                    let interval = schedule.wakeIntervalMicroseconds.map(wakeIntervalText) ?? "not stated"
+                    let duration = wakeIntervalText(schedule.minimumWakeDurationMicroseconds)
+                    facts.append(
+                        ProtocolFact(
+                            id: "twt-schedule-\(schedule.id)",
+                            label: schedule.isRestricted
+                                ? "Restricted TWT \(schedule.id)" : "Broadcast TWT \(schedule.id)",
+                            value: String(
+                                format: String(localized: "Every %@, wake for %@"), interval, duration),
+                            detail: schedule.persistsIndefinitely
+                                ? String(localized: "Repeats until terminated")
+                                : schedule.persistenceBeaconIntervals.map {
+                                    String(
+                                        format: String(
+                                            localized: "Persists for %lld beacon intervals"), $0)
+                                },
+                            status: .info))
+                }
+            }
+        }
+
         let status: ProtocolFactStatus = (hasFT || hasRM || hasBSS) ? .good : .info
         return ProtocolBlock(
             id: "mobility",
@@ -429,13 +599,19 @@ enum ProtocolAnalyzer {
         let overlap = metrics?.overlappingCount
         let snr = network.snr.map { "\($0) dB" } ?? "Not available"
 
+        // No metrics means the scan never measured this AP, so the block says
+        // "unknown" instead of claiming a clean spectrum it never saw.
         let status: ProtocolFactStatus
-        if let congestion, congestion < 40 {
-            status = .critical
-        } else if let congestion, congestion < 65 {
-            status = .warning
+        if let congestion {
+            if congestion < 40 {
+                status = .critical
+            } else if congestion < 65 {
+                status = .warning
+            } else {
+                status = .good
+            }
         } else {
-            status = .good
+            status = .unknown
         }
 
         let facts: [ProtocolFact] = [
@@ -452,7 +628,9 @@ enum ProtocolAnalyzer {
                 id: "utilization",
                 label: "Channel utilization",
                 value: utilization,
-                status: network.channelUtilization.map { $0 > 60 ? .warning : .good } ?? .unknown
+                status: network.channelUtilization.map {
+                    $0 > 70 ? .critical : ($0 > 50 ? .warning : .good)
+                } ?? .unknown
             ),
             ProtocolFact(
                 id: "congestion",
@@ -606,7 +784,7 @@ enum ProtocolAnalyzer {
     private static func detectedFeatures(_ network: NetworkModel) -> [String] {
         var features: [String] = []
         if network.isDFSChannel { features.append("DFS") }
-        if network.wideChannelLabel == "Yes" { features.append("wide channel") }
+        if network.wideChannelLabel == "Yes" { features.append(String(localized: "wide channel")) }
         if network.streams != nil { features.append("MIMO") }
         if network.informationElements.contains(where: { $0.name.contains("HE Capabilities") }) {
             features.append("HE")
@@ -617,11 +795,53 @@ enum ProtocolAnalyzer {
         return features
     }
 
+    /// Microseconds as a short human string: 1.0 s, 256 ms, 512 µs.
+    private static func wakeIntervalText(_ microseconds: Int) -> String {
+        if microseconds >= 1_000_000 {
+            return String(format: "%.1f s", Double(microseconds) / 1_000_000)
+        }
+        if microseconds >= 1_000 {
+            return "\(microseconds / 1_000) ms"
+        }
+        return "\(microseconds) µs"
+    }
+
     private static func hasElement(_ network: NetworkModel, nameContains text: String) -> Bool {
         network.informationElements.contains { $0.name.localizedCaseInsensitiveContains(text) }
     }
 
     private static func hasSummary(_ network: NetworkModel, contains text: String) -> Bool {
         network.informationElements.contains { $0.summary.localizedCaseInsensitiveContains(text) }
+    }
+}
+
+extension ChannelWidthAudit.Defect {
+    /// One plain sentence per contradiction. Only a real conflict between two
+    /// operation elements reaches this list.
+    var text: String {
+        switch self {
+        case .htWidthWithoutSecondary:
+            return "HT width bit says 40 MHz, but the secondary channel offset defines no secondary channel"
+        case .secondaryWithoutHTWidth:
+            return "Secondary channel offset defines a secondary channel, but the HT width bit says 20 MHz only"
+        case .vhtWithoutHT:
+            return "VHT Operation is present without an HT Operation element, so the 20 or 40 MHz base is unknown"
+        case .vhtWiderThanHT:
+            return "VHT Operation says 80 MHz or wider, but the HT width bit says 20 MHz only"
+        case .vhtReservedWidth:
+            return "VHT Operation uses a reserved channel width value"
+        case .ehtReservedWidth:
+            return "EHT Operation uses a reserved channel width value"
+        case .eht320Outside6GHz:
+            return "EHT Operation says 320 MHz on a 2.4 or 5 GHz channel; 320 MHz exists in 6 GHz only"
+        case .eht320WithoutSecondSegment:
+            return "EHT Operation says 320 MHz, but channel center segment 1 is zero"
+        case .htOrVHTOnSixGHz:
+            return "A 6 GHz beacon carries HT or VHT operation elements; 6 GHz uses HE and EHT only"
+        case .sixGHzInfoOnLegacyBand:
+            return "A 2.4 or 5 GHz beacon carries 6 GHz Operation Information"
+        case .sixGHzInfoMissing:
+            return "A 6 GHz beacon carries no 6 GHz Operation Information"
+        }
     }
 }

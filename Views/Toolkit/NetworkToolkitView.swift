@@ -252,7 +252,7 @@ struct NetworkToolkitView: View {
         ToolkitHeaderBar {
             HStack(spacing: DesignToken.Spacing.compact) {
                 Image(systemName: toolkit.selection.sidebarHost.icon)
-                    .font(.title3)
+                    .font(Theme.Typography.leadingGlyph)
                     .foregroundColor(.accentColor)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {

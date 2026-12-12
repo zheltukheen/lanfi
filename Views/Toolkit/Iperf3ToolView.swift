@@ -1,3 +1,4 @@
+import Accessibility
 import AppKit
 import Charts
 import SwiftUI
@@ -132,7 +133,7 @@ struct Iperf3ToolView: View {
             }
             if let output = model.installOutput, !output.isEmpty {
                 Text(output)
-                    .font(.system(.caption2, design: .monospaced))
+                    .font(Theme.Typography.codeCaptionSmall)
                     .foregroundColor(model.installSucceeded == true ? .secondary : AppPalette.warning)
                     .lineLimit(8)
                     .textSelection(.enabled)
@@ -211,6 +212,7 @@ struct Iperf3ToolView: View {
                         .symbolSize(16)
                     }
                     .chartYAxisLabel("Mbps")
+                    .accessibilityChartDescriptor(Iperf3ChartDescriptor(report: report))
                     .frame(height: 190)
                 }
             }
@@ -284,5 +286,47 @@ struct Iperf3ToolView: View {
             Received: \(report.receivedMegabitsPerSecond.map { String(format: "%.1f Mbps", $0) } ?? "—")
             """
         Clipboard.copy(text)
+    }
+}
+
+/// VoiceOver audio graph for the throughput chart: one continuous series,
+/// one point per interval. The pitch follows the measured rate over time.
+private struct Iperf3ChartDescriptor: AXChartDescriptorRepresentable {
+    let report: Iperf3Report
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = report.accessibilityPoints
+        let peak = points.map(\.mbps).max() ?? 0
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "Mbps",
+            range: 0...max(peak, 1),
+            gridlinePositions: []
+        ) { value in String(format: "%.0f Mbps", value) }
+        let last = points.last?.seconds ?? 1
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: String(localized: "Time"),
+            range: 0...max(last, 1),
+            gridlinePositions: []
+        ) { value in String(format: "%.0f s", value) }
+        let title = String(localized: "Throughput")
+        return AXChartDescriptor(
+            title: title,
+            summary: String(
+                format: String(localized: "Throughput %lld intervals, peak %.0f Mbps"),
+                points.count, peak),
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: title,
+                    isContinuous: true,
+                    dataPoints: points.map { point in
+                        AXDataPoint(
+                            x: point.seconds,
+                            y: point.mbps,
+                            label: String(format: "%.1f s, %.1f Mbps", point.seconds, point.mbps))
+                    })
+            ])
     }
 }

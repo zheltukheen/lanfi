@@ -58,4 +58,25 @@ final class SurveyFloorComparisonTests: XCTestCase {
                 .last?.predictedAverage)
         XCTAssertGreaterThan(lowLoss, highLoss)
     }
+
+    func testAccessibilityPointsCarryMeasuredAndPredicted() {
+        let comparison = SurveyFloorComparison(
+            floorName: "Ground", floorLevel: 0, sampleCount: 2,
+            measuredAverage: -55, predictedAverage: -70)
+        let points = comparison.accessibilityPoints
+        XCTAssertEqual(points.map(\.region), [0, 1])
+        XCTAssertEqual(points.map(\.dbm), [-55, -70])
+    }
+
+    func testAccessibilityPointsSkipMissingValues() {
+        let noSamples = SurveyFloorComparison(
+            floorName: "First", floorLevel: 1, sampleCount: 0,
+            measuredAverage: nil, predictedAverage: -70)
+        XCTAssertEqual(noSamples.accessibilityPoints.map(\.dbm), [-70])
+
+        let noPrediction = SurveyFloorComparison(
+            floorName: "Empty", floorLevel: 2, sampleCount: 1,
+            measuredAverage: -70, predictedAverage: nil)
+        XCTAssertEqual(noPrediction.accessibilityPoints.map(\.dbm), [-70])
+    }
 }

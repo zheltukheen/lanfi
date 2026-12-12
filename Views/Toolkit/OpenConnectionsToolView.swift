@@ -868,7 +868,7 @@ struct BlockRuleEditorSheet: View {
                 } else if filteredTargets.isEmpty {
                     VStack(spacing: DesignToken.Spacing.tight) {
                         Image(systemName: "questionmark.circle")
-                            .font(.title3)
+                            .font(Theme.Typography.leadingGlyph)
                             .foregroundColor(.secondary)
                         Text("Nothing matches")
                             .font(.caption)

@@ -82,12 +82,12 @@ struct ProtocolsView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
                 Text("\(profile.blocks.count)")
-                    .font(.title2.bold())
+                    .font(Theme.Typography.pageTitle)
                     .foregroundColor(.accentColor)
             }
         }
         .padding(DesignToken.Spacing.medium)
-        .appCardSurface(tint: bandColor(profile.band))
+        .appCardSurface(tint: AppPalette.band(profile.band))
     }
 
     private func warningsView(_ warnings: [String]) -> some View {
@@ -217,17 +217,9 @@ struct ProtocolsView: View {
     }
 
     private func bandBadge(_ band: WiFiBand) -> some View {
-        AppBadge(text: band.label, color: bandColor(band), style: .pill)
+        AppBadge(text: band.label, color: AppPalette.band(band), style: .pill)
     }
 
-    private func bandColor(_ band: WiFiBand) -> Color {
-        switch band {
-        case .band24: return AppPalette.warning
-        case .band5: return AppPalette.info
-        case .band6: return AppPalette.info
-        case .unknown: return .gray
-        }
-    }
 }
 
 private struct ProtocolBlockCard: View {
@@ -275,7 +267,7 @@ private struct ProtocolBlockCard: View {
                                 .font(.caption)
                                 .lineLimit(2)
                             if let detail = fact.detail, !detail.isEmpty {
-                                Text(detail)
+                                Text(LocalizedStringKey(detail))
                                     .font(.caption2)
                                     .foregroundColor(.secondary.opacity(0.8))
                                     .lineLimit(2)

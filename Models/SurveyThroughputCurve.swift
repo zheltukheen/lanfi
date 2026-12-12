@@ -39,6 +39,13 @@ struct SurveyThroughputCurve: Equatable, Sendable {
 
     var isUsable: Bool { refusal == nil && !buckets.isEmpty }
 
+    /// One point per bucket for the VoiceOver audio graph: bucket RSSI on x,
+    /// median measured Mbps on y. Buckets are sorted weakest to strongest,
+    /// so the pitch climbs with the signal.
+    var accessibilityPoints: [(rssi: Double, mbps: Double)] {
+        buckets.map { (rssi: Double($0.rssi), mbps: $0.mbps) }
+    }
+
     /// Builds the curve from the walk's own measured points. `band` restricts
     /// the pairs to one band; without it, bands are mixed and the caller should
     /// say so.

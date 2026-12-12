@@ -371,7 +371,7 @@ struct OfflineCaptureView: View {
                         ForEach(security.findings) { finding in
                             HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                                 Image(systemName: finding.severity.symbol)
-                                    .foregroundColor(color(for: finding.severity))
+                                    .foregroundColor(finding.severity.color)
                                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                                     HStack(spacing: DesignToken.Spacing.micro) {
                                         Text(finding.title).font(.caption.bold())
@@ -383,7 +383,7 @@ struct OfflineCaptureView: View {
                                         Spacer()
                                         Text(finding.severity.title)
                                             .font(.caption2)
-                                            .foregroundColor(color(for: finding.severity))
+                                            .foregroundColor(finding.severity.color)
                                     }
                                     Text(finding.detail)
                                         .font(.caption)
@@ -469,14 +469,6 @@ struct OfflineCaptureView: View {
         }
         .padding(DesignToken.Spacing.card)
         .frame(width: 760, height: 520)
-    }
-
-    private func color(for severity: CaptureFinding.Severity) -> Color {
-        switch severity {
-        case .critical: return AppPalette.danger
-        case .warning: return AppPalette.warning
-        case .info: return .secondary
-        }
     }
 
     private var securitySummary: String {

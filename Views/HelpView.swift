@@ -55,7 +55,7 @@ struct HelpView: View {
                                 .foregroundColor(.accentColor)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                                Text(selectedTopic.title).font(.title2.bold())
+                                Text(selectedTopic.title).font(Theme.Typography.pageTitle)
                                 Text(selectedTopic.summary)
                                     .font(.caption)
                                     .foregroundColor(.secondary)

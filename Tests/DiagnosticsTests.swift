@@ -46,7 +46,8 @@ final class DiagnosticsTests: XCTestCase {
                 milliseconds: 80
             )
         )
-        let engine = NetworkDiagnosticsEngine(transport: transport, snapshotProvider: { snapshot })
+        let engine = NetworkDiagnosticsEngine(
+            transport: transport, snapshotProvider: { snapshot }, timingProbe: { _ in nil })
         let report = await engine.run()
 
         XCTAssertEqual(report.overall, .pass)
@@ -80,13 +81,66 @@ final class DiagnosticsTests: XCTestCase {
         )
         let engine = NetworkDiagnosticsEngine(
             transport: FakeTransport(ping: nil, dns: nil, http: nil),
-            snapshotProvider: { snapshot }
+            snapshotProvider: { snapshot },
+            timingProbe: { _ in nil }
         )
         let report = await engine.run()
         XCTAssertEqual(report.overall, .fail)
         XCTAssertTrue(report.checks.contains { $0.id == "wifi-link" && $0.status == .fail })
         XCTAssertTrue(report.checks.contains { $0.id == "ipv4" && $0.status == .fail })
         XCTAssertTrue(report.checks.contains { $0.id == "dns" && $0.status == .fail })
+    }
+
+    func testPathVerdictBlamesTheFirstFailedLayer() async {
+        let snapshot = makeSnapshot(rssi: -52, security: "WPA3 Personal")
+        let transport = FakeTransport(
+            ping: PingResult(
+                transmitted: 4, received: 4, packetLossPercent: 0,
+                minMilliseconds: 5, averageMilliseconds: 12, maxMilliseconds: 20,
+                standardDeviationMilliseconds: 2),
+            dns: DNSResult(host: "captive.apple.com", addresses: ["17.253.144.10"], milliseconds: 20),
+            http: HTTPResult(
+                statusCode: 200,
+                finalURL: URL(string: "https://captive.apple.com/hotspot-detect.html"),
+                bodyPrefix: "<HTML><BODY>Success</BODY></HTML>", milliseconds: 80)
+        )
+        // Link, router and provider are fine; only the server is slow.
+        let engine = NetworkDiagnosticsEngine(
+            transport: transport, snapshotProvider: { snapshot },
+            timingProbe: { _ in
+                HTTPTimings(
+                    dns: 0.02, tcpConnect: 0.02, tlsHandshake: 0.05,
+                    timeToFirstByte: 2.5, networkProtocol: "h2")
+            })
+        let report = await engine.run()
+        let diagnosis = try? XCTUnwrap(report.pathDiagnosis)
+
+        XCTAssertEqual(diagnosis?.owner, .server)
+        XCTAssertEqual(diagnosis?.firstFailure, .server)
+    }
+
+    func testPathVerdictWithoutTimingsLeavesLayersUnchecked() async {
+        let snapshot = makeSnapshot(rssi: -52, security: "WPA3 Personal")
+        let transport = FakeTransport(
+            ping: PingResult(
+                transmitted: 4, received: 4, packetLossPercent: 0,
+                minMilliseconds: 5, averageMilliseconds: 12, maxMilliseconds: 20,
+                standardDeviationMilliseconds: 2),
+            dns: DNSResult(host: "captive.apple.com", addresses: ["17.253.144.10"], milliseconds: 20),
+            http: HTTPResult(
+                statusCode: 200,
+                finalURL: URL(string: "https://captive.apple.com/hotspot-detect.html"),
+                bodyPrefix: "<HTML><BODY>Success</BODY></HTML>", milliseconds: 80)
+        )
+        let engine = NetworkDiagnosticsEngine(
+            transport: transport, snapshotProvider: { snapshot }, timingProbe: { _ in nil })
+        let report = await engine.run()
+        let diagnosis = try? XCTUnwrap(report.pathDiagnosis)
+
+        let unchecked = diagnosis?.checks.filter { $0.passed == nil }.map(\.layer) ?? []
+        XCTAssertTrue(unchecked.contains(.dns))
+        XCTAssertTrue(unchecked.contains(.server))
+        XCTAssertEqual(diagnosis?.owner, .healthy)
     }
 
     func testCheckBuilderKeepsTheReportOrderAndWording() {

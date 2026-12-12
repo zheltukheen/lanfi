@@ -61,6 +61,13 @@ struct Iperf3Report: Equatable, Sendable {
         case .bidirectional: return summaryMegabitsPerSecond ?? sentMegabitsPerSecond
         }
     }
+
+    /// One point per interval for the VoiceOver audio graph: the interval
+    /// end time on x, its measured rate on y. Intervals are already in
+    /// time order from the parser, so the pitch follows the test.
+    var accessibilityPoints: [(seconds: Double, mbps: Double)] {
+        intervals.map { (seconds: $0.end, mbps: $0.megabitsPerSecond) }
+    }
 }
 
 enum Iperf3Parser {

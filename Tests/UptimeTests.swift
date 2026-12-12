@@ -122,6 +122,30 @@ final class UptimeTests: XCTestCase {
         XCTAssertEqual(loaded.checks.map(\.targetID), [kept.id])
     }
 
+    func testLatencyChartPointsKeepDownChecksAndSkipUnmeasuredUpChecks() {
+        let t0 = Date(timeIntervalSince1970: 1_000)
+        let checks = [
+            UptimeCheck(targetID: UUID(), at: t0, isUp: true, latencyMilliseconds: 12),
+            UptimeCheck(targetID: UUID(), at: t0.addingTimeInterval(60), isUp: false),
+            UptimeCheck(targetID: UUID(), at: t0.addingTimeInterval(120), isUp: true),
+            UptimeCheck(
+                targetID: UUID(), at: t0.addingTimeInterval(180), isUp: true,
+                latencyMilliseconds: 30),
+        ]
+
+        let points = checks.latencyChartPoints
+        XCTAssertEqual(points.count, 3)
+        XCTAssertEqual(points[0].latencyMilliseconds, 12)
+        XCTAssertTrue(points[0].isUp)
+        XCTAssertFalse(points[1].isUp)
+        XCTAssertNil(points[1].latencyMilliseconds)
+        XCTAssertEqual(points[2].latencyMilliseconds, 30)
+    }
+
+    func testLatencyChartPointsAreEmptyForNoChecks() {
+        XCTAssertTrue([UptimeCheck]().latencyChartPoints.isEmpty)
+    }
+
     private func temporaryDirectory() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("lanfi-uptime-\(UUID().uuidString)", isDirectory: true)

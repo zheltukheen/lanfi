@@ -54,6 +54,22 @@ final class DesignTokenLintTests: XCTestCase {
     /// 27 places before the role became `Theme.Typography.heading`.
     private static let literalHeading = try! NSRegularExpression(
         pattern: #"title3\.bold\(\)"#)
+    /// A large text style written at the call site. Title styles are roles
+    /// (`pageTitle`, `heading`, `leadingGlyph`), not sizes a screen picks.
+    private static let literalTitleFont = try! NSRegularExpression(
+        pattern: #"\.font\(\.(title|largeTitle)\b"#)
+    /// A text-style system font written at the call site. Machine output at
+    /// caption size is `Theme.Typography.codeCaption(_Small)`; point sizes
+    /// are already banned by `literalSystemFont`.
+    private static let literalTextStyleFont = try! NSRegularExpression(
+        pattern: #"\.font\(\.system\(\."#)
+    /// A check that a second screen re-decides a colour the palette already
+    /// names: a band mapped to warning/info by hand instead of
+    /// `AppPalette.band`, or a severity mapped by hand instead of
+    /// `IssueSeverity.color`.
+    private static let handRolledRoleColour = try! NSRegularExpression(
+        pattern: #"case \.band24: return AppPalette\.warning"#)
+
     /// An empty state's explanation width written as a number. The screens used
     /// 420, 460 and 480 pt for the same paragraph; the token is
     /// `Layout.emptyStateMessageWidth`.
@@ -208,6 +224,30 @@ final class DesignTokenLintTests: XCTestCase {
         XCTAssertTrue(
             offenders.isEmpty,
             "A 420/460/480 pt empty-state width in Views/ — use AppEmptyState or Layout.emptyStateMessageWidth:\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseTitleFontRoles() throws {
+        let offenders = try scan(Self.literalTitleFont)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A literal title font in Views/ — use Theme.Typography.pageTitle (titles/numbers), heading (sheets), leadingGlyph/leadingGlyphLarge (icons):\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseCodeCaptionForMachineOutput() throws {
+        let offenders = try scan(Self.literalTextStyleFont)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A literal text-style system font in Views/ — use Theme.Typography.codeCaption/codeCaptionSmall:\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsReusePaletteRolesForBandAndSeverityColours() throws {
+        let offenders = try scan(Self.handRolledRoleColour)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A hand-mapped band colour in Views/ — use AppPalette.band(band) (severity: IssueSeverity.color):\n"
                 + offenders.joined(separator: "\n"))
     }
 

@@ -1,3 +1,4 @@
+import Accessibility
 import AppKit
 import Charts
 import LanFiCore
@@ -152,7 +153,7 @@ struct MonitorView: View {
                 showsCard: false,
                 trailing: {
                     Text("\(last.rssi) dBm")
-                        .font(.title2.monospacedDigit().bold())
+                        .font(Theme.Typography.pageTitle.monospacedDigit())
                         .foregroundColor(color(for: last.rssi))
                 }
             )
@@ -196,7 +197,7 @@ struct MonitorView: View {
                 Spacer()
                 AppBadge(
                     text: assessment.grade.title,
-                    color: color(for: assessment.grade),
+                    color: assessment.grade.color,
                     style: .pill)
             }
 
@@ -204,7 +205,7 @@ struct MonitorView: View {
                 HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.small) {
                     Text("\(score)")
                         .font(DesignToken.Typography.displayNumber)
-                        .foregroundColor(color(for: assessment.grade))
+                        .foregroundColor(assessment.grade.color)
                     Text("out of 100")
                         .font(.caption2)
                         .foregroundColor(.secondary)
@@ -502,15 +503,6 @@ struct MonitorView: View {
         return "\(formatter.string(from: problem.firstAt)) – \(formatter.string(from: problem.lastAt))"
     }
 
-    private func color(for grade: ReliabilityGrade) -> Color {
-        switch grade {
-        case .good: return AppPalette.ok
-        case .fair: return AppPalette.warning
-        case .poor: return AppPalette.danger
-        case .insufficient: return .secondary
-        }
-    }
-
     private var comparisonRow: some View {
         let comparison = MonitorComparison(
             samples: monitor.samples, window: comparisonWindow.interval)
@@ -568,8 +560,12 @@ struct MonitorView: View {
             }
         }
         .frame(height: 150)
+        .accessibilityChartDescriptor(MonitorSignalDescriptor(samples: chartSamples))
         .accessibilityLabel("Connected network signal history")
-        .accessibilityValue(monitor.lastSample.map { "Latest \($0.rssi) dBm" } ?? "")
+        .accessibilityValue(
+            monitor.lastSample.map {
+                String(format: String(localized: "Latest %lld dBm"), $0.rssi)
+            } ?? "")
     }
 
     private var events: some View {
@@ -588,7 +584,7 @@ struct MonitorView: View {
                 ForEach(Array(monitor.events.suffix(40).reversed())) { event in
                     HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                         Image(systemName: icon(for: event.kind))
-                            .foregroundColor(color(for: event.kind))
+                            .foregroundColor(event.kind.color)
                             .frame(width: DesignToken.Layout.rowIconSlot)
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                             Text(event.kind.title).font(.caption.bold())
@@ -641,25 +637,6 @@ struct MonitorView: View {
         }
     }
 
-    private func color(for kind: MonitorEventKind) -> Color {
-        switch kind {
-        case .connected: return AppPalette.ok
-        case .disconnected: return AppPalette.danger
-        case .roamed: return AppPalette.info
-        case .channelChanged: return AppPalette.warning
-        case .securityChanged: return AppPalette.danger
-        case .weakSignal: return AppPalette.warning
-        case .deauthBurst: return AppPalette.danger
-        case .roamingFailure: return AppPalette.warning
-        case .gatewayChanged: return AppPalette.danger
-        case .dnsMismatch: return AppPalette.warning
-        case .vpnDropped: return AppPalette.danger
-        case .vpnLeak: return AppPalette.warning
-        case .newAccessPoint: return AppPalette.info
-        case .connectivityCheck: return AppPalette.warning
-        }
-    }
-
     private func color(for rssi: Int) -> Color {
         if rssi >= -60 { return AppPalette.ok }
         if rssi >= -75 { return AppPalette.warning }
@@ -678,5 +655,49 @@ struct MonitorView: View {
         } catch {
             exportError = error.localizedDescription
         }
+    }
+}
+
+/// VoiceOver audio graph for the connected-link signal history: one
+/// continuous series over time. The pitch follows the recorded RSSI.
+private struct MonitorSignalDescriptor: AXChartDescriptorRepresentable {
+    let samples: [MonitorSample]
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = samples.accessibilityPoints()
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "dBm",
+            range: -100...(-20),
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) dBm" }
+        let first = points.first?.at.timeIntervalSince1970 ?? 0
+        let last = points.last?.at.timeIntervalSince1970 ?? 1
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: String(localized: "Time"),
+            range: first...max(last, first + 1),
+            gridlinePositions: []
+        ) { value in
+            Date(timeIntervalSince1970: value).formatted(date: .omitted, time: .shortened)
+        }
+        let title = String(localized: "Connected network signal history")
+        return AXChartDescriptor(
+            title: title,
+            summary: String(
+                format: String(localized: "Connected network signal history, %lld samples"),
+                samples.count),
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: title,
+                    isContinuous: true,
+                    dataPoints: points.map { sample in
+                        AXDataPoint(
+                            x: sample.at.timeIntervalSince1970,
+                            y: Double(max(-100, min(-20, sample.rssi))),
+                            label: "\(sample.rssi) dBm")
+                    })
+            ])
     }
 }

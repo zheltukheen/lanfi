@@ -31,7 +31,7 @@ struct SupportLanFiView: View {
     private var header: some View {
         HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
             Image(systemName: "heart.fill")
-                .font(.title2)
+                .font(Theme.Typography.leadingGlyphLarge)
                 .foregroundColor(AppPalette.info)
                 .frame(width: 26)
                 .accessibilityHidden(true)
@@ -85,7 +85,7 @@ private struct FundingOptionButton: View {
         Link(destination: option.url) {
             HStack(spacing: DesignToken.Spacing.medium) {
                 Image(systemName: option.icon)
-                    .font(.title3)
+                    .font(Theme.Typography.leadingGlyph)
                     .foregroundColor(AppPalette.info)
                     .frame(width: 30)
                     .accessibilityHidden(true)

@@ -47,15 +47,20 @@ enum ScanHealth: Equatable {
         case .scanFailed(let detail):
             return detail
         case .noNetworks:
-            return "Nearby access points were not reported. Move closer to an access point and refresh."
+            return String(
+                localized: "Nearby access points were not reported. Move closer to an access point and refresh.")
         case .permissionDenied:
             return "macOS hides SSIDs and BSSIDs from apps without Location Services. Other scan data still works."
         case .identifiersHidden:
-            return
-                "macOS withheld every SSID and BSSID. That usually means Location Services no longer trusts this build's signature — common for ad-hoc signed builds after an update. Re-grant Location access, or install a signed build."
+            return String(
+                localized:
+                    "macOS withheld every SSID and BSSID. That usually means Location Services no longer trusts this build's signature — common for ad-hoc signed builds after an update. Re-grant Location access, or install a signed build."
+            )
         case .noWiFiHardware:
-            return
-                "macOS did not report a Wi-Fi interface. Check that this Mac has Wi-Fi and that the radio is powered on, then refresh."
+            return String(
+                localized:
+                    "macOS did not report a Wi-Fi interface. Check that this Mac has Wi-Fi and that the radio is powered on, then refresh."
+            )
         }
     }
 }

@@ -54,9 +54,12 @@ final class NativePingTests: XCTestCase {
     }
 
     func testUnresolvableHostDoesNotHang() {
+        // A name longer than DNS allows is rejected by `getaddrinfo` without a
+        // resolver round trip. The previous `.invalid` host asked a resolver
+        // here, and a slow or absent resolver hung the whole suite.
         XCTAssertNil(
             NativePing.run(
-                host: "this-host-does-not-exist.invalid", count: 1,
+                host: String(repeating: "a", count: 300), count: 1,
                 timeoutMilliseconds: 100, payloadSize: 8))
     }
 }

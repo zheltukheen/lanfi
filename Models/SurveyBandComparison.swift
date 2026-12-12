@@ -14,6 +14,18 @@ struct SurveyBandSummary: Equatable, Identifiable, Sendable {
     var id: String { scope.rawValue }
     var hasData: Bool { sampleCount > 0 }
 
+    /// One point at the band's centre for the VoiceOver audio graph: measure
+    /// region (0), average (1), strongest (2). The descriptor reads these as
+    /// a short three-point series so the pitch follows the band spread.
+    var accessibilityPoints: [(region: Double, dbm: Double)] {
+        guard let averageRSSI, let weakestRSSI, let strongestRSSI else { return [] }
+        return [
+            (region: 0, dbm: Double(weakestRSSI)),
+            (region: 1, dbm: Double(averageRSSI)),
+            (region: 2, dbm: Double(strongestRSSI)),
+        ]
+    }
+
     /// "−72 dBm average · −84…−58 dBm"
     var detail: String {
         guard let averageRSSI else { return String(localized: "No points") }

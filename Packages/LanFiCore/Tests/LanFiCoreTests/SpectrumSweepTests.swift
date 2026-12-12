@@ -45,4 +45,27 @@ final class SpectrumSweepTests: XCTestCase {
         XCTAssertNil(a.maxHold(with: otherStart))
         XCTAssertNil(a.maxHold(with: otherCount))
     }
+
+    func testAccessibilityPointsReturnSmallSweepsUnchanged() {
+        let points = sweep().accessibilityPoints()
+        XCTAssertEqual(points.count, 3)
+        XCTAssertEqual(points.map(\.dbm), [-90, -70, -50])
+        XCTAssertEqual(points.first?.mhz ?? 0, 2400.0, accuracy: 0.0001)
+        XCTAssertEqual(points.last?.mhz ?? 0, 2400.1, accuracy: 0.0001)
+    }
+
+    func testAccessibilityPointsDownsampleDenseSweepsEvenly() {
+        let dense = sweep(values: (0..<1000).map { -100.0 + Double($0) })
+        let points = dense.accessibilityPoints(limit: 200)
+        XCTAssertEqual(points.count, 200)
+        XCTAssertEqual(points.first?.dbm ?? 0, -100.0)
+        XCTAssertEqual(points.last?.dbm ?? 0, -100.0 + 999.0)
+        XCTAssertEqual(points.first?.mhz ?? 0, 2400.0, accuracy: 0.0001)
+        let mhz = points.map(\.mhz)
+        XCTAssertTrue(zip(mhz, mhz.dropFirst()).allSatisfy { $0.0 < $0.1 })
+    }
+
+    func testAccessibilityPointsAreEmptyForEmptySweeps() {
+        XCTAssertTrue(sweep(values: []).accessibilityPoints().isEmpty)
+    }
 }

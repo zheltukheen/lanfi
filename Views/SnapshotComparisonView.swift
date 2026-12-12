@@ -1,6 +1,16 @@
 import AppKit
 import Combine
 import SwiftUI
+
+extension ScanDiffVerdict.Severity {
+    var color: Color {
+        switch self {
+        case .unexpected: return AppPalette.danger
+        case .attention: return AppPalette.warning
+        case .expected: return AppPalette.ok
+        }
+    }
+}
 import UniformTypeIdentifiers
 
 /// G5: save the scan under a name, then compare two snapshots to see what
@@ -187,7 +197,7 @@ struct SnapshotComparisonView: View {
                     HStack(spacing: DesignToken.Spacing.small) {
                         Image(systemName: severityIcon(finding.severity))
                             .font(.caption2)
-                            .foregroundColor(severityTint(finding.severity))
+                            .foregroundColor(finding.severity.color)
                             .frame(width: iconColumn)
                         Text(verdictTitle(finding.kind))
                             .font(.caption)
@@ -224,14 +234,6 @@ struct SnapshotComparisonView: View {
         }
     }
 
-    private func severityTint(_ severity: ScanDiffVerdict.Severity) -> Color {
-        switch severity {
-        case .unexpected: return AppPalette.danger
-        case .attention: return AppPalette.warning
-        case .expected: return AppPalette.ok
-        }
-    }
-
     private func verdictTitle(_ kind: ScanDiffVerdict.Kind) -> String {
         switch kind {
         case .securityWeakened: return String(localized: "Security weakened")
@@ -256,7 +258,7 @@ struct SnapshotComparisonView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
             Text("\(value)")
-                .font(.title3.monospacedDigit())
+                .font(Theme.Typography.leadingGlyph.monospacedDigit())
                 .foregroundColor(value == 0 ? .secondary : tint)
         }
     }

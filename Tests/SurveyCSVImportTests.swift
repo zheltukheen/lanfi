@@ -18,6 +18,24 @@ final class SurveyCSVImportTests: XCTestCase {
             secondarySignalDbm: secondary, lossPercent: loss)
     }
 
+    func testSpreadsheetStyleIntegerIsAccepted() throws {
+        XCTAssertEqual(SurveyCSVImport.posixInt("-74.0"), -74)
+        XCTAssertEqual(SurveyCSVImport.posixInt("55,0"), 55)
+        XCTAssertNil(SurveyCSVImport.posixInt("-74.5"))
+        XCTAssertEqual(SurveyCSVImport.posixInt("6"), 6)
+    }
+
+    func testDerivedColumnsDoNotOverrideMeasuredValues() throws {
+        // The verdict and SNR columns are output only: an old or edited file
+        // must not decide the result for a strong point.
+        let header = "x,y,rssi,noiseDbm,snr,failedRequirement"
+        let row = "0.5,0.5,-45,-90,-20,Signal is too weak"
+        let point = try XCTUnwrap(
+            SurveyCSVImport.parse(header + "\n" + row + "\n").first)
+        XCTAssertEqual(point.rssi, -45)
+        XCTAssertEqual(point.noiseDbm, -90)
+    }
+
     func testExportedCSVRoundTrips() throws {
         let original = sample()
         let imported = try SurveyCSVImport.parse(SurveyCSVExport.csv(samples: [original]))

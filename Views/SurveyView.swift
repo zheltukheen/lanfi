@@ -1,6 +1,7 @@
 import LanFiCore
 import SwiftUI
 import AppKit
+import Accessibility
 import Charts
 
 struct SurveyView: View {
@@ -559,7 +560,7 @@ struct SurveyView: View {
                         .font(Theme.Typography.emptyStateIcon)
                         .foregroundColor(.accentColor.opacity(0.75))
                     Text("Start a site survey")
-                        .font(.title2.bold())
+                        .font(Theme.Typography.pageTitle)
                     Text(
                         "Import a floor plan, record signal strength around the space, and see a continuous coverage heatmap."
                     )
@@ -748,6 +749,13 @@ struct SurveyView: View {
                                 }
                             heatScale = heatLayer.scale(from: values)
                         }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityChartDescriptor(
+                            SurveyHeatmapDescriptor(
+                                grid: heatGrid, layer: heatLayer,
+                                sampleCount: heatSamples.count, wallCount: survey.walls.count,
+                                networkName: selectedNetwork?.displaySSID)
+                        )
                         .accessibilityLabel(String(localized: "Floor plan heatmap"))
                         .accessibilityValue(
                             String(
@@ -819,7 +827,7 @@ struct SurveyView: View {
                         if heatSamples.isEmpty, mode != .predictive {
                             VStack(spacing: DesignToken.Spacing.tight) {
                                 Image(systemName: mode.icon)
-                                    .font(.title3)
+                                    .font(Theme.Typography.leadingGlyph)
                                     .foregroundColor(.accentColor)
                                 Text(mode.hint)
                                     .font(.caption.weight(.semibold))
@@ -1085,7 +1093,7 @@ struct SurveyView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 Image(systemName: icon)
-                    .font(.title3)
+                    .font(Theme.Typography.leadingGlyph)
                     .foregroundColor(.accentColor)
                 Text(title)
                     .font(.caption.weight(.semibold))
@@ -1190,4 +1198,55 @@ private struct HoveredHeatCell: Equatable {
     let row: Int
     let text: String
     let point: CGPoint
+}
+
+/// VoiceOver audio graph for the floor-plan heatmap. The plan is drawn in
+/// `Canvas`, so without this the heat layer is inaudible: the descriptor
+/// sweeps one value per horizontal band of the plan, top to bottom, and the
+/// pitch follows the reading. Cells with no measurement are gaps in the
+/// graph, never zeros.
+private struct SurveyHeatmapDescriptor: AXChartDescriptorRepresentable {
+    let grid: SurveyHeatGrid?
+    let layer: SurveyHeatLayer
+    let sampleCount: Int
+    let wallCount: Int
+    let networkName: String?
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = grid?.accessibilityPoints(layer: layer) ?? []
+        let lower = layer.fixedScale?.lower ?? (layer.clampsToDbmRange ? -100 : 0)
+        let upper = layer.fixedScale?.upper ?? (layer.clampsToDbmRange ? -20 : 100)
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: layer.title,
+            range: lower...upper,
+            gridlinePositions: []
+        ) { value in "\(Int(value.rounded())) \(layer.unit)".trimmingCharacters(in: .whitespaces) }
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: String(localized: "Row"),
+            range: 0...1,
+            gridlinePositions: []
+        ) { _ in "" }
+        let title = String(localized: "Floor plan heatmap")
+        let valueText = String(
+            format: String(localized: "%lld samples, %lld walls, %@"),
+            sampleCount, wallCount,
+            networkName ?? String(localized: "all networks"))
+        return AXChartDescriptor(
+            title: title,
+            summary: valueText,
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [
+                AXDataSeriesDescriptor(
+                    name: title,
+                    isContinuous: true,
+                    dataPoints: points.map { point in
+                        AXDataPoint(
+                            x: point.position,
+                            y: point.value,
+                            label: layer.reading(Int(point.value.rounded())))
+                    })
+            ])
+    }
 }

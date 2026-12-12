@@ -274,7 +274,7 @@ struct VisualTracerouteToolView: View {
     private var emptyHint: some View {
         VStack(spacing: DesignToken.Spacing.micro) {
             Image(systemName: "map")
-                .font(.title2)
+                .font(Theme.Typography.leadingGlyphLarge)
                 .foregroundColor(.secondary)
             Text("Trace a route on the map")
                 .font(.callout.weight(.medium))

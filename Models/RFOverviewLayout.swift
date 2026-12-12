@@ -16,7 +16,7 @@ enum RFBandGeometry {
         case .band24:
             if channel == 14 { return 2484 }
             guard (1...13).contains(channel) else { return nil }
-            return 2407 + 5 * Double(channel - 1)
+            return 2407 + 5 * Double(channel)
         case .band5:
             guard (30...190).contains(channel) else { return nil }
             return 5000 + 5 * Double(channel)
@@ -24,7 +24,7 @@ enum RFBandGeometry {
             guard (1...233).contains(channel) else { return nil }
             return 5950 + 5 * Double(channel)
         case .unknown:
-            return 2407 + 5 * Double(channel - 1)
+            return 2407 + 5 * Double(channel)
         }
     }
 
@@ -93,6 +93,24 @@ struct RFOverviewLayout: Equatable {
     let maxDepth: Int
 
     var isEmpty: Bool { spans.isEmpty }
+
+    /// One point per channel for the VoiceOver audio graph: the strongest
+    /// span on each channel, ordered by centre frequency. A busy channel
+    /// stays one point instead of a stack of near-identical ones, and the
+    /// pitch still follows the signal strength across the band.
+    var accessibilityPoints: [Span] {
+        var strongest: [Int: Span] = [:]
+        for span in spans {
+            if let current = strongest[span.channel], current.signal >= span.signal {
+                continue
+            }
+            strongest[span.channel] = span
+        }
+        return strongest.values.sorted { lhs, rhs in
+            if lhs.centerMHz == rhs.centerMHz { return lhs.channel < rhs.channel }
+            return lhs.centerMHz < rhs.centerMHz
+        }
+    }
 
     /// Channel shared by the most other networks, if any channel is shared.
     var busiestChannel: Int? {

@@ -332,7 +332,7 @@ struct DNSToolView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             HStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "network.badge.shield.half.filled")
-                    .font(.title2)
+                    .font(Theme.Typography.leadingGlyphLarge)
                     .foregroundColor(.accentColor)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(plan.isRevertToAutomatic ? "Restore automatic DNS" : "Switch DNS resolver")

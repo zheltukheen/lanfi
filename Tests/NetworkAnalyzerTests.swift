@@ -88,6 +88,27 @@ final class NetworkAnalyzerTests: XCTestCase {
         XCTAssertTrue(crowded.issues.contains { $0.title == "Congested channel" })
     }
 
+    func testReportedUtilizationIsNotAddedTwice() {
+        // The AP's own BSS Load already contains the neighbour's airtime, so a
+        // 60 % reading plus one overlapping neighbour must stay at 60 %.
+        let target = makeNetwork(id: "target", channel: 6, utilization: 60)
+        let neighbour = makeNetwork(id: "neighbour", channel: 6, signal: -80)
+        let lonely = NetworkAnalyzer.metricsFor(target, among: [target])
+        let crowded = NetworkAnalyzer.metricsFor(target, among: [target, neighbour])
+
+        XCTAssertEqual(lonely.interferenceLoad, 0.6, accuracy: 0.0001)
+        XCTAssertEqual(crowded.interferenceLoad, 0.6, accuracy: 0.0001)
+        XCTAssertEqual(crowded.congestionScore, lonely.congestionScore)
+    }
+
+    func testNeighbourLoadAboveTheReportedUtilizationWins() {
+        let target = makeNetwork(id: "target", channel: 6, utilization: 10)
+        let neighbour = makeNetwork(id: "neighbour", channel: 6, signal: -40)
+        let crowded = NetworkAnalyzer.metricsFor(target, among: [target, neighbour])
+
+        XCTAssertGreaterThan(crowded.interferenceLoad, 0.1)
+    }
+
     // MARK: - Recommendations
 
     func testRecommendationAvoidsOccupiedChannels() {
@@ -159,6 +180,45 @@ final class NetworkAnalyzerTests: XCTestCase {
         )
         XCTAssertTrue(recommendations.contains { $0.isDFS && $0.channel >= 52 && $0.channel <= 144 })
     }
+    // MARK: - Spectrum accessibility points
+
+    func testChannelStrongestPointsKeepTheStrongestPerChannel() {
+        let weak = makeNetwork(id: "weak", ssid: "Weak", channel: 6, signal: -85)
+        let strong = makeNetwork(id: "strong", ssid: "Strong", channel: 6, signal: -55)
+        let other = makeNetwork(id: "other", ssid: "Other", channel: 11, signal: -70)
+
+        let points = [weak, other, strong].channelStrongestPoints
+        XCTAssertEqual(points.map(\.id), ["strong", "other"])
+    }
+
+    func testChannelStrongestPointsOrderByFrequency() {
+        let five = makeNetwork(id: "five", band: .band5, channel: 36, signal: -50)
+        let two = makeNetwork(id: "two", band: .band24, channel: 6, signal: -50)
+        let six = makeNetwork(id: "six", band: .band6, channel: 33, signal: -50)
+
+        let points = [six, two, five].channelStrongestPoints
+        XCTAssertEqual(points.map(\.id), ["two", "five", "six"])
+    }
+
+    func testSpectrumFrequencyPrefersMeasuredCenter() {
+        let measured = makeNetwork(channel: 6, centerFrequency: 2437)
+        XCTAssertEqual(measured.spectrumFrequencyMHz, 2437, accuracy: 0.001)
+    }
+
+    func testSpectrumFrequencyIsDerivedFromChannelWhenUnmeasured() {
+        let channelSix = makeNetwork(channel: 6)
+        XCTAssertEqual(channelSix.spectrumFrequencyMHz, 2432, accuracy: 0.001)
+    }
+
+    func testOccupancyAccessibilityPointsSortByChannel() {
+        let rows = [
+            ChannelOccupancy(band: .band24, channel: 11, networkCount: 2, strongestRSSI: -60, averageRSSI: -70),
+            ChannelOccupancy(band: .band24, channel: 1, networkCount: 1, strongestRSSI: -70, averageRSSI: -70),
+            ChannelOccupancy(band: .band24, channel: 6, networkCount: 3, strongestRSSI: -50, averageRSSI: -60),
+        ]
+        XCTAssertEqual(rows.accessibilityPoints().map(\.channel), [1, 6, 11])
+        XCTAssertEqual(rows.accessibilityPoints().map(\.networkCount), [1, 3, 2])
+    }
 }
 
 // MARK: - Fixtures
@@ -181,6 +241,7 @@ func makeNetwork(
     centerFrequency: Int? = nil,
     clients: Int? = nil,
     stations: Int? = nil,
+    fastTransition: Bool? = false,
     wpsEnabled: Bool? = false,
     pmfRequired: Bool? = true,
     informationElements: [InformationElement] = [],
@@ -213,7 +274,7 @@ func makeNetwork(
         beaconAirtime: 1,
         beaconMode: "Infrastructure",
         countryCode: "US",
-        fastTransition: false,
+        fastTransition: fastTransition,
         protectionMode: "No protection mode",
         stations: stations,
         clients: clients,
@@ -230,4 +291,5 @@ func makeNetwork(
         firstSeen: Date(timeIntervalSince1970: 0),
         lastSeen: Date(timeIntervalSince1970: 0)
     )
+
 }

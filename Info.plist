@@ -76,7 +76,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 LanFi Contributors</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>LanFi scans your local network for the LAN Scanner and connects to remote sensors over SSH when you ask it to.</string>
+	<string>LanFi checks your router and scans your local network only for the path test, the LAN Scanner and remote sensors. Nothing leaves your Mac.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>LanFi uses your location only so macOS can reveal Wi-Fi network names (SSIDs) and access point identifiers (BSSIDs). No location data leaves your Mac.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

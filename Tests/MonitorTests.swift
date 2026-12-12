@@ -257,4 +257,28 @@ final class MonitorTests: XCTestCase {
         XCTAssertEqual(statistics?.maximum, -50)
         XCTAssertEqual(statistics?.count, 2)
     }
+
+    func testAccessibilityPointsKeepSmallHistoriesUnchanged() {
+        let samples = (0..<3).map { sample(rssi: -70 + $0) }
+        XCTAssertEqual(samples.accessibilityPoints().map(\.rssi), [-70, -69, -68])
+    }
+
+    func testAccessibilityPointsAreEmptyWithoutSamples() {
+        let samples: [MonitorSample] = []
+        XCTAssertTrue(samples.accessibilityPoints().isEmpty)
+    }
+
+    func testAccessibilityPointsDownsampleLongHistoriesEvenly() {
+        let samples = (0..<1000).map { _ in sample(rssi: -90) }
+        let points = samples.accessibilityPoints(limit: 200)
+        XCTAssertEqual(points.count, 200)
+        XCTAssertEqual(points.first?.rssi, -90)
+        XCTAssertEqual(points.last?.rssi, -90)
+    }
+
+    private func sample(rssi: Int) -> MonitorSample {
+        MonitorSample(
+            at: Date(timeIntervalSince1970: 0), bssid: "B", ssid: "S", rssi: rssi,
+            channel: 6, band: "2.4GHz", security: "WPA2")
+    }
 }

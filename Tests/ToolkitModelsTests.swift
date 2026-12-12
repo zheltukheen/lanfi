@@ -75,6 +75,27 @@ final class ToolkitModelsTests: XCTestCase {
         XCTAssertNil(stats.jitterMilliseconds)
     }
 
+    func testPingAccessibilityPointsSkipLostProbes() {
+        let stats = PingStatistics(
+            host: "example.com",
+            samples: [
+                PingSample(sequence: 1, rttMilliseconds: 10),
+                PingSample(sequence: 2, rttMilliseconds: nil, error: "Timed out"),
+                PingSample(sequence: 3, rttMilliseconds: 30),
+            ])
+
+        let points = stats.roundTripAccessibilityPoints
+        XCTAssertEqual(points.map(\.sequence), [1, 3])
+        XCTAssertEqual(points.map(\.rttMilliseconds), [10, 30])
+    }
+
+    func testPingAccessibilityPointsAreEmptyWhenNothingReplied() {
+        let stats = PingStatistics(
+            host: "example.com",
+            samples: [PingSample(sequence: 1, rttMilliseconds: nil, error: "Timed out")])
+        XCTAssertTrue(stats.roundTripAccessibilityPoints.isEmpty)
+    }
+
     // MARK: - Subnet calculator
 
     func testSubnetForSlash24() throws {

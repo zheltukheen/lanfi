@@ -33,13 +33,13 @@ enum HARExport {
                 [
                     entry.started.map { iso($0) } ?? "",
                     entry.request.method,
-                    entry.response.status == 0 ? "failed" : "\(entry.response.status)",
+                    entry.response.status == 0 ? "0" : "\(entry.response.status)",
                     field(entry.host, redacted: false),
                     field(entry.path, redacted: redacted),
                     field(entry.response.mimeType, redacted: false),
                     "\(entry.sizeBytes)",
                     "\(entry.response.content.size)",
-                    String(format: "%.1f", entry.duration),
+                    String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), entry.duration),
                     entry.isFromCache ? "yes" : "no",
                     entry.serverIP ?? "",
                 ]
