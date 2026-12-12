@@ -1,7 +1,5 @@
 import XCTest
 
-@testable import LanFi
-
 final class MeshEvidenceTests: XCTestCase {
     func testRepeaterSuffixWithTheParentOnAirIsStrongEvidence() {
         let networks = [

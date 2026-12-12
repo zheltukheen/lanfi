@@ -1,7 +1,5 @@
 import XCTest
 
-@testable import LanFi
-
 final class PathDiagnosisTests: XCTestCase {
     func testWeakLinkIsBlamedBeforeAnythingElse() {
         let signals = PathSignals(
