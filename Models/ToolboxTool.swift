@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 enum ToolboxSection: String, CaseIterable, Identifiable, Sendable {
     case overview

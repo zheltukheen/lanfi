@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 struct DNSMailLookupService: Sendable {
     static let commonDKIMSelectors = [

@@ -1,5 +1,6 @@
 import Foundation
 import WebKit
+import LanFiCore
 
 /// Renders the combined report to PDF with the same HTML the browser export
 /// uses, so both handover documents stay identical.

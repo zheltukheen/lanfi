@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Rolling samples for the signal, noise, SNR and utilization charts.
 ///

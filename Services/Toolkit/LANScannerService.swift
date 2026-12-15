@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import LanFiCore
 
 enum LANScannerError: Error, Equatable, LocalizedError {
     case noInterface

@@ -3849,3 +3849,42 @@
 "Persists for %lld beacon intervals" = "持续 %lld 个信标间隔";
 "Broadcast TWT %lld" = "广播 TWT %lld";
 "Restricted TWT %lld" = "受限 TWT %lld";
+
+"Unknown link" = "未知链路";
+"Link %lld of AP MLD %@ is advertised with two BSSIDs: %@. One beacon may be stale, or two access points share one AP MLD address." = "AP MLD %@ 的链路 %lld 公布为两个 BSSID：%@。一个信标可能已过期，或两个接入点共用同一个 AP MLD 地址。";
+"Multi-link APs" = "多链路 AP";
+"Read from the Multi-Link element. A scan sees beacons, not the link your Mac uses." = "来自多链路元素。扫描只能看到信标，看不到你的 Mac 正在使用的链路。";
+"AP MLD %@" = "AP MLD %@";
+"Seen now" = "当前可见";
+"Not in this scan" = "本次扫描未看到";
+"6 GHz neighbours from RNR" = "来自 RNR 的 6 GHz 邻居";
+"Advertised by 2.4 and 5 GHz beacons. A neighbour report is not a coverage measurement, and a short SSID is a hash, not the SSID." = "由 2.4 和 5 GHz 信标公布。邻居报告不是覆盖测量，短 SSID 是哈希值，不是 SSID。";
+"%@ advertises %@ on channel %lld" = "%@ 在信道 %lld 上公布 %@";
+"Configuration drift" = "配置漂移";
+"Compared with a saved scan. Signal strength is not a configuration change." = "与已保存的扫描比较。信号强度不是配置更改。";
+"Baseline: %@ · %@" = "基准：%@ · %@";
+"No configuration changes since %@." = "自 %@ 以来没有配置更改。";
+"Regression" = "退化";
+"Save a scan to check configuration drift later." = "保存一次扫描，以便以后检查配置漂移。";
+
+"Corridor handoff log" = "走廊切换记录";
+"%lld handoffs · typical handoff %lld dBm" = "%lld 次切换 · 典型切换 %lld dBm";
+"Each BSSID change inside one SSID. A move to another SSID starts a new run. A Mac roams near −75 dBm and a phone near −70 dBm, so this is Mac behaviour." = "同一 SSID 内的每次 BSSID 变化。切换到其他 SSID 会开始新的记录。Mac 约在 −75 dBm 切换，手机约在 −70 dBm，因此这是 Mac 的行为。";
+"No BSSID change yet. Start a walk test and move through the coverage area." = "还没有 BSSID 变化。开始一次行走测试并在覆盖区内移动。";
+"At %@: %lld → %lld dBm · dwell %lld s" = "时间 %@：%lld → %lld dBm · 停留 %lld 秒";
+"Weak landing" = "弱信号落地";
+"%lld gaps over a minute: the walk paused, so they are not dropouts." = "%lld 次超过一分钟的间隔：行走暂停了，不是掉线。";
+"Guest isolation check" = "访客隔离检查";
+"Other clients reachable" = "其他客户端可达";
+"Isolated" = "已隔离";
+"%lld other clients answered this Mac on %@, so client isolation is not blocking them." = "%lld 个其他客户端在 %@ 上响应了这台 Mac，说明客户端隔离没有阻止它们。";
+"%lld of them send Bonjour, so multicast passes between clients." = "其中 %lld 个发送 Bonjour，说明客户端之间的多播可以通过。";
+"Only the gateway answered. That matches client isolation, but a quiet network looks the same from one scan." = "只有网关响应。这符合客户端隔离，但安静的网络在一次扫描中看起来相同。";
+"The ARP table was empty, so isolation cannot be judged." = "ARP 表为空，无法判断隔离。";
+"%lld clients have open ports: %@" = "%lld 个客户端有开放端口：%@";
+"Measured from this Mac, not from the access point settings. On a guest network, this is the test that matters." = "从这台 Mac 测量，而不是取自接入点设置。在访客网络中，这才是关键测试。";
+
+"Baseline scan" = "基准扫描";
+"Newest saved scan" = "最新的已保存扫描";
+
+"Monitor mode" = "监听模式";

@@ -10,7 +10,10 @@ struct CombinedReportBuilderView: View {
     @ObservedObject var diagnostics: DiagnosticsViewModel
 
     @State private var options = CombinedReportOptions.all
+    @State private var savedSnapshots: [ScanSnapshot] = []
     @AppStorage(AppSettingsKey.combinedReportOptions.rawValue) private var optionsJSON = ""
+    /// The same chosen baseline as the Insights card, so both describe one scan.
+    @AppStorage(AppSettingsKey.driftBaselineSnapshot.rawValue) private var driftBaselineID = ""
 
     var body: some View {
         Form {
@@ -24,6 +27,8 @@ struct CombinedReportBuilderView: View {
                 toggle("Speed history", \.speedTests, count: report.speedTests.count)
                 toggle("Monitor events", \.events, count: report.events.count)
                 toggle("Decoded fields", \.decodedFields, count: report.decodedFields.count)
+                toggle("Corridor handoff log", \.handoff, count: report.handoff?.steps.count ?? 0)
+                toggle("Configuration drift", \.drift, count: report.drift?.rows.count ?? 0)
             }
             Section {
                 Toggle("Anonymize names and addresses", isOn: $options.anonymize)
@@ -55,7 +60,11 @@ struct CombinedReportBuilderView: View {
         }
         .formStyle(.grouped)
         .padding(DesignToken.Spacing.medium)
-        .onAppear { options = CombinedReportOptions(json: optionsJSON) }
+        .onAppear {
+            options = CombinedReportOptions(json: optionsJSON)
+            // The baseline is the one chosen in Insights, else the newest save.
+            savedSnapshots = ScanSnapshotStore().load()
+        }
         .onChange(of: options) { optionsJSON = $0.json }
     }
 
@@ -68,7 +77,12 @@ struct CombinedReportBuilderView: View {
             speedTests: ThroughputHistoryStore().load(),
             events: viewModel.monitor.events,
             monitorSamples: viewModel.monitor.samples,
-            annotations: viewModel.annotations
+            annotations: viewModel.annotations,
+            handoffLog: CorridorHandoffLog.build(samples: viewModel.monitor.samples),
+            driftReport:
+                ConfigDriftReport.baseline(in: savedSnapshots, id: driftBaselineID).map {
+                    ConfigDriftReport.build(baseline: $0, current: viewModel.networks)
+                }
         )
     }
 

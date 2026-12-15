@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class DNSComparisonTests: XCTestCase {
     func testParsesDoHJSONAnswers() throws {

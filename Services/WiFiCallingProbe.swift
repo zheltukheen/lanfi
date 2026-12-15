@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// The DNS half of a Wi-Fi Calling check: can this network resolve the
 /// carrier's ePDG? A resolved name is a prerequisite, not proof that IKEv2 on

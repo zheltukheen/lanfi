@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class SSHLaunchTests: XCTestCase {
     private func device(openPorts: [UInt16]) -> LANDevice {

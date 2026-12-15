@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// G35 — turns a profile into probe results. The service depends on the
 /// protocol, so a test run never opens a socket or pings a gateway.

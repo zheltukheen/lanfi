@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 enum DiagnosticStatus: Int, Codable, Comparable {
     case pending = 0
@@ -178,27 +179,48 @@ struct LinkSnapshot: Equatable, Codable {
     var primaryIPv4: String? { ipv4Addresses.first }
 }
 
-// MARK: - Transport results
+// MARK: - Internet check verdict
 
-struct PingResult: Equatable {
-    let transmitted: Int
-    let received: Int
-    let packetLossPercent: Double
-    let minMilliseconds: Double?
-    let averageMilliseconds: Double?
-    let maxMilliseconds: Double?
-    let standardDeviationMilliseconds: Double?
-}
+enum DiagnosticVerdict: String, Equatable, Sendable {
+    case healthy
+    case localNetwork
+    case router
+    case provider
+    case dns
+    case web
 
-struct DNSResult: Equatable {
-    let host: String
-    let addresses: [String]
-    let milliseconds: Int
-}
+    var title: String {
+        switch self {
+        case .healthy: return String(localized: "Everything looks fine")
+        case .localNetwork: return String(localized: "Most likely your Wi-Fi")
+        case .router: return String(localized: "Most likely your router")
+        case .provider: return String(localized: "Most likely your provider")
+        case .dns: return String(localized: "Most likely DNS")
+        case .web: return String(localized: "Most likely the website")
+        }
+    }
 
-struct HTTPResult: Equatable {
-    let statusCode: Int
-    let finalURL: URL?
-    let bodyPrefix: String
-    let milliseconds: Int
+    var detail: String {
+        switch self {
+        case .healthy:
+            return String(localized: "This Mac, the Wi-Fi, the router, DNS and the web all answer normally.")
+        case .localNetwork:
+            return String(
+                localized: "The Wi-Fi link is weak or has no address. Move closer to the router, or reconnect.")
+        case .router:
+            return String(
+                localized: "The Wi-Fi link is fine, but the router does not answer. Reboot it and check the cable.")
+        case .provider:
+            return
+                "The router answers, but packets are lost or delayed past it. This is usually the line or the provider."
+        case .dns:
+            return String(localized: "The connection works, but name resolution fails. Check the DNS servers.")
+        case .web:
+            return String(
+                localized:
+                    "DNS and the router are fine, but the web check fails. The site or an upstream service is down.")
+        }
+    }
+
+    var isProblem: Bool { self != .healthy }
 }

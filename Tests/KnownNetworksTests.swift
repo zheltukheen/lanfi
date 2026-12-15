@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class KnownNetworksInsightsTests: XCTestCase {
     private let saved = [

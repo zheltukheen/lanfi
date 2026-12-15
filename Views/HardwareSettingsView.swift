@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 struct HardwareSettingsView: View {
     @State private var devices: [DetectedHardware] = []

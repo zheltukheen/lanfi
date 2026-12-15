@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import LanFiCore
 
 final class MCPProtocolTests: XCTestCase {
     private let expectedTools: Set<String> = [
@@ -10,7 +11,8 @@ final class MCPProtocolTests: XCTestCase {
         "lanfi_iperf3", "lanfi_speed_test", "lanfi_uptime", "lanfi_diagnostics", "lanfi_info",
         "lanfi_spectrum", "lanfi_devices", "lanfi_har", "lanfi_client_analytics",
         "lanfi_survey_plan", "lanfi_open_connections", "lanfi_decoded_fields",
-        "lanfi_scan_now", "lanfi_start_capture", "lanfi_survey_sample",
+        "lanfi_scan_now", "lanfi_start_capture", "lanfi_survey_sample", "lanfi_topology",
+        "lanfi_isolation", "lanfi_report",
     ]
 
     // MARK: - Handshake

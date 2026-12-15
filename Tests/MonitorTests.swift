@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class MonitorTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_000)

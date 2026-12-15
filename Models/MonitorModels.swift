@@ -132,49 +132,6 @@ extension ReliabilityGrade {
     }
 }
 
-struct MonitorSample: Codable, Identifiable, Equatable, Sendable {
-    let id: UUID
-    let at: Date
-    let bssid: String
-    let ssid: String
-    let rssi: Int
-    let snr: Int?
-    let channel: Int
-    let band: String
-    let utilization: Int?
-    let security: String
-
-    init(id: UUID = UUID(), network: NetworkModel, at: Date) {
-        self.id = id
-        self.at = at
-        bssid = network.bssid
-        ssid = network.displaySSID
-        rssi = network.signal
-        snr = network.snr
-        channel = network.channel
-        band = network.band.label
-        utilization = network.channelUtilization
-        security = network.security
-    }
-
-    init(
-        id: UUID = UUID(), at: Date, bssid: String, ssid: String, rssi: Int,
-        snr: Int? = nil, channel: Int, band: String, utilization: Int? = nil,
-        security: String
-    ) {
-        self.id = id
-        self.at = at
-        self.bssid = bssid
-        self.ssid = ssid
-        self.rssi = rssi
-        self.snr = snr
-        self.channel = channel
-        self.band = band
-        self.utilization = utilization
-        self.security = security
-    }
-}
-
 struct MonitorEvent: Codable, Identifiable, Equatable, Sendable {
     let id: UUID
     let at: Date
@@ -540,5 +497,15 @@ enum MonitorCSV {
 
     private static func escape(_ value: String) -> String {
         value.csvQuoted
+    }
+}
+
+extension MonitorSample {
+    init(id: UUID = UUID(), network: NetworkModel, at: Date) {
+        self.init(
+            id: id, at: at, bssid: network.bssid, ssid: network.displaySSID,
+            rssi: network.signal, snr: network.snr, channel: network.channel,
+            band: network.band.label, utilization: network.channelUtilization,
+            security: network.security)
     }
 }

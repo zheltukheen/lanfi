@@ -1,5 +1,6 @@
 import CoreBluetooth
 import Foundation
+import LanFiCore
 
 /// Passive BLE advertisement scanner for iBeacon and Eddystone frames.
 ///

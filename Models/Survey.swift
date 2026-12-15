@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 struct SurveySample: Codable, Identifiable, Equatable {
     let id: UUID

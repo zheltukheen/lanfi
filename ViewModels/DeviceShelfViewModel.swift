@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Owns the persistent device inventory: merges scans, filters the shelf,
 /// keeps the user's names/favourites and produces exports.

@@ -3849,3 +3849,42 @@
 "Persists for %lld beacon intervals" = "Dure %lld intervalles de balise";
 "Broadcast TWT %lld" = "TWT diffusé %lld";
 "Restricted TWT %lld" = "TWT restreint %lld";
+
+"Unknown link" = "Liaison inconnue";
+"Link %lld of AP MLD %@ is advertised with two BSSIDs: %@. One beacon may be stale, or two access points share one AP MLD address." = "La liaison %lld de l'AP MLD %@ est annoncée avec deux BSSID : %@. Une balise peut être périmée, ou deux points d'accès partagent une adresse AP MLD.";
+"Multi-link APs" = "AP multi-liens";
+"Read from the Multi-Link element. A scan sees beacons, not the link your Mac uses." = "Lu dans l'élément Multi-Link. Un scan voit des balises, pas la liaison utilisée par votre Mac.";
+"AP MLD %@" = "AP MLD %@";
+"Seen now" = "Vu maintenant";
+"Not in this scan" = "Absent de ce scan";
+"6 GHz neighbours from RNR" = "Voisins 6 GHz via le RNR";
+"Advertised by 2.4 and 5 GHz beacons. A neighbour report is not a coverage measurement, and a short SSID is a hash, not the SSID." = "Annoncés par les balises 2,4 et 5 GHz. Un rapport de voisinage n'est pas une mesure de couverture, et un SSID court est un hachage, pas le SSID.";
+"%@ advertises %@ on channel %lld" = "%@ annonce %@ sur le canal %lld";
+"Configuration drift" = "Dérive de configuration";
+"Compared with a saved scan. Signal strength is not a configuration change." = "Comparé à un scan enregistré. La force du signal n'est pas un changement de configuration.";
+"Baseline: %@ · %@" = "Référence : %@ · %@";
+"No configuration changes since %@." = "Aucun changement de configuration depuis %@.";
+"Regression" = "Régression";
+"Save a scan to check configuration drift later." = "Enregistrez un scan pour vérifier la dérive de configuration plus tard.";
+
+"Corridor handoff log" = "Journal de transfert de couloir";
+"%lld handoffs · typical handoff %lld dBm" = "%lld transferts · transfert typique %lld dBm";
+"Each BSSID change inside one SSID. A move to another SSID starts a new run. A Mac roams near −75 dBm and a phone near −70 dBm, so this is Mac behaviour." = "Chaque changement de BSSID dans un même SSID. Un passage à un autre SSID commence un nouveau parcours. Un Mac change vers −75 dBm et un téléphone vers −70 dBm : ce journal décrit donc le comportement du Mac.";
+"No BSSID change yet. Start a walk test and move through the coverage area." = "Aucun changement de BSSID pour l'instant. Lancez un test de marche et traversez la zone couverte.";
+"At %@: %lld → %lld dBm · dwell %lld s" = "À %@ : %lld → %lld dBm · séjour %lld s";
+"Weak landing" = "Atterrissage faible";
+"%lld gaps over a minute: the walk paused, so they are not dropouts." = "%lld pauses de plus d'une minute : la marche s'est arrêtée, ce ne sont pas des coupures.";
+"Guest isolation check" = "Contrôle de l'isolation des invités";
+"Other clients reachable" = "Autres clients joignables";
+"Isolated" = "Isolé";
+"%lld other clients answered this Mac on %@, so client isolation is not blocking them." = "%lld autres clients ont répondu à ce Mac sur %@ : l'isolation des clients ne les bloque pas.";
+"%lld of them send Bonjour, so multicast passes between clients." = "%lld d'entre eux envoient du Bonjour : le multicast passe entre clients.";
+"Only the gateway answered. That matches client isolation, but a quiet network looks the same from one scan." = "Seule la passerelle a répondu. Cela correspond à une isolation des clients, mais un réseau calme donne le même résultat en un seul scan.";
+"The ARP table was empty, so isolation cannot be judged." = "La table ARP était vide, l'isolation ne peut pas être jugée.";
+"%lld clients have open ports: %@" = "%lld clients ont des ports ouverts : %@";
+"Measured from this Mac, not from the access point settings. On a guest network, this is the test that matters." = "Mesuré depuis ce Mac, pas depuis les réglages du point d'accès. Sur un réseau invité, c'est le test qui compte.";
+
+"Baseline scan" = "Scan de référence";
+"Newest saved scan" = "Scan enregistré le plus récent";
+
+"Monitor mode" = "Mode moniteur";

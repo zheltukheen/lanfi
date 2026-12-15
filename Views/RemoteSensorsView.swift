@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 struct RemoteSensorsView: View {
     @Environment(\.dismiss) private var dismiss

@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 /// One rule-action list, rendered both as the in-cell shield menu and as the
 /// flat right-click items in Sockets and Traffic.

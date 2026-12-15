@@ -3,6 +3,7 @@ import CoreWLAN
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
+import LanFiCore
 
 @MainActor
 final class SurveyViewModel: ObservableObject {

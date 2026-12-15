@@ -67,7 +67,7 @@ an app bundle.
 - `Services/InformationElementParser.swift` — pure 802.11 IE decoder. Must not
   import CoreWLAN/SwiftUI so tests can compile it directly.
 - `Models/ColumnCatalog.swift` — column ids, default titles/widths/order and
-  visibility. `Models/SignalDisplayMode.swift` — dBm/percent setting.
+  visibility. `Packages/LanFiCore/Sources/LanFiCore/SignalDisplayMode.swift` — dBm/percent setting.
 - `Models/ProtocolProfile.swift` / `Services/ProtocolAnalyzer.swift` — six block
   profiles (radio, security, roaming, spectrum, format, vendor) and coverage.
 - `Models/DiagnosticsModel.swift` / `Services/DiagnosticsEngine.swift` — link,
@@ -147,7 +147,7 @@ an app bundle.
   takes a title that is already localized at runtime (a computed `String`).
   Menus, context menus and confirmation dialogs keep plain `Button`s on
   purpose — a custom button style does not render inside them.
-- `Models/SignalBarMetrics.swift` — the pure arithmetic behind the signal and
+- `Packages/LanFiCore/Sources/LanFiCore/SignalBarMetrics.swift` — the pure arithmetic behind the signal and
   quality bars; the cell measures the text with
   `NSAttributedString.size(withAttributes:)` (never `intrinsicContentSize`,
   which is -1 before layout) and `SignalBarMetricsTests` covers a narrow and a
@@ -219,7 +219,7 @@ an app bundle.
 - `Models/RoamingTest.swift` — 802.11k/v/r capability detection from IEs and
   `fastTransition`, BSSID transitions from monitor samples, and sticky-client /
   band-steering verdicts. See `Views/Toolkit/RoamingTestToolView.swift`.
-- `Models/KnownNetwork.swift` — `networksetup` output parser and the `WIFI:`
+- `Packages/LanFiCore/Sources/LanFiCore/KnownNetwork.swift` — `networksetup` output parser and the `WIFI:`
   QR payload with spec escaping. `Services/KnownNetworksService.swift` shells
   out read-only; LanFi never reads saved Wi-Fi passwords.
 - `Models/LinkTelemetry.swift` / `ViewModels/ConnectedLinkMonitor.swift` /
@@ -281,7 +281,7 @@ an app bundle.
   survey plan.
 - `Views/AppTable.swift` — the one table builder: header band, column rules,
   cell padding, sortable headers and a drag strip on every column boundary.
-  `Models/TableColumnLayout.swift` decides the widths (fill the card, honour a
+  `Packages/LanFiCore/Sources/LanFiCore/TableColumnLayout.swift` decides the widths (fill the card, honour a
   hand-dragged column, borrow from the flexible ones down to their minimums);
   `TableMetrics` in `Views/TableStyle.swift` holds the shared table geometry.
 - `ViewModels/DiagnosticsViewModel.swift` — diagnostics run/monitor state.
@@ -308,7 +308,7 @@ an app bundle.
 - `Models/ClientAnalytics.swift` / `Views/Toolkit/ClientAnalyticsToolView.swift`
   — P1.3: advertised per-AP client counts plus optional captured client frames,
   vendor/probe mix and plain-language insights.
-- `Models/SurveyGeo.swift` / `Services/CurrentLocationProvider.swift` /
+- `Packages/LanFiCore/Sources/LanFiCore/SurveyGeo.swift` / `Services/CurrentLocationProvider.swift` /
   `Views/SurveyMapView.swift` — P1.9: GPX import/export, optional per-sample
   latitude/longitude, MapKit plotting and current-location tagging.
 - `Models/OpenConnections.swift` / `Views/Toolkit/OpenConnectionsToolView.swift`
@@ -365,7 +365,7 @@ an app bundle.
   Arguments,Encoding}.swift` hold the implementations. The advertised specs are
   `MCPToolRegistry` in `Models/MCPToolSpec.swift`, shared with the app and tests.
   Unit tested in `Tests/MCPProtocolTests.swift` and `Tests/ToolRoutingTests.swift`.
-- `Models/ToolDescriptor.swift`, `Models/ToolRouting.swift` — the tool registry.
+- `Models/ToolDescriptor.swift`, `Packages/LanFiCore/Sources/LanFiCore/ToolRouting.swift` — the tool registry.
   A descriptor carries title/icon/section, `screen: ToolScreen` (the view
   route, shared by tabbed tools such as Sockets/Traffic) and `mcpTools` (the
   `MCPToolRegistry` names the screen exposes). Add a tool by adding one

@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// The report's checks, built from one captured snapshot and the four probe
 /// results. It is a pure function of those inputs: the wording, the order and

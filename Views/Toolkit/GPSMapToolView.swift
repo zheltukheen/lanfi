@@ -2,6 +2,7 @@ import Accessibility
 import AppKit
 import MapKit
 import SwiftUI
+import LanFiCore
 
 /// P1.9: pin the networks seen during an opt-in GPS walk on a real map.
 /// Open networks are green, secured ones red; the strongest observation per

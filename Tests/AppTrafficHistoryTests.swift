@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class AppTrafficHistoryTests: XCTestCase {
     private var calendar: Calendar = {

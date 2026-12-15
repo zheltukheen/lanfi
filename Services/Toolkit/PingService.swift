@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import Network
+import LanFiCore
 
 // MARK: - Ping
 

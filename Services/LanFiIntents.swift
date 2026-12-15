@@ -129,6 +129,103 @@
         }
     }
 
+    /// A Shortcut can save the baseline that the drift card compares against,
+    /// so an unattended job can keep one "before" scan per site.
+    @available(macOS 13.0, *)
+    struct LanFiSaveSnapshotIntent: AppIntent {
+        static var title: LocalizedStringResource = "Save a scan snapshot"
+        static var description = IntentDescription(
+            "Scans nearby networks and saves them as a named snapshot, the baseline for configuration drift."
+        )
+        static var openAppWhenRun: Bool = false
+
+        @Parameter(title: "Name", description: "Snapshot name, such as Before the swap.")
+        var name: String?
+
+        func perform() async throws -> some IntentResult & ProvidesDialog {
+            let networks = try await WiFiScanner().scan()
+            let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let label = trimmed.isEmpty ? "Shortcut snapshot" : trimmed
+            let snapshot = ScanSnapshotBuilder.snapshot(label: label, networks: networks)
+            try ScanSnapshotStore().add(snapshot)
+            let count = snapshot.networks.count
+            return .result(
+                dialog: IntentDialog(
+                    stringLiteral:
+                        "Saved \(count) networks as \"\(label)\" for later drift checks."))
+        }
+    }
+
+    /// A Shortcut can ask whether the access points changed since the newest
+    /// saved snapshot, without opening the app.
+    @available(macOS 13.0, *)
+    struct LanFiDriftCheckIntent: AppIntent {
+        static var title: LocalizedStringResource = "Check configuration drift"
+        static var description = IntentDescription(
+            "Compares nearby access points with the newest saved snapshot: channel, width, security, band and SSID changes. Signal strength is ignored."
+        )
+        static var openAppWhenRun: Bool = false
+
+        func perform() async throws -> some IntentResult & ProvidesDialog {
+            guard
+                let baseline = ScanSnapshotStore().load().max(by: { $0.createdAt < $1.createdAt })
+            else {
+                return .result(
+                    dialog: IntentDialog(
+                        stringLiteral:
+                            "No saved scan yet. Save a snapshot first, then run this again."))
+            }
+            let networks = try await WiFiScanner().scan()
+            let report = ConfigDriftReport.build(baseline: baseline, current: networks)
+            return .result(dialog: IntentDialog(stringLiteral: report.shortcutSummary))
+        }
+    }
+
+    /// A Shortcut can record a bounded capture. macOS asks for administrator
+    /// authorization once per run: BPF has no unprivileged access, and the app
+    /// installs no helper and stores no credentials.
+    @available(macOS 13.0, *)
+    struct LanFiCaptureIntent: AppIntent {
+        static var title: LocalizedStringResource = "Capture Wi-Fi traffic"
+        static var description = IntentDescription(
+            "Runs one bounded tcpdump capture and returns the pcap file. macOS asks for administrator authorization; the recording stays on this Mac."
+        )
+        static var openAppWhenRun: Bool = false
+
+        @Parameter(title: "Seconds", description: "5 to 600 seconds.", default: 15)
+        var seconds: Int
+
+        @Parameter(
+            title: "Monitor mode",
+            description: "Capture 802.11 frames; needs a monitor-capable adapter.", default: false)
+        var monitorMode: Bool
+
+        func perform() async throws -> some IntentResult & ReturnsValue<IntentFile>
+            & ProvidesDialog
+        {
+            guard let interface = CWWiFiClient.shared().interface(),
+                let name = interface.interfaceName
+            else {
+                throw LiveCaptureError.captureFailed("No Wi-Fi interface is available.")
+            }
+            let options = LiveCaptureOptions(
+                interfaceName: name,
+                duration: seconds,
+                outputURL: LiveCaptureService.shortcutOutputURL(),
+                monitorMode: monitorMode)
+            let url = try await LiveCaptureService.capture(options)
+            let data = try Data(contentsOf: url)
+            let size = ByteCountFormatter.string(
+                fromByteCount: Int64(data.count), countStyle: .file)
+            return .result(
+                value: IntentFile(data: data, filename: url.lastPathComponent),
+                dialog: IntentDialog(
+                    stringLiteral:
+                        "Captured \(size) on \(name). The file holds network names and addresses, so keep it private."
+                ))
+        }
+    }
+
     @available(macOS 13.0, *)
     struct LanFiAppShortcuts: AppShortcutsProvider {
         static var appShortcuts: [AppShortcut] {
@@ -161,6 +258,24 @@
                 phrases: ["Export the Wi-Fi scan in \(.applicationName)"],
                 shortTitle: "Export scan",
                 systemImageName: "square.and.arrow.up"
+            )
+            AppShortcut(
+                intent: LanFiSaveSnapshotIntent(),
+                phrases: ["Save a scan snapshot in \(.applicationName)"],
+                shortTitle: "Save snapshot",
+                systemImageName: "camera"
+            )
+            AppShortcut(
+                intent: LanFiDriftCheckIntent(),
+                phrases: ["Check configuration drift in \(.applicationName)"],
+                shortTitle: "Check drift",
+                systemImageName: "arrow.triangle.2.circlepath"
+            )
+            AppShortcut(
+                intent: LanFiCaptureIntent(),
+                phrases: ["Capture Wi-Fi traffic in \(.applicationName)"],
+                shortTitle: "Capture traffic",
+                systemImageName: "dot.radiowaves.left.and.right"
             )
         }
     }

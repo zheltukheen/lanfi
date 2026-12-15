@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class CombinedReportOptionsTests: XCTestCase {
     private func sample(rssi: Int, band: WiFiBand?) -> SurveySample {

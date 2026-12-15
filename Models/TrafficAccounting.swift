@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// P2 — traffic accounting. One volume per direction, addable, with the totals
 /// the Data usage card shows.

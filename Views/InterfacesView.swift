@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 /// Network Monitor overview. It leads with the one interface that actually
 /// carries traffic and keeps every other interface collapsed until it is

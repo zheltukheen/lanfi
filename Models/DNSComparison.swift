@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// How a resolver was reached in a comparison run.
 enum DNSComparisonTransport: String, Sendable {

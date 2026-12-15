@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import LanFiCore
 
 struct NetworkInspectorView: View {
     @ObservedObject var viewModel: AnalyzerViewModel

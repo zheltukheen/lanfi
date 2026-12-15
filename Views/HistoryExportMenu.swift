@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import LanFiCore
 
 struct HistoryExportMenu: View {
     @ObservedObject var viewModel: AnalyzerViewModel

@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import LanFiCore
 
 /// Local-only crash breadcrumbs. No network, no third-party SDK.
 enum CrashLogger {

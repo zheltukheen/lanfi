@@ -1,4 +1,5 @@
 import AppKit
+import LanFiCore
 
 /// Paints the signal and quality bars beside their numbers.
 ///

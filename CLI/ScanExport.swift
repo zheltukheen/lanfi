@@ -159,6 +159,20 @@ struct ScanExport {
         ]
     }
 
+    /// The combined report for this export, so a script can make the same
+    /// handover document the app writes. A file has no survey, monitor history,
+    /// diagnostics or speed tests, so those sections stay absent instead of
+    /// invented.
+    func combinedReport(
+        generatedAt: Date = Date(), driftReport: ConfigDriftReport? = nil
+    ) -> CombinedReport {
+        CombinedReportBuilder.make(
+            generatedAt: generatedAt, networks: networks,
+            analysis: NetworkAnalyzer.analyze(networks: networks),
+            survey: nil, diagnostics: nil, speedTests: [], events: [],
+            driftReport: driftReport)
+    }
+
     /// Block-oriented protocol profile for one SSID/BSSID, or for every
     /// network when no selector is given.
     func protocolPayload(ssid: String?, bssid: String?) -> [[String: Any]] {

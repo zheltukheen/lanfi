@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Parses the stdout of `/usr/sbin/traceroute -n -m 30 -w 2 -q 1 <host>`.
 enum TracerouteParser {

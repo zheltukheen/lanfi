@@ -1,26 +1,5 @@
 import Foundation
-
-enum NetworkGroupMode: String, CaseIterable, Identifiable, Codable {
-    case none
-    case ssid
-    case physicalAP
-    case band
-    case vendor
-    case security
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .none: return "None"
-        case .ssid: return "SSID"
-        case .physicalAP: return "Access point"
-        case .band: return "Band"
-        case .vendor: return "Vendor"
-        case .security: return "Security"
-        }
-    }
-}
+import LanFiCore
 
 struct NetworkGroup: Identifiable, Equatable {
     let id: String

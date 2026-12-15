@@ -490,10 +490,7 @@ struct MonitorView: View {
     }
 
     private func durationText(_ seconds: TimeInterval) -> String {
-        let total = max(0, Int(seconds.rounded()))
-        if total >= 3_600 { return "\(total / 3_600) h \(total % 3_600 / 60) min" }
-        if total >= 60 { return "\(total / 60) min" }
-        return "\(total) s"
+        TimeFormat.duration(seconds)
     }
 
     private func problemRange(_ problem: ReliabilityProblem) -> String {

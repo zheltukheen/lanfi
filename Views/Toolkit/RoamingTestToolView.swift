@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 /// Roaming test MVP (P1.2): what the connected BSSID advertises (802.11k/v/r),
 /// how the client has moved between BSSIDs, and whether it is sticky or should
@@ -40,6 +41,7 @@ struct RoamingTestToolView: View {
                     capabilities(assessment)
                     verdicts(assessment)
                     transitions(assessment)
+                    handoffLogView
                 } else {
                     ToolkitEmptyState(
                         icon: "wifi.slash",
@@ -311,6 +313,100 @@ struct RoamingTestToolView: View {
                             min(assessment.transitions.count, 20), row: 26, header: 36,
                             minimum: 170, maximum: 300))
                 }
+            }
+        }
+    }
+
+    private var handoffLog: CorridorHandoffLog {
+        CorridorHandoffLog.build(samples: samples)
+    }
+
+    /// The walk as a handoff sequence. Apple's own roaming decision starts near
+    /// −75 dBm, so the card says the log is Mac behaviour, not a phone's.
+    private var handoffLogView: some View {
+        let log = handoffLog
+        return ToolkitCard(padding: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    SectionLabel("Corridor handoff log")
+                    Spacer()
+                    if let typical = log.typicalHandoffRSSI, !log.isEmpty {
+                        Text(
+                            String(
+                                format: String(localized: "%lld handoffs · typical handoff %lld dBm"),
+                                log.steps.count, typical)
+                        )
+                        .font(.caption2.monospacedDigit())
+                        .foregroundColor(.secondary)
+                    }
+                }
+                .padding(.horizontal, DesignToken.Spacing.card)
+                .padding(.top, DesignToken.Spacing.medium)
+                .padding(.bottom, DesignToken.Spacing.tight)
+
+                Text(
+                    "Each BSSID change inside one SSID. A move to another SSID starts a new run. A Mac roams near −75 dBm and a phone near −70 dBm, so this is Mac behaviour."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, DesignToken.Spacing.card)
+                .padding(.bottom, DesignToken.Spacing.tight)
+
+                if log.isEmpty {
+                    Text(
+                        "No BSSID change yet. Start a walk test and move through the coverage area."
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, DesignToken.Spacing.card)
+                } else {
+                    ForEach(log.steps.prefix(12)) { step in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(
+                                systemName: step.isWeakLanding
+                                    ? "exclamationmark.triangle.fill"
+                                    : "arrow.triangle.2.circlepath"
+                            )
+                            .foregroundColor(step.isWeakLanding ? AppPalette.danger : .secondary)
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                                Text("\(step.fromBSSID) → \(step.toBSSID)")
+                                    .font(.caption2.monospaced())
+                                Text(
+                                    String(
+                                        format: String(
+                                            localized: "At %@: %lld → %lld dBm · dwell %lld s"),
+                                        step.at.formatted(date: .omitted, time: .standard),
+                                        step.rssiAtHandoff, step.rssiAfter, step.dwellSeconds)
+                                )
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            if step.isWeakLanding {
+                                Text("Weak landing")
+                                    .font(.caption2.bold())
+                                    .foregroundColor(AppPalette.danger)
+                            }
+                        }
+                        .padding(.horizontal, DesignToken.Spacing.card)
+                        .padding(.vertical, DesignToken.Spacing.tight)
+                    }
+                }
+
+                if log.pauseCount > 0 {
+                    Text(
+                        String(
+                            format: String(
+                                localized:
+                                    "%lld gaps over a minute: the walk paused, so they are not dropouts."
+                            ), log.pauseCount)
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, DesignToken.Spacing.card)
+                }
+                Spacer(minLength: DesignToken.Spacing.compact)
             }
         }
     }

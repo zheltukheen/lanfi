@@ -150,11 +150,11 @@ code and `CHANGELOG.md`, not against the marketing table.
 | 20+ heatmap visualisations (SNR, noise, SIR, AP count, band) | NetSpot, iBwave, NetAlly AirMapper | ✅ signal, noise, SNR, AP count, SIR, band, throughput, latency and requirement-issue layers + pass/fail overlay; not the full 20-layer set | delivered (G9) |
 | User-defined pass/fail validation profiles | NetAlly AutoTest, Sidos, Ekahau, iBwave, LanFi | ✅ per-floor profile (RSSI, throughput, latency) with PDF/HTML verdict | delivered |
 | Network reliability score and problem history | WiFi Lens Pro | ✅ score, grade and ranked problems over the monitor window, also in the report | delivered (G10) |
-| Per-network reliability with recurrence and coverage | WiFi Lens Pro 2.x | ◐ score, coverage and observation gaps, but assessed over the whole monitor window | **G20** |
-| Historical gateway-latency baseline | WiFi Lens Pro 2.x | — (live gateway latency only, nothing stored) | **G21** |
-| Saved problem records with evidence and follow-up | WiFi Lens Pro 2.x | ◐ problems derived per window; no saved record and no later-window follow-up | **G22** |
+| Per-network reliability with recurrence and coverage | WiFi Lens Pro 2.x | ✅ score, coverage and observation gaps per network, with a problem that spans several days labelled recurring | delivered (G20) |
+| Historical gateway-latency baseline | WiFi Lens Pro 2.x | ✅ gateway RTT sampled once a minute, stored with its link, and compared against a quiet-day median band | delivered (G21) |
+| Saved problem records with evidence and follow-up | WiFi Lens Pro 2.x | ✅ problem records with evidence and a later-window follow-up | delivered (G22) |
 | Structured filter query (`band:5G AND rssi:>-60`) | WiFi Lens 2.x, LanFi | ✅ query field with AND/OR, parentheses, aliases and inline errors; a flat query saves as rows | delivered (G23) |
-| AP radar for one access point, with signal audio | WiFi Lens 2.x | ◐ smoothed RSSI locator, silent | **G24** |
+| AP radar for one access point, with signal audio | WiFi Lens 2.x | ✅ smoothed RSSI locator with an optional pulse whose cadence follows the signal and stops when the reading is stale | delivered (G24) |
 | App UI languages | WiFi Lens 7, LanFi 5 | ✅ en/de/fr/ru/zh-Hans/es/ja, 2961 keys each | delivered (G25) |
 | Spectrum recording and replay | WiFi Lens Pro, Chanalyzer | ✅ bounded sweep recording, cadence replay with a scrubber, CSV export of the displayed frame | delivered (G11) |
 | Continuous observation while the app is closed | WiFi Lens Pro | — (menu-bar app must run; see G12) | **not planned** (decision 2026-12-01) |

@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import LanFiCore
 
 /// Read-only inventory of networks saved in System Settings. Selecting a row
 /// opens everything LanFi can legitimately show: the saved name, whether it is

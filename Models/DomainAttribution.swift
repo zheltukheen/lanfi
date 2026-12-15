@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// P3.6 — which host names an app talked to. Only the host is kept: no path,
 /// no query string, no payload, no cookie. Names come from a HAR the user

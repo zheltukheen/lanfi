@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import LanFiCore
 
 /// One connection, one length-prefixed DNS message and one answer.
 ///

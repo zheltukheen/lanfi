@@ -64,6 +64,8 @@ Claude Code / Claude Desktop, Cursor and other MCP clients take the same
 | `lanfi_har` | Analyse a HAR archive: slowest requests, failures, p95 latency, bytes per host and the dominant timing phase (credential values redacted by default). |
 | `lanfi_spectrum` | Analyse a hardware spectrum CSV (RF Explorer, Wi-Spy/Chanalyzer): span, noise floor, peak, per-band strongest signal and time above -70/-60/-50 dBm. |
 | `lanfi_client_analytics` | Per-access-point advertised client load from the latest scan: clients, utilization, busiest APs and plain-language insights. |
+| `lanfi_report` | The combined handover report as Markdown: scan table, security findings, decoded fields and configuration drift against the newest saved scan. `anonymize` replaces SSIDs, BSSIDs and MACs with stable labels. The roaming journal needs the app's monitor samples, so it stays out. |
+| `lanfi_topology` | Wi-Fi 7 topology: AP MLD link sets with per-link channel and signal, link-ID conflicts, 6 GHz neighbours from the RNR, and configuration drift against the newest saved scan. |
 | `lanfi_survey_plan` | Plan access-point placement for a rectangular floor: free-space radius, grid layout, spacing and estimated coverage. |
 
 ### Network probes
@@ -84,6 +86,7 @@ Claude Code / Claude Desktop, Cursor and other MCP clients take the same
 | `lanfi_interfaces` | This Mac's interfaces, primary route and DNS. |
 | `lanfi_routes` | The IPv4 routing table. |
 | `lanfi_lan_scan` | ARP, Bonjour and TCP sweep of the local subnet. |
+| `lanfi_isolation` | Guest-isolation check from one LAN scan: other clients that answered, Bonjour senders and open ports; an empty ARP table reads as unknown. |
 | `lanfi_iperf3` | Run the iperf3 client against your own server. |
 | `lanfi_speed_test` | Apple networkQuality throughput and bufferbloat. |
 | `lanfi_open_connections` | TCP connections on this Mac from read-only `lsof`: process, PID, user, protocol, endpoints and state. |

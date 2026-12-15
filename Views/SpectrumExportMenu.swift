@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import LanFiCore
 
 struct SpectrumExportMenu: View {
     @ObservedObject var viewModel: AnalyzerViewModel

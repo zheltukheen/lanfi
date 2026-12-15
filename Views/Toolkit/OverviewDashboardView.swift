@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 /// The default screen: what this Mac is connected to, whether it works, and
 /// what LanFi is watching right now, with one route into the tool that explains

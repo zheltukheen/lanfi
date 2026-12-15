@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// One line under the answers explaining *why* they look the way they do.
 struct DNSAnswerNote: Identifiable, Equatable, Sendable {

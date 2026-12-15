@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import LanFiCore
 
 /// P3.5 — the opt-in half of DNS switching. Everything here is pure so the
 /// confirmation sheet and the tests can reason about a change before the app
@@ -53,7 +54,7 @@ enum DNSResolverSwitch {
     }
 
     static func isAddress(_ value: String) -> Bool {
-        IPv4Address(value) != nil || IPv6Address(value) != nil
+        LanFiCore.IPv4Address(value) != nil || IPv6Address(value) != nil
     }
 
     /// Validation for a manual switch: at least one address, at most three,

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import UniformTypeIdentifiers
+import LanFiCore
 
 /// The save-panel half of a combined report export, shared by the menu's quick
 /// actions and the Report Builder window so both write the same file.

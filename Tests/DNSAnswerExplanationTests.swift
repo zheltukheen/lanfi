@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class DNSAnswerExplanationTests: XCTestCase {
     func testFakeIPRangeIsReported() {

@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Drives an opt-in GPS walk: while recording, every few seconds it pairs the
 /// current location with the live scan and keeps the strongest pin per BSSID.

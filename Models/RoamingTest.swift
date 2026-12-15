@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Which fast-roaming standards the connected BSSID advertises.
 struct RoamingCapabilities: Equatable {

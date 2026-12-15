@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// G34 — the combined report as Markdown.
 ///
@@ -140,6 +141,65 @@ enum CombinedReportMarkdownExporter {
             }
         }
 
+        if options.handoff, let handoff = report.handoff {
+            lines.append("")
+            lines.append("## Roaming journal — \(handoff.ssid)")
+            lines.append("")
+            lines.append(
+                "- **\(handoff.sampleCount)** samples over \(duration(handoff.observedSeconds))")
+            lines.append(
+                "- Typical handoff at \(handoff.typicalRSSI.map { "\($0) dBm" } ?? "—")"
+            )
+            if handoff.pauseCount > 0 {
+                lines.append(
+                    "- \(handoff.pauseCount) walk pauses longer than a minute (no sample, not a measured dropout)"
+                )
+            }
+            if handoff.steps.isEmpty {
+                lines.append("")
+                lines.append("The Mac stayed on one BSSID for the whole walk.")
+            } else {
+                lines.append("")
+                lines.append(
+                    table(
+                        [
+                            "When", "From", "To", "RSSI at handoff", "RSSI after", "Dwell",
+                            "Note",
+                        ],
+                        handoff.steps.reversed().map { step in
+                            [
+                                dateText(step.at), step.fromBSSID, step.toBSSID,
+                                "\(step.rssiAtHandoff) dBm", "\(step.rssiAfter) dBm",
+                                duration(step.dwellSeconds), step.note,
+                            ]
+                        }))
+            }
+        }
+
+        if options.drift, let drift = report.drift {
+            lines.append("")
+            lines.append("## Configuration drift — \(drift.baselineLabel)")
+            lines.append("")
+            lines.append(
+                "Baseline saved \(dateText(drift.baselineAt)) · \(drift.appearedCount) appeared · \(drift.disappearedCount) disappeared."
+            )
+            if drift.rows.isEmpty {
+                lines.append("")
+                lines.append("No channel, width, security, band or SSID change since the baseline.")
+            } else {
+                lines.append("")
+                lines.append(
+                    table(
+                        ["Field", "SSID", "BSSID", "From", "To", "Change"],
+                        drift.rows.map { row in
+                            [
+                                row.field, row.ssid, row.bssid, row.from, row.to,
+                                row.isRegression ? "Regression" : "Changed",
+                            ]
+                        }))
+            }
+        }
+
         if options.diagnostics, !report.diagnostics.isEmpty {
             lines.append("")
             lines.append("## Diagnostics")
@@ -203,11 +263,12 @@ enum CombinedReportMarkdownExporter {
             .replacingOccurrences(of: "\n", with: " ")
     }
 
+    private static func duration(_ seconds: Int) -> String {
+        TimeFormat.duration(TimeInterval(seconds))
+    }
+
     private static func dateText(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
+        TimeFormat.reportDateTime.string(from: date)
     }
 }
 
@@ -240,6 +301,24 @@ enum CombinedReportAnonymizer {
         }
         for finding in report.findings where bssids[finding.bssid] == nil {
             bssids[finding.bssid] = apLabel()
+        }
+        // G35 and G36 add addresses that no scan row carries, so register them
+        // before the replacement list is built; the same AP keeps one label.
+        if let handoff = report.handoff {
+            if !handoff.ssid.isEmpty, ssids[handoff.ssid] == nil {
+                ssids[handoff.ssid] = networkLabel()
+            }
+            for step in handoff.steps {
+                for bssid in [step.fromBSSID, step.toBSSID] where bssids[bssid] == nil {
+                    bssids[bssid] = apLabel()
+                }
+            }
+        }
+        if let drift = report.drift {
+            for row in drift.rows {
+                if !row.ssid.isEmpty, ssids[row.ssid] == nil { ssids[row.ssid] = networkLabel() }
+                if !row.bssid.isEmpty, bssids[row.bssid] == nil { bssids[row.bssid] = apLabel() }
+            }
         }
 
         /// Longest first so a BSSID is not half-replaced by a shorter SSID.
@@ -326,7 +405,42 @@ enum CombinedReportAnonymizer {
                     bssid: bssids[row.bssid] ?? row.bssid,
                     key: row.key, label: row.label, value: row.value)
             },
-            bands: report.bands)
+            bands: report.bands,
+            handoff: report.handoff.map { handoff in
+                CombinedReport.HandoffSummary(
+                    ssid: ssids[handoff.ssid] ?? handoff.ssid,
+                    sampleCount: handoff.sampleCount,
+                    observedSeconds: handoff.observedSeconds,
+                    pauseCount: handoff.pauseCount,
+                    typicalRSSI: handoff.typicalRSSI,
+                    steps: handoff.steps.map { step in
+                        CombinedReport.HandoffRow(
+                            at: step.at,
+                            fromBSSID: bssids[step.fromBSSID] ?? step.fromBSSID,
+                            toBSSID: bssids[step.toBSSID] ?? step.toBSSID,
+                            rssiAtHandoff: step.rssiAtHandoff,
+                            rssiAfter: step.rssiAfter,
+                            dwellSeconds: step.dwellSeconds,
+                            isWeakLanding: step.isWeakLanding,
+                            isDrop: step.isDrop)
+                    })
+            },
+            drift: report.drift.map { drift in
+                CombinedReport.DriftSummary(
+                    baselineLabel: scrub(drift.baselineLabel),
+                    baselineAt: drift.baselineAt,
+                    appearedCount: drift.appearedCount,
+                    disappearedCount: drift.disappearedCount,
+                    rows: drift.rows.map { row in
+                        CombinedReport.DriftRow(
+                            field: row.field,
+                            ssid: ssids[row.ssid] ?? row.ssid,
+                            bssid: bssids[row.bssid] ?? row.bssid,
+                            from: row.from,
+                            to: row.to,
+                            isRegression: row.isRegression)
+                    })
+            })
     }
 
     private static func scrubMACs(

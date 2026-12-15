@@ -132,7 +132,7 @@ public struct SixGHzOperationInfo: Equatable, Sendable {
 extension Data {
     /// Parses whitespace-separated hex bytes ("FF 01 3C"), ignoring any
     /// truncation ellipsis the element view adds.
-    init?(elementHex: String) {
+    public init?(elementHex: String) {
         let tokens = elementHex.split(whereSeparator: { $0 == " " || $0 == "\n" })
         var bytes: [UInt8] = []
         for token in tokens {

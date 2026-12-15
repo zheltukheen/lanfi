@@ -2,6 +2,7 @@ import CoreWLAN
 import Darwin
 import Foundation
 import SystemConfiguration
+import LanFiCore
 
 enum SystemInterfaceScanner {
     static func scan() -> InterfacesReport {

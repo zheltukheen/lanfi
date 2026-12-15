@@ -1,5 +1,6 @@
 import CoreWLAN
 import Foundation
+import LanFiCore
 
 /// Lists the Wi-Fi networks saved in System Settings.
 ///

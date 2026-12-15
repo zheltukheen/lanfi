@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 extension MCPToolkit {
     /// Sends one live action to the running app and waits for its response.

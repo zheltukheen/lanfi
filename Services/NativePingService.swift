@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import LanFiCore
 
 /// Sends ICMP echo requests from this process. Uses `SOCK_DGRAM` with
 /// `IPPROTO_ICMP`, which macOS allows without root; no child process and no

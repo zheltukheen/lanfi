@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import LanFiCore
 
 /// A DNS-over-TLS resolver (RFC 7858). DoT is the third transport in the
 /// comparison because a network can rewrite port 53 while leaving 853 alone,

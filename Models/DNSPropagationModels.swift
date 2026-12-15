@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 struct DNSPropagationResult: Identifiable, Equatable, Sendable {
     let resolver: DNSResolver

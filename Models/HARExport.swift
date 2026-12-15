@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Turns captured HTTP exchanges into the formats a developer actually hands
 /// to someone else: a reproducible cURL command, a spreadsheet row or a

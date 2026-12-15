@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class NetworkHistoryTests: XCTestCase {
     func testStatisticsForKnownValues() throws {

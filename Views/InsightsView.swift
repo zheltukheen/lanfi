@@ -179,6 +179,11 @@ struct InsightsView: View {
     @AppStorage(AppSettingsKey.graphChannel.rawValue) private var showChannelGraphs = true
     @AppStorage(AppSettingsKey.graphSecurity.rawValue) private var showSecurityGraphs = true
     @AppStorage(AppSettingsKey.graphOccupancy.rawValue) private var showOccupancyGraphs = true
+    /// The saved scans, loaded once. Configuration drift compares one saved
+    /// configuration with the live one.
+    @State private var savedSnapshots: [ScanSnapshot] = []
+    /// The chosen baseline's id. Empty means the newest saved scan.
+    @AppStorage(AppSettingsKey.driftBaselineSnapshot.rawValue) private var driftBaselineID = ""
 
     private var report: AnalysisReport { viewModel.analysis }
 
@@ -197,6 +202,13 @@ struct InsightsView: View {
             }
         }
         .background(Color(nsColor: .controlBackgroundColor))
+        .onAppear(perform: loadDriftBaseline)
+    }
+
+    private func loadDriftBaseline() {
+        guard savedSnapshots.isEmpty else { return }
+        savedSnapshots = ScanSnapshotStore().load()
+            .sorted { $0.createdAt > $1.createdAt }
     }
 
     private var emptyState: some View {
@@ -220,6 +232,13 @@ struct InsightsView: View {
                 if !colorFindings.isEmpty {
                     bssColorSection
                 }
+                if !mldReport.isEmpty {
+                    multiLinkSection
+                }
+                if !rnrEntries.isEmpty {
+                    rnrSection
+                }
+                configDriftSection
                 if showChannelGraphs {
                     channelSection
                 }
@@ -393,6 +412,250 @@ struct InsightsView: View {
         case .loadedBackhaul: return "waveform.path.ecg"
         case .transitionAsymmetry: return "arrow.left.arrow.right"
         case .sharedMAC: return "questionmark.diamond"
+        }
+    }
+
+    // MARK: - Multi-link and 6 GHz topology
+
+    private var mldReport: APMLDGraphReport {
+        APMLDGraph.report(networks: viewModel.networks)
+    }
+
+    private var rnrEntries: [RNRMapEntry] {
+        RNRMap.sixGHzEntries(in: viewModel.networks)
+    }
+
+    private var driftReport: ConfigDriftReport? {
+        guard
+            let baseline = ConfigDriftReport.baseline(
+                in: savedSnapshots, id: driftBaselineID)
+        else { return nil }
+        return ConfigDriftReport.build(baseline: baseline, current: viewModel.networks)
+    }
+
+    /// The links of one AP MLD. A beacon lists only the other links, so the row
+    /// says what is advertised and what the scan can see, never which link the
+    /// Mac uses.
+    private var multiLinkSection: some View {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            Text("Multi-link APs")
+                .font(Theme.Typography.cardTitle)
+            Text("Read from the Multi-Link element. A scan sees beacons, not the link your Mac uses.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            VStack(spacing: 0) {
+                ForEach(mldReport.groups.prefix(4)) { group in
+                    if group.id != mldReport.groups.prefix(4).first?.id { Divider() }
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                        HStack(spacing: DesignToken.Spacing.small) {
+                            Text(group.ssid.isEmpty ? String(localized: "Hidden network") : group.ssid)
+                                .font(.caption.bold())
+                            Spacer()
+                            Text(String(format: String(localized: "AP MLD %@"), group.apMLD))
+                                .font(Theme.Typography.codeCaption)
+                                .foregroundColor(.secondary)
+                        }
+                        ForEach(group.links) { link in
+                            HStack(spacing: DesignToken.Spacing.small) {
+                                Image(systemName: "link")
+                                    .foregroundColor(link.seenNow ? AppPalette.ok : .secondary)
+                                    .frame(width: DesignToken.Layout.rowIconSlot)
+                                Text(link.title)
+                                    .font(.caption)
+                                Text(link.bssid)
+                                    .font(Theme.Typography.codeCaption)
+                                    .foregroundColor(.secondary)
+                                Spacer()
+                                if let channel = link.channel {
+                                    Text("Ch \(channel)")
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                }
+                                if let signal = link.signal {
+                                    Text("\(signal) dBm")
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                        .monospacedDigit()
+                                }
+                                AppBadge(
+                                    text: link.seenNow
+                                        ? String(localized: "Seen now")
+                                        : String(localized: "Not in this scan"),
+                                    color: link.seenNow ? AppPalette.ok : .secondary,
+                                    style: .pill)
+                            }
+                        }
+                    }
+                    .padding(.vertical, DesignToken.Spacing.tight)
+                }
+            }
+            .padding(.horizontal, DesignToken.Spacing.compact)
+            .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
+
+            ForEach(mldReport.conflicts) { conflict in
+                HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundColor(AppPalette.warning)
+                        .frame(width: DesignToken.Layout.rowIconSlot)
+                    Text(conflict.detail)
+                        .font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                }
+                .padding(DesignToken.Spacing.compact)
+                .appCardSurface(radius: Theme.Radius.control, tint: AppPalette.warning)
+            }
+        }
+    }
+
+    /// 6 GHz radios that 2.4 and 5 GHz beacons point at. A neighbour report is
+    /// an advertisement, so an unseen neighbour stays unmeasured.
+    private var rnrSection: some View {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            Text("6 GHz neighbours from RNR")
+                .font(Theme.Typography.cardTitle)
+            Text(
+                "Advertised by 2.4 and 5 GHz beacons. A neighbour report is not a coverage measurement, and a short SSID is a hash, not the SSID."
+            )
+            .font(.caption)
+            .foregroundColor(.secondary)
+
+            VStack(spacing: 0) {
+                ForEach(rnrEntries.prefix(6)) { entry in
+                    if entry.id != rnrEntries.prefix(6).first?.id { Divider() }
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                        Image(systemName: "antenna.radiowaves.left.and.right")
+                            .foregroundColor(entry.isVisible ? AppPalette.ok : .secondary)
+                            .frame(width: DesignToken.Layout.rowIconSlot)
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                            Text(
+                                String(
+                                    format: String(localized: "%@ advertises %@ on channel %lld"),
+                                    entry.reportingSSID, bandLegendTitle(.band6),
+                                    entry.neighbor.channel)
+                            )
+                            .font(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                            if let bssid = entry.neighbor.bssid {
+                                Text(bssid)
+                                    .font(Theme.Typography.codeCaption)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Text(
+                            entry.visibleSignal.map { "\($0) dBm" }
+                                ?? String(localized: "Not in this scan")
+                        )
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    }
+                    .padding(.vertical, DesignToken.Spacing.tight)
+                }
+            }
+            .padding(.horizontal, DesignToken.Spacing.compact)
+            .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
+        }
+    }
+
+    /// Configuration drift against the newest saved scan. Signal is left out on
+    /// purpose: only what someone changed on the access point is listed.
+    private var configDriftSection: some View {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            HStack {
+                Text("Configuration drift")
+                    .font(Theme.Typography.cardTitle)
+                Spacer()
+                if let report = driftReport, report.regressionCount > 0 {
+                    AppBadge(
+                        text: String(localized: "Regression"), color: AppPalette.danger,
+                        style: .pill)
+                }
+            }
+            Text("Compared with a saved scan. Signal strength is not a configuration change.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            if savedSnapshots.count > 1 {
+                Picker("Baseline scan", selection: $driftBaselineID) {
+                    Text("Newest saved scan").tag("")
+                    ForEach(savedSnapshots) { snapshot in
+                        Text(
+                            String(
+                                format: String(localized: "%@ · %@"), snapshot.label,
+                                snapshot.createdAt.formatted(
+                                    date: .abbreviated, time: .shortened))
+                        )
+                        .tag(snapshot.id.uuidString)
+                    }
+                }
+                .font(.caption)
+            }
+
+            if let report = driftReport {
+                Text(
+                    String(
+                        format: String(localized: "Baseline: %@ · %@"), report.baselineLabel,
+                        report.baselineCreatedAt.formatted(date: .abbreviated, time: .shortened))
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+
+                if report.isClean {
+                    HStack(spacing: DesignToken.Spacing.small) {
+                        Image(systemName: "checkmark.shield.fill")
+                            .foregroundColor(AppPalette.ok)
+                        Text(
+                            String(
+                                format: String(localized: "No configuration changes since %@."),
+                                report.baselineLabel)
+                        )
+                        .font(.caption)
+                        Spacer()
+                    }
+                    .padding(DesignToken.Spacing.compact)
+                    .appCardSurface(radius: Theme.Radius.control, tint: AppPalette.ok)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(report.changes.prefix(6)) { change in
+                            if change.id != report.changes.prefix(6).first?.id { Divider() }
+                            HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                                Image(
+                                    systemName: change.isRegression
+                                        ? "arrow.down.circle.fill" : "arrow.triangle.2.circlepath"
+                                )
+                                .foregroundColor(change.isRegression ? AppPalette.danger : .secondary)
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                                    Text("\(change.ssid) · \(change.title)")
+                                        .font(.caption.bold())
+                                    Text("\(change.from) → \(change.to)")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Text(change.bssid)
+                                    .font(Theme.Typography.codeCaption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding(.vertical, DesignToken.Spacing.tight)
+                        }
+                    }
+                    .padding(.horizontal, DesignToken.Spacing.compact)
+                    .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
+                }
+            } else {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Image(systemName: "camera").foregroundColor(.secondary)
+                    Text("Save a scan to check configuration drift later.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                }
+                .padding(DesignToken.Spacing.compact)
+                .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
+            }
         }
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// G3b: a sensor found on the local network, offered to the sensor editor. It is
 /// never saved on its own — manual entry stays the source of truth, and the

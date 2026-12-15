@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class RuleTargetsTests: XCTestCase {
     private func running(

@@ -1,6 +1,7 @@
 import Accessibility
 import Charts
 import SwiftUI
+import LanFiCore
 
 struct HistoryInspectorSection: View {
     let network: NetworkModel

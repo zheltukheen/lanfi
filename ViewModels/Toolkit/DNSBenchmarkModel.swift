@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import LanFiCore
 
 /// Drives the resolver benchmark card on the DNS screen. Read-only: it measures
 /// and ranks, and never touches the system resolver setting.

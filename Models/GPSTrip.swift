@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// One network seen at one position during a GPS walk. The map keeps the
 /// strongest observation per BSSID, so walking past the same AP does not pile

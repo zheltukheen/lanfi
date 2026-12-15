@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import LanFiCore
 
 enum GeoIPParser {
     static func parse(_ data: Data, query: String) throws -> GeoIPReport {
@@ -43,7 +44,7 @@ struct GeoIPClient {
         let address: String
         if trimmed.isEmpty {
             address = ""
-        } else if IPv4Address(trimmed) != nil || IPv6Address(trimmed) != nil {
+        } else if LanFiCore.IPv4Address(trimmed) != nil || IPv6Address(trimmed) != nil {
             address = trimmed
         } else {
             address = try await resolve(trimmed)

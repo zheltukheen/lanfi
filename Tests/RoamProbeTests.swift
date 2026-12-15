@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 final class RoamProbeTests: XCTestCase {
     private func transition(at: Date) -> RoamTransition {

@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import LanFiCore
 
 final class DNSResolverSwitchTests: XCTestCase {
     func testServicesSkipTheHeaderAndDisabledEntries() {

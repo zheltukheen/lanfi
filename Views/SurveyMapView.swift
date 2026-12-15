@@ -2,6 +2,7 @@ import AppKit
 import MapKit
 import SwiftUI
 import UniformTypeIdentifiers
+import LanFiCore
 
 /// P1.9: GPS-tagged survey walks. The track is drawn as a real MapKit polyline
 /// (not just points), so an imported GPX reads as a route. macOS location is

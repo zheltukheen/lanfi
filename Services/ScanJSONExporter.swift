@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Shape shared by the JSON export and the MCP live snapshot. Keeping it out
 /// of the view model lets the encoding run on a background task.

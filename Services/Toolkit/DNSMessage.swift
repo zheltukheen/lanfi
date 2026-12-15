@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import LanFiCore
 
 enum DNSMessageError: Error, Equatable {
     case invalidName(String)

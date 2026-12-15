@@ -96,6 +96,7 @@ public enum AppSettingsKey: String, CaseIterable, Sendable {
     case surveyHeatmapRanges = "LanFi.survey.heatmapRanges"
     case surveyHeatmapBandScope = "LanFi.survey.heatmapBandScope"
     case combinedReportOptions = "LanFi.report.options"
+    case driftBaselineSnapshot = "LanFi.driftBaseline"
     case surveyShowHeatmap = "LanFi.survey.showHeatmap"
     case reportsEnabled = "LanFi.reports.enabled"
     case reportsMinutes = "LanFi.reports.minutes"

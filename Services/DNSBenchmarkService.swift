@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Measures how long the same set of names takes to resolve through several
 /// resolvers. Read-only: it never changes the system DNS setting.

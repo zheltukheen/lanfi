@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import LanFiCore
 
 /// One description of a column in `AppTable`: a stable id, its title, how to
 /// sort it and how to draw a cell.

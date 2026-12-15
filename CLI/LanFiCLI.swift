@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 @main
 struct LanFiCLI {
@@ -27,7 +28,9 @@ struct LanFiCLI {
                         let profile = ProtocolAnalyzer.profile(for: network, metrics: metrics)
                         print("\(network.displaySSID) · \(network.bssid)")
                         for block in profile.blocks {
-                            print("  \(block.title): \(block.facts.prefix(2).map { "\($0.label)=\($0.value)" }.joined(separator: ", "))")
+                            print(
+                                "  \(block.title): \(block.facts.prefix(2).map { "\($0.label)=\($0.value)" }.joined(separator: ", "))"
+                            )
                         }
                     }
                 }
@@ -61,7 +64,9 @@ struct LanFiCLI {
                         printJSON(["networks": rows, "mloGroups": groups])
                     } else {
                         for beacon in beacons {
-                            print("\(beacon.ssid)\t\(beacon.bssid)\tch \(beacon.channel.map(String.init) ?? "-")\t\(beacon.rssi.map { "\($0) dBm" } ?? "-")\t\(beacon.security)")
+                            print(
+                                "\(beacon.ssid)\t\(beacon.bssid)\tch \(beacon.channel.map(String.init) ?? "-")\t\(beacon.rssi.map { "\($0) dBm" } ?? "-")\t\(beacon.security)"
+                            )
                         }
                         for group in mloGroups {
                             let links = group.links.map {
@@ -119,7 +124,8 @@ struct LanFiCLI {
                                 + "p95 \(HAREntry.milliseconds(insights.p95Milliseconds))"
                         )
                         for entry in insights.slowest {
-                            let target = redact
+                            let target =
+                                redact
                                 ? HARRedaction.url(entry.host + entry.path)
                                 : entry.host + entry.path
                             print(
@@ -131,6 +137,20 @@ struct LanFiCLI {
                                 "  \(host.host)\t\(host.requests) req\t\(HARTrafficAnalyzer.bytes(host.bytes))\tavg \(HAREntry.milliseconds(host.averageMilliseconds))"
                             )
                         }
+                    }
+                }
+            case "report":
+                try requireFile(arguments, index: 1) { url in
+                    let scan = try ScanExport.load(url)
+                    var options = CombinedReportOptions.all
+                    options.anonymize = arguments.contains("--anonymize")
+                    let report = scan.combinedReport()
+                    if arguments.contains("--markdown") {
+                        print(
+                            CombinedReportMarkdownExporter.markdown(
+                                for: report, options: options), terminator: "")
+                    } else {
+                        print(CombinedReportExporter.html(for: report, options: options))
                     }
                 }
             case "mcp":
@@ -174,6 +194,11 @@ struct LanFiCLI {
                 Slowest requests, failures, p95 latency, bytes per host and the
                 dominant timing phase from a browser or proxy HAR export.
                 Credentials are redacted unless --no-redact is passed.
+              lanfi-cli report <scan.json> [--markdown] [--anonymize]
+                The combined handover report for a saved scan: scan table,
+                security findings and decoded fields. HTML by default,
+                Markdown with --markdown. --anonymize replaces SSIDs, BSSIDs
+                and MAC addresses with stable labels.
               lanfi-cli mcp
                 Model Context Protocol server over stdio for AI agents.
                 Exposes scan summary, analysis, protocols, channels, capture

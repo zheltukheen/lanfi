@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// DeviceShelf-style inventory: every device keeps its name, type, ports and
 /// history across scans, whether or not it answered in the latest sweep.

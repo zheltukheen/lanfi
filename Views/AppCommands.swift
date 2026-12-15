@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
+import LanFiCore
 
 struct LanFiCommands: Commands {
     @Environment(\.openWindow) private var openWindow

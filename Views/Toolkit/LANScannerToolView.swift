@@ -107,6 +107,7 @@ struct LANScannerToolView: View {
                 }
                 if let result = model.result {
                     summary(result)
+                    isolationCard(result)
                     trustSummary
                     HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
                         devicesTable(result)
@@ -242,6 +243,90 @@ struct LANScannerToolView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// G2: whether another client answers this Mac. This is measured from the
+    /// client side, so it says what isolation does, not what a setting says.
+    private func isolationCard(_ result: LANScanResult) -> some View {
+        let report = GuestIsolationAudit.evaluate(scan: result)
+        return ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack {
+                    SectionLabel("Guest isolation check")
+                    Spacer()
+                    StatusPill(
+                        text: isolationTitle(report.verdict),
+                        tone: isolationTone(report.verdict))
+                }
+                Text(isolationDetail(report))
+                    .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !report.openPortPeers.isEmpty {
+                    Text(
+                        String(
+                            format: String(localized: "%lld clients have open ports: %@"),
+                            report.openPortPeers.count,
+                            report.openPortPeers.map {
+                                "\($0.ip) (\($0.ports.map(String.init).joined(separator: ", "))) }"
+                            }
+                            .joined(separator: " · "))
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(
+                    "Measured from this Mac, not from the access point settings. On a guest network, this is the test that matters."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+            }
+        }
+    }
+
+    private func isolationTitle(_ verdict: GuestIsolationReport.Verdict) -> String {
+        switch verdict {
+        case .reachable: return String(localized: "Other clients reachable")
+        case .isolated: return String(localized: "Isolated")
+        case .unknown: return String(localized: "Unknown")
+        }
+    }
+
+    private func isolationTone(_ verdict: GuestIsolationReport.Verdict) -> StatusTone {
+        switch verdict {
+        case .reachable: return .warning
+        case .isolated: return .good
+        case .unknown: return .neutral
+        }
+    }
+
+    private func isolationDetail(_ report: GuestIsolationReport) -> String {
+        switch report.verdict {
+        case .reachable:
+            var text = String(
+                format: String(
+                    localized:
+                        "%lld other clients answered this Mac on %@, so client isolation is not blocking them."
+                ), report.peerCount, report.subnet)
+            if report.multicastPeerCount > 0 {
+                text +=
+                    " "
+                    + String(
+                        format: String(
+                            localized:
+                                "%lld of them send Bonjour, so multicast passes between clients."
+                        ), report.multicastPeerCount)
+            }
+            return text
+        case .isolated:
+            return String(
+                localized:
+                    "Only the gateway answered. That matches client isolation, but a quiet network looks the same from one scan."
+            )
+        case .unknown:
+            return String(
+                localized: "The ARP table was empty, so isolation cannot be judged.")
         }
     }
 

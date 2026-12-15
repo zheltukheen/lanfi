@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// P3.6 — per-app traffic history, folded from the same `nettop` deltas the
 /// Process Traffic screen shows.

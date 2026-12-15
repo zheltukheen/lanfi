@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import LanFiCore
 
 @MainActor
 final class InterfacesViewModel: ObservableObject {

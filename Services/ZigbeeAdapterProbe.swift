@@ -1,19 +1,6 @@
 import Foundation
 import LanFiCore
 
-/// A Zigbee adapter that answered the Z-Stack handshake.
-struct ZigbeeAdapter: Identifiable, Equatable {
-    /// Callout device the adapter is reachable on, e.g. `/dev/cu.usbserial-1420`.
-    let path: String
-    /// Z-Stack version reported by `SYS_VERSION`, or a dash when it stayed silent.
-    let stackVersion: String
-    /// IEEE address reported by `UTIL_GET_DEVICE_INFO`, when the stack answered.
-    let ieeeAddress: String?
-
-    var id: String { path }
-    var name: String { (path as NSString).lastPathComponent }
-}
-
 /// Finds 802.15.4 USB adapters on the local serial ports and names them.
 ///
 /// The probe is read-only: `SYS_PING`, `SYS_VERSION` and `UTIL_GET_DEVICE_INFO`

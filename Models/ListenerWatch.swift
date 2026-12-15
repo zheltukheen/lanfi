@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// P3.1 — one listening socket the watchdog tracks.
 ///

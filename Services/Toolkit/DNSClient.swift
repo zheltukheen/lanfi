@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import SystemConfiguration
+import LanFiCore
 
 enum DNSClientError: Error, Equatable, LocalizedError {
     case noResolver

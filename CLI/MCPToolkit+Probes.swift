@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 extension MCPToolkit {
     // MARK: - Probes
@@ -365,6 +366,31 @@ extension MCPToolkit {
                         "isDefault": $0.isDefault,
                     ] as [String: Any]
                 }
+            ])
+        } catch {
+            return .error(error.localizedDescription)
+        }
+    }
+
+    /// G2: one LAN scan, reduced to the guest-isolation question. The answer is
+    /// measured from this Mac, so it describes what isolation does, not what an
+    /// access-point setting says it should do.
+    static func isolation(_ arguments: [String: Any]) async -> MCPToolOutcome {
+        do {
+            let service = LANScannerService(
+                probePorts: ports(arguments, fallback: "22,80,443,445,5000,7000,8080,3389"))
+            let result = try await service.scan(knownMACs: [], guardEnabled: false)
+            let report = GuestIsolationAudit.evaluate(scan: result)
+            return .json([
+                "verdict": report.verdict.rawValue,
+                "subnet": report.subnet,
+                "otherClients": report.peerCount,
+                "clientsWithBonjour": report.multicastPeerCount,
+                "clientsWithOpenPorts": report.openPortPeers.map { peer in
+                    ["ip": peer.ip, "ports": peer.ports.map(Int.init)] as [String: Any]
+                },
+                "note":
+                    "Measured from this Mac. Only the gateway answering matches client isolation, but a quiet network looks the same. An empty ARP table reads as unknown.",
             ])
         } catch {
             return .error(error.localizedDescription)

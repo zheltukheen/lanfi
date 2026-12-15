@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// A DNS-over-HTTPS endpoint. DoH is compared against the plain UDP answers
 /// because a network that rewrites port 53 is invisible to both otherwise.

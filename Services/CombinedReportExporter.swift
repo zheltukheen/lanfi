@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Renders `CombinedReport` as a self-contained HTML document (no scripts, no
 /// external assets) so it opens in any browser and prints cleanly to PDF.
@@ -26,6 +27,12 @@ enum CombinedReportExporter {
         }
         if options.reliability, let reliability = report.reliability {
             sections.append(reliabilitySection(reliability))
+        }
+        if options.handoff, let handoff = report.handoff {
+            sections.append(handoffSection(handoff))
+        }
+        if options.drift, let drift = report.drift {
+            sections.append(driftSection(drift))
         }
         if options.diagnostics { sections.append(diagnosticsSection(report.diagnostics)) }
         if options.speedTests { sections.append(speedSection(report.speedTests)) }
@@ -243,6 +250,58 @@ enum CombinedReportExporter {
         return section("Reliability — \(summary.grade)", body)
     }
 
+    /// G35: the handoff log, newest first, so the sticky-corridor story reads
+    /// from the top. Dwell is time on the old BSSID, not the whole walk.
+    private static func handoffSection(_ summary: CombinedReport.HandoffSummary) -> String {
+        var body = "<p class=\"meta\">\(summary.sampleCount) samples over \(duration(summary.observedSeconds))"
+        if let typical = summary.typicalRSSI {
+            body += " · typical handoff at \(typical) dBm"
+        }
+        body += "</p>"
+        if summary.pauseCount > 0 {
+            body +=
+                "<p class=\"meta\">\(summary.pauseCount) walk pauses longer than a minute (no sample, not a measured dropout).</p>"
+        }
+        if summary.steps.isEmpty {
+            body += "<p>The Mac stayed on one BSSID for the whole walk.</p>"
+        } else {
+            let rows = summary.steps.reversed().map { step in
+                "<tr><td>\(escape(dateText(step.at)))</td><td>\(escape(step.fromBSSID))</td>"
+                    + "<td>\(escape(step.toBSSID))</td><td>\(step.rssiAtHandoff) dBm</td>"
+                    + "<td>\(step.rssiAfter) dBm</td><td>\(duration(step.dwellSeconds))</td>"
+                    + "<td>\(escape(step.note))</td></tr>"
+            }.joined()
+            body += table(
+                ["When", "From", "To", "RSSI at handoff", "RSSI after", "Dwell", "Note"], rows)
+        }
+        return section("Roaming journal — \(summary.ssid)", body)
+    }
+
+    /// G36: the configuration changes since the newest saved snapshot.
+    private static func driftSection(_ summary: CombinedReport.DriftSummary) -> String {
+        var body =
+            "<p class=\"meta\">Baseline \(escape(summary.baselineLabel)) saved \(escape(dateText(summary.baselineAt))) · "
+            + "\(summary.appearedCount) appeared · \(summary.disappearedCount) disappeared.</p>"
+        if summary.rows.isEmpty {
+            body += "<p>No channel, width, security, band or SSID change since the baseline.</p>"
+        } else {
+            let rows = summary.rows.map { row in
+                let change =
+                    row.isRegression
+                    ? "<span class=\"critical\">Regression</span>" : "Changed"
+                return "<tr><td>\(escape(row.field))</td><td>\(escape(row.ssid))</td>"
+                    + "<td>\(escape(row.bssid))</td><td>\(escape(row.from))</td>"
+                    + "<td>\(escape(row.to))</td><td>\(change)</td></tr>"
+            }.joined()
+            body += table(["Field", "SSID", "BSSID", "From", "To", "Change"], rows)
+        }
+        return section("Configuration drift — \(summary.baselineLabel)", body)
+    }
+
+    private static func duration(_ seconds: Int) -> String {
+        TimeFormat.duration(TimeInterval(seconds))
+    }
+
     private static func diagnosticsSection(_ rows: [CombinedReport.DiagnosticRow]) -> String {
         guard !rows.isEmpty else {
             return section("Diagnostics", "<p>No diagnostics have been run.</p>")
@@ -315,9 +374,6 @@ enum CombinedReportExporter {
     }
 
     private static func dateText(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
+        TimeFormat.reportDateTime.string(from: date)
     }
 }

@@ -3886,3 +3886,42 @@
 "Persists for %lld beacon intervals" = "Действует %lld интервалов маяка";
 "Broadcast TWT %lld" = "Широковещательный TWT %lld";
 "Restricted TWT %lld" = "Ограниченный TWT %lld";
+
+"Unknown link" = "Неизвестное звено";
+"Link %lld of AP MLD %@ is advertised with two BSSIDs: %@. One beacon may be stale, or two access points share one AP MLD address." = "Звено %lld точки с AP MLD %@ объявлено с двумя BSSID: %@. Один маяк может быть устаревшим, или две точки доступа используют один адрес AP MLD.";
+"Multi-link APs" = "Многозвенные точки (MLO)";
+"Read from the Multi-Link element. A scan sees beacons, not the link your Mac uses." = "Читается из элемента Multi-Link. Сканирование видит маяки, но не то звено, которое использует ваш Mac.";
+"AP MLD %@" = "AP MLD %@";
+"Seen now" = "Видно сейчас";
+"Not in this scan" = "Нет в этом сканировании";
+"6 GHz neighbours from RNR" = "Соседи 6 ГГц из RNR";
+"Advertised by 2.4 and 5 GHz beacons. A neighbour report is not a coverage measurement, and a short SSID is a hash, not the SSID." = "Их объявляют маяки 2,4 и 5 ГГц. Отчёт о соседях — не измерение покрытия, а короткий SSID — хеш, а не имя сети.";
+"%@ advertises %@ on channel %lld" = "%@ объявляет %@ на канале %lld";
+"Configuration drift" = "Дрейф конфигурации";
+"Compared with a saved scan. Signal strength is not a configuration change." = "Сравнение с сохранённым сканом. Уровень сигнала не является изменением конфигурации.";
+"Baseline: %@ · %@" = "База: %@ · %@";
+"No configuration changes since %@." = "Нет изменений конфигурации с %@.";
+"Regression" = "Ухудшение";
+"Save a scan to check configuration drift later." = "Сохраните сканирование, чтобы позже проверить дрейф конфигурации.";
+
+"Corridor handoff log" = "Журнал переключений в коридоре";
+"%lld handoffs · typical handoff %lld dBm" = "%lld переключений · типичное на %lld dBm";
+"Each BSSID change inside one SSID. A move to another SSID starts a new run. A Mac roams near −75 dBm and a phone near −70 dBm, so this is Mac behaviour." = "Каждое изменение BSSID внутри одного SSID. Переход на другой SSID начинает новый прогон. Mac переключается около −75 dBm, телефон около −70 dBm, поэтому журнал показывает поведение Mac.";
+"No BSSID change yet. Start a walk test and move through the coverage area." = "Пока нет смены BSSID. Запустите прогулку и пройдите по зоне покрытия.";
+"At %@: %lld → %lld dBm · dwell %lld s" = "В %@: %lld → %lld dBm · пробыл %lld с";
+"Weak landing" = "Слабое приземление";
+"%lld gaps over a minute: the walk paused, so they are not dropouts." = "Пауз больше минуты: %lld. Прогулка прерывалась, это не обрывы связи.";
+"Guest isolation check" = "Проверка изоляции гостей";
+"Other clients reachable" = "Другие клиенты доступны";
+"Isolated" = "Изолировано";
+"%lld other clients answered this Mac on %@, so client isolation is not blocking them." = "%lld других клиентов ответили этому Mac в %@, значит изоляция клиентов их не блокирует.";
+"%lld of them send Bonjour, so multicast passes between clients." = "Из них %lld шлют Bonjour, значит multicast между клиентами проходит.";
+"Only the gateway answered. That matches client isolation, but a quiet network looks the same from one scan." = "Ответил только шлюз. Это совпадает с изоляцией клиентов, но тихая сеть в одном сканировании выглядит так же.";
+"The ARP table was empty, so isolation cannot be judged." = "Таблица ARP была пустой, судить об изоляции нельзя.";
+"%lld clients have open ports: %@" = "У %lld клиентов открыты порты: %@";
+"Measured from this Mac, not from the access point settings. On a guest network, this is the test that matters." = "Измерено с этого Mac, а не из настроек точки доступа. В гостевой сети это и есть главная проверка.";
+
+"Baseline scan" = "Базовый скан";
+"Newest saved scan" = "Самый новый сохранённый скан";
+
+"Monitor mode" = "Режим монитора";

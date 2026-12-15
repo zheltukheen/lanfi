@@ -1,6 +1,7 @@
 import AppKit
 import CoreWLAN
 import Foundation
+import LanFiCore
 
 // MARK: - App wiring
 

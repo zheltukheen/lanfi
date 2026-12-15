@@ -1,6 +1,7 @@
 import Accessibility
 import Charts
 import SwiftUI
+import LanFiCore
 
 struct UptimeToolView: View {
     @ObservedObject var monitor: UptimeMonitor

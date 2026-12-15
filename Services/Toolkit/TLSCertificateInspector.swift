@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import LanFiCore
 
 enum TLSCertificateError: Error, Equatable, LocalizedError {
     case noCertificates

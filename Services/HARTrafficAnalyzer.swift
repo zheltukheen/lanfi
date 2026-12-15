@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 struct HARHostSummary: Identifiable, Equatable {
     let host: String

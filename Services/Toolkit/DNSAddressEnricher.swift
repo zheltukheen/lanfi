@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import LanFiCore
 
 /// Adds country and network data to the addresses a DNS answer points at.
 ///
@@ -18,7 +19,7 @@ struct DNSAddressEnricher: Sendable {
         var addresses: [String] = []
         for record in records where record.type == .a || record.type == .aaaa {
             let value = record.value.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !value.isEmpty, IPv4Address(value) != nil || IPv6Address(value) != nil else {
+            guard !value.isEmpty, LanFiCore.IPv4Address(value) != nil || IPv6Address(value) != nil else {
                 continue
             }
             if seen.insert(value).inserted { addresses.append(value) }

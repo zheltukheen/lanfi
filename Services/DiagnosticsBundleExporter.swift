@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import UniformTypeIdentifiers
+import LanFiCore
 
 enum DiagnosticsBundleExporter {
     static func makeBundle(

@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import LanFiCore
 
 enum ScanReportExporter {
     static func makePDF(

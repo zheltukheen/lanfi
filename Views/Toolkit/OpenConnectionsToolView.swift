@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import LanFiCore
 
 /// P1.8 Connections: read-only `lsof -nP -iTCP` grouped by socket or process.
 /// Every row can terminate its owning process and create a local block rule;

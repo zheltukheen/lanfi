@@ -47,6 +47,8 @@ enum MCPToolkit {
         case "lanfi_client_analytics": return clientAnalytics(arguments)
         case "lanfi_decoded_fields": return decodedFields(arguments)
         case "lanfi_survey_plan": return surveyPlan(arguments)
+        case "lanfi_topology": return topology(arguments)
+        case "lanfi_report": return report(arguments)
         // Network probes
         case "lanfi_ping": return await ping(arguments)
         case "lanfi_traceroute": return await traceroute(arguments)
@@ -62,6 +64,7 @@ enum MCPToolkit {
         case "lanfi_interfaces": return interfaces()
         case "lanfi_routes": return await routes()
         case "lanfi_lan_scan": return await lanScan(arguments)
+        case "lanfi_isolation": return await isolation(arguments)
         case "lanfi_iperf3": return await iperf3(arguments)
         case "lanfi_speed_test": return await speedTest(arguments)
         case "lanfi_open_connections": return await openConnections(arguments)

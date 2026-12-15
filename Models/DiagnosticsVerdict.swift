@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 extension DiagnosticsReport {
     /// Plain-language attribution for the Internet Check card.

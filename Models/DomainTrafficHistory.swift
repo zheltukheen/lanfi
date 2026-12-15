@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// P3.6 — per-domain traffic history, folded from the HAR archives the user
 /// opens in LanFi.

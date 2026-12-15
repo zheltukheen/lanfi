@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// One place for the static metadata every tool needs.
 ///

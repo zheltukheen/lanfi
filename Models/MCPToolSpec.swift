@@ -93,6 +93,20 @@ enum MCPToolRegistry {
                     "limit": ["type": "integer", "description": "Networks to list, default 20, max 100."],
                 ]),
             MCPToolSpec(
+                "lanfi_report",
+                "The combined handover report as Markdown: scan table, security findings and decoded fields, plus configuration drift against the newest saved scan. Pass `anonymize` to replace SSIDs, BSSIDs and MAC addresses with stable labels. The roaming journal is left out: it needs the app's monitor samples.",
+                properties: [
+                    "path": pathProperty,
+                    "anonymize": [
+                        "type": "boolean",
+                        "description": "Replace SSIDs, BSSIDs and MACs with stable labels.",
+                    ],
+                ]),
+            MCPToolSpec(
+                "lanfi_topology",
+                "Wi-Fi 7 topology from the latest scan (or an exported scan JSON): AP MLD link sets with per-link channel and signal, link-ID conflicts, 6 GHz neighbours from the RNR, and configuration drift against the newest saved scan when one exists.",
+                properties: ["path": pathProperty]),
+            MCPToolSpec(
                 "lanfi_client_analytics",
                 "Per-access-point advertised client load from the latest scan (or an exported scan JSON): clients, utilization, busiest APs and plain-language insights.",
                 properties: ["path": pathProperty]),
@@ -249,6 +263,12 @@ enum MCPToolRegistry {
             MCPToolSpec(
                 "lanfi_lan_scan",
                 "ARP, Bonjour and TCP sweep of the local subnet: devices, vendors, open ports.",
+                properties: [
+                    "ports": ["type": "string", "description": "Ports to probe, default 22,80,443."]
+                ]),
+            MCPToolSpec(
+                "lanfi_isolation",
+                "Guest-isolation check from one LAN scan: whether other clients answer this Mac, which send Bonjour and which have open ports. Measured from the client, so an empty ARP table reads as unknown.",
                 properties: [
                     "ports": ["type": "string", "description": "Ports to probe, default 22,80,443."]
                 ]),

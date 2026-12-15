@@ -344,6 +344,7 @@ lanfi-cli summary scan.json --json
 lanfi-cli protocols scan.json
 lanfi-cli pcap capture.pcapng --json
 lanfi-cli har capture.har
+lanfi-cli report scan.json --markdown
 lanfi-cli mcp
 ```
 

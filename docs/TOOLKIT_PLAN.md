@@ -46,7 +46,7 @@ Files:
 ```text
 Models/ToolboxTool.swift              tool catalogue + sections
 Models/ToolkitModels.swift            probe result value types
-Models/SubnetCalculator.swift         pure CIDR math
+Packages/LanFiCore/.../SubnetCalculator.swift  pure CIDR math
 Services/Toolkit/ICMPPingProbe.swift  unprivileged SOCK_DGRAM ICMP
 Services/Toolkit/TCPPingProbe.swift   NWConnection connect timing
 Services/Toolkit/PingService.swift    resolve + run + summarize

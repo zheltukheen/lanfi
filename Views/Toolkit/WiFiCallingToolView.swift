@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 /// G17: ask the network one concrete question — does it resolve the carrier's
 /// ePDG? A resolution is necessary for Wi-Fi Calling and its absence explains a

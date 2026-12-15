@@ -1,6 +1,7 @@
 import Combine
 import CoreLocation
 import Foundation
+import LanFiCore
 
 /// One-shot location for GPS-tagged survey points. macOS has no GPS on most
 /// Macs, so this is Wi-Fi based and deliberately low precision; the map view

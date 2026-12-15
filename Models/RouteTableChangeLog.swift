@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// One route-table change, recorded when the Network Monitor re-reads the
 /// table and finds a route added, removed, or repointed to a new gateway.

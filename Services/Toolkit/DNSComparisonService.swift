@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Queries the same name and type through UDP and DoH resolvers in parallel and
 /// reports whether the answers agree. A resolver that times out is reported as

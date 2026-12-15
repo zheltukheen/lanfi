@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 enum WhoisParser {
     static func parse(_ data: Data, query: String) throws -> WhoisReport {

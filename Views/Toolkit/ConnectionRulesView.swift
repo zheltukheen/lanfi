@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import LanFiCore
 
 /// The Rules tab: advisory rules, what they mark, and why there is no packet
 /// filter behind them.

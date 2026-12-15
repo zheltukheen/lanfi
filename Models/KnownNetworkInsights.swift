@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 /// Saved-network inventory enriched with the current scan. The saved list is
 /// still names only; everything else is derived from what is visible now.

@@ -295,6 +295,21 @@ enum LiveCaptureService {
         captureClaim.isBusy
     }
 
+    /// Where a Shortcut writes its capture: the Downloads folder, one unique
+    /// file per run, so a second run never overwrites the first.
+    static func shortcutOutputURL(
+        now: Date = Date(), unique: String = String(UUID().uuidString.prefix(6))
+    ) -> URL {
+        let folder =
+            FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        return folder.appendingPathComponent(
+            "LanFi-capture-\(formatter.string(from: now))-\(unique).pcap")
+    }
+
     /// Time the user has to approve the prompt and for tcpdump to write its
     /// first bytes before the helper is treated as hung.
     static let readinessTimeout: TimeInterval = 120

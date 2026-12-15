@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 private struct StubDNSClient: DNSLookuping {
     var milliseconds: [String: Int]

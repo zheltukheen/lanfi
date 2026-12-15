@@ -119,19 +119,21 @@ struct CombinedReport: Equatable {
                 detail = String(
                     format: String(
                         localized: "%lld of 100 · %lld samples over %@ · average %lld dBm"),
-                    score, assessment.sampleCount, duration(assessment.observedSeconds),
+                    score, assessment.sampleCount,
+                    TimeFormat.duration(assessment.observedSeconds),
                     assessment.averageRSSI ?? 0)
             } else {
                 detail = String(
                     format: String(localized: "Not enough data: %lld samples over %@."),
-                    assessment.sampleCount, duration(assessment.observedSeconds))
+                    assessment.sampleCount,
+                    TimeFormat.duration(assessment.observedSeconds))
             }
             if assessment.unobservedSeconds >= 60 {
                 detail +=
                     " · "
                     + String(
                         format: String(localized: "not observed for %@"),
-                        duration(assessment.unobservedSeconds))
+                        TimeFormat.duration(assessment.unobservedSeconds))
             }
             let formatter = DateFormatter()
             formatter.dateStyle = .short
@@ -147,12 +149,96 @@ struct CombinedReport: Equatable {
                 grade: assessment.grade.title, score: assessment.score, detail: detail,
                 problems: problems)
         }
+    }
 
-        private static func duration(_ seconds: TimeInterval) -> String {
-            let total = max(0, Int(seconds.rounded()))
-            if total >= 3_600 { return "\(total / 3_600) h \(total % 3_600 / 60) min" }
-            if total >= 60 { return "\(total / 60) min" }
-            return "\(total) s"
+    /// One BSSID change from the monitor's own samples. The report keeps the
+    /// flags apart from the copy, so the exporter owns the wording.
+    struct HandoffRow: Equatable {
+        let at: Date
+        let fromBSSID: String
+        let toBSSID: String
+        let rssiAtHandoff: Int
+        let rssiAfter: Int
+        let dwellSeconds: Int
+        let isWeakLanding: Bool
+        let isDrop: Bool
+
+        /// The report's note for this step. It lives on the row so the HTML and
+        /// Markdown writers cannot describe the same step two ways.
+        var note: String {
+            var notes: [String] = []
+            if isWeakLanding { notes.append("landed weak") }
+            if isDrop { notes.append("dropped 10 dB or more") }
+            return notes.isEmpty ? "—" : notes.joined(separator: " · ")
+        }
+    }
+
+    /// G35: what the Mac did during a walk. It is a log, not a recommendation:
+    /// the dwell time and the RSSI are measured; the next step is not.
+    struct HandoffSummary: Equatable {
+        let ssid: String
+        let sampleCount: Int
+        let observedSeconds: Int
+        let pauseCount: Int
+        let typicalRSSI: Int?
+        let steps: [HandoffRow]
+
+        static func make(_ log: CorridorHandoffLog) -> HandoffSummary? {
+            guard log.sampleCount > 0 else { return nil }
+            return HandoffSummary(
+                ssid: log.ssid,
+                sampleCount: log.sampleCount,
+                observedSeconds: log.observedSeconds,
+                pauseCount: log.pauseCount,
+                typicalRSSI: log.typicalHandoffRSSI,
+                steps: log.steps.map { step in
+                    HandoffRow(
+                        at: step.at,
+                        fromBSSID: step.fromBSSID,
+                        toBSSID: step.toBSSID,
+                        rssiAtHandoff: step.rssiAtHandoff,
+                        rssiAfter: step.rssiAfter,
+                        dwellSeconds: step.dwellSeconds,
+                        isWeakLanding: step.isWeakLanding,
+                        isDrop: step.isDrop)
+                })
+        }
+    }
+
+    /// One configuration change between the saved baseline and the live scan.
+    struct DriftRow: Equatable {
+        let field: String
+        let ssid: String
+        let bssid: String
+        let from: String
+        let to: String
+        let isRegression: Bool
+    }
+
+    /// G36: the access-point changes since the newest saved snapshot. Signal is
+    /// absent on purpose: a person changed the AP, not the walk.
+    struct DriftSummary: Equatable {
+        let baselineLabel: String
+        let baselineAt: Date
+        let appearedCount: Int
+        let disappearedCount: Int
+        let rows: [DriftRow]
+
+        static func make(_ report: ConfigDriftReport) -> DriftSummary {
+            DriftSummary(
+                baselineLabel: report.baselineLabel,
+                baselineAt: report.baselineCreatedAt,
+                appearedCount: report.appearedCount,
+                disappearedCount: report.disappearedCount,
+                rows: report.changes.map { change in
+                    DriftRow(
+                        field: change.title,
+                        ssid: change.ssid,
+                        bssid: change.bssid,
+                        from: change.from,
+                        to: change.to,
+                        isRegression: change.isRegression)
+                })
         }
     }
 
@@ -177,6 +263,8 @@ struct CombinedReport: Equatable {
     let reliability: ReliabilitySummary?
     var decodedFields: [FieldRow] = []
     var bands: [BandRow] = []
+    var handoff: HandoffSummary? = nil
+    var drift: DriftSummary? = nil
 }
 
 enum CombinedReportBuilder {
@@ -190,6 +278,8 @@ enum CombinedReportBuilder {
         events: [MonitorEvent],
         monitorSamples: [MonitorSample] = [],
         annotations: [String: NetworkAnnotation] = [:],
+        handoffLog: CorridorHandoffLog? = nil,
+        driftReport: ConfigDriftReport? = nil,
         maximumEvents: Int = 40,
         maximumFieldRows: Int = 400
     ) -> CombinedReport {
@@ -341,7 +431,9 @@ enum CombinedReportBuilder {
             events: eventRows,
             reliability: reliability,
             decodedFields: fieldRows,
-            bands: bandRows
+            bands: bandRows,
+            handoff: handoffLog.flatMap(CombinedReport.HandoffSummary.make),
+            drift: driftReport.map(CombinedReport.DriftSummary.make)
         )
     }
 

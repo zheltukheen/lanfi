@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 extension MCPToolkit {
     static func iperf3(_ arguments: [String: Any]) async -> MCPToolOutcome {

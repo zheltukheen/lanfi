@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import LanFiCore
 
 protocol PortProbing: Sendable {
     func probe(host: String, port: UInt16, timeout: TimeInterval) async -> PortScanResult

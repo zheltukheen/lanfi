@@ -140,7 +140,7 @@ final class DomainAttributionModel: ObservableObject {
     nonisolated static func reverseDNS(_ address: String) -> String? {
         var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
         let result: Int32
-        if IPv4Address(address) != nil {
+        if LanFiCore.IPv4Address(address) != nil {
             var socketAddress = sockaddr_in()
             socketAddress.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
             socketAddress.sin_family = sa_family_t(AF_INET)

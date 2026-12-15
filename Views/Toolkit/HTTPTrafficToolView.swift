@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import LanFiCore
 
 /// Reads a HAR archive produced elsewhere (browser DevTools, Proxyman,
 /// Charles, Rockxy) and turns it into insights: slowest requests, failures,

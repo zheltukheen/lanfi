@@ -3851,3 +3851,42 @@
 "Persists for %lld beacon intervals" = "%lld ビーコン間隔続く";
 "Broadcast TWT %lld" = "ブロードキャスト TWT %lld";
 "Restricted TWT %lld" = "制限付き TWT %lld";
+
+"Unknown link" = "不明なリンク";
+"Link %lld of AP MLD %@ is advertised with two BSSIDs: %@. One beacon may be stale, or two access points share one AP MLD address." = "AP MLD %@ のリンク %lld が 2 つの BSSID で告知されています：%@。ビーコンが古いか、2 台のアクセスポイントが同じ AP MLD アドレスを共有しています。";
+"Multi-link APs" = "マルチリンク AP";
+"Read from the Multi-Link element. A scan sees beacons, not the link your Mac uses." = "マルチリンク要素から読み取ります。スキャンで見えるのはビーコンであり、お使いの Mac が使うリンクではありません。";
+"AP MLD %@" = "AP MLD %@";
+"Seen now" = "現在見える";
+"Not in this scan" = "このスキャンに無い";
+"6 GHz neighbours from RNR" = "RNR による 6 GHz の近隣";
+"Advertised by 2.4 and 5 GHz beacons. A neighbour report is not a coverage measurement, and a short SSID is a hash, not the SSID." = "2.4 GHz と 5 GHz のビーコンが告知しています。近隣報告はカバレッジ測定ではなく、ショート SSID はハッシュであり SSID ではありません。";
+"%@ advertises %@ on channel %lld" = "%@ がチャネル %lld で %@ を告知";
+"Configuration drift" = "設定のドリフト";
+"Compared with a saved scan. Signal strength is not a configuration change." = "保存済みスキャンとの比較です。電波強度は設定変更ではありません。";
+"Baseline: %@ · %@" = "基準：%@ · %@";
+"No configuration changes since %@." = "%@ 以降に設定の変更はありません。";
+"Regression" = "後退";
+"Save a scan to check configuration drift later." = "スキャンを保存すると、後で設定のドリフトを確認できます。";
+
+"Corridor handoff log" = "通路ハンドオフ記録";
+"%lld handoffs · typical handoff %lld dBm" = "%lld 回のハンドオフ · 典型的なハンドオフ %lld dBm";
+"Each BSSID change inside one SSID. A move to another SSID starts a new run. A Mac roams near −75 dBm and a phone near −70 dBm, so this is Mac behaviour." = "同じ SSID 内での BSSID 変更の記録です。別の SSID に移ると新しい記録になります。Mac は約 −75 dBm、スマートフォンは約 −70 dBm で切り替わるため、これは Mac の動作です。";
+"No BSSID change yet. Start a walk test and move through the coverage area." = "まだ BSSID の変更はありません。歩行テストを開始し、カバレッジ内を移動してください。";
+"At %@: %lld → %lld dBm · dwell %lld s" = "%@：%lld → %lld dBm · 滞在 %lld 秒";
+"Weak landing" = "弱い接続先";
+"%lld gaps over a minute: the walk paused, so they are not dropouts." = "%lld 回の 1 分超の間隔：歩行が止まったためで、切断ではありません。";
+"Guest isolation check" = "ゲスト分離チェック";
+"Other clients reachable" = "他のクライアントに到達可能";
+"Isolated" = "分離済み";
+"%lld other clients answered this Mac on %@, so client isolation is not blocking them." = "%lld 台の他のクライアントが %@ でこの Mac に応答したため、クライアント分離は妨げていません。";
+"%lld of them send Bonjour, so multicast passes between clients." = "うち %lld 台が Bonjour を送信しているため、クライアント間でマルチキャストが通ります。";
+"Only the gateway answered. That matches client isolation, but a quiet network looks the same from one scan." = "応答したのはゲートウェイだけです。クライアント分離と一致しますが、静かなネットワークも 1 回のスキャンでは同じに見えます。";
+"The ARP table was empty, so isolation cannot be judged." = "ARP テーブルが空のため、分離を判断できません。";
+"%lld clients have open ports: %@" = "%lld 台のクライアントに開いているポートがあります：%@";
+"Measured from this Mac, not from the access point settings. On a guest network, this is the test that matters." = "この Mac から測定した結果で、アクセスポイントの設定ではありません。ゲストネットワークではこれが重要なテストです。";
+
+"Baseline scan" = "基準スキャン";
+"Newest saved scan" = "最新の保存済みスキャン";
+
+"Monitor mode" = "モニターモード";

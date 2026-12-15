@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 /// The Spectrum Hub: every spectrum source LanFi knows about, what it needs and
 /// whether it is usable right now.

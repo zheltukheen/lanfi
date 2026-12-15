@@ -1,5 +1,155 @@
 # Changelog
 
+## 5.15.0 — 2026-12-15
+
+### Changed
+- **Pure models and helpers moved to `LanFiCore`.** The package now owns the
+  monitor sample and corridor handoff log (`MonitorSample`, `HandoffStep`,
+  `CorridorHandoffLog`), history statistics and sparkline geometry
+  (`HistoryStatistics`, `InspectorSeries`, `SparklineGeometry`), signal-bar
+  geometry and scan cadence (`SignalBarMetrics`, `ScanCadence`,
+  `SignalDisplayMode`), subnet maths (`IPv4Address`, `SubnetInfo`,
+  `SubnetCalculator`), beacon decoding and workload verdicts (`BLEBeaconParser`,
+  `BLEBeacon`, `BeaconKind`, `ZigbeeCoexistence`, `WorkloadProfile`,
+  `WorkloadInput`, `WorkloadAssessor`), geo maths and text escaping (`GeoPoint`,
+  `GPXCodec`, `GeoMath`, `String.htmlEscaped`, `String.csvQuoted`), shared
+  formatting (`ISOTime`, `TimeFormat`, `CSVDocument`), process-traffic parsing
+  (`ProcessTrafficRow`, `ProcessTrafficDelta`, `ProcessTrafficParser`,
+  `ProcessTrafficFormat`), HAR redaction and headers (`HARRedaction`,
+  `HARHeader`, `HARQueryItem`), Wi-Fi Calling presets and route table parsing
+  (`WiFiCallingCarrier`, `NetworkRoute`, `RouteTableParser`, `RouteTableError`),
+  saved networks and Wi-Fi QR (`KnownNetwork`, `KnownNetworksParser`,
+  `WiFiQRPayload`), grouping and filter profiles (`NetworkGroupMode`,
+  `FilterProfile`), the toolkit screen list (`ToolScreen`), the plan viewport
+  and table layout (`SurveyPlanViewport`, `TableColumnLayout`,
+  `MenuBarTemplate`), GeoIP/RDAP/DNS annotation models (`GeoIPReport`,
+  `GeoIPError`, `WhoisReport`, `WhoisEvent`, `WhoisError`,
+  `DNSAddressAnnotation`) and the interface models (`InterfaceKind`,
+  `InterfaceAddress`, `SystemInterface`, `InterfacesReport`,
+  `InterfaceClassifier`), the spectrum hub source list with `ZigbeeAdapter`
+  (`SpectrumHub`, `SpectrumSourceKind`, `SpectrumSourceState`,
+  `SpectrumSourceDescriptor`) and the pure SSH command builder
+  (  `SSHLaunchCommand`; the sensor and LAN-device conveniences stay in the app),
+  the ICMP echo builder with its `PingResult`, the ping/traceroute/HTTP probe
+  results (`PingSample`, `PingStatistics`, `PingTransport`, `TracerouteHop`,
+  `TracerouteReport`, `DNSResult`, `HTTPResult`) and the visual traceroute
+  models (`VisualTracerouteHop`, `VisualRouteLink`, `VisualRouteLatency`,
+  `VisualTraceroutePath`, `VisualTracerouteFilter`), the block-rule model
+  (`BlockRuleScope`, `ConnectionBlockRule`), the pf anchor export
+  (`PFAnchorPlan`, `PFAnchorExporter`) and the DNS, TLS and port result models
+  (`DNSRecordType`, `DNSRecord`, `DNSLookupResult`, `DNSResolver`, `TLSCertificate`,
+  `TLSCertificateReport`, `PortState`, `PortScanResult`), the socket model and
+  parser (`OpenConnection`, `OpenConnectionsParser`, `SocketExposure`,
+  `SocketExposureClassifier`) and the socket/traffic grouping models
+  (`ConnectionSocketGroup`, `ConnectionGrouping`, `ProcessTrafficGroup`,
+  `TrafficGrouping`, `ConnectionRuleActionTarget`) and `RuleTarget` with the pure
+  part of `RuleTargetCatalog`), plus the iperf3 models and parser
+  (`Iperf3Direction`, `Iperf3Interval`, `Iperf3Report`, `Iperf3Parser`, `Iperf3Error`)
+  with `Iperf3Measurement` and `Iperf3Server` (the history store stays in the app),
+  plus the DNS benchmark models and ranker (`DNSBenchmarkResolver`,
+  `DNSBenchmarkResult`, `DNSBenchmarkReport`, `DNSBenchmarkRanker`),
+  `CombinedReportOptions` and the MCP live-action models (`MCPLiveAction`,
+  `MCPLiveActionRequest`, `MCPLiveActionResponse`; the mailbox store stays in
+  the app).
+  Runners that shell out
+  (`netstat`, `nettop`, the Zigbee probe) stay in the app. The matching test
+  suites moved to `LanFiCoreTests`.
+- **One duration and one report date recipe.** The monitor, the reliability
+  card, the HTML report and the Markdown report each built their own span text
+  and date formatter. They now read `TimeFormat.duration` and
+  `TimeFormat.reportDateTime`, so one window cannot print two ways;
+  `TimeFormattingTests` covers the span. The handoff note moved onto
+  `CombinedReport.HandoffRow`, and the MCP report tool and `lanfi-cli report`
+  build their document through `ScanExport.combinedReport` instead of repeating
+  the builder call.
+
+### Fixed
+- **A change of SSID is no longer counted as a handoff.** The corridor handoff
+  log treated any BSSID change as a roam, so walking from one network to
+  another produced a fake step and a dwell time that mixed two networks. A
+  different SSID now starts a new run, and the log names the latest network in
+  the window. `CorridorHandoffLog` has one test for the crossing case.
+
+### Added
+- **Shortcuts: capture Wi-Fi traffic.** "Capture Wi-Fi traffic" runs one bounded
+  tcpdump capture (5–600 s, optional monitor mode) and returns the pcap file.
+  macOS asks for administrator authorization once per run: BPF has no
+  unprivileged access, and no helper or credential is stored. Each run writes
+  `LanFi-capture-…pcap` in Downloads, so a second run cannot overwrite the
+  first; `shortcutOutputURL` has one test for the name and the uniqueness. The
+  action was not run from the Shortcuts app here.
+- **Shortcuts: save a snapshot and check the drift.** Two new intents run
+  without a window. "Save a scan snapshot" names a fresh scan and stores it, so
+  an unattended job can keep one "before" scan per site. "Check configuration
+  drift" compares the live scan with the newest saved snapshot and answers in
+  one sentence: changes, regressions, appeared and disappeared APs, with signal
+  strength ignored. `ConfigDriftReport.shortcutSummary` builds that sentence and
+  has one test. The intents were not run from the Shortcuts app here.
+- **Configuration drift takes a chosen baseline.** The Insights card and the
+  report builder list the saved scans and compare against the one you pick, so
+  a review can use "before the swap" instead of the newest save. An empty or
+  stale choice falls back to the newest snapshot. `ConfigDriftReport.baseline`
+  has one test for the choice and the fallback. The picker was not opened in a
+  running app.
+- **`lanfi_report` gives an agent the handover document.** The MCP tool returns
+  the combined report as Markdown for the live snapshot or an exported scan:
+  scan table, security findings, decoded fields and configuration drift against
+  the newest saved scan. `anonymize` swaps SSIDs, BSSIDs and MAC addresses for
+  stable labels. The roaming journal needs the app's monitor samples, so the
+  tool leaves that section out and says so. `TopologyMCPTests` covers the text
+  and the anonymized output.
+- **`lanfi-cli report` writes the handover document from a saved scan.**
+  `lanfi-cli report scan.json` prints the combined report as HTML, and
+  `--markdown` prints the paste-ready version, so a script can make the same
+  file the app exports. `--anonymize` swaps SSIDs, BSSIDs and MAC addresses for
+  stable labels. A scan file has no survey, monitor history, diagnostics or
+  speed tests, so those sections stay out instead of being invented. Run
+  against a two-network sample export; HTML, Markdown and anonymized output
+  were checked.
+- Combined report: the roaming journal (corridor handoff log) and the
+  configuration drift table now appear in HTML, Markdown and PDF. Both are
+  optional sections and both are scrubbed by the anonymizer.
+- **Multi-link APs are shown as a link set.** Insights has a "Multi-link APs"
+  card. It joins every beacon that names the same AP MLD address, so the links
+  a single beacon cannot show appear together: link ID, BSSID, channel, signal
+  and whether the scan sees that link now. A link a beacon advertises but the
+  scan does not see stays unmeasured. One link ID advertised with two BSSIDs is
+  listed as a conflict with its two possible causes. The card says a scan sees
+  beacons, not the link the Mac uses. `APMLDGraph` has four tests.
+- **6 GHz neighbours from the RNR are mapped to real BSSIDs.** A "6 GHz
+  neighbours from RNR" card lists every neighbour a 2.4 or 5 GHz beacon
+  advertises, joins its BSSID with the current scan for a real signal, and
+  leaves an unseen neighbour unmeasured. The card states that a neighbour
+  report is not a coverage measurement and that a short SSID is a hash, not the
+  SSID. `RNRMap` has three tests.
+- **Configuration drift against the newest saved scan.** A "Configuration
+  drift" card compares the live scan with the most recent saved snapshot and
+  lists only channel, width, security, band, generation and SSID moves. Signal
+  strength is excluded on purpose, so a walk or a closed door cannot look like
+  a change on the access point. Weaker security, a narrower width and an older
+  generation are marked as regressions. The card says how to save a scan when
+  no baseline exists yet. `ConfigDriftReport` has four tests.
+- **Corridor handoff log.** The Roaming test has a "Corridor handoff log"
+  card. It turns the monitor's own samples into a handoff sequence: time, the
+  two BSSIDs, RSSI at the handoff and after it, the dwell time on the old
+  BSSID and the gap between samples. A weak landing is called out, and a walk
+  pause over a minute is counted apart from the handoffs so a coffee break is
+  not read as a dropout. The card states that a Mac roams near −75 dBm and a
+  phone near −70 dBm, so the log is Mac behaviour. `CorridorHandoffLog` has
+  four tests.
+- **Guest isolation check.** The LAN Scanner has a "Guest isolation check"
+  card. It counts the clients that answered this Mac on the subnet, the ones
+  that send Bonjour, and the ones with open ports. Only the gateway answering
+  reads as isolated, with the limit that a quiet network looks the same. An
+  empty ARP table reads as unknown, never as isolated. The card says the result
+  is measured from the client, not read from the access point settings.
+  `GuestIsolationAudit` has three tests.
+- **MCP got the topology and isolation answers.** `lanfi_topology` returns the
+  AP MLD link sets, link-ID conflicts, 6 GHz RNR neighbours and configuration
+  drift against the newest saved scan in one call. `lanfi_isolation` runs one
+  LAN scan and returns the guest-isolation verdict, the clients that answered
+  and their open ports. Both are in the registry, the router and the docs.
+
 ## 5.14.0 — 2026-12-12
 
 ### Added

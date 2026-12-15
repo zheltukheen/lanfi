@@ -1,4 +1,5 @@
 import XCTest
+import LanFiCore
 
 /// The registry is the single routing table: a tool points at one `ToolScreen`,
 /// and the MCP specs it exposes are named on the same descriptor.
@@ -109,6 +110,9 @@ final class ToolRoutingTests: XCTestCase {
         XCTAssertTrue(names.contains("lanfi_open_connections"))
         XCTAssertTrue(names.contains("lanfi_diagnostics"))
         XCTAssertTrue(names.contains("lanfi_decoded_fields"))
-        XCTAssertEqual(names.count, 34)
+        XCTAssertTrue(names.contains("lanfi_topology"))
+        XCTAssertTrue(names.contains("lanfi_isolation"))
+        XCTAssertTrue(names.contains("lanfi_report"))
+        XCTAssertEqual(names.count, 37)
     }
 }

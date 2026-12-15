@@ -74,6 +74,24 @@ source of truth.
   repeated colour on one channel as a suspect collision, with the limit of
   that claim. Extension 39 and 55 are named correctly, and the colour change
   announcement is decoded.
+- AP MLD link set in the live scan. **Done** — `APMLDGraph` joins every beacon
+  that names one AP MLD address, marks a link the scan does not see as
+  unmeasured, and reports one link ID with two BSSIDs as a conflict.
+- 6 GHz neighbours from the RNR. **Done** — `RNRMap` joins each advertised
+  neighbour with the scanned BSSID or leaves it unmeasured, and repeats that a
+  neighbour report is not coverage and a short SSID is a hash.
+- Configuration drift. **Done** — `ConfigDriftReport` compares the live scan
+  with the newest saved snapshot, ignores signal strength, and marks weaker
+  security, a narrower width and an older generation as regressions.
+- Corridor handoff log. **Done** — `CorridorHandoffLog` turns the monitor
+  samples into a handoff sequence with dwell time and the RSSI at each handoff,
+  counts walk pauses apart from dropouts and repeats the Mac roaming threshold.
+- Guest isolation from the client. **Done** — `GuestIsolationAudit` reads one
+  LAN scan and states whether other clients answered, which send Bonjour and
+  which have open ports; an empty ARP table stays unknown.
+- Handoff log and drift in the handover document. **Done** — the combined
+  report carries both as optional sections in HTML, Markdown and PDF, and the
+  anonymizer labels their addresses like every other row.
 
 ## Phase 4 — Free reports and multi-floor
 
@@ -84,18 +102,20 @@ source of truth.
 
 ## Phase 5 — Distribution that stays free (open)
 
-- GitHub Releases: universal build, checksum, a short install note. **Open** —
-  needs a release run.
+- GitHub Releases: universal build, checksum, a short install note. **Done** —
+  release 5.14.0 publishes the DMG, the ZIP, the CLI archive, the checksum and
+  the appcast.
 - Say in the README that notarized distribution needs the paid Apple Developer
-  Program, so the free download is a self-signed build. **Open** — one
-  paragraph, no code.
+  Program, so the free download is a self-signed build. **Done** — the README
+  states the build is ad-hoc signed and not notarized.
 - Keep XcodeGen and `build.sh` so anyone can build from source. **Done**.
 
 ## Phase 6 — What paid tools cannot copy
 
 - Local only: no account, no cloud, no telemetry. **Done**.
 - Automation API for scripts. **Done** — the MCP action wiring exposes live
-  scan and survey counts.
+  scan and survey counts, and `lanfi_topology` and `lanfi_isolation` expose the
+  Wi-Fi 7 topology, configuration drift and the guest-isolation verdict.
 - Plain-language "what to do next" for each finding. **Done** — insights and
   requirement reasons.
 - No upsell, ever. **Policy**, must stay true.

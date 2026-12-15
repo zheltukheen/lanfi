@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 /// Horizontal filter strip that lives in the main window's top row. It replaces
 /// the old collapsible Filters sidebar: bands, signal threshold, sorting,

@@ -1,4 +1,5 @@
 import Foundation
+import LanFiCore
 
 enum TracerouteError: Error, Equatable, LocalizedError {
     case unavailable

@@ -3850,3 +3850,42 @@
 "Persists for %lld beacon intervals" = "Persists for %lld beacon intervals";
 "Broadcast TWT %lld" = "Broadcast TWT %lld";
 "Restricted TWT %lld" = "Restricted TWT %lld";
+
+"Unknown link" = "Unknown link";
+"Link %lld of AP MLD %@ is advertised with two BSSIDs: %@. One beacon may be stale, or two access points share one AP MLD address." = "Link %lld of AP MLD %@ is advertised with two BSSIDs: %@. One beacon may be stale, or two access points share one AP MLD address.";
+"Multi-link APs" = "Multi-link APs";
+"Read from the Multi-Link element. A scan sees beacons, not the link your Mac uses." = "Read from the Multi-Link element. A scan sees beacons, not the link your Mac uses.";
+"AP MLD %@" = "AP MLD %@";
+"Seen now" = "Seen now";
+"Not in this scan" = "Not in this scan";
+"6 GHz neighbours from RNR" = "6 GHz neighbours from RNR";
+"Advertised by 2.4 and 5 GHz beacons. A neighbour report is not a coverage measurement, and a short SSID is a hash, not the SSID." = "Advertised by 2.4 and 5 GHz beacons. A neighbour report is not a coverage measurement, and a short SSID is a hash, not the SSID.";
+"%@ advertises %@ on channel %lld" = "%@ advertises %@ on channel %lld";
+"Configuration drift" = "Configuration drift";
+"Compared with a saved scan. Signal strength is not a configuration change." = "Compared with a saved scan. Signal strength is not a configuration change.";
+"Baseline: %@ · %@" = "Baseline: %@ · %@";
+"No configuration changes since %@." = "No configuration changes since %@.";
+"Regression" = "Regression";
+"Save a scan to check configuration drift later." = "Save a scan to check configuration drift later.";
+
+"Corridor handoff log" = "Corridor handoff log";
+"%lld handoffs · typical handoff %lld dBm" = "%lld handoffs · typical handoff %lld dBm";
+"Each BSSID change inside one SSID. A move to another SSID starts a new run. A Mac roams near −75 dBm and a phone near −70 dBm, so this is Mac behaviour." = "Each BSSID change inside one SSID. A move to another SSID starts a new run. A Mac roams near −75 dBm and a phone near −70 dBm, so this is Mac behaviour.";
+"No BSSID change yet. Start a walk test and move through the coverage area." = "No BSSID change yet. Start a walk test and move through the coverage area.";
+"At %@: %lld → %lld dBm · dwell %lld s" = "At %@: %lld → %lld dBm · dwell %lld s";
+"Weak landing" = "Weak landing";
+"%lld gaps over a minute: the walk paused, so they are not dropouts." = "%lld gaps over a minute: the walk paused, so they are not dropouts.";
+"Guest isolation check" = "Guest isolation check";
+"Other clients reachable" = "Other clients reachable";
+"Isolated" = "Isolated";
+"%lld other clients answered this Mac on %@, so client isolation is not blocking them." = "%lld other clients answered this Mac on %@, so client isolation is not blocking them.";
+"%lld of them send Bonjour, so multicast passes between clients." = "%lld of them send Bonjour, so multicast passes between clients.";
+"Only the gateway answered. That matches client isolation, but a quiet network looks the same from one scan." = "Only the gateway answered. That matches client isolation, but a quiet network looks the same from one scan.";
+"The ARP table was empty, so isolation cannot be judged." = "The ARP table was empty, so isolation cannot be judged.";
+"%lld clients have open ports: %@" = "%lld clients have open ports: %@";
+"Measured from this Mac, not from the access point settings. On a guest network, this is the test that matters." = "Measured from this Mac, not from the access point settings. On a guest network, this is the test that matters.";
+
+"Baseline scan" = "Baseline scan";
+"Newest saved scan" = "Newest saved scan";
+
+"Monitor mode" = "Monitor mode";

@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import LanFiCore
 
 final class GPSTripTests: XCTestCase {
     private let point = GeoPoint(latitude: 51.5075, longitude: -0.1278)

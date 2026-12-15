@@ -31,6 +31,19 @@ final class LiveCaptureTests: XCTestCase {
         XCTAssertTrue(command.contains("chown"))
     }
 
+    /// A Shortcut writes one uniquely named pcap, so a second run cannot
+    /// overwrite the first recording.
+    func testShortcutOutputNamesOneFilePerRun() {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let first = LiveCaptureService.shortcutOutputURL(now: date, unique: "aaa111")
+        let second = LiveCaptureService.shortcutOutputURL(now: date, unique: "bbb222")
+        // The stamp is local time, so only its shape is asserted here.
+        XCTAssertTrue(first.lastPathComponent.hasPrefix("LanFi-capture-2027-01-"))
+        XCTAssertTrue(first.lastPathComponent.hasSuffix("-aaa111.pcap"))
+        XCTAssertNotEqual(first, second)
+        XCTAssertTrue(first.isFileURL)
+    }
+
     func testRejectsUnsafeInterfaceName() {
         let options = LiveCaptureOptions(
             interfaceName: "en0; rm -rf /", duration: 10,

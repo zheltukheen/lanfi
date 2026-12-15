@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import LanFiCore
 
 /// A DNS-over-QUIC resolver (RFC 9250). DoQ is the fourth transport in the
 /// comparison because UDP/53 and TCP/853 can both be blocked by a network that

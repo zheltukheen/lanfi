@@ -1,3 +1,5 @@
+import Foundation
+import LanFiCore
 #if DEBUG
     import AppKit
     import SwiftUI

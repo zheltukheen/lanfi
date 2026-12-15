@@ -55,6 +55,7 @@ targets:
       - CLI/MCPToolkit+Encoding.swift
       - CLI/MCPToolkit+Probes.swift
       - CLI/MCPToolkit+Scan.swift
+      - CLI/MCPToolkit+Topology.swift
       - CLI/MCPToolkit+ServiceTools.swift
       - CLI/MCPToolkit+LiveActions.swift
       - CLI/ScanExport.swift

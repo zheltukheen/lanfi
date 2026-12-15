@@ -1,16 +1,5 @@
 import Foundation
-
-/// One HTTP header as recorded in a HAR file.
-struct HARHeader: Equatable, Hashable {
-    let name: String
-    let value: String
-}
-
-/// A query parameter or cookie pair.
-struct HARQueryItem: Equatable, Hashable {
-    let name: String
-    let value: String
-}
+import LanFiCore
 
 struct HARPostData: Equatable {
     let mimeType: String
