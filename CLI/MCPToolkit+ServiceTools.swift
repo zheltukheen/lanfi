@@ -83,7 +83,14 @@ extension MCPToolkit {
             return .error(
                 "No diagnostics report yet. Run Internet Check in LanFi once.")
         }
-        return .json([
+        return .json(diagnosticsPayload(report))
+    }
+
+    /// The report as JSON for an agent: the flat check list plus the layered
+    /// path verdict, so it can say who the evidence points at, not only which
+    /// check failed. A layer that was not measured keeps a null, never a pass.
+    static func diagnosticsPayload(_ report: DiagnosticsReport) -> [String: Any] {
+        var payload: [String: Any] = [
             "startedAt": ISOTime.string(from: report.startedAt),
             "summary": report.summary,
             "overall": report.overall.rawValue,
@@ -97,7 +104,40 @@ extension MCPToolkit {
                     "detail": $0.detail,
                 ] as [String: Any]
             },
-        ])
+        ]
+        if let diagnosis = report.pathDiagnosis {
+            payload["pathDiagnosis"] = pathDiagnosisPayload(diagnosis)
+        }
+        return payload
+    }
+
+    private static func pathDiagnosisPayload(_ diagnosis: PathDiagnosis) -> [String: Any] {
+        var result: [String: Any] = [
+            "owner": diagnosis.owner.rawValue,
+            "ownerTitle": diagnosis.owner.title,
+            "layers": diagnosis.checks.map { check -> [String: Any] in
+                [
+                    "layer": check.layer.rawValue,
+                    "title": check.layer.title,
+                    "passed": check.passed.map { $0 as Any } ?? NSNull(),
+                    "detail": check.detail,
+                ]
+            },
+            "firstFailure": diagnosis.firstFailure?.rawValue ?? NSNull(),
+        ]
+        if let signals = diagnosis.signals {
+            result["signals"] = [
+                "rssi": signals.rssi.map { $0 as Any } ?? NSNull(),
+                "snr": signals.snr.map { $0 as Any } ?? NSNull(),
+                "gatewayMs": signals.gatewayMs.map { $0 as Any } ?? NSNull(),
+                "upstreamMs": signals.upstreamMs.map { $0 as Any } ?? NSNull(),
+                "lossPercent": signals.lossPercent.map { $0 as Any } ?? NSNull(),
+                "dnsMs": signals.dnsMs.map { $0 as Any } ?? NSNull(),
+                "tlsMs": signals.tlsMs.map { $0 as Any } ?? NSNull(),
+                "firstByteMs": signals.firstByteMs.map { $0 as Any } ?? NSNull(),
+            ]
+        }
+        return result
     }
 
     static func info() -> MCPToolOutcome {

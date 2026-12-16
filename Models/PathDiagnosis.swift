@@ -5,7 +5,7 @@ import Foundation
 /// Every field is optional: a test that could not measure a layer leaves it
 /// nil instead of writing a zero, so an absent number is never read as a good
 /// one.
-struct PathSignals: Equatable, Sendable {
+struct PathSignals: Equatable, Codable, Sendable {
     /// Signal of the link the test ran on, in dBm.
     var rssi: Int?
     /// Signal-to-noise ratio of the same link, in dB.
@@ -90,10 +90,80 @@ struct PathDiagnosis: Equatable, Codable, Sendable {
 
     let owner: PathOwner
     let checks: [Check]
+    /// The numbers the verdict was built from. Nil for a report stored before
+    /// the signals were kept, so an old run stays readable instead of missing.
+    var signals: PathSignals? = nil
 
     /// The first layer that failed, which is the one worth fixing.
     var firstFailure: PathLayer? {
         checks.first { $0.passed == false }?.layer
+    }
+}
+
+/// One past run of the path check, as one row of the timeline.
+struct PathPoint: Identifiable, Equatable, Sendable {
+    let id: String
+    let at: Date
+    let owner: PathOwner
+    let failedChecks: Int
+    let warningChecks: Int
+    let rssi: Int?
+    let gatewayMs: Double?
+    let upstreamMs: Double?
+    let dnsMs: Double?
+    let tlsMs: Double?
+    let firstByteMs: Double?
+}
+
+/// Builds the run timeline from stored reports. A number a run did not measure
+/// stays nil, so the row prints a dash instead of a zero.
+/// One entry of the combined timeline: a path check run or a Wi-Fi monitor
+/// event, in time order. The report uses it to show whether a failed check
+/// came right after a roam or a disconnect.
+struct PathTimelineEntry: Identifiable, Equatable, Sendable {
+    enum Source: Equatable, Sendable {
+        case run(PathPoint)
+        case event(kind: String, detail: String)
+    }
+
+    let id: String
+    let at: Date
+    let source: Source
+}
+
+enum PathTimeline {
+    /// Runs and monitor events in one list, oldest first.
+    static func merged(
+        history: [DiagnosticsReport], events: [MonitorEvent]
+    ) -> [PathTimelineEntry] {
+        let runs = points(from: history).map { point in
+            PathTimelineEntry(id: "run-\(point.id)", at: point.at, source: .run(point))
+        }
+        let monitor = events.map { event in
+            PathTimelineEntry(
+                id: "event-\(event.id.uuidString)", at: event.at,
+                source: .event(kind: event.kind.title, detail: event.detail))
+        }
+        return (runs + monitor).sorted { $0.at < $1.at }
+    }
+
+    static func points(from reports: [DiagnosticsReport]) -> [PathPoint] {
+        reports.sorted { $0.startedAt < $1.startedAt }.map { report in
+            let signals = report.pathDiagnosis?.signals
+            return PathPoint(
+                id: report.id,
+                at: report.startedAt,
+                owner: report.pathDiagnosis?.owner ?? .unknown,
+                failedChecks: report.failedCount,
+                warningChecks: report.warningCount,
+                rssi: signals?.rssi ?? report.snapshot.rssi,
+                gatewayMs: signals?.gatewayMs,
+                upstreamMs: signals?.upstreamMs,
+                dnsMs: signals?.dnsMs,
+                tlsMs: signals?.tlsMs,
+                firstByteMs: signals?.firstByteMs
+            )
+        }
     }
 }
 

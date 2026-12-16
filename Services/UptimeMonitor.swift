@@ -121,7 +121,8 @@ struct SystemUptimeChecker: UptimeChecking {
             latencyMilliseconds: milliseconds,
             detail: String(
                 format: String(localized: "Mail checks %lld/4 · %lld issues"),
-                report.passedChecks, report.issues.count)
+                report.passedChecks, report.issues.count),
+            posture: MailPosture(report: report)
         )
     }
 
@@ -336,7 +337,17 @@ final class UptimeMonitor: ObservableObject {
             checks
             .filter { $0.targetID == target.id }
             .max { $0.at < $1.at }
-        let result = await checker.check(target)
+        var result = await checker.check(target)
+        var postureChange: MailPostureChange?
+        if target.kind == .mail, let posture = result.posture,
+            let before = previous?.posture
+        {
+            postureChange = MailPostureWatcher.compare(previous: before, current: posture)
+            if let change = postureChange {
+                let base = result.detail.map { "\($0) · " } ?? ""
+                result.detail = base + change.lines.joined(separator: " ")
+            }
+        }
         checks.append(result)
         trimChecks(now: result.at)
         save()
@@ -350,6 +361,11 @@ final class UptimeMonitor: ObservableObject {
                 : "\(target.name) is back up"
             await notifier.notify(
                 title: title, body: result.detail ?? target.address)
+        } else if let change = postureChange {
+            await notifier.notify(
+                title: String(
+                    format: String(localized: "%@ mail records changed"), target.name),
+                body: change.lines.joined(separator: " "))
         }
     }
 

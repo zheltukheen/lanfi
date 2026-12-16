@@ -180,11 +180,19 @@ import LanFiCore
             let checks = DiagnosticCheckBuilder.checks(
                 snapshot: snapshot, gateway: gateway, dns: dns, http: http, latency: latency,
                 elapsedMilliseconds: 245, publicHost: demoDNS)
+            let signals = PathSignals(
+                rssi: snapshot.rssi, snr: snapshot.snr,
+                gatewayMs: gateway.averageMilliseconds,
+                upstreamMs: latency.averageMilliseconds,
+                lossPercent: latency.packetLossPercent,
+                dnsMs: 14, tlsMs: 58, firstByteMs: 132)
+            var diagnosis = PathDiagnoser.diagnose(signals)
+            diagnosis.signals = signals
             let startedAt = Date()
             return DiagnosticsReport(
                 id: UUID().uuidString, startedAt: startedAt,
                 finishedAt: startedAt.addingTimeInterval(0.245),
-                snapshot: snapshot, checks: checks)
+                snapshot: snapshot, checks: checks, pathDiagnosis: diagnosis)
         }
 
         private static func uniqueBSSID(

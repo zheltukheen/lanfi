@@ -1,5 +1,62 @@
 # Changelog
 
+## 5.16.0 — 2026-12-16
+
+### Added
+- **A path report for the provider.** The Internet Check has "Export PDF…".
+  It writes one printable document: the layered verdict (which layer failed
+  first), every check with its value and recommendation, the link snapshot
+  (SSID, BSSID, signal, SNR, channel, security, router, DNS servers) and the
+  recent runs from the history, so a provider can see whether a fault repeats.
+  A layer that was not measured is printed as "Not measured", never as a pass,
+  and the file runs no script. `PathReportExporter` builds the HTML and
+  `PathReportExporterTests` covers the verdict, escaping and the history table.
+  The PDF export was not opened in a running app here.
+- **Internet Check keeps a run timeline.** Each report now stores the numbers
+  the layered verdict was built from (signal, router, provider, name lookup,
+  secure handshake, first byte). A "Run history" table lists the recent runs
+  with the verdict and each layer's time; a row without a measurement prints a
+  dash, not a zero, and a click shows that run. An older stored report has no
+  saved signals, so its row shows the snapshot signal alone and the verdict
+  "Not enough data". `PathTimeline` has three tests; the table was not opened
+  in a running app here.
+- **Uptime Monitor notices a changed mail posture.** A "Mail records" target
+  now keeps what it measured (MX hosts, SPF, DMARC policy, DKIM selectors), and
+  the next check names what changed: an appeared or changed record, a removed
+  DKIM key, a weaker DMARC policy from reject to quarantine to none, or a lost
+  MX host. The change is appended to the check detail and sent as a
+  notification when the target did not also go down or recover.
+  `MailPostureWatcher` has five tests; the notification was not shown in a
+  running app here.
+- **The path report shows Wi-Fi events beside the checks.** The exported PDF
+  now has one Timeline table: Internet Check runs and the Wi-Fi Monitor events
+  within an hour of them (roam, disconnect, roaming failure, weak signal and
+  the rest), in time order, so a failed check can be read next to the roam
+  that came before it. `PathTimeline.merged` builds the list and
+  `PathReportExporter.monitorEvents` picks the window. Two exporter tests and
+  one timeline test cover the merge and the window; the PDF was not opened in
+  a running app here.
+- **`lanfi_diagnostics` returns the layered path verdict.** The MCP tool now
+  includes `pathDiagnosis`: who the evidence points at (`owner`),
+  `firstFailure`, every layer with pass/fail or null when it was not measured,
+  and the signal numbers the verdict came from. An agent can now say which
+  layer failed first, not only which check failed. The tool description and
+  `docs/mcp.md` say so, and `PathDiagnosisTests` covers the payload.
+- **The combined report carries the layered path verdict.** When the latest
+  Internet Check has a path diagnosis, the HTML, Markdown and PDF reports now
+  show who the evidence points at, the first layer that failed, and every layer
+  with pass/fail or "Not measured". The list of checks follows the same
+  section. The anonymized Markdown keeps the verdict. `lanfi_report` gets it
+  through the same builder. `CombinedReportMarkdownTests` covers the HTML,
+  Markdown, anonymized output and the builder.
+
+### Fixed
+- **`LanFi-CLI.zip` now runs on Intel Macs.** The release workflow built the
+  CLI for the runner's own architecture only, so v5.15.0 shipped an arm64-only
+  binary while the local artifact script already made a universal one. The
+  workflow now builds `arm64` and `x86_64` and fails if either slice is
+  missing; the local script checks both slices too.
+
 ## 5.15.0 — 2026-12-15
 
 ### Changed

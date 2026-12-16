@@ -317,7 +317,7 @@ enum MCPToolRegistry {
                 properties: [:]),
             MCPToolSpec(
                 "lanfi_diagnostics",
-                "The most recent Internet Check report from the app's diagnostics history.",
+                "The most recent Internet Check report from the app's diagnostics history, including the layered path verdict (who the evidence points at) and the numbers it was built from.",
                 properties: [:]),
         ]
     }

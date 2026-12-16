@@ -60,6 +60,45 @@ final class CombinedReportMarkdownTests: XCTestCase {
         XCTAssertFalse(markdown.contains("AP 2"))
     }
 
+    func testReportCarriesTheLayeredPathVerdict() {
+        var report = report()
+        report.pathVerdict = CombinedReport.PathVerdict(
+            owner: "The DNS resolver", firstFailure: "Name lookup",
+            layers: [
+                CombinedReport.PathVerdict.LayerRow(
+                    layer: "Wi-Fi link", passed: true, detail: "Signal is -45 dBm."),
+                CombinedReport.PathVerdict.LayerRow(
+                    layer: "Name lookup", passed: false, detail: "The name lookup takes 250 ms."),
+                CombinedReport.PathVerdict.LayerRow(
+                    layer: "Server", passed: nil, detail: "The first byte was not measured."),
+            ])
+        let markdown = CombinedReportMarkdownExporter.markdown(for: report)
+        XCTAssertTrue(markdown.contains("**Where the problem is:** The DNS resolver"))
+        XCTAssertTrue(markdown.contains("First layer that failed: Name lookup"))
+        XCTAssertTrue(markdown.contains("| Name lookup | Fail | The name lookup takes 250 ms. |"))
+        XCTAssertTrue(markdown.contains("| Server | Not measured | The first byte was not measured. |"))
+
+        let html = CombinedReportExporter.html(for: report)
+        XCTAssertTrue(html.contains("Where the problem is:</strong> The DNS resolver"))
+        XCTAssertTrue(html.contains("<td>Server</td><td class=\"meta\">Not measured</td>"))
+
+        let anonymized = CombinedReportMarkdownExporter.markdown(for: report, anonymize: true)
+        XCTAssertTrue(anonymized.contains("**Where the problem is:** The DNS resolver"))
+        XCTAssertTrue(anonymized.contains("| Name lookup | Fail |"))
+    }
+
+    func testBuilderCopiesTheLayeredVerdictFromTheLatestRun() {
+        let diagnostics = DemoData.diagnosticsReport()
+        let built = CombinedReportBuilder.make(
+            networks: [], analysis: .empty, survey: nil,
+            diagnostics: diagnostics, speedTests: [], events: [])
+        XCTAssertEqual(built.pathVerdict?.layers.count, PathLayer.allCases.count)
+        XCTAssertEqual(built.pathVerdict?.owner, diagnostics.pathDiagnosis?.owner.title)
+        XCTAssertEqual(
+            built.pathVerdict?.firstFailure, diagnostics.pathDiagnosis?.firstFailure?.title)
+        XCTAssertNotNil(built.pathVerdict?.firstFailure)
+    }
+
     func testTableCellsEscapePipesAndNewlines() {
         var report = report()
         report = CombinedReport(

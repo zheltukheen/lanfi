@@ -76,6 +76,40 @@ struct CombinedReport: Equatable {
         let detail: String
     }
 
+    /// The layered "Wi-Fi or provider" verdict from the latest Internet Check.
+    /// A layer that was not measured keeps nil, so the report says "Not
+    /// measured" instead of printing a pass.
+    struct PathVerdict: Equatable {
+        struct LayerRow: Equatable {
+            let layer: String
+            let passed: Bool?
+            let detail: String
+        }
+
+        let owner: String
+        let firstFailure: String?
+        let layers: [LayerRow]
+
+        static func make(_ diagnosis: PathDiagnosis) -> PathVerdict {
+            PathVerdict(
+                owner: diagnosis.owner.title,
+                firstFailure: diagnosis.firstFailure?.title,
+                layers: diagnosis.checks.map { check in
+                    LayerRow(layer: check.layer.title, passed: check.passed, detail: check.detail)
+                })
+        }
+
+        /// "Pass", "Fail" or "Not measured", shared by the HTML and Markdown
+        /// writers so both describe a layer the same way.
+        static func status(for passed: Bool?) -> String {
+            switch passed {
+            case .some(true): return "Pass"
+            case .some(false): return "Fail"
+            case .none: return "Not measured"
+            }
+        }
+    }
+
     struct SpeedRow: Equatable {
         let at: Date
         let downloadMbps: Double?
@@ -265,6 +299,7 @@ struct CombinedReport: Equatable {
     var bands: [BandRow] = []
     var handoff: HandoffSummary? = nil
     var drift: DriftSummary? = nil
+    var pathVerdict: PathVerdict? = nil
 }
 
 enum CombinedReportBuilder {
@@ -433,7 +468,8 @@ enum CombinedReportBuilder {
             decodedFields: fieldRows,
             bands: bandRows,
             handoff: handoffLog.flatMap(CombinedReport.HandoffSummary.make),
-            drift: driftReport.map(CombinedReport.DriftSummary.make)
+            drift: driftReport.map(CombinedReport.DriftSummary.make),
+            pathVerdict: diagnostics?.pathDiagnosis.map(CombinedReport.PathVerdict.make)
         )
     }
 

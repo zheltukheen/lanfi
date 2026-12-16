@@ -1,4 +1,5 @@
 import SwiftUI
+import LanFiCore
 
 struct InternetCheckToolView: View {
     @ObservedObject var diagnostics: DiagnosticsViewModel
@@ -17,6 +18,9 @@ struct InternetCheckToolView: View {
                     }
                     pathCard(report)
                     evidenceCard(report)
+                    if !diagnostics.history.isEmpty {
+                        timelineCard()
+                    }
                     if mode == .full, speedTest.isRunning {
                         ProgressView("Measuring speed…")
                             .frame(maxWidth: .infinity)
@@ -129,6 +133,13 @@ struct InternetCheckToolView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                     Spacer()
+                    AppButton("Export PDF…", tone: .secondary) {
+                        if let report = diagnostics.report {
+                            PathReportExporter.exportPDF(
+                                report: report, history: diagnostics.history)
+                        }
+                    }
+                    .disabled(diagnostics.report == nil)
                     AppButton("Copy", tone: .secondary) { diagnostics.copyReport() }
                         .disabled(diagnostics.report == nil)
                 }
@@ -280,6 +291,92 @@ struct InternetCheckToolView: View {
                 }
             }
         }
+    }
+
+    /// The recent runs as one table: when, who the evidence pointed at and the
+    /// measured numbers of each layer. A row without a number prints a dash.
+    private func timelineCard() -> some View {
+        let points = PathTimeline.points(from: diagnostics.history)
+        return ToolkitCard(padding: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                SectionLabel("Run history")
+                    .padding(.horizontal, DesignToken.Spacing.card)
+                    .padding(.top, DesignToken.Spacing.medium)
+                    .padding(.bottom, DesignToken.Spacing.tight)
+                AppTable(
+                    columns: [
+                        AppTableColumn(
+                            id: "when", title: "When", minWidth: 130,
+                            value: { .number($0.at.timeIntervalSince1970) }
+                        ) { point in
+                            Text(TimeFormat.reportDateTime.string(from: point.at))
+                                .font(.caption2)
+                        },
+                        AppTableColumn(
+                            id: "verdict", title: "Verdict", minWidth: 150,
+                            value: { .text($0.owner.title) }
+                        ) { point in
+                            Text(point.owner.title)
+                                .font(.caption)
+                        },
+                        AppTableColumn(
+                            id: "signal", title: "Signal", minWidth: 70,
+                            value: { .number($0.rssi) }
+                        ) { point in
+                            Text(point.rssi.map { "\($0) dBm" } ?? "—")
+                                .font(.caption.monospacedDigit())
+                        },
+                        AppTableColumn(
+                            id: "router", title: "Router", minWidth: 70,
+                            value: { .number($0.gatewayMs) }
+                        ) { point in
+                            millisecondsCell(point.gatewayMs)
+                        },
+                        AppTableColumn(
+                            id: "provider", title: "Provider", minWidth: 70,
+                            value: { .number($0.upstreamMs) }
+                        ) { point in
+                            millisecondsCell(point.upstreamMs)
+                        },
+                        AppTableColumn(
+                            id: "dns", title: "Name lookup", minWidth: 90,
+                            value: { .number($0.dnsMs) }
+                        ) { point in
+                            millisecondsCell(point.dnsMs)
+                        },
+                        AppTableColumn(
+                            id: "tls", title: "Secure handshake", minWidth: 110,
+                            value: { .number($0.tlsMs) }
+                        ) { point in
+                            millisecondsCell(point.tlsMs)
+                        },
+                        AppTableColumn(
+                            id: "firstByte", title: "Server", minWidth: 70,
+                            value: { .number($0.firstByteMs) }
+                        ) { point in
+                            millisecondsCell(point.firstByteMs)
+                        },
+                    ],
+                    rows: points, initialKey: "when", ascending: false,
+                    selection: Binding(
+                        get: { diagnostics.report?.id },
+                        set: { id in
+                            guard let id,
+                                let run = diagnostics.history.first(where: { $0.id == id })
+                            else { return }
+                            diagnostics.selectHistory(run)
+                        }
+                    )
+                )
+                .frame(height: min(CGFloat(points.count) * 26 + 40, 220))
+            }
+        }
+    }
+
+    private func millisecondsCell(_ value: Double?) -> some View {
+        Text(value.map { "\(Int($0.rounded())) ms" } ?? "—")
+            .font(.caption.monospacedDigit())
+            .foregroundColor(.secondary)
     }
 
     private func checkRow(_ check: DiagnosticCheck) -> some View {

@@ -191,7 +191,7 @@ minutes are pruned automatically.
 | Tool | Purpose |
 | --- | --- |
 | `lanfi_uptime` | Uptime Monitor targets and their last checks. |
-| `lanfi_diagnostics` | The most recent Internet Check report. |
+| `lanfi_diagnostics` | The most recent Internet Check report, with the layered path verdict (`owner`, `firstFailure`, `layers`, `signals`). |
 | `lanfi_info` | Snapshot path, freshness and usage notes. |
 
 Every tool returns JSON as its text content. Errors come back with

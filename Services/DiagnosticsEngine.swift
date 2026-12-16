@@ -296,13 +296,15 @@ struct NetworkDiagnosticsEngine {
             firstByteMs: timings?.timeToFirstByte.map { $0 * 1000 }
         )
 
+        var diagnosis = PathDiagnoser.diagnose(signals)
+        diagnosis.signals = signals
         return DiagnosticsReport(
             id: UUID().uuidString,
             startedAt: startedAt,
             finishedAt: Date(),
             snapshot: snapshot,
             checks: checks,
-            pathDiagnosis: PathDiagnoser.diagnose(signals)
+            pathDiagnosis: diagnosis
         )
     }
 

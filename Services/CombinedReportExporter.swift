@@ -34,7 +34,10 @@ enum CombinedReportExporter {
         if options.drift, let drift = report.drift {
             sections.append(driftSection(drift))
         }
-        if options.diagnostics { sections.append(diagnosticsSection(report.diagnostics)) }
+        if options.diagnostics {
+            sections.append(
+                diagnosticsSection(verdict: report.pathVerdict, rows: report.diagnostics))
+        }
         if options.speedTests { sections.append(speedSection(report.speedTests)) }
         if options.events { sections.append(eventsSection(report.events)) }
 
@@ -59,6 +62,7 @@ enum CombinedReportExporter {
             .critical { color: #c0392b; font-weight: 600; }
             .warning { color: #b9770e; font-weight: 600; }
             .info { color: #2e86c1; font-weight: 600; }
+            .ok { color: #1e8449; font-weight: 600; }
             .tiles { display: flex; gap: 24px; margin-top: 12px; }
             .tile strong { display: block; font-size: 20px; }
             .tile span { color: #6b6b70; font-size: 12px; }
@@ -302,19 +306,40 @@ enum CombinedReportExporter {
         TimeFormat.duration(TimeInterval(seconds))
     }
 
-    private static func diagnosticsSection(_ rows: [CombinedReport.DiagnosticRow]) -> String {
-        guard !rows.isEmpty else {
+    private static func diagnosticsSection(
+        verdict: CombinedReport.PathVerdict?, rows: [CombinedReport.DiagnosticRow]
+    ) -> String {
+        guard !rows.isEmpty || verdict != nil else {
             return section("Diagnostics", "<p>No diagnostics have been run.</p>")
         }
-        let body = rows.map { row in
-            "<tr><td>\(escape(row.title))</td><td>\(escape(row.status))</td>"
-                + "<td>\(escape(row.value))</td><td>\(escape(row.detail))</td></tr>"
-        }.joined()
-        return section(
-            "Diagnostics",
-            """
-            \(table(["Check", "Status", "Value", "Detail"], body))
-            """)
+        var body = ""
+        if let verdict {
+            body += "<p><strong>Where the problem is:</strong> \(escape(verdict.owner))</p>"
+            if let failure = verdict.firstFailure {
+                body += "<p class=\"meta\">First layer that failed: \(escape(failure))</p>"
+            }
+            let layerRows = verdict.layers.map { layer in
+                let css: String
+                switch layer.passed {
+                case .some(true): css = "ok"
+                case .some(false): css = "critical"
+                case .none: css = "meta"
+                }
+                return "<tr><td>\(escape(layer.layer))</td>"
+                    + "<td class=\"\(css)\">\(escape(CombinedReport.PathVerdict.status(for: layer.passed)))</td>"
+                    + "<td>\(escape(layer.detail))</td></tr>"
+            }.joined()
+            body +=
+                table(["Layer", "Result", "Evidence"], layerRows)
+        }
+        if !rows.isEmpty {
+            let checkRows = rows.map { row in
+                "<tr><td>\(escape(row.title))</td><td>\(escape(row.status))</td>"
+                    + "<td>\(escape(row.value))</td><td>\(escape(row.detail))</td></tr>"
+            }.joined()
+            body += table(["Check", "Status", "Value", "Detail"], checkRows)
+        }
+        return section("Diagnostics", body)
     }
 
     private static func speedSection(_ rows: [CombinedReport.SpeedRow]) -> String {

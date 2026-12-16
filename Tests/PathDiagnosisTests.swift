@@ -109,4 +109,39 @@ final class PathDiagnosisTests: XCTestCase {
         XCTAssertEqual(diagnosis.owner, .healthy)
         XCTAssertEqual(diagnosis.checks.first { $0.layer == .dns }?.passed, nil)
     }
+
+    func testDiagnosticsPayloadCarriesTheLayeredVerdict() throws {
+        let report = DemoData.diagnosticsReport()
+        let payload = MCPToolkit.diagnosticsPayload(report)
+
+        let verdict = try XCTUnwrap(payload["pathDiagnosis"] as? [String: Any])
+        XCTAssertNotNil(verdict["owner"] as? String)
+        XCTAssertEqual((verdict["layers"] as? [[String: Any]])?.count, PathLayer.allCases.count)
+        XCTAssertTrue(verdict["firstFailure"] is NSNull || verdict["firstFailure"] is String)
+        let signals = try XCTUnwrap(verdict["signals"] as? [String: Any])
+        XCTAssertNotNil(signals["rssi"] as? Int)
+        XCTAssertNotNil(signals["gatewayMs"] as? Double)
+
+        var sparse = PathDiagnoser.diagnose(PathSignals(rssi: -45))
+        sparse.signals = PathSignals(rssi: -45)
+        let sparseVerdict =
+            MCPToolkit.diagnosticsPayload(
+                DiagnosticsReport(
+                    id: "sparse", startedAt: Date(), finishedAt: Date(),
+                    snapshot: report.snapshot, checks: [], pathDiagnosis: sparse))["pathDiagnosis"]
+            as? [String: Any]
+        let sparseSignals = try XCTUnwrap(sparseVerdict?["signals"] as? [String: Any])
+        XCTAssertTrue(sparseSignals["gatewayMs"] is NSNull)
+
+        let unmeasured = PathDiagnoser.diagnose(PathSignals())
+        let layers = try XCTUnwrap(
+            MCPToolkit.diagnosticsPayload(
+                DiagnosticsReport(
+                    id: "x", startedAt: Date(), finishedAt: Date(),
+                    snapshot: report.snapshot, checks: [], pathDiagnosis: unmeasured)
+            )["pathDiagnosis"] as? [String: Any])
+        let first = try XCTUnwrap((layers["layers"] as? [[String: Any]])?.first)
+        XCTAssertTrue(first["passed"] is NSNull)
+        XCTAssertTrue(layers["firstFailure"] is NSNull)
+    }
 }

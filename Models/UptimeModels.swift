@@ -152,7 +152,11 @@ struct UptimeCheck: Codable, Identifiable, Equatable, Sendable {
     let at: Date
     let isUp: Bool
     let latencyMilliseconds: Double?
-    let detail: String?
+    var detail: String?
+    /// The mail posture this check measured, so the next check can name what
+    /// changed. Nil for every other target kind and for checks saved before
+    /// the posture was kept.
+    var posture: MailPosture? = nil
 
     init(
         id: UUID = UUID(),
@@ -160,7 +164,8 @@ struct UptimeCheck: Codable, Identifiable, Equatable, Sendable {
         at: Date = Date(),
         isUp: Bool,
         latencyMilliseconds: Double? = nil,
-        detail: String? = nil
+        detail: String? = nil,
+        posture: MailPosture? = nil
     ) {
         self.id = id
         self.targetID = targetID
@@ -168,6 +173,7 @@ struct UptimeCheck: Codable, Identifiable, Equatable, Sendable {
         self.isUp = isUp
         self.latencyMilliseconds = latencyMilliseconds
         self.detail = detail
+        self.posture = posture
     }
 }
 

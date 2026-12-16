@@ -200,14 +200,35 @@ enum CombinedReportMarkdownExporter {
             }
         }
 
-        if options.diagnostics, !report.diagnostics.isEmpty {
+        if options.diagnostics, !report.diagnostics.isEmpty || report.pathVerdict != nil {
             lines.append("")
             lines.append("## Diagnostics")
-            lines.append("")
-            lines.append(
-                table(
-                    ["Check", "Status", "Value", "Detail"],
-                    report.diagnostics.map { [$0.title, $0.status, $0.value, $0.detail] }))
+            if let verdict = report.pathVerdict {
+                lines.append("")
+                lines.append("**Where the problem is:** \(verdict.owner)")
+                if let failure = verdict.firstFailure {
+                    lines.append("")
+                    lines.append("First layer that failed: \(failure)")
+                }
+                lines.append("")
+                lines.append(
+                    table(
+                        ["Layer", "Result", "Evidence"],
+                        verdict.layers.map { layer in
+                            [
+                                layer.layer,
+                                CombinedReport.PathVerdict.status(for: layer.passed),
+                                layer.detail,
+                            ]
+                        }))
+            }
+            if !report.diagnostics.isEmpty {
+                lines.append("")
+                lines.append(
+                    table(
+                        ["Check", "Status", "Value", "Detail"],
+                        report.diagnostics.map { [$0.title, $0.status, $0.value, $0.detail] }))
+            }
         }
 
         if options.speedTests, !report.speedTests.isEmpty {
@@ -440,7 +461,8 @@ enum CombinedReportAnonymizer {
                             to: row.to,
                             isRegression: row.isRegression)
                     })
-            })
+            },
+            pathVerdict: report.pathVerdict)
     }
 
     private static func scrubMACs(

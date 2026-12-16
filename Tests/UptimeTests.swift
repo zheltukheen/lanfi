@@ -122,6 +122,38 @@ final class UptimeTests: XCTestCase {
         XCTAssertEqual(loaded.checks.map(\.targetID), [kept.id])
     }
 
+    func testMailPostureChangeAppendsDetailAndNotifies() async {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = UptimeStore(directory: directory)
+        let checker = PostureUptimeChecker(postures: [
+            MailPosture(
+                mx: ["mx1.example.com"], spf: "v=spf1 -all", dmarcPolicy: "reject",
+                dkimSelectors: ["s1"]),
+            MailPosture(
+                mx: ["mx1.example.com"], spf: nil, dmarcPolicy: "none",
+                dkimSelectors: ["s1"]),
+        ])
+        let notifier = RecordingUserNotifier()
+        let monitor = UptimeMonitor(
+            store: store, checker: checker, notifier: notifier, startAutomatically: false)
+        let target = UptimeTarget.make(
+            name: "Mail domain", address: "example.com", kind: .mail, intervalMinutes: 5)!
+        monitor.add(target, checkImmediately: false)
+
+        await monitor.checkNow(target.id)
+        let firstEvents = await notifier.events
+        XCTAssertTrue(firstEvents.isEmpty)
+        await monitor.checkNow(target.id)
+
+        let last = monitor.state(for: target).lastCheck
+        XCTAssertEqual(last?.isUp, true)
+        XCTAssertTrue(last?.detail?.contains("SPF") ?? false)
+        XCTAssertEqual(last?.posture?.dmarcPolicy, "none")
+        let events = await notifier.events
+        XCTAssertEqual(events, ["Mail domain mail records changed"])
+    }
+
     func testLatencyChartPointsKeepDownChecksAndSkipUnmeasuredUpChecks() {
         let t0 = Date(timeIntervalSince1970: 1_000)
         let checks = [
@@ -167,6 +199,21 @@ private actor ScriptedUptimeChecker: UptimeChecking {
             latencyMilliseconds: up ? 10 : nil,
             detail: up ? "HTTP 200" : "Connection refused"
         )
+    }
+}
+
+private actor PostureUptimeChecker: UptimeChecking {
+    private var postures: [MailPosture]
+
+    init(postures: [MailPosture]) {
+        self.postures = postures
+    }
+
+    func check(_ target: UptimeTarget) async -> UptimeCheck {
+        let posture = postures.isEmpty ? nil : postures.removeFirst()
+        return UptimeCheck(
+            targetID: target.id, isUp: true, latencyMilliseconds: 10,
+            detail: "Mail checks 4/4 · 0 issues", posture: posture)
     }
 }
 

@@ -138,6 +138,9 @@ xcodebuild build \
     -quiet
 CLI="$(find build/DerivedData/Build/Products/Release -maxdepth 1 -name lanfi-cli -type f | head -1)"
 test -n "$CLI" || { echo "lanfi-cli was not built" >&2; exit 1; }
+ARCHS_FOUND="$(lipo -archs "$CLI")"
+echo "$ARCHS_FOUND" | grep -q arm64 || { echo "lanfi-cli has no arm64 slice" >&2; exit 1; }
+echo "$ARCHS_FOUND" | grep -q x86_64 || { echo "lanfi-cli has no x86_64 slice" >&2; exit 1; }
 "$CLI" help >/dev/null
 lipo -archs "$CLI"
 mkdir -p "$DIST/cli"
