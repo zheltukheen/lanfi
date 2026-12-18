@@ -161,15 +161,14 @@ final class InformationElementParserTests: XCTestCase {
     }
 
     func testWpsStateLockedAndVersion2() {
-        let payload: [UInt8] =
-            [0x00, 0x50, 0xF2, 0x04]
-            + wpsAttribute(type: 0x104A, value: [0x10])
-            + wpsAttribute(type: 0x1044, value: [0x02])
-            + wpsAttribute(type: 0x1057, value: [0x01])
-            + wpsAttribute(type: 0x1041, value: [0x01])
-            + wpsAttribute(type: 0x1012, value: [0x00, 0x04])
-            + wpsAttribute(type: 0x1008, value: [0x01, 0x80])
-            + wpsAttribute(type: 0x1049, value: [0x00, 0x37, 0x2A, 0x00, 0x01, 0x20])
+        var payload: [UInt8] = [0x00, 0x50, 0xF2, 0x04]
+        payload += wpsAttribute(type: 0x104A, value: [0x10])
+        payload += wpsAttribute(type: 0x1044, value: [0x02])
+        payload += wpsAttribute(type: 0x1057, value: [0x01])
+        payload += wpsAttribute(type: 0x1041, value: [0x01])
+        payload += wpsAttribute(type: 0x1012, value: [0x00, 0x04])
+        payload += wpsAttribute(type: 0x1008, value: [0x01, 0x80])
+        payload += wpsAttribute(type: 0x1049, value: [0x00, 0x37, 0x2A, 0x00, 0x01, 0x20])
         let parsed = InformationElementParser.parse(Data(ie(221, payload)))
         XCTAssertEqual(parsed.wpsEnabled, true)
         XCTAssertEqual(parsed.wpsState, "Configured")
@@ -183,11 +182,10 @@ final class InformationElementParserTests: XCTestCase {
     }
 
     func testWpsTruncatedAttributesAreRejected() {
-        let payload: [UInt8] =
-            [0x00, 0x50, 0xF2, 0x04]
-            + wpsAttribute(type: 0x104A, value: [0x10])
-            + wpsAttribute(type: 0x1044, value: [0x02])
-            + [0x10, 0x47, 0x00, 0x10, 0x00, 0x11, 0x22, 0x33]
+        var payload: [UInt8] = [0x00, 0x50, 0xF2, 0x04]
+        payload += wpsAttribute(type: 0x104A, value: [0x10])
+        payload += wpsAttribute(type: 0x1044, value: [0x02])
+        payload += [0x10, 0x47, 0x00, 0x10, 0x00, 0x11, 0x22, 0x33]
         let parsed = InformationElementParser.parse(Data(ie(221, payload)))
         XCTAssertEqual(parsed.wpsEnabled, true)
         XCTAssertNil(parsed.wpsState)
