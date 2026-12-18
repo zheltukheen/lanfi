@@ -1,5 +1,246 @@
 # Changelog
 
+## 5.17.0 — 2026-12-18
+
+### Added
+- **WPS audit card in Security Watch.** `WPSAuditAnalyzer` reads the WPS
+  attributes already decoded into element 221 detail lines: WPS state, PIN
+  methods, AP Setup Locked, Selected Registrar and malformed attributes. The
+  card uses calm wording: WPS values are self-reported, an absent element is
+  not proof WPS is off, AP Setup Locked is a mitigation not disablement, and
+  Selected Registrar is a transient window. `NetworkModel`'s convenience
+  initializer accepts WPS and information elements for fixtures.
+  `WPSAuditTests` covers the cases; the card was not opened in a running app.
+- **Redaction hardening for exported reports.** `ReportRedactor` now also
+  removes URL userinfo (`user:pass@`), common secret query/fragment values,
+  `Authorization`/`Cookie`/`X-API-Key` headers, SSID lines, and UPnP XML
+  free-text tags such as `friendlyName` and `NewPortMappingDescription`. Tests
+  cover PAC URL userinfo/query, headers, SSID and UPnP values, plus idempotence.
+- **DHCP option 119 wire parser.** `DHCPDomainSearchParser` decodes RFC 3397
+  compressed domain-search lists with a bounded loop, rejects self/forward
+  pointers, truncated labels and plain ASCII, and returns nil for malformed
+  input. The text form `domain_search (dns_namelist): {…}` is covered too.
+- **MCP tools for neighbors and DHCP policy.** `lanfi_neighbors` returns the
+  IPv4/IPv6 neighbor tables with duplicate-IP, incomplete, locally administered
+  and malformed findings. `lanfi_dhcp_policy` takes an optional `interface`
+  (default `en0`) and returns the accepted DHCP lease plus policy findings.
+  Both are local-only read tools; the registry now has 47 tools. `docs/mcp.md`
+  and payload tests are updated.
+- **DHCP policy check in Network Monitor.** `DHCPPacketParser` reads the text
+  form of `ipconfig getpacket` without root and extracts address, mask,
+  routers, DNS servers, server identifier, lease time, domain and option 121
+  presence. `DHCPConfigurationAuditAnalyzer` flags an off-subnet router or
+  server, duplicate router/DNS entries, off-link DNS (informational, public or
+  private), short/infinite/missing lease time and router shadowed by option
+  121. The DHCP & IPv6 tab has a read-only card; findings say that only the
+  accepted reply is visible without root. `DHCPConfigurationAuditTests` covers
+  the vectors. The card was not opened in a running app here.
+- **MCP probe gate and output cap.** `MCPProbeGate` serializes long-running
+  probes and bounds total active probes to four, returning an actionable
+  `isError` when busy. `MCPOutputBudget` caps results at 24 KB on a character
+  boundary with an honest truncation marker. `MCPLimitsTests` covers the cap
+  and gate; `MCPArgumentValidator` stays in front of handlers.
+- **Redacted report export from Network Monitor.** `ReportRedactor` replaces
+  IPv4/IPv6 addresses, MAC addresses, `.local` hostnames, emails, user paths
+  and secret-like values with deterministic aliases (`ip-1`, `mac-1`, `host-1`,
+  …), so equal values keep the same alias. The header now has a `Report` menu
+  with Copy report (⌘⇧C) and Export report… (⌘⇧E), which opens `NSSavePanel`
+  as a sheet with a modal fallback, writes Markdown safely (staging in an
+  item-replacement directory when replacing), reports errors with an alert and
+  announces success to VoiceOver. `ReportRedactorTests` covers correlation,
+  IPv6 zones, determinism and file replacement. The menu was not opened in a
+  running app here.
+- **WPS attribute audit in the IE parser.** `InformationElementParser` now
+  decodes WPS State (0x1044), AP Setup Locked (0x1057), Selected Registrar
+  (0x1041), Device Password ID (0x1012), Configuration Methods (0x1008),
+  WFA Version2 (0x1049) and trims trailing NULs from WPS strings. Truncated or
+  wrong-length TLVs reject the whole attribute set instead of trusting partial
+  data. New `ParsedIEInfo` fields expose state, lock, registrar, methods and
+  version; tests cover the vectors.
+- **Neighbor Report element (IE 52) parser.** `NeighborReportParser` decodes
+  the 13-byte body, little-endian BSSID Information bitmap, operating class,
+  channel, PHY type and optional subelements, and stops safely on truncated or
+  overrunning data. `InformationElementParser` renders IE 52 as a Neighbor
+  Report element; `NeighborReportParserTests` covers minimal, subelement,
+  truncated and unknown-subelement vectors.
+- **MCP argument validation.** `MCPArgumentValidator` checks unknown keys,
+  missing required fields, JSON types and schema bounds before a handler runs,
+  and returns an actionable `isError: true` result. Unknown tool names remain
+  JSON-RPC `-32602`. `MCPProtocolTests` covers unknown, wrong-type and missing
+  arguments.
+- **Neighbors tab in Network Monitor.** Reads the kernel `arp -an` and
+  `ndp -an` tables without root and sends no packets. `ARPTableParser` and
+  `NDPTableParser` handle incomplete entries, `%en0` suffixes, permanent
+  entries and malformed MACs; `NeighborTableAuditAnalyzer` reports duplicate
+  IPs with different link-layer addresses, incomplete entries, locally
+  administered addresses (informational, not spoofing) and unreadable
+  addresses. `NeighborTableAuditTests` covers the cases. The tab was not
+  opened in a running app here.
+- **802.11 IE parser coverage.** `InformationElementParser` now names OWE,
+  FT 802.1X/PSK SHA-384, SAE-EXT-KEY and FT-SAE-EXT-KEY AKM suites, decodes
+  RSNXE (SAE Hash-to-Element, SAE-PK), Mobility Domain (FT over DS), RM
+  Enabled Capabilities (Neighbor Report), Extended Capabilities bit 19 (BSS
+  Transition) and the OWE Transition vendor element. New `ParsedIEInfo`
+  fields expose the capability bits; `InformationElementParserTests` covers
+  each vector.
+- **MCP input schemas reject unknown arguments.** Every tool's `inputSchema`
+  now sets `additionalProperties: false`; `ToolRoutingTests` pins it.
+- **SSID/BSSID consistency audit in Security Watch.** A new "SSID consistency"
+  card checks a single scan for one SSID advertised by multiple BSSIDs
+  (informational, normal for multi-AP/mesh), one BSSID on multiple channels or
+  with different security settings ("inconsistency to verify"), locally
+  administered BSSID addresses (aggregated as informational), malformed
+  multicast/all-zero/unparseable BSSIDs, and differing security labels across
+  one SSID. Hidden SSIDs are never grouped, groups use the decoded SSID, and
+  the caveat states that CoreWLAN has no per-BSSID timestamp. The wording never
+  calls a finding an attack. `SSIDConsistencyAuditAnalyzer` is pure;
+  `SSIDConsistencyAuditTests` covers the cases. The card was not opened in a
+  running app here.
+- **MCP tool annotations.** Every MCP tool definition now carries explicit
+  `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`
+  annotations. Local file/OS reads are closed-world, active probes are
+  open-world, and live actions on the running app are not read-only or
+  idempotent. `ToolRoutingTests` pins the annotation shape and categories.
+- **Network Monitor UX and accessibility pass.** Copy report is disabled while a
+  check is running, shows a progress indicator in the header, uses ⌘⇧C, and
+  announces the copy through VoiceOver; Refresh on Routes, DHCP/IPv6 and
+  Proxy & MTU uses ⌘R. Finding icons are hidden from VoiceOver, section labels
+  carry the header trait, and the clipboard action goes through `Clipboard`.
+- **TCP/IP stack health sample in Network Monitor.** A new "TCP/IP stack"
+  tab reads unprivileged `netstat -s -p ip/ip6/udp/icmp6`, the `<Link#n>` row
+  of `netstat -i -b -d`, and `netstat -m` twice, 5 seconds apart, then reports
+  deltas: host-wide bad checksums, output drops, UDP no-socket and buffer
+  drops, ICMPv6 checksum errors and rate limiting, interface errors/drops,
+  mbuf denials and counter resets. TCP counters are explicitly reported as not
+  measured because macOS zeroes the TCP statistics block for non-root
+  processes. The caveat states that counters are host-wide, errors are
+  ill-defined and checksum offload can hide corruption. `NetstatProtocolParser`,
+  `NetstatInterfaceParser`, `NetstatMbufParser` and `TCPIPStackAuditAnalyzer`
+  are pure; `TCPIPStackAuditTests` covers parsing, deltas, resets and the
+  unavailable/quiet cases. The tab was not opened in a running app here.
+- **MCP tools for proxy, router, Bonjour and stack checks.** `lanfi_proxy_audit`,
+  `lanfi_router_services`, `lanfi_bonjour_services` (TXT values with sensitive
+  key names are redacted) and `lanfi_tcpip_stack` are registered, documented in
+  `docs/mcp.md` and covered by payload tests. The registry now has 45 tools.
+- **Network Monitor UX pass.** Diagnostic tabs now have a "Copy report" action
+  built from data already on screen, a short "Copied" confirmation, a "Checked"
+  timestamp beside results, and combined VoiceOver labels on finding rows.
+- **Bonjour audit correctness fixes.** Browsing now uses the `local.` domain
+  and clears stale results when a browser fails, waits on a permission error or
+  is cancelled. Non-permission waiting errors are not treated as failures,
+  results are merged by service rather than by interface, and the report is
+  marked unavailable only when every type failed.
+- **Bonjour service audit in Network Monitor.** A new "Bonjour services" tab
+  browses a fixed list of service types declared in `NSBonjourServices` with
+  `NWBrowser` for a 2.5 s window and lists observed service names, types,
+  interfaces and a bounded TXT preview. It sends active multicast queries
+  visible on the LAN, makes no connections, and reports `PolicyDenied` as an
+  actionable Local Network permission finding. Service types and TXT records
+  are shown as self-reported advertisements, never as proof of reachability or
+  insecurity; an empty window is explicitly not a clean-network verdict.
+  `BonjourServiceAuditAnalyzer` is pure; `BonjourServiceAuditTests` covers the
+  catalog, denial, empty and category cases. The card was not opened in a
+  running app here.
+- **Router services check in Network Monitor.** A new "Router services" tab
+  runs read-only LAN probes: UPnP IGD discovery (SSDP M-SEARCH on each LAN
+  interface, description fetch only from a LAN address, `GetExternalIPAddress`
+  and `GetGenericPortMappingEntry`), NAT-PMP external-address request (opcode
+  0) and PCP ANNOUNCE (opcode 0). It never creates or removes a port mapping.
+  No response is reported as "not observed", not as proof that a service is
+  off; an authorization error is not shown as zero mappings; the caveat says
+  these LAN-side probes do not prove WAN exposure. `NATPMPResponseParser`,
+  `PCPResponseParser`, `IGDDescriptionParser`, `IGDSoapParser` and
+  `RouterServicesAnalyzer` are pure; `RouterServicesTests` covers them. The
+  card was not opened in a running app here.
+- **System proxy and PAC audit in Network Monitor.** A new "Proxy & MTU" tab
+  reads the live system proxy dictionary (`SCDynamicStoreCopyProxies`): HTTP,
+  HTTPS and SOCKS proxies, PAC URL or inline script, WPAD, exceptions,
+  `FallBackAllowed`, plus interface-scoped, domain-scoped and per-app entries.
+  When a PAC URL is set, LanFi fetches its text with a short timeout and byte
+  cap, bypassing proxies, and checks only for the `FindProxyForURL` token. It
+  never executes the script and never claims which proxy an app uses.
+  `ProxySettingsParser` and `ProxyAuditAnalyzer` are pure; `ProxyAuditTests`
+  covers the parser and findings. The card was not opened in a running app
+  here.
+- **Path MTU check (IPv4) in Network Monitor.** The same tab sends a small
+  bounded set of DF pings with `/sbin/ping -D` to one host and reports a lower
+  bound, a bracket, a router-reported ceiling, or unknown. It reads the
+  outgoing interface and local MTU, notes tunnel interfaces, and treats
+  "Message too long" as a local limit and silent loss as unknown, not as an
+  MTU value. No admin rights and no settings changes. `PathMTUAnalyzer` is
+  pure; `PathMTUCheckTests` covers the verdicts. The card was not opened in a
+  running app here.
+- **MCP checks for DHCP/DNS and IPv6.** `lanfi_dhcp_dns` returns active
+  DHCPv4 leases, the stored DNS configuration per service and plain findings.
+  `lanfi_ipv6_reality` returns IPv6 addresses with flags, default routes and
+  consistency findings. Both are read-only, registered in the catalogue and
+  `docs/mcp.md`, and covered by payload tests. Permission doctor is not an MCP
+  tool: the CLI process has its own permissions, not the app's.
+- **Permission doctor in Settings → Privacy.** Three independent checks:
+  Location Services authorization, a Bonjour local-network browse and the
+  CoreWLAN API status. macOS does not expose the Local Network switch to apps,
+  so that check shows a probe result: a successful browse, a policy denial
+  (`kDNSServiceErr_PolicyDenied`) or unknown on timeout. It never shows the
+  Local Network state as on or off. The card offers Allow Location Access,
+  Request Local Network, and links to both System Settings panes; the checks
+  themselves change nothing. `PermissionDoctor` is pure and
+  `PermissionDoctorTests` covers the verdicts and wording limits. The card was
+  not opened in a running app here.
+- **DHCP lease and DNS ledger in Network Monitor.** A new "DHCP & IPv6" tab
+  reads each active DHCPv4 lease (lease times, offered DNS, domain, search
+  domains, server ID) with `SCDynamicStoreCopyDHCPInfo` and places it next to
+  the default resolver and the per-service DNS state, including manual
+  overrides. It names a match, a manual override, an unexplained difference
+  with possible reasons (VPN, IPv6 DNS, another primary service), split DNS,
+  expiry soon, and IPv6 DNS in the default list. It never calls a difference
+  a leak or a hijack. `DHCPOptionDecoder` and `DHCPDNSLedgerAnalyzer` are pure;
+  `DHCPDNSLedgerTests` covers option parsing (including compressed RFC 3397
+  names) and findings. The card was not opened in a running app here.
+- **IPv6 reality check in Network Monitor.** The same tab compares stored
+  interface addresses and kernel flags with the IPv6 default routes from
+  `netstat -rn -f inet6`: a global address without a default route, a router
+  published by macOS that is missing from the route table, a default on a
+  different interface (informational, not a fault), several active global
+  prefixes with one default, deprecated-only addresses, address modes
+  (SLAAC/DHCPv6/temporary) and link-local IPv6 DNS. An unreadable route table
+  or interface state is reported as unavailable, not as a missing route. It
+  does not measure reachability. `IPv6RealityCheckTests` covers the verdicts.
+  The card was not opened in a running app here.
+- **TLS interception check in Security Watch.** "Check now" handshakes with
+  three public hosts from this Mac and compares each chain with the immutable
+  system roots alone. A chain that the system trusts but that fails against
+  those roots means a locally trusted CA is in the path; the card names the
+  root, the proxy context and the honest limit: this describes LanFi's own
+  path, not other apps and not who intercepts. An untrusted chain alone is not
+  called interception, and a failed handshake reads as unknown.
+  `TLSInterceptionAnalyzer` is pure and `TLSInterceptionAuditTests` covers the
+  verdicts and the MCP payload; the card was not opened in a running app here.
+- **Wi-Fi 7 readiness in Insights.** A new section turns beacon data into one
+  summary: advertised vs visible Wi-Fi 7 radios, 6 GHz radios in the RNR that
+  the scan did not hear, multi-link APs and their links, 320 MHz advertisers
+  and link-ID conflicts. It states that advertised capability is not a
+  measurement of this Mac's link. `WiFi7ReadinessAudit` has five tests.
+- **MCP checks for captive portal and TLS interception.** `lanfi_captive_portal`
+  returns the portal outcome, sign-in page URL, redirect chain, page title and
+  findings. `lanfi_tls_interception` returns the verdict and each probe with
+  its root CA and both trust results. Both are in the registry and
+  `docs/mcp.md`, with payload tests.
+- **Captive-portal doctor in Internet Check.** When the check finds a captive
+  portal, the result now shows the sign-in page URL, the redirect chain with
+  each status, the page title, and plain findings: a private or local page,
+  a public portal, HTTPS, a sign-in form, or a configured system proxy that may
+  block the page. The proxy is read from the system settings and never changed.
+  "Open sign-in page" opens the URL only on click, and "Check again" re-probes.
+  An unanswered endpoint reads as unreachable, never as a portal.
+  `CaptivePortalAnalyzer` is pure and `CaptivePortalDoctorTests` covers the
+  outcomes; the card was not opened in a running app here.
+- **DNS comparison checks the macOS system resolver path.** "Compare" now adds
+  a first "macOS system resolver" row that asks `getaddrinfo`, the same path
+  apps use, next to raw UDP/DoH/DoT/DoQ answers. When raw resolvers agree but
+  the system resolver fails or returns a different address, the verdict says
+  so instead of only "resolvers disagree". A split-horizon answer keeps the
+  general message. `DNSComparisonTests` covers the new row and verdict.
+
 ## 5.16.0 — 2026-12-16
 
 ### Added

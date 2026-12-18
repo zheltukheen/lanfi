@@ -3900,3 +3900,503 @@
 "Newest saved scan" = "最新的已保存扫描";
 
 "Monitor mode" = "监听模式";
+
+"A captive portal is intercepting traffic. Sign-in page: %@" = "强制门户正在拦截流量。登录页面：%@";
+
+"A system proxy is set (%@). A captive portal page may not load through a proxy; turn it off for this network and retry." = "已设置系统代理（%@）。强制门户页面可能无法通过代理加载；请在此网络下关闭代理后重试。";
+
+"Check again" = "再次检查";
+
+"Checking the sign-in page…" = "正在检查登录页面…";
+
+"Open sign-in page" = "打开登录页面";
+
+"Page title: %@" = "页面标题：%@";
+
+"Raw DNS answers, but the macOS system resolver does not. Apps on this Mac may fail to resolve names." = "原始 DNS 有应答，但 macOS 系统解析器没有。此 Mac 上的应用可能无法解析名称。";
+
+"Redirect chain" = "重定向链";
+
+"The check endpoint answered HTTP %lld without its Success marker. No sign-in page was found." = "检查端点返回 HTTP %lld，但没有 Success 标记。未找到登录页面。";
+
+"The macOS system resolver did not answer in time." = "macOS 系统解析器未及时应答。";
+
+"The macOS system resolver returned no address." = "macOS 系统解析器未返回地址。";
+
+"The macOS system resolver row uses getaddrinfo, the same path apps use. It can fail while raw DNS answers." = "“macOS 系统解析器”行使用 getaddrinfo，与应用使用的路径相同。原始 DNS 有应答时它仍可能失败。";
+
+"The page contains a sign-in form." = "该页面包含登录表单。";
+
+"The sign-in page is at %@, a private or local address. That is usually the router or the access point itself." = "登录页面位于 %@，这是一个私有或本地地址。通常就是路由器或接入点本身。";
+
+"The sign-in page is at %@, a public host. It must be reachable before you can sign in; a proxy or DNS filter can block it." = "登录页面位于 %@，这是一个公共主机。登录前必须能访问它；代理或 DNS 过滤器可能将其阻止。";
+
+"The sign-in page uses HTTPS. Check that the page is served by this network before you enter a password." = "登录页面使用 HTTPS。输入密码前，请确认该页面由当前网络提供。";
+
+"The system resolver path can only be checked for A and AAAA lookups." = "系统解析器路径仅可检查 A 和 AAAA 查询。";
+
+"captive.apple.com did not answer. The internet may be offline, so no portal can be checked." = "captive.apple.com 没有应答。互联网可能已离线，因此无法检查强制门户。";
+
+"captive.apple.com returned its Success marker, so no portal is intercepting traffic." = "captive.apple.com 返回了 Success 标记，因此没有强制门户拦截流量。";
+
+"macOS reported no DNS server. The sign-in page name may not resolve until DNS is configured." = "macOS 未报告 DNS 服务器。在配置 DNS 之前，登录页面的名称可能无法解析。";
+
+"macOS system resolver" = "macOS 系统解析器";
+
+"%lld RNR entries advertise 6 GHz radios that this scan did not hear. An advertisement is not coverage; move closer or scan from 6 GHz-capable hardware to confirm." = "%lld 个 RNR 条目通告了本次扫描未听到的 6 GHz 射频。通告不等于覆盖；请靠近，或使用支持 6 GHz 的硬件扫描确认。";
+
+"%lld multi-link link IDs are advertised with two BSSIDs. One beacon may be stale, or two devices share one AP MLD address." = "%lld 个多链路链路 ID 被通告为两个 BSSID。可能有一个信标过期，或两个设备共用一个 AP MLD 地址。";
+
+"A system proxy is set (%@). These probes followed the system network settings." = "已设置系统代理（%@）。这些探测遵循系统的网络设置。";
+
+"Advertised by %lld multi-link APs: %lld links, %lld seen in this scan. macOS does not report which link this Mac uses." = "由 %lld 个多链路 AP 通告：共 %lld 条链路，本次扫描看到 %lld 条。macOS 不会报告此 Mac 使用的是哪条链路。";
+
+"All %lld probe hosts validated with the system roots alone. Interception on other hosts or in other apps is not ruled out." = "全部 %lld 个探测主机仅使用系统根证书验证通过。不排除在其他主机或其他应用中存在拦截。";
+
+"Checks three public hosts from this Mac. A locally trusted CA in the path is real, but it can be a company, a debugging proxy or an attacker; this does not show that other apps are inspected." = "从此 Mac 检查三个公共主机。路径中的本地受信任 CA 是真实存在的，但它可能属于公司、调试代理或攻击者；这并不表示其他应用被检查。";
+
+"HTTPS from LanFi to %lld of %lld probe hosts was re-signed by a CA that is trusted only through local settings. This describes this app's path, not proof that other apps are inspected." = "LanFi 到 %lld/%lld 个探测主机的 HTTPS 被仅通过本地设置受信任的 CA 重新签名。这描述的是本应用的路径，不能证明其他应用被检查。";
+
+"Locally trusted CA" = "本地受信任 CA";
+
+"Locally trusted CA in path" = "路径中有本地受信任 CA";
+
+"No Wi-Fi 7, 6 GHz neighbour report or multi-link element is present in this scan." = "本次扫描中没有 Wi-Fi 7、6 GHz 邻居报告或多链路元素。";
+
+"No local CA seen" = "未发现本地 CA";
+
+"No probe host completed a TLS handshake, so interception cannot be judged." = "没有探测主机完成 TLS 握手，因此无法判断拦截。";
+
+"Not measured" = "未测量";
+
+"Not trusted" = "不受信任";
+
+"Read from beacon elements only. Advertised capability is not a measurement of this Mac's link." = "仅从信标元素读取。通告的能力不是对此 Mac 链路的测量。";
+
+"Root CA: %@" = "根 CA：%@";
+
+"System roots only" = "仅系统根证书";
+
+"TLS interception" = "TLS 拦截";
+
+"The TLS handshake did not finish in time." = "TLS 握手未及时完成。";
+
+"The probe host could not be built." = "无法构造探测主机。";
+
+"The server did not present a certificate chain." = "服务器未提供证书链。";
+
+"The system root list could not be read." = "无法读取系统根证书列表。";
+
+"Visible 6 GHz radios: %lld. CoreWLAN sees 6 GHz only when this Mac has a 6 GHz-capable radio and the region allows it." = "可见的 6 GHz 射频：%lld。仅当此 Mac 有支持 6 GHz 的射频且所在地区允许时，CoreWLAN 才能看到 6 GHz。";
+
+"Wi-Fi 7 radios" = "Wi-Fi 7 射频";
+
+"Wi-Fi 7 readiness" = "Wi-Fi 7 就绪情况";
+
+"%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault." = "%@ 上有 %lld 个全局 IPv6 前缀，但只有一条默认路由。在多宿主网络中这可能存在歧义；这并不能证明存在故障。";
+
+"%lld seconds supplied" = "已提供 %lld 秒";
+
+"A link-local IPv6 DNS server is configured (%@). This often comes from Router Advertisements, but the source is not proven." = "已配置链路本地 IPv6 DNS 服务器（%@）。这通常来自路由器通告，但来源尚未证实。";
+
+"All global IPv6 addresses on %@ are marked deprecated. This can be normal during prefix renumbering; new connections may avoid them." = "%@ 上的所有全局 IPv6 地址都被标记为已弃用。在前缀重新编号期间这可能是正常的；新连接可能会避开它们。";
+
+"Checks stored addresses, flags and routes. It does not measure reachability or prove which address a connection uses." = "检查已存储的地址、标志和路由。不测量可达性，也不证明连接使用哪个地址。";
+
+"DHCP & IPv6" = "DHCP 与 IPv6";
+
+"DHCP DNS matches the active resolver for %@." = "DHCP DNS 与 %@ 的活动解析器一致。";
+
+"DHCP lease and DNS" = "DHCP 租约与 DNS";
+
+"DHCP offers DNS %@ on %@, but the active service resolver uses %@. A manual override, VPN, IPv6 DNS or another primary service can explain this." = "DHCP 在 %@ 上提供 DNS %@，但该服务当前使用的解析器是 %@。手动覆盖、VPN、IPv6 DNS 或另一个主服务都可能造成这种差异。";
+
+"DHCPv4 leases" = "DHCPv4 租约";
+
+"Default resolver" = "默认解析器";
+
+"Default routes: %@" = "默认路由：%@";
+
+"Global addresses" = "全局地址";
+
+"IPv6 DNS servers" = "IPv6 DNS 服务器";
+
+"IPv6 address modes on %@: %lld SLAAC, %lld DHCPv6, %lld temporary." = "%@ 上的 IPv6 地址模式：%lld 个 SLAAC，%lld 个 DHCPv6，%lld 个临时地址。";
+
+"IPv6 default routes" = "IPv6 默认路由";
+
+"IPv6 default routes exist on %@, not on %@. A VPN or another interface may carry IPv6; this is not called a fault." = "IPv6 默认路由存在于 %@，而不是 %@。VPN 或另一个接口可能承载 IPv6；这不视为故障。";
+
+"IPv6 reality check" = "IPv6 实际情况检查";
+
+"Lease: %@" = "租约：%@";
+
+"Manual DNS" = "手动 DNS";
+
+"Manual DNS servers are set on %@ (%@). The DHCP offer (%@) is not used while the manual override is active." = "已在 %@ 上设置手动 DNS 服务器（%@）。手动覆盖生效期间不会使用 DHCP 提供的值（%@）。";
+
+"No IPv6 configuration inconsistency was found. This does not prove IPv6 reachability." = "未发现 IPv6 配置不一致。这并不能证明 IPv6 可达。";
+
+"No active DHCPv4 lease was found. A service may use a static address or only IPv6; static DNS is not a DHCP failure." = "未找到活动的 DHCPv4 租约。服务可能使用静态地址或仅使用 IPv6；静态 DNS 不是 DHCP 故障。";
+
+"No global IPv6 address is configured on this Mac. IPv4-only networks are normal." = "此 Mac 未配置全局 IPv6 地址。仅使用 IPv4 的网络是正常的。";
+
+"Offered DNS: %@" = "提供的 DNS：%@";
+
+"Read-only · SystemConfiguration" = "只读 · SystemConfiguration";
+
+"Service resolver: %@" = "服务解析器：%@";
+
+"Split DNS on %@ uses extra resolvers for %@: %@." = "%@ 上的拆分 DNS 为 %@ 使用额外解析器：%@。";
+
+"The DHCPv4 lease on %@ expires in %lld seconds. Renewal is usually automatic; a failed renewal can drop the connection." = "%@ 上的 DHCPv4 租约将在 %lld 秒后到期。续租通常自动进行；续租失败可能导致连接中断。";
+
+"The IPv6 route table could not be read, so default routes were not checked." = "无法读取 IPv6 路由表，因此未检查默认路由。";
+
+"The default resolver includes IPv6 servers (%@). These can come from Router Advertisements or DHCPv6, not from the DHCPv4 lease." = "默认解析器包含 IPv6 服务器（%@）。它们可能来自路由器通告或 DHCPv6，而不是 DHCPv4 租约。";
+
+"The default resolver is the global DNS list, not the answer for every query. VPN, IPv6 DNS and per-service settings can change it." = "默认解析器是全局 DNS 列表，而不是每个查询的实际答案。VPN、IPv6 DNS 和按服务设置都可能改变它。";
+
+"This Mac has a global IPv6 address on %@, but no IPv6 default route. IPv6-only sites and apps may fail; local IPv6 can still work." = "此 Mac 在 %@ 上有全局 IPv6 地址，但没有 IPv6 默认路由。仅支持 IPv6 的网站和应用可能失败；本地 IPv6 仍可能可用。";
+
+"expires %@" = "到期 %@";
+
+"infinite" = "无限";
+
+"macOS did not report IPv6 interface state, so this check could not run." = "macOS 未报告 IPv6 接口状态，因此无法运行此检查。";
+
+"macOS reports an IPv6 router on %@ (%@), but the route table has no default route for it. Configuration and routing disagree; the cause is not established." = "macOS 报告 %@ 上有 IPv6 路由器（%@），但路由表中没有对应的默认路由。配置与路由不一致；原因尚未确定。";
+
+"netstat -rn -f inet6 + SystemConfiguration" = "netstat -rn -f inet6 + SystemConfiguration";
+
+"no extra servers listed" = "未列出额外服务器";
+
+"none" = "无";
+
+"none offered" = "未提供";
+
+"not reported" = "未报告";
+
+"not set" = "未设置";
+
+"not supplied" = "未提供";
+
+"A Bonjour browse succeeded, so local network traffic is not blocked right now. macOS does not expose the Local Network switch to apps; this is a probe result, not the setting." = "Bonjour 浏览成功，因此本地网络流量目前未被阻止。macOS 不会向应用公开“本地网络”开关；这是探测结果，不是设置值。";
+
+"A network name is readable." = "可以读取网络名称。";
+
+"All three permission checks passed." = "三项权限检查均已通过。";
+
+"At least one permission check needs attention." = "至少有一项权限检查需要处理。";
+
+"Checked at %@" = "检查时间 %@";
+
+"CoreWLAN could not be queried (%@). This does not prove a permission problem." = "无法查询 CoreWLAN（%@）。这不能证明存在权限问题。";
+
+"CoreWLAN reported no Wi-Fi interface. This Mac may have no Wi-Fi hardware, or the API returned nothing; this is not a permission verdict." = "CoreWLAN 未报告任何 Wi-Fi 接口。此 Mac 可能没有 Wi-Fi 硬件，或 API 未返回内容；这不是权限结论。";
+
+"CoreWLAN reports Wi-Fi interface %@. %@ %@" = "CoreWLAN 报告 Wi-Fi 接口 %@。%@ %@";
+
+"Local Network" = "本地网络";
+
+"Location Services" = "定位服务";
+
+"Location access is denied or restricted. Wi-Fi names stay hidden until you allow LanFi in System Settings → Privacy & Security → Location Services." = "定位访问已被拒绝或受限。在“系统设置”→“隐私与安全性”→“定位服务”中允许 LanFi 之前，Wi-Fi 名称会保持隐藏。";
+
+"Location access is granted. macOS can show Wi-Fi names and channels to LanFi." = "已授予定位访问权限。macOS 可以向 LanFi 显示 Wi-Fi 名称和信道。";
+
+"Needs attention" = "需要处理";
+
+"No network name is readable; this can be normal when not connected." = "无法读取网络名称；未连接时这可能是正常的。";
+
+"Open Local Network Settings" = "打开本地网络设置";
+
+"Open Location Settings" = "打开定位设置";
+
+"Permission doctor" = "权限诊断";
+
+"Power state was not reported." = "未报告电源状态。";
+
+"Request Local Network" = "请求本地网络访问";
+
+"Some permission checks could not be determined." = "部分权限检查无法确定。";
+
+"The Bonjour browse did not finish in time, so Local Network access is unknown. This does not prove that access is off." = "Bonjour 浏览未及时完成，因此本地网络访问情况未知。这不能证明访问已关闭。";
+
+"These checks do not change any permission. Use System Settings to change access." = "这些检查不会更改任何权限。请在“系统设置”中更改访问权限。";
+
+"Three independent checks: Location Services, Local Network and the Wi-Fi API. macOS does not expose the Local Network switch to apps, so that check reports a probe result, not an on/off setting." = "三项独立检查：定位服务、本地网络和 Wi-Fi API。macOS 不会向应用公开“本地网络”开关，因此该检查报告的是探测结果，而不是开/关设置。";
+
+"Wi-Fi API" = "Wi-Fi API";
+
+"Wi-Fi is off." = "Wi-Fi 已关闭。";
+
+"Wi-Fi is on." = "Wi-Fi 已开启。";
+
+"macOS has not been asked for Location access yet. Press Allow Access to show the system prompt." = "尚未向 macOS 请求定位访问权限。按“允许访问”以显示系统提示。";
+
+"macOS refused the Bonjour browse with a policy error. Local Network access is likely off for LanFi. Enable it in System Settings → Privacy & Security → Local Network, then check again." = "macOS 以策略错误拒绝了 Bonjour 浏览。LanFi 的本地网络访问可能已关闭。请在“系统设置”→“隐私与安全性”→“本地网络”中启用它，然后再次检查。";
+
+"no interface named %@" = "没有名为 %@ 的接口";
+
+"/sbin/ping -D" = "/sbin/ping -D";
+
+"A %lld-byte probe got no reply and no fragmentation-needed message. This can be a path MTU black hole or ICMP filtering; the test cannot tell which." = "%lld 字节的探测未收到回复，也未收到需要分片的 ICMP 消息。这可能是路径 MTU 黑洞或 ICMP 过滤；测试无法区分。";
+
+"A router on the path reported a needed MTU of %lld bytes for %lld-byte probes." = "路径上的路由器对 %lld 字节的探测报告需要 MTU %lld 字节。";
+
+"A router on the path reported a needed MTU of %lld bytes." = "路径上的路由器报告需要 MTU %lld 字节。";
+
+"Automatic proxy discovery (WPAD) is enabled. macOS does not expose the discovered script in the system proxy dictionary, so this audit cannot check it." = "已启用自动代理发现（WPAD）。macOS 不会在系统代理字典中公开发现的脚本，因此此审计无法检查它。";
+
+"Domain-scoped proxy entries exist for %@; they apply only to those domains." = "存在针对 %@ 的域范围代理条目；它们仅适用于这些域。";
+
+"Enabled proxy entries" = "已启用的代理条目";
+
+"Exceptions" = "例外";
+
+"Fallback is disabled (FallbackAllowed = 0): a proxy failure leaves no direct path for apps that honour this setting." = "已禁用回退（FallbackAllowed = 0）：代理失败时，遵循此设置的应用没有直连路径。";
+
+"Global proxy summary: %@" = "全局代理摘要：%@";
+
+"Interface-scoped proxy entries exist for %@; the global dictionary alone does not describe them." = "存在针对 %@ 的接口范围代理条目；仅凭全局字典无法描述它们。";
+
+"Largest unfragmented probe that completed: %lld bytes. %lld-byte probes did not complete, so the path MTU is between %lld and %lld bytes." = "完成的最大未分片探测：%lld 字节。%lld 字节的探测未完成，因此路径 MTU 在 %lld 到 %lld 字节之间。";
+
+"Local MTU" = "本地 MTU";
+
+"No MTU probe could be sent for this target. The path MTU was not tested." = "无法向此目标发送 MTU 探测。未测试路径 MTU。";
+
+"No unfragmented probe received a reply. The host or path may drop ICMP, so the path MTU is unknown." = "没有任何未分片探测收到回复。主机或路径可能丢弃 ICMP，因此路径 MTU 未知。";
+
+"PAC" = "PAC";
+
+"PAC enabled" = "已启用 PAC";
+
+"PAC inline script" = "PAC 内联脚本";
+
+"PAC is enabled and points at %@." = "PAC 已启用并指向 %@。";
+
+"PAC is enabled but no PAC URL or inline script is present." = "PAC 已启用，但没有 PAC URL 或内联脚本。";
+
+"PAC is enabled with inline JavaScript and no URL. The inline script was not executed; this audit cannot tell which proxy it selects." = "PAC 已启用，使用内联 JavaScript 且没有 URL。未执行内联脚本；此审计无法判断它选择哪个代理。";
+
+"Packets of %lld bytes completed the round trip without fragmentation. The path MTU is at least %lld bytes." = "%lld 字节的数据包在未分片的情况下完成了往返。路径 MTU 至少为 %lld 字节。";
+
+"Path MTU (IPv4)" = "路径 MTU（IPv4）";
+
+"Probes left through %@ (local MTU %lld, a tunnel interface). The result describes the usable size inside the tunnel, not the underlying link MTU." = "探测通过 %@ 发出（本地 MTU %lld，隧道接口）。结果描述的是隧道内可用的大小，而不是底层链路的 MTU。";
+
+"Probes: %@" = "探测：%@";
+
+"Proxy & MTU" = "代理与 MTU";
+
+"Resolved IPv4" = "解析出的 IPv4";
+
+"Sends a few DF pings to one host to find the largest packet size that completes. No administrator rights and no settings changes." = "向一个主机发送少量 DF ping，找出能完成的最大数据包大小。不需要管理员权限，也不更改设置。";
+
+"System proxy and PAC" = "系统代理与 PAC";
+
+"TCP is not checked. MSS is negotiated from each end's own interface MTU and does not prove the path MTU." = "不检查 TCP。MSS 由两端各自的接口 MTU 协商，不能证明路径 MTU。";
+
+"Target host" = "目标主机";
+
+"Test path MTU" = "测试路径 MTU";
+
+"The MTU probe could not run. No conclusion about the network can be drawn." = "MTU 探测无法运行。无法对网络得出结论。";
+
+"The PAC URL could not be fetched (%@). No conclusion about its content can be drawn." = "无法获取 PAC URL（%@）。无法判断其内容。";
+
+"The PAC URL response had no HTTP status. Its content was not judged." = "PAC URL 的响应没有 HTTP 状态。未判断其内容。";
+
+"The PAC URL returned HTTP %lld. Apps that rely on this PAC may not get proxy settings." = "PAC URL 返回 HTTP %lld。依赖此 PAC 的应用可能无法获得代理设置。";
+
+"The PAC URL returned HTTP 200 (%lld bytes) and the text contains FindProxyForURL. The script was not executed, so which proxy it selects is not known." = "PAC URL 返回 HTTP 200（%lld 字节），且文本包含 FindProxyForURL。未执行脚本，因此不知道它选择哪个代理。";
+
+"The PAC URL returned HTTP 200 (%lld bytes), but the text does not contain FindProxyForURL. The script was not executed; this does not prove it is invalid." = "PAC URL 返回 HTTP 200（%lld 字节），但文本不包含 FindProxyForURL。未执行脚本；这不能证明它无效。";
+
+"The PAC URL returned HTTP 200; only the first %lld bytes were read and they do not contain FindProxyForURL. The script was not executed." = "PAC URL 返回 HTTP 200；只读取了前 %lld 字节，其中不包含 FindProxyForURL。未执行脚本。";
+
+"The PAC URL was not fetched, so its content is unknown." = "未获取 PAC URL，因此其内容未知。";
+
+"The global system proxy dictionary has no HTTP, HTTPS, SOCKS, PAC or auto-discovery proxy enabled. Apps can still use their own proxy settings." = "全局系统代理字典未启用任何 HTTP、HTTPS、SOCKS、PAC 或自动发现代理。应用仍可使用自己的代理设置。";
+
+"The proxy dictionary includes %lld per-app entries. Their identifiers are private to the system; this audit counts them but does not interpret them." = "代理字典包含 %lld 个按应用区分的条目。它们的标识符是系统私有的；此审计只计数，不解释。";
+
+"The system proxy dictionary enables HTTP proxy %@." = "系统代理字典启用了 HTTP 代理 %@。";
+
+"The system proxy dictionary enables HTTPS proxy %@." = "系统代理字典启用了 HTTPS 代理 %@。";
+
+"The system proxy dictionary enables SOCKS proxy %@." = "系统代理字典启用了 SOCKS 代理 %@。";
+
+"The system refused to send a %lld-byte probe (Message too long). That is a local or cached limit, not a path measurement." = "系统拒绝发送 %lld 字节的探测（Message too long）。这是本地或缓存的限制，不是路径测量。";
+
+"The target name did not resolve to an IPv4 address. The path MTU was not tested." = "目标名称未解析为 IPv4 地址。未测试路径 MTU。";
+
+"This describes the system proxy configuration, not what each app uses. The PAC script was not executed; an app can override proxies in its own settings." = "这描述的是系统代理配置，而不是每个应用实际使用的内容。未执行 PAC 脚本；应用可以在自己的设置中覆盖代理。";
+
+"could not run /sbin/ping" = "无法运行 /sbin/ping";
+
+"fragmentation needed" = "需要分片";
+
+"listed domains" = "列出的域";
+
+"message too long" = "消息过长";
+
+"no proxy enabled" = "未启用代理";
+
+"no reply" = "无回复";
+
+"reply" = "回复";
+
+"the response was not HTTP" = "响应不是 HTTP";
+
+"tool failure" = "工具失败";
+
+"A NAT-PMP gateway responded and reported external IPv4 %@." = "NAT-PMP 网关已响应，并报告外部 IPv4 %@。";
+
+"A NAT-PMP gateway responded with result code %lld." = "NAT-PMP 网关已响应，结果代码为 %lld。";
+
+"A PCP server responded with result code %lld; no mapping was created." = "PCP 服务器已响应，结果代码为 %lld；未创建映射。";
+
+"A PCP server responded; no mapping was created." = "PCP 服务器已响应；未创建映射。";
+
+"A UPnP Internet Gateway Device responded on this LAN: %@ (%@)." = "此局域网中有 UPnP 互联网网关设备响应：%@（%@）。";
+
+"Check router services" = "检查路由器服务";
+
+"NAT-PMP external IPv4" = "NAT-PMP 外部 IPv4";
+
+"No NAT-PMP response was observed from %@. It may be disabled, blocked or not supported." = "未观察到来自 %@ 的 NAT-PMP 响应。它可能已禁用、被阻止或不受支持。";
+
+"No PCP response was observed from %@. It may be disabled, blocked or not supported." = "未观察到来自 %@ 的 PCP 响应。它可能已禁用、被阻止或不受支持。";
+
+"No UPnP IGD response was observed on %@. UPnP may be disabled, blocked by a firewall or Wi-Fi isolation, or not supported; this is not proof that UPnP is off." = "在 %@ 上未观察到 UPnP IGD 响应。UPnP 可能已禁用、被防火墙或 Wi-Fi 隔离阻止，或不受支持；这不能证明 UPnP 已关闭。";
+
+"No router probe has run yet. The check is read-only and uses the LAN interfaces of this Mac." = "尚未运行路由器探测。此检查为只读，并使用此 Mac 的局域网接口。";
+
+"Port mapping enumeration failed (UPnP error %lld). The mapping count is unknown." = "端口映射枚举失败（UPnP 错误 %lld）。映射数量未知。";
+
+"Port mapping enumeration requires authorization (UPnP error %lld). This does not mean there are no mappings." = "端口映射枚举需要授权（UPnP 错误 %lld）。这并不表示没有映射。";
+
+"Port mapping enumeration returned no entries and no error. The mapping count is unknown." = "端口映射枚举未返回条目，也未返回错误。映射数量未知。";
+
+"Router services" = "路由器服务";
+
+"Sends a UPnP M-SEARCH, a NAT-PMP request and a PCP ANNOUNCE on the LAN. Read-only: no port mapping is created or removed." = "在局域网发送 UPnP M-SEARCH、NAT-PMP 请求和 PCP ANNOUNCE。只读：不会创建或删除端口映射。";
+
+"The router reports its WAN address as %@." = "路由器报告其 WAN 地址为 %@。";
+
+"The router returned %lld port mapping entries to this read-only query." = "路由器对此只读查询返回了 %lld 个端口映射条目。";
+
+"The router returned at least %lld port mapping entries to this read-only query; the list may be incomplete." = "路由器对此只读查询返回了至少 %lld 个端口映射条目；列表可能不完整。";
+
+"These probes are LAN-side and read-only. They do not prove that the router admin page or UPnP is exposed to the internet, and no port mapping was created or removed." = "这些探测在局域网侧进行且为只读。它们不能证明路由器管理页面或 UPnP 暴露在互联网上，也未创建或删除任何端口映射。";
+
+"UPnP IGD" = "UPnP IGD";
+
+"the available LAN interfaces" = "可用的局域网接口";
+
+"the gateway" = "网关";
+"unknown interface" = "未知接口";
+"Bonjour discovery is active: it sends multicast queries visible on the local network. Names and TXT records are self-reported and unauthenticated; discovery does not prove reachability, and this list can include services advertised by this Mac itself." = "Bonjour 发现已启用：它会发送在本地网络中可见的多播查询。名称和 TXT 记录由设备自行声明且未经认证；发现并不证明服务可达或安全，此列表也可能包含本 Mac 自己广播的服务。";
+"macOS denied local network access for Bonjour browsing (PolicyDenied). Allow LanFi in System Settings → Privacy & Security → Local Network, then check again." = "macOS 拒绝了对本地网络的访问，无法浏览 Bonjour（PolicyDenied）。请在“系统设置”→“隐私与安全性”→“本地网络”中允许 LanFi，然后重试。";
+"Bonjour browsing could not start (%@). No conclusion about local services can be drawn." = "无法启动 Bonjour 浏览（%@）。无法据此判断本地服务。";
+"No Bonjour services were observed during the browse window. Devices may be asleep, isolated, or not advertise these types; this is not a clean-network verdict." = "浏览期间未观察到 Bonjour 服务。设备可能处于睡眠、被隔离，或未广播这些类型；这不代表网络没有问题。";
+"Observed %lld service instances across %lld types." = "观察到 %lld 个服务实例，共 %lld 种类型。";
+"Remote access service advertised: %@. Discovery does not imply reachability or weak configuration." = "广播了远程访问服务：%@。发现并不证明其可达或配置薄弱。";
+"File sharing service advertised: %@." = "广播了文件共享服务：%@。";
+"Printer service advertised: %@." = "广播了打印服务：%@。";
+"Media service advertised: %@." = "广播了媒体服务：%@。";
+"Web interface advertised: %@. The type does not prove whether the page uses HTTPS or needs a login." = "广播了 Web 界面：%@。该类型不能证明页面是否使用 HTTPS 或需要登录。";
+"and %lld more" = "以及另外 %lld 个";
+"Bonjour services" = "Bonjour 服务";
+"Check Bonjour services" = "检查 Bonjour 服务";
+"Sends active multicast queries for a short list of service types declared in Info.plist. No connections are made." = "针对 Info.plist 中声明的一小组服务类型发送主动多播查询。不会建立任何连接。";
+"Types" = "类型";
+"Interfaces: %@" = "接口：%@";
+"TXT: %@" = "TXT：%@";
+"No Bonjour check has run yet. macOS can ask for Local Network access on the first check." = "尚未运行 Bonjour 检查。首次检查时 macOS 可能会请求本地网络访问权限。";
+"IPv4, IPv6, UDP, ICMPv6 and interface counters are host-wide aggregates since boot. They are not per-connection or per-app. On macOS errors are ill-defined, checksum offload can hide corruption, and interface counters come from the driver. Counter decreases are treated as a reset." = "IPv4、IPv6、UDP、ICMPv6 和接口计数器是自启动以来的主机级汇总。它们不是按连接或按应用统计的。macOS 上错误的定义并不明确，校验和卸载可能隐藏损坏，接口计数器来自驱动程序。计数器减少会按重置处理。";
+"TCP counters were not measured: macOS returns an all-zero TCP statistics block to processes without root. A zero TCP block does not mean the stack is healthy." = "未测量 TCP 计数器：macOS 会向无 root 权限的进程返回全零的 TCP 统计块。TCP 全零并不表示协议栈健康。";
+"Counters could not be read. No conclusion about the network stack can be drawn." = "无法读取计数器。无法对网络协议栈得出结论。";
+"Over %@ s: %lld IPv4 packets in, %lld IPv4 packets out, %lld IPv6 packets in, %lld UDP datagrams in, %lld UDP datagrams out." = "%@ 秒内：收到 %lld 个 IPv4 包，发送 %lld 个 IPv4 包，收到 %lld 个 IPv6 包，收到 %lld 个 UDP 数据报，发送 %lld 个 UDP 数据报。";
+"Some counters decreased during the window and were treated as reset; their deltas are excluded." = "窗口内部分计数器下降，已按重置处理；其增量已排除。";
+"Host-wide IPv4 bad header checksums increased by %lld. This can point to corruption or a malformed sender; checksum offload can also affect this counter." = "主机级 IPv4 头部校验和错误增加了 %lld。这可能表示损坏或发送方格式错误；校验和卸载也会影响此计数器。";
+"Host-wide IPv4 output packets dropped for lack of buffers increased by %lld." = "主机级因缺少缓冲区而丢弃的 IPv4 输出包增加了 %lld。";
+"Host-wide IPv4 output packets discarded because of no route increased by %lld." = "主机级因无路由而丢弃的 IPv4 输出包增加了 %lld。";
+"Host-wide IPv6 bad header checksums increased by %lld." = "主机级 IPv6 头部校验和错误增加了 %lld。";
+"Host-wide UDP datagrams with bad checksum increased by %lld." = "主机级 UDP 数据报校验和错误增加了 %lld。";
+"Host-wide UDP datagrams dropped because no socket was listening increased by %lld. This often means an app is not listening." = "主机级因没有套接字监听而丢弃的 UDP 数据报增加了 %lld。这通常表示应用没有监听端口。";
+"Host-wide UDP datagrams dropped because socket buffers were full increased by %lld." = "主机级因套接字缓冲区已满而丢弃的 UDP 数据报增加了 %lld。";
+"Host-wide ICMPv6 messages with bad checksum increased by %lld." = "主机级 ICMPv6 消息校验和错误增加了 %lld。";
+"ICMPv6 rate limiting suppressed %lld error message(s); this is informational, not a fault." = "ICMPv6 限速抑制了 %lld 条错误消息；这是提示信息，不是故障。";
+"Interface %@ during the window: +%lld input errors, +%lld output errors, +%lld collisions, +%lld drops." = "窗口内接口 %@：+%lld 输入错误，+%lld 输出错误，+%lld 冲突，+%lld 丢弃。";
+"The kernel denied %lld network memory requests during the window; mbufs currently in use: %@." = "窗口内核拒绝了 %lld 次网络内存请求；当前使用的 mbuf：%@。";
+"No new host-wide IPv4, IPv6, UDP, ICMPv6, interface or network-memory error counters were observed during the window." = "窗口内未观察到新的主机级 IPv4、IPv6、UDP、ICMPv6、接口或网络内存错误计数。";
+"Copy report" = "复制报告";
+"Checked %@" = "检查时间 %@";
+"TCP/IP stack" = "TCP/IP 协议栈";
+"Sample 5 s" = "采样 5 秒";
+"Reads unprivileged netstat counters twice, 5 seconds apart. TCP counters are not measured: macOS zeroes them without root." = "每秒间隔 5 秒读取两次非特权的 netstat 计数器。不测量 TCP 计数器：macOS 在没有 root 时将其清零。";
+"IPv4 in / out" = "IPv4 入 / 出";
+"IPv6 in" = "IPv6 入";
+"UDP in / out" = "UDP 入 / 出";
+"No stack sample has run yet. The sample takes 5 seconds and changes nothing on this Mac." = "尚未运行协议栈采样。采样需要 5 秒，不会更改此 Mac 上的任何设置。";
+"Findings describe one scan only and are not proof of an attacker. CoreWLAN gives no per-BSSID timestamp, so stale cache entries are possible; grouping uses the decoded SSID because raw SSID bytes are not kept." = "这些发现只描述一次扫描，不能证明存在攻击者。CoreWLAN 不提供每个 BSSID 的时间戳，因此可能存在过期的缓存条目；由于不保留原始 SSID 字节，分组使用解码后的 SSID。";
+"SSID %@ is advertised by %lld BSSIDs across %@. This is normal for multi-AP, multi-band and mesh networks." = "SSID %@ 由 %lld 个 BSSID 在 %@ 上广播。这对于多 AP、多频段和 Mesh 网络是正常的。";
+"Security for SSID %@ differs across BSSIDs: %@. Mixed WPA2/WPA3 or OWE/Open can be legitimate; verify if unexpected." = "SSID %@ 在不同 BSSID 上的安全性不同：%@。WPA2/WPA3 或 OWE/Open 混合可能是正常的；如不符合预期请核实。";
+"BSSID %@ appears on channels %@ in this scan — inconsistency to verify. Some vendors reuse one virtual MAC on two radios, and the scan cache may be stale." = "BSSID %@ 在同一次扫描中出现在信道 %@ 上——不一致，需核实。部分厂商在两个射频上复用同一个虚拟 MAC，扫描缓存也可能已过期。";
+"BSSID %@ reports different security settings (%@) in this scan — inconsistency to verify." = "BSSID %@ 在同一次扫描中报告了不同的安全设置（%@）——不一致，需核实。";
+"%lld BSSIDs use locally administered addresses. This is informational and common for virtual, guest, mesh and hidden BSSIDs." = "%lld 个 BSSID 使用本地管理地址。这是提示信息，常见于虚拟、访客、Mesh 和隐藏 BSSID。";
+"BSSID %@ has a malformed address (unparseable, multicast or all-zero). The scan data is inconsistent." = "BSSID %@ 的地址格式异常（无法解析、多播或全零）。扫描数据不一致。";
+"No consistency findings in this scan. This is not a clean-network verdict; it only means this snapshot has no duplicate or malformed entries among the checked fields." = "本次扫描未发现一致性问题。这不代表网络干净；只说明该快照在已检查字段中没有重复或格式异常的条目。";
+"SSID consistency" = "SSID 一致性";
+"Check in progress" = "检查进行中";
+"Report copied to clipboard" = "报告已复制到剪贴板";
+"Check neighbors" = "检查邻居";
+"Reads the kernel ARP and NDP tables without root. No packets are sent." = "无需 root 读取内核 ARP 和 NDP 表。不发送任何数据包。";
+"Incomplete" = "不完整";
+"No neighbor check has run yet. It reads the local ARP and NDP tables and sends nothing." = "尚未运行邻居检查。它会读取本地 ARP 和 NDP 表，不发送任何内容。";
+"No ARP or NDP entries were returned. The tables can be empty on a quiet network." = "未返回 ARP 或 NDP 条目。网络安静时表可能为空。";
+"%d IPv4 and %d IPv6 neighbors; %d incomplete." = "%d 个 IPv4 和 %d 个 IPv6 邻居；%d 个不完整。";
+"IP %@ maps to %d different link-layer addresses: %@." = "IP %@ 对应 %d 个不同的链路层地址：%@。";
+"%d neighbor entries have no link-layer address yet." = "%d 个邻居条目尚无链路层地址。";
+"%d neighbors use a locally administered address. This is normal for private Wi-Fi addresses and is not evidence of spoofing." = "%d 个邻居使用本地管理地址。这对私有 Wi-Fi 地址是正常的，不能证明存在欺骗。";
+"%d neighbor entries have an unreadable link-layer address." = "%d 个邻居条目的链路层地址无法读取。";
+"Read from the kernel ARP and NDP tables without root. Entries can be stale, and a locally administered address is normal for privacy features; it is not evidence of spoofing." = "无需 root 从内核 ARP 和 NDP 表读取。条目可能已过期，本地管理地址对隐私功能是正常的，不能证明存在欺骗。";
+"Export report…" = "导出报告…";
+"Network Monitor report" = "网络监视器报告";
+"Export report" = "导出报告";
+"Exported %@" = "已导出 %@";
+"Couldn't export the report" = "无法导出报告";
+"Export failed. %@" = "导出失败。%@";
+"DHCP policy check" = "DHCP 策略检查";
+"Check DHCP policy" = "检查 DHCP 策略";
+"Reads the DHCP reply this Mac accepted with ipconfig getpacket. No packets are sent." = "使用 ipconfig getpacket 读取此 Mac 接受的 DHCP 响应。不发送任何数据包。";
+"No DHCP policy check has run yet. It reads the accepted DHCP reply and sends nothing." = "尚未运行 DHCP 策略检查。它会读取已接受的 DHCP 响应，不发送任何内容。";
+"No DHCP lease was found for this interface. The service may use a static address or only IPv6." = "此接口未找到 DHCP 租约。该服务可能使用静态地址或仅 IPv6。";
+"DHCP lease on %@: address %@; router %@; DNS %@." = "%@ 上的 DHCP 租约：地址 %@；路由器 %@；DNS %@。";
+"Router %@ is outside the lease subnet %@." = "路由器 %@ 不在租约子网 %@ 内。";
+"DNS server %@ is %@; DNS is allowed to be off-link." = "DNS 服务器 %@ 是%@；DNS 允许不在本地链路上。";
+"outside the local subnet" = "本地子网之外";
+"a public resolver" = "公共解析器";
+"DHCP server %@ is outside the lease subnet; this can be normal with a relay." = "DHCP 服务器 %@ 不在租约子网内；有中继时这可能正常。";
+"Router option repeats %@." = "路由器选项重复了 %@。";
+"DNS option repeats %@." = "DNS 选项重复了 %@。";
+"The DHCP reply carries an infinite lease. This is valid but unusual on networks that rotate addresses." = "DHCP 响应包含无限租约。这合法，但在轮换地址的网络中不常见。";
+"Lease time is short: %d seconds." = "租约时间较短：%d 秒。";
+"The DHCP reply has no lease time option. RFC 2131 requires it in an offer or acknowledgement." = "DHCP 响应没有租约时间选项。RFC 2131 要求在 offer 或 acknowledgement 中提供。";
+"A classless static routes option is present. Per RFC 3442, the router option is ignored when that option is present." = "存在无类静态路由选项。根据 RFC 3442，此时忽略路由器选项。";
+"Only the DHCP reply this Mac accepted is visible without root. Other DHCP servers on the segment, if any, were not observed. Findings are observations about this lease, not proof of a rogue server." = "没有 root 时只能看到此 Mac 接受的 DHCP 响应。未观察到网段中的其他 DHCP 服务器。结论只描述此租约，不能证明存在恶意服务器。";
+"WPS audit" = "WPS 审计";
+"%lld of %lld networks advertise WPS." = "%lld/%lld 个网络通告了 WPS。";
+"WPS attributes come from the AP's information element and are self-reported, not authenticated. An absent element in one scan does not prove WPS is off. AP Setup Locked is a lock-out mitigation, not disablement." = "WPS 属性来自 AP 的信息元素，由 AP 自行声明，未经认证。一次扫描中没有该元素不能证明 WPS 已关闭。AP Setup Locked 是锁定缓解措施，不是禁用。";
+"%@ advertises WPS in its information element. These values are reported by the AP and not authenticated." = "%@ 在其信息元素中通告 WPS。这些值由 AP 报告，未经认证。";
+"%@ has truncated or malformed WPS attributes; no conclusions are drawn from them." = "%@ 的 WPS 属性被截断或格式错误；不据此下结论。";
+"%@ reports WPS state Not configured. Factory-fresh APs can report this; verify the router settings if unexpected." = "%@ 报告 WPS 状态为未配置。新 AP 可能这样报告；如不符合预期，请检查路由器设置。";
+"%@ advertises device-password (PIN) setup methods: %@. Whether the AP rate-limits PIN attempts cannot be determined from the IE." = "%@ 通告设备密码（PIN）设置方法：%@。仅凭 IE 无法确定 AP 是否限制 PIN 尝试次数。";
+"%@ reports AP Setup Locked. This is a lock-out mitigation, not disablement; adding enrollee devices can still work." = "%@ 报告 AP Setup Locked。这是锁定缓解措施，不是禁用；添加 enrollee 设备仍可能有效。";
+"%@ advertises PIN methods and does not report AP Setup Locked right now. Check the router's WPS settings if this network matters to you." = "%@ 通告 PIN 方法且当前未报告 AP Setup Locked。若此网络重要，请检查路由器的 WPS 设置。";
+"%@ reports Selected Registrar at capture time. This is a transient window, not a permanent configuration." = "%@ 在捕获时报告 Selected Registrar。这是临时窗口，不是永久配置。";
+"No WPS element was seen in this scan. This does not prove WPS is off; a scan can miss beacons." = "本次扫描未看到 WPS 元素。这不能证明 WPS 已关闭；扫描可能漏掉信标。";

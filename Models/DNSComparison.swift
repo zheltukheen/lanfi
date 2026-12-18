@@ -3,6 +3,9 @@ import LanFiCore
 
 /// How a resolver was reached in a comparison run.
 enum DNSComparisonTransport: String, Sendable {
+    /// The macOS system resolver path (`getaddrinfo`), which reads the resolver
+    /// configuration, search domains and caches the apps actually use.
+    case system
     case udp
     case doh
     case dot
@@ -10,6 +13,7 @@ enum DNSComparisonTransport: String, Sendable {
 
     var label: String {
         switch self {
+        case .system: return String(localized: "System")
         case .udp: return "UDP"
         case .doh: return "DoH"
         case .dot: return "DoT"
@@ -17,10 +21,11 @@ enum DNSComparisonTransport: String, Sendable {
         }
     }
 
-    /// The order the rows appear in: plain first, then the encrypted transports
-    /// in the order they were added, so a run is easy to scan twice.
+    /// The order the rows appear in: the system path first, then plain DNS, then
+    /// the encrypted transports, so a run is easy to scan twice.
     var rank: Int {
         switch self {
+        case .system: return -1
         case .udp: return 0
         case .doh: return 1
         case .dot: return 2
@@ -63,6 +68,22 @@ struct DNSComparison: Equatable, Sendable {
         Set(answeredEntries.map(\.answerValues)).count > 1
     }
 
+    /// The case where raw DNS reaches an answer but the macOS resolver path does
+    /// not: `dig` works while Safari and other apps fail. Only claimed when all
+    /// raw raw resolvers agree, so a split-horizon answer is not blamed on the
+    /// system resolver.
+    var systemResolverFailsWhileRawAnswers: Bool {
+        guard let system = entries.first(where: { $0.transport == .system }) else { return false }
+        let raw = entries.filter {
+            $0.transport != .system && $0.failure == nil && !$0.records.isEmpty
+        }
+        let rawAnswers = Set(raw.map(\.answerValues))
+        guard rawAnswers.count == 1, let consensus = rawAnswers.first, !consensus.isEmpty else {
+            return false
+        }
+        return system.failure != nil || system.answerValues != consensus
+    }
+
     var failedCount: Int { entries.filter { $0.failure != nil }.count }
 
     /// Plain text for the Copy button and for pasting into a ticket. One row
@@ -88,6 +109,12 @@ struct DNSComparison: Equatable, Sendable {
 
     var summary: String {
         if entries.isEmpty { return String(localized: "No resolvers were queried.") }
+        if systemResolverFailsWhileRawAnswers {
+            return String(
+                localized:
+                    "Raw DNS answers, but the macOS system resolver does not. Apps on this Mac may fail to resolve names."
+            )
+        }
         if answeredEntries.isEmpty { return String(localized: "No resolver answered.") }
         if answersDisagree { return String(localized: "Resolvers disagree on the answer.") }
         return String(localized: "All resolvers agree.")

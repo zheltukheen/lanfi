@@ -25,10 +25,43 @@ struct MCPToolSpec {
         self.required = required
     }
 
+    /// Tools that only read local files or local system state. Every other
+    /// non-live tool talks to a LAN or internet peer and is marked open-world.
+    private static let localOnlyNames: Set<String> = [
+        "lanfi_scan_summary", "lanfi_analyze", "lanfi_protocols", "lanfi_channels",
+        "lanfi_capture", "lanfi_har", "lanfi_decoded_fields", "lanfi_report", "lanfi_topology",
+        "lanfi_client_analytics", "lanfi_spectrum", "lanfi_devices", "lanfi_survey_plan",
+        "lanfi_interfaces", "lanfi_routes", "lanfi_subnet", "lanfi_uptime", "lanfi_diagnostics",
+        "lanfi_dhcp_dns", "lanfi_ipv6_reality", "lanfi_open_connections", "lanfi_tcpip_stack",
+        "lanfi_neighbors", "lanfi_dhcp_policy", "lanfi_info",
+    ]
+
+    /// Tools that change the running app's state. They are not read-only and
+    /// not idempotent, so clients keep asking the user before running them.
+    private static let liveActionNames: Set<String> = [
+        "lanfi_scan_now", "lanfi_start_capture", "lanfi_survey_sample",
+    ]
+
     var definition: [String: Any] {
-        var schema: [String: Any] = ["type": "object", "properties": properties]
+        var schema: [String: Any] = [
+            "type": "object", "properties": properties, "additionalProperties": false,
+        ]
         if !required.isEmpty { schema["required"] = required }
-        return ["name": name, "description": summary, "inputSchema": schema]
+        let isLive = Self.liveActionNames.contains(name)
+        let isLocalOnly = Self.localOnlyNames.contains(name)
+        // Emit all four hints explicitly: omitted hints are read pessimistically
+        // by clients (not read-only, destructive, non-idempotent, open-world).
+        return [
+            "name": name,
+            "description": summary,
+            "inputSchema": schema,
+            "annotations": [
+                "readOnlyHint": !isLive,
+                "destructiveHint": false,
+                "idempotentHint": !isLive,
+                "openWorldHint": !isLive && !isLocalOnly,
+            ] as [String: Any],
+        ]
     }
 }
 
@@ -271,6 +304,60 @@ enum MCPToolRegistry {
                 "Guest-isolation check from one LAN scan: whether other clients answer this Mac, which send Bonjour and which have open ports. Measured from the client, so an empty ARP table reads as unknown.",
                 properties: [
                     "ports": ["type": "string", "description": "Ports to probe, default 22,80,443."]
+                ]),
+            MCPToolSpec(
+                "lanfi_captive_portal",
+                "Check the Apple captive-portal endpoint. When a portal intercepts traffic, return the sign-in page URL, redirect chain, page title and local findings (private page, proxy, DNS). Read-only; opens nothing.",
+                properties: [:]),
+            MCPToolSpec(
+                "lanfi_tls_interception",
+                "Handshake with three public hosts from this Mac and compare each chain with the system roots alone. Reports a locally trusted CA in the path. Describes only this app's path, not other apps or who intercepts.",
+                properties: [:]),
+            MCPToolSpec(
+                "lanfi_dhcp_dns",
+                "Read active DHCPv4 leases and the DNS configuration SystemConfiguration stores for each service: offered DNS, active service resolver, manual overrides, split DNS and plain findings. Read-only; a difference is not called a leak.",
+                properties: [:]),
+            MCPToolSpec(
+                "lanfi_ipv6_reality",
+                "Compare stored IPv6 addresses and kernel flags with IPv6 default routes: missing default route, router missing from the route table, several prefixes, deprecated-only addresses, address modes and link-local DNS. Does not measure reachability.",
+                properties: [:]),
+            MCPToolSpec(
+                "lanfi_proxy_audit",
+                "Read the system proxy dictionary: HTTP, HTTPS and SOCKS proxies, PAC URL or inline script, WPAD, exceptions, fallback and scoped entries. If a PAC URL is set, fetch its text without executing it and check only for the FindProxyForURL token. Describes configuration, not which proxy an app uses.",
+                properties: [:]),
+            MCPToolSpec(
+                "lanfi_router_services",
+                "Read-only LAN probes of the gateway: UPnP IGD discovery and description (LAN addresses only), GetExternalIPAddress, port mapping enumeration, NAT-PMP external address and PCP ANNOUNCE. Never creates or removes a mapping; silence is not proof a service is off.",
+                properties: [:]),
+            MCPToolSpec(
+                "lanfi_bonjour_services",
+                "Browse the declared Bonjour service types for a short window and list observed names, types, interfaces and redacted TXT details. Sends active multicast; discovery is self-reported and does not prove reachability or security.",
+                properties: [
+                    "timeout": [
+                        "type": "number", "description": "Browse window in seconds (1-5, default 2.5).",
+                    ]
+                ]),
+            MCPToolSpec(
+                "lanfi_tcpip_stack",
+                "Sample unprivileged netstat IPv4, IPv6, UDP, ICMPv6, interface and mbuf counters twice and return the deltas with plain findings. Host-wide only; TCP counters are not measured because macOS zeroes them without root.",
+                properties: [
+                    "interval": [
+                        "type": "integer",
+                        "description": "Seconds between snapshots (1-15, default 5).",
+                    ]
+                ]),
+            MCPToolSpec(
+                "lanfi_neighbors",
+                "Read the kernel ARP and NDP tables without root and send no packets. Lists IPv4 and IPv6 neighbor entries and flags duplicate IPs with different link-layer addresses, incomplete entries, locally administered addresses (informational, not spoofing) and unreadable addresses.",
+                properties: [:]),
+            MCPToolSpec(
+                "lanfi_dhcp_policy",
+                "Read the accepted DHCP reply with ipconfig getpacket and check it without root: router or server outside the lease subnet, duplicate router or DNS entries, off-link DNS, short/infinite/missing lease time and option 121 shadowing the router. Only the accepted reply is visible; this does not detect other DHCP servers.",
+                properties: [
+                    "interface": [
+                        "type": "string",
+                        "description": "Interface name such as en0 (default en0).",
+                    ]
                 ]),
             MCPToolSpec(
                 "lanfi_iperf3",

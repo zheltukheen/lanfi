@@ -99,7 +99,30 @@ final class ToolRoutingTests: XCTestCase {
             let schema = definition["inputSchema"] as? [String: Any]
             XCTAssertEqual(schema?["type"] as? String, "object")
             XCTAssertNotNil(schema?["properties"] as? [String: Any])
+            XCTAssertEqual(schema?["additionalProperties"] as? Bool, false, spec.name)
+            let annotations = definition["annotations"] as? [String: Any]
+            XCTAssertNotNil(annotations?["readOnlyHint"] as? Bool, spec.name)
+            XCTAssertNotNil(annotations?["destructiveHint"] as? Bool, spec.name)
+            XCTAssertNotNil(annotations?["idempotentHint"] as? Bool, spec.name)
+            XCTAssertNotNil(annotations?["openWorldHint"] as? Bool, spec.name)
         }
+    }
+
+    func testMCPAnnotationsMatchToolEffects() throws {
+        func annotations(_ name: String) throws -> [String: Bool] {
+            let spec = try XCTUnwrap(MCPToolRegistry.all.first { $0.name == name })
+            return try XCTUnwrap(spec.definition["annotations"] as? [String: Bool])
+        }
+        let local = try annotations("lanfi_dhcp_dns")
+        XCTAssertEqual(local["readOnlyHint"], true)
+        XCTAssertEqual(local["openWorldHint"], false)
+        let probe = try annotations("lanfi_bonjour_services")
+        XCTAssertEqual(probe["readOnlyHint"], true)
+        XCTAssertEqual(probe["openWorldHint"], true)
+        let live = try annotations("lanfi_start_capture")
+        XCTAssertEqual(live["readOnlyHint"], false)
+        XCTAssertEqual(live["idempotentHint"], false)
+        XCTAssertEqual(live["destructiveHint"], false)
     }
 
     func testEveryHandlerNameIsAdvertised() {
@@ -113,6 +136,16 @@ final class ToolRoutingTests: XCTestCase {
         XCTAssertTrue(names.contains("lanfi_topology"))
         XCTAssertTrue(names.contains("lanfi_isolation"))
         XCTAssertTrue(names.contains("lanfi_report"))
-        XCTAssertEqual(names.count, 37)
+        XCTAssertTrue(names.contains("lanfi_captive_portal"))
+        XCTAssertTrue(names.contains("lanfi_tls_interception"))
+        XCTAssertTrue(names.contains("lanfi_dhcp_dns"))
+        XCTAssertTrue(names.contains("lanfi_ipv6_reality"))
+        XCTAssertTrue(names.contains("lanfi_proxy_audit"))
+        XCTAssertTrue(names.contains("lanfi_router_services"))
+        XCTAssertTrue(names.contains("lanfi_bonjour_services"))
+        XCTAssertTrue(names.contains("lanfi_tcpip_stack"))
+        XCTAssertTrue(names.contains("lanfi_neighbors"))
+        XCTAssertTrue(names.contains("lanfi_dhcp_policy"))
+        XCTAssertEqual(names.count, 47)
     }
 }

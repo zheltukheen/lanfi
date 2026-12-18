@@ -271,7 +271,10 @@ extension NetworkModel {
         security: String,
         signal: Int,
         noise: Int? = nil,
-        vendor: String = "-"
+        vendor: String = "-",
+        wps: String? = nil,
+        wpsEnabled: Bool? = nil,
+        informationElements: [InformationElement] = []
     ) {
         self.init(
             id: summaryID, bssid: bssid, ssid: ssid, band: band, channel: channel,
@@ -282,9 +285,9 @@ extension NetworkModel {
             channelUtilization: nil, beaconInterval: nil, beaconRate: nil,
             beaconAirtime: nil, beaconMode: nil, countryCode: nil,
             fastTransition: nil, protectionMode: nil, stations: nil, clients: nil,
-            streams: nil, type: nil, wps: nil, wpsEnabled: nil, pmfRequired: nil,
+            streams: nil, type: nil, wps: wps, wpsEnabled: wpsEnabled, pmfRequired: nil,
             ieCount: nil, ieTotalLength: nil, ratesEstimated: false,
-            informationElements: [], count: 1, firstSeen: Date(), lastSeen: Date()
+            informationElements: informationElements, count: 1, firstSeen: Date(), lastSeen: Date()
         )
     }
 }

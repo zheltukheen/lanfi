@@ -1,9 +1,11 @@
+import AppKit
 import SwiftUI
 import LanFiCore
 
 struct InternetCheckToolView: View {
     @ObservedObject var diagnostics: DiagnosticsViewModel
     @ObservedObject var speedTest: SpeedTestToolModel
+    @StateObject private var portalDoctor = CaptivePortalDoctorModel()
     @State private var mode: InternetCheckMode = .quick
     @State private var showAllChecks = false
 
@@ -15,6 +17,9 @@ struct InternetCheckToolView: View {
                     verdictCard(report)
                     if let diagnosis = report.pathDiagnosis {
                         pathVerdictCard(diagnosis)
+                    }
+                    if isPortal(report) || portalDoctor.diagnosis != nil {
+                        captivePortalCard(report)
                     }
                     pathCard(report)
                     evidenceCard(report)
@@ -52,13 +57,108 @@ struct InternetCheckToolView: View {
             if diagnostics.report == nil {
                 await diagnostics.run()
             }
+            await diagnosePortalIfNeeded()
         }
     }
 
     private func runCheck() async {
         await diagnostics.run()
+        await diagnosePortalIfNeeded()
         if mode == .full {
             await speedTest.measure()
+        }
+    }
+
+    private func isPortal(_ report: DiagnosticsReport) -> Bool {
+        report.checks.first { $0.id == "internet" }?.value == "Captive portal"
+    }
+
+    private func diagnosePortalIfNeeded() async {
+        guard let report = diagnostics.report, isPortal(report) else {
+            portalDoctor.reset()
+            return
+        }
+        await portalDoctor.run(dnsServers: report.snapshot.dnsServers)
+    }
+
+    /// The sign-in page URL, its redirect chain and the local blockers that can
+    /// be named from the system state. The page is never opened on its own.
+    private func captivePortalCard(_ report: DiagnosticsReport) -> some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack {
+                    SectionLabel("Captive portal")
+                    Spacer()
+                    if portalDoctor.isRunning {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                    AppButton("Check again", tone: .quiet, isEnabled: !portalDoctor.isRunning) {
+                        Task { await portalDoctor.run(dnsServers: report.snapshot.dnsServers) }
+                    }
+                }
+                if portalDoctor.isRunning, portalDoctor.diagnosis == nil {
+                    Text("Checking the sign-in page…")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } else if let diagnosis = portalDoctor.diagnosis {
+                    Text(diagnosis.summary)
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let portalURL = diagnosis.portalURL {
+                        Text(portalURL)
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                    }
+                    if let title = diagnosis.pageTitle {
+                        Text(String(format: String(localized: "Page title: %@"), title))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    if diagnosis.hops.count > 1 {
+                        SectionLabel("Redirect chain")
+                        ForEach(Array(diagnosis.hops.enumerated()), id: \.offset) { _, hop in
+                            HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.tight) {
+                                Text("\(hop.statusCode)")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundColor(.secondary)
+                                    .frame(width: 34, alignment: .trailing)
+                                Text(hop.url)
+                                    .font(.caption2.monospaced())
+                                    .textSelection(.enabled)
+                            }
+                        }
+                    }
+                    ForEach(diagnosis.findings) { finding in
+                        HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.tight) {
+                            Image(systemName: "info.circle")
+                                .font(.caption2)
+                                .foregroundColor(AppPalette.muted)
+                            Text(finding.text)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    HStack(spacing: DesignToken.Spacing.compact) {
+                        AppButton(
+                            "Open sign-in page", systemImage: "safari", tone: .primary,
+                            isEnabled: diagnosis.canOpenPortal
+                        ) {
+                            if let portalURL = diagnosis.portalURL,
+                                let url = URL(string: portalURL)
+                            {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                        AppButton("Copy", tone: .secondary) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(diagnosis.exportText, forType: .string)
+                        }
+                        Spacer()
+                    }
+                }
+            }
         }
     }
 

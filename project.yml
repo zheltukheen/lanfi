@@ -49,6 +49,8 @@ targets:
       # The MCP server ships inside the app binary as well, so agents can point
       # `claude mcp add` at LanFi.app/Contents/MacOS/LanFi --mcp directly.
       - CLI/MCPProtocol.swift
+      - CLI/MCPArgumentValidator.swift
+      - CLI/MCPProbeGate.swift
       - CLI/MCPServer.swift
       - CLI/MCPToolkit.swift
       - CLI/MCPToolkit+Arguments.swift
@@ -73,8 +75,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ru.zheltukheen.LanFi
-        MARKETING_VERSION: "5.16.0"
-        CURRENT_PROJECT_VERSION: "132"
+        MARKETING_VERSION: "5.17.0"
+        CURRENT_PROJECT_VERSION: "133"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: Info.plist
     info:

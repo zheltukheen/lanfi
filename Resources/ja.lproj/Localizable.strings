@@ -3902,3 +3902,503 @@
 "Newest saved scan" = "最新の保存済みスキャン";
 
 "Monitor mode" = "モニターモード";
+
+"A captive portal is intercepting traffic. Sign-in page: %@" = "キャプティブポータルが通信を傍受しています。サインインページ: %@";
+
+"A system proxy is set (%@). A captive portal page may not load through a proxy; turn it off for this network and retry." = "システムプロキシが設定されています（%@）。キャプティブポータルのページはプロキシ経由で読み込めない場合があります。このネットワークでプロキシをオフにして再試行してください。";
+
+"Check again" = "再確認";
+
+"Checking the sign-in page…" = "サインインページを確認しています…";
+
+"Open sign-in page" = "サインインページを開く";
+
+"Page title: %@" = "ページタイトル: %@";
+
+"Raw DNS answers, but the macOS system resolver does not. Apps on this Mac may fail to resolve names." = "生の DNS は応答しますが、macOS のシステムリゾルバは応答しません。この Mac のアプリで名前解決に失敗する可能性があります。";
+
+"Redirect chain" = "リダイレクトの連鎖";
+
+"The check endpoint answered HTTP %lld without its Success marker. No sign-in page was found." = "チェックエンドポイントが Success マーカーなしで HTTP %lld を返しました。サインインページは見つかりませんでした。";
+
+"The macOS system resolver did not answer in time." = "macOS のシステムリゾルバが時間内に応答しませんでした。";
+
+"The macOS system resolver returned no address." = "macOS のシステムリゾルバはアドレスを返しませんでした。";
+
+"The macOS system resolver row uses getaddrinfo, the same path apps use. It can fail while raw DNS answers." = "「macOS システムリゾルバ」の行はアプリと同じ経路である getaddrinfo を使います。生の DNS が応答しても失敗することがあります。";
+
+"The page contains a sign-in form." = "ページにはサインインフォームが含まれています。";
+
+"The sign-in page is at %@, a private or local address. That is usually the router or the access point itself." = "サインインページは %@ にあり、プライベートまたはローカルのアドレスです。通常はルーターまたはアクセスポイント自体です。";
+
+"The sign-in page is at %@, a public host. It must be reachable before you can sign in; a proxy or DNS filter can block it." = "サインインページは %@ というパブリックなホストにあります。サインインする前に到達できる必要があり、プロキシや DNS フィルターがブロックする場合があります。";
+
+"The sign-in page uses HTTPS. Check that the page is served by this network before you enter a password." = "サインインページは HTTPS を使用しています。パスワードを入力する前に、このネットワークが提供するページであることを確認してください。";
+
+"The system resolver path can only be checked for A and AAAA lookups." = "システムリゾルバの経路は A および AAAA の問い合わせでのみ確認できます。";
+
+"captive.apple.com did not answer. The internet may be offline, so no portal can be checked." = "captive.apple.com が応答しませんでした。インターネットがオフラインの可能性があるため、ポータルを確認できません。";
+
+"captive.apple.com returned its Success marker, so no portal is intercepting traffic." = "captive.apple.com が Success マーカーを返したため、ポータルは通信を傍受していません。";
+
+"macOS reported no DNS server. The sign-in page name may not resolve until DNS is configured." = "macOS は DNS サーバーを報告しませんでした。DNS が設定されるまで、サインインページの名前を解決できない場合があります。";
+
+"macOS system resolver" = "macOS システムリゾルバ";
+
+"%lld RNR entries advertise 6 GHz radios that this scan did not hear. An advertisement is not coverage; move closer or scan from 6 GHz-capable hardware to confirm." = "%lld 件の RNR エントリが、このスキャンで受信しなかった 6 GHz 無線を告知しています。告知はカバレッジではありません。近づくか、6 GHz 対応ハードウェアでスキャンして確認してください。";
+
+"%lld multi-link link IDs are advertised with two BSSIDs. One beacon may be stale, or two devices share one AP MLD address." = "%lld 件のマルチリンク リンク ID が 2 つの BSSID で告知されています。ビーコンの一部が古いか、2 台のデバイスが同じ AP MLD アドレスを共有しています。";
+
+"A system proxy is set (%@). These probes followed the system network settings." = "システムプロキシが設定されています（%@）。これらのプローブはシステムのネットワーク設定に従いました。";
+
+"Advertised by %lld multi-link APs: %lld links, %lld seen in this scan. macOS does not report which link this Mac uses." = "%lld 台のマルチリンク AP が告知: %lld リンク中、このスキャンで %lld を確認。macOS はこの Mac が使うリンクを報告しません。";
+
+"All %lld probe hosts validated with the system roots alone. Interception on other hosts or in other apps is not ruled out." = "プローブした %lld 台のホストはすべてシステムルートのみで検証されました。他のホストや他のアプリでの傍受は否定できません。";
+
+"Checks three public hosts from this Mac. A locally trusted CA in the path is real, but it can be a company, a debugging proxy or an attacker; this does not show that other apps are inspected." = "この Mac から 3 つの公開ホストを確認します。経路上のローカル信頼 CA は事実ですが、企業、デバッグプロキシ、攻撃者のいずれでもあり得ます。他のアプリが検査されていることを示すものではありません。";
+
+"HTTPS from LanFi to %lld of %lld probe hosts was re-signed by a CA that is trusted only through local settings. This describes this app's path, not proof that other apps are inspected." = "LanFi から %lld/%lld 台のプローブ先への HTTPS が、ローカル設定のみで信頼された CA により再署名されました。これはこのアプリの経路の説明であり、他のアプリの証拠ではありません。";
+
+"Locally trusted CA" = "ローカル信頼 CA";
+
+"Locally trusted CA in path" = "経路上にローカル信頼 CA";
+
+"No Wi-Fi 7, 6 GHz neighbour report or multi-link element is present in this scan." = "このスキャンには Wi-Fi 7、6 GHz 近隣レポート、マルチリンク要素がありません。";
+
+"No local CA seen" = "ローカル CA は見つかりません";
+
+"No probe host completed a TLS handshake, so interception cannot be judged." = "TLS ハンドシェイクを完了したプローブ先がないため、傍受を判断できません。";
+
+"Not measured" = "未測定";
+
+"Not trusted" = "信頼されていない";
+
+"Read from beacon elements only. Advertised capability is not a measurement of this Mac's link." = "ビーコン要素からのみ読み取り。告知された能力は、この Mac のリンクの測定値ではありません。";
+
+"Root CA: %@" = "ルート CA: %@";
+
+"System roots only" = "システムルートのみ";
+
+"TLS interception" = "TLS 傍受";
+
+"The TLS handshake did not finish in time." = "TLS ハンドシェイクが時間内に完了しませんでした。";
+
+"The probe host could not be built." = "プローブ先を構築できませんでした。";
+
+"The server did not present a certificate chain." = "サーバーが証明書チェーンを提示しませんでした。";
+
+"The system root list could not be read." = "システムルート一覧を読み取れませんでした。";
+
+"Visible 6 GHz radios: %lld. CoreWLAN sees 6 GHz only when this Mac has a 6 GHz-capable radio and the region allows it." = "確認できた 6 GHz 無線: %lld。この Mac が 6 GHz 対応無線を持ち、地域が許可する場合にのみ CoreWLAN は 6 GHz を認識します。";
+
+"Wi-Fi 7 radios" = "Wi-Fi 7 無線";
+
+"Wi-Fi 7 readiness" = "Wi-Fi 7 対応状況";
+
+"%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault." = "%@ にグローバル IPv6 プレフィックスが %lld 個あり、デフォルトルートは 1 本です。マルチホームネットワークでは曖昧になることがありますが、障害の証拠ではありません。";
+
+"%lld seconds supplied" = "%lld 秒が指定されています";
+
+"A link-local IPv6 DNS server is configured (%@). This often comes from Router Advertisements, but the source is not proven." = "リンクローカル IPv6 DNS サーバーが設定されています（%@）。これは Router Advertisement 由来のことが多いですが、送信元は証明されていません。";
+
+"All global IPv6 addresses on %@ are marked deprecated. This can be normal during prefix renumbering; new connections may avoid them." = "%@ のグローバル IPv6 アドレスはすべて非推奨としてマークされています。プレフィックスの再採番中は正常な場合があります。新しい接続はそれらを避けることがあります。";
+
+"Checks stored addresses, flags and routes. It does not measure reachability or prove which address a connection uses." = "保存されたアドレス、フラグ、ルートを確認します。到達性は測定せず、接続がどのアドレスを使うかも証明しません。";
+
+"DHCP & IPv6" = "DHCP と IPv6";
+
+"DHCP DNS matches the active resolver for %@." = "%@ の DHCP DNS は有効なリゾルバーと一致しています。";
+
+"DHCP lease and DNS" = "DHCP リースと DNS";
+
+"DHCP offers DNS %@ on %@, but the active service resolver uses %@. A manual override, VPN, IPv6 DNS or another primary service can explain this." = "DHCP は %@ で DNS %@ を提供していますが、有効なサービスのリゾルバーは %@ を使用しています。手動上書き、VPN、IPv6 DNS、別のプライマリサービスが原因の可能性があります。";
+
+"DHCPv4 leases" = "DHCPv4 リース";
+
+"Default resolver" = "デフォルトリゾルバー";
+
+"Default routes: %@" = "デフォルトルート: %@";
+
+"Global addresses" = "グローバルアドレス";
+
+"IPv6 DNS servers" = "IPv6 DNS サーバー";
+
+"IPv6 address modes on %@: %lld SLAAC, %lld DHCPv6, %lld temporary." = "%@ の IPv6 アドレスモード: SLAAC %lld、DHCPv6 %lld、一時 %lld。";
+
+"IPv6 default routes" = "IPv6 デフォルトルート";
+
+"IPv6 default routes exist on %@, not on %@. A VPN or another interface may carry IPv6; this is not called a fault." = "IPv6 デフォルトルートは %@ に存在し、%@ にはありません。VPN や別のインターフェースが IPv6 を運んでいる可能性があり、障害とはみなしません。";
+
+"IPv6 reality check" = "IPv6 実態チェック";
+
+"Lease: %@" = "リース: %@";
+
+"Manual DNS" = "手動 DNS";
+
+"Manual DNS servers are set on %@ (%@). The DHCP offer (%@) is not used while the manual override is active." = "%@ に手動 DNS サーバーが設定されています（%@）。手動上書きが有効な間、DHCP の提供値（%@）は使われません。";
+
+"No IPv6 configuration inconsistency was found. This does not prove IPv6 reachability." = "IPv6 設定の不整合は見つかりませんでした。これは IPv6 の到達性を証明しません。";
+
+"No active DHCPv4 lease was found. A service may use a static address or only IPv6; static DNS is not a DHCP failure." = "有効な DHCPv4 リースは見つかりませんでした。サービスが静的アドレスや IPv6 のみを使用している可能性があります。静的 DNS は DHCP の障害ではありません。";
+
+"No global IPv6 address is configured on this Mac. IPv4-only networks are normal." = "この Mac にはグローバル IPv6 アドレスが設定されていません。IPv4 のみのネットワークは正常です。";
+
+"Offered DNS: %@" = "提供された DNS: %@";
+
+"Read-only · SystemConfiguration" = "読み取り専用 · SystemConfiguration";
+
+"Service resolver: %@" = "サービスのリゾルバー: %@";
+
+"Split DNS on %@ uses extra resolvers for %@: %@." = "%@ のスプリット DNS は %@ に追加のリゾルバーを使用します: %@。";
+
+"The DHCPv4 lease on %@ expires in %lld seconds. Renewal is usually automatic; a failed renewal can drop the connection." = "%@ の DHCPv4 リースは %lld 秒後に期限切れになります。更新は通常自動です。更新に失敗すると接続が切れることがあります。";
+
+"The IPv6 route table could not be read, so default routes were not checked." = "IPv6 ルーティングテーブルを読み取れなかったため、デフォルトルートは確認されていません。";
+
+"The default resolver includes IPv6 servers (%@). These can come from Router Advertisements or DHCPv6, not from the DHCPv4 lease." = "デフォルトリゾルバーには IPv6 サーバー（%@）が含まれています。これらは Router Advertisement や DHCPv6 由来の可能性があり、DHCPv4 リース由来ではありません。";
+
+"The default resolver is the global DNS list, not the answer for every query. VPN, IPv6 DNS and per-service settings can change it." = "デフォルトリゾルバーはグローバル DNS リストであり、すべてのクエリへの回答ではありません。VPN、IPv6 DNS、サービスごとの設定で変わることがあります。";
+
+"This Mac has a global IPv6 address on %@, but no IPv6 default route. IPv6-only sites and apps may fail; local IPv6 can still work." = "この Mac は %@ にグローバル IPv6 アドレスを持っていますが、IPv6 デフォルトルートがありません。IPv6 専用のサイトやアプリは失敗することがあります。ローカル IPv6 は引き続き動作する可能性があります。";
+
+"expires %@" = "期限 %@";
+
+"infinite" = "無期限";
+
+"macOS did not report IPv6 interface state, so this check could not run." = "macOS が IPv6 インターフェースの状態を報告しなかったため、このチェックは実行できませんでした。";
+
+"macOS reports an IPv6 router on %@ (%@), but the route table has no default route for it. Configuration and routing disagree; the cause is not established." = "macOS は %@ で IPv6 ルーター（%@）を報告していますが、ルーティングテーブルにはそのデフォルトルートがありません。設定とルーティングが一致しません。原因は特定されていません。";
+
+"netstat -rn -f inet6 + SystemConfiguration" = "netstat -rn -f inet6 + SystemConfiguration";
+
+"no extra servers listed" = "追加サーバーの記載なし";
+
+"none" = "なし";
+
+"none offered" = "提供なし";
+
+"not reported" = "報告なし";
+
+"not set" = "未設定";
+
+"not supplied" = "未指定";
+
+"A Bonjour browse succeeded, so local network traffic is not blocked right now. macOS does not expose the Local Network switch to apps; this is a probe result, not the setting." = "Bonjour ブラウズが成功したため、ローカルネットワークの通信は現在ブロックされていません。macOS はローカルネットワークのスイッチをアプリに公開しません。これは設定値ではなくプローブ結果です。";
+
+"A network name is readable." = "ネットワーク名を読み取れます。";
+
+"All three permission checks passed." = "3 つの権限チェックはすべて合格しました。";
+
+"At least one permission check needs attention." = "少なくとも 1 つの権限チェックに対応が必要です。";
+
+"Checked at %@" = "確認時刻 %@";
+
+"CoreWLAN could not be queried (%@). This does not prove a permission problem." = "CoreWLAN を照会できませんでした（%@）。これは権限の問題を証明しません。";
+
+"CoreWLAN reported no Wi-Fi interface. This Mac may have no Wi-Fi hardware, or the API returned nothing; this is not a permission verdict." = "CoreWLAN は Wi-Fi インターフェースを報告しませんでした。この Mac に Wi-Fi ハードウェアがないか、API が何も返さなかった可能性があります。これは権限の判定ではありません。";
+
+"CoreWLAN reports Wi-Fi interface %@. %@ %@" = "CoreWLAN は Wi-Fi インターフェース %@ を報告しています。%@ %@";
+
+"Local Network" = "ローカルネットワーク";
+
+"Location Services" = "位置情報サービス";
+
+"Location access is denied or restricted. Wi-Fi names stay hidden until you allow LanFi in System Settings → Privacy & Security → Location Services." = "位置情報へのアクセスが拒否または制限されています。システム設定 → プライバシーとセキュリティ → 位置情報サービスで LanFi を許可するまで、Wi-Fi 名は表示されません。";
+
+"Location access is granted. macOS can show Wi-Fi names and channels to LanFi." = "位置情報へのアクセスが許可されています。macOS は LanFi に Wi-Fi 名とチャネルを表示できます。";
+
+"Needs attention" = "対応が必要";
+
+"No network name is readable; this can be normal when not connected." = "ネットワーク名を読み取れません。未接続時は正常な場合があります。";
+
+"Open Local Network Settings" = "ローカルネットワーク設定を開く";
+
+"Open Location Settings" = "位置情報設定を開く";
+
+"Permission doctor" = "権限診断";
+
+"Power state was not reported." = "電源状態は報告されていません。";
+
+"Request Local Network" = "ローカルネットワークへのアクセスを要求";
+
+"Some permission checks could not be determined." = "一部の権限チェックは判定できませんでした。";
+
+"The Bonjour browse did not finish in time, so Local Network access is unknown. This does not prove that access is off." = "Bonjour ブラウズが時間内に完了しなかったため、ローカルネットワークへのアクセスは不明です。アクセスがオフであることを証明するものではありません。";
+
+"These checks do not change any permission. Use System Settings to change access." = "これらのチェックは権限を変更しません。アクセスを変更するにはシステム設定を使用してください。";
+
+"Three independent checks: Location Services, Local Network and the Wi-Fi API. macOS does not expose the Local Network switch to apps, so that check reports a probe result, not an on/off setting." = "3 つの独立したチェック: 位置情報サービス、ローカルネットワーク、Wi-Fi API。macOS はローカルネットワークのスイッチをアプリに公開しないため、このチェックはオン/オフ設定ではなくプローブ結果を報告します。";
+
+"Wi-Fi API" = "Wi-Fi API";
+
+"Wi-Fi is off." = "Wi-Fi はオフです。";
+
+"Wi-Fi is on." = "Wi-Fi はオンです。";
+
+"macOS has not been asked for Location access yet. Press Allow Access to show the system prompt." = "macOS に位置情報へのアクセスをまだ確認していません。「アクセスを許可」を押してシステムの確認を表示してください。";
+
+"macOS refused the Bonjour browse with a policy error. Local Network access is likely off for LanFi. Enable it in System Settings → Privacy & Security → Local Network, then check again." = "macOS はポリシーエラーで Bonjour ブラウズを拒否しました。LanFi のローカルネットワークへのアクセスはオフの可能性があります。システム設定 → プライバシーとセキュリティ → ローカルネットワークで有効にし、再度確認してください。";
+
+"no interface named %@" = "名前が %@ のインターフェースがありません";
+
+"/sbin/ping -D" = "/sbin/ping -D";
+
+"A %lld-byte probe got no reply and no fragmentation-needed message. This can be a path MTU black hole or ICMP filtering; the test cannot tell which." = "%lld バイトのプローブに応答もフラグメンテーション要求メッセージもありませんでした。パス MTU のブラックホールか ICMP フィルタリングの可能性があり、このテストでは区別できません。";
+
+"A router on the path reported a needed MTU of %lld bytes for %lld-byte probes." = "経路上のルーターが %lld バイトのプローブに対して必要な MTU を %lld バイトと報告しました。";
+
+"A router on the path reported a needed MTU of %lld bytes." = "経路上のルーターが必要な MTU を %lld バイトと報告しました。";
+
+"Automatic proxy discovery (WPAD) is enabled. macOS does not expose the discovered script in the system proxy dictionary, so this audit cannot check it." = "自動プロキシ検出（WPAD）が有効です。macOS は検出したスクリプトをシステムのプロキシ辞書に公開しないため、この監査では確認できません。";
+
+"Domain-scoped proxy entries exist for %@; they apply only to those domains." = "%@ にドメイン限定のプロキシエントリがあります。それらはそのドメインにのみ適用されます。";
+
+"Enabled proxy entries" = "有効なプロキシエントリ";
+
+"Exceptions" = "例外";
+
+"Fallback is disabled (FallbackAllowed = 0): a proxy failure leaves no direct path for apps that honour this setting." = "フォールバックが無効です（FallbackAllowed = 0）。プロキシが失敗すると、この設定に従うアプリには直接経路が残りません。";
+
+"Global proxy summary: %@" = "グローバルプロキシ概要: %@";
+
+"Interface-scoped proxy entries exist for %@; the global dictionary alone does not describe them." = "%@ にインターフェース限定のプロキシエントリがあります。グローバル辞書だけでは説明できません。";
+
+"Largest unfragmented probe that completed: %lld bytes. %lld-byte probes did not complete, so the path MTU is between %lld and %lld bytes." = "断片化なしで完了した最大のプローブ: %lld バイト。%lld バイトのプローブは完了しなかったため、パス MTU は %lld から %lld バイトの間です。";
+
+"Local MTU" = "ローカル MTU";
+
+"No MTU probe could be sent for this target. The path MTU was not tested." = "このターゲットに MTU プローブを送信できませんでした。パス MTU はテストされていません。";
+
+"No unfragmented probe received a reply. The host or path may drop ICMP, so the path MTU is unknown." = "断片化なしのプローブに応答がありませんでした。ホストまたは経路が ICMP を破棄している可能性があり、パス MTU は不明です。";
+
+"PAC" = "PAC";
+
+"PAC enabled" = "PAC 有効";
+
+"PAC inline script" = "PAC インラインスクリプト";
+
+"PAC is enabled and points at %@." = "PAC が有効で %@ を指しています。";
+
+"PAC is enabled but no PAC URL or inline script is present." = "PAC は有効ですが、PAC URL もインラインスクリプトもありません。";
+
+"PAC is enabled with inline JavaScript and no URL. The inline script was not executed; this audit cannot tell which proxy it selects." = "PAC は URL なしでインライン JavaScript 付きで有効です。インラインスクリプトは実行されていないため、どのプロキシを選ぶかは判定できません。";
+
+"Packets of %lld bytes completed the round trip without fragmentation. The path MTU is at least %lld bytes." = "%lld バイトのパケットが断片化なしで往復しました。パス MTU は少なくとも %lld バイトです。";
+
+"Path MTU (IPv4)" = "パス MTU（IPv4）";
+
+"Probes left through %@ (local MTU %lld, a tunnel interface). The result describes the usable size inside the tunnel, not the underlying link MTU." = "プローブは %@（ローカル MTU %lld、トンネルインターフェース）から送信されました。結果はトンネル内で使えるサイズであり、基盤リンクの MTU ではありません。";
+
+"Probes: %@" = "プローブ: %@";
+
+"Proxy & MTU" = "プロキシと MTU";
+
+"Resolved IPv4" = "解決された IPv4";
+
+"Sends a few DF pings to one host to find the largest packet size that completes. No administrator rights and no settings changes." = "1 つのホストに少数の DF ping を送り、完了する最大のパケットサイズを調べます。管理者権限も設定変更も不要です。";
+
+"System proxy and PAC" = "システムプロキシと PAC";
+
+"TCP is not checked. MSS is negotiated from each end's own interface MTU and does not prove the path MTU." = "TCP は確認しません。MSS は各端のインターフェース MTU からネゴシエートされ、パス MTU を証明しません。";
+
+"Target host" = "ターゲットホスト";
+
+"Test path MTU" = "パス MTU をテスト";
+
+"The MTU probe could not run. No conclusion about the network can be drawn." = "MTU プローブを実行できませんでした。ネットワークについて結論は出せません。";
+
+"The PAC URL could not be fetched (%@). No conclusion about its content can be drawn." = "PAC URL を取得できませんでした（%@）。その内容について結論は出せません。";
+
+"The PAC URL response had no HTTP status. Its content was not judged." = "PAC URL の応答に HTTP ステータスがありませんでした。内容は評価していません。";
+
+"The PAC URL returned HTTP %lld. Apps that rely on this PAC may not get proxy settings." = "PAC URL は HTTP %lld を返しました。この PAC に依存するアプリはプロキシ設定を取得できない可能性があります。";
+
+"The PAC URL returned HTTP 200 (%lld bytes) and the text contains FindProxyForURL. The script was not executed, so which proxy it selects is not known." = "PAC URL は HTTP 200（%lld バイト）を返し、テキストに FindProxyForURL が含まれています。スクリプトは実行されていないため、どのプロキシを選ぶかは不明です。";
+
+"The PAC URL returned HTTP 200 (%lld bytes), but the text does not contain FindProxyForURL. The script was not executed; this does not prove it is invalid." = "PAC URL は HTTP 200（%lld バイト）を返しましたが、テキストに FindProxyForURL は含まれていません。スクリプトは実行されておらず、無効だとは証明できません。";
+
+"The PAC URL returned HTTP 200; only the first %lld bytes were read and they do not contain FindProxyForURL. The script was not executed." = "PAC URL は HTTP 200 を返しました。最初の %lld バイトのみ読み取り、FindProxyForURL は含まれていません。スクリプトは実行されていません。";
+
+"The PAC URL was not fetched, so its content is unknown." = "PAC URL は取得されていないため、内容は不明です。";
+
+"The global system proxy dictionary has no HTTP, HTTPS, SOCKS, PAC or auto-discovery proxy enabled. Apps can still use their own proxy settings." = "グローバルなシステムプロキシ辞書には、HTTP、HTTPS、SOCKS、PAC、自動検出のいずれのプロキシも有効になっていません。アプリは独自のプロキシ設定を使用できます。";
+
+"The proxy dictionary includes %lld per-app entries. Their identifiers are private to the system; this audit counts them but does not interpret them." = "プロキシ辞書にはアプリごとのエントリが %lld 件含まれています。識別子はシステム内部のもので、この監査は数えるだけで解釈しません。";
+
+"The system proxy dictionary enables HTTP proxy %@." = "システムプロキシ辞書は HTTP プロキシ %@ を有効にしています。";
+
+"The system proxy dictionary enables HTTPS proxy %@." = "システムプロキシ辞書は HTTPS プロキシ %@ を有効にしています。";
+
+"The system proxy dictionary enables SOCKS proxy %@." = "システムプロキシ辞書は SOCKS プロキシ %@ を有効にしています。";
+
+"The system refused to send a %lld-byte probe (Message too long). That is a local or cached limit, not a path measurement." = "システムが %lld バイトのプローブ送信を拒否しました（Message too long）。これはローカルまたはキャッシュされた制限であり、経路の測定ではありません。";
+
+"The target name did not resolve to an IPv4 address. The path MTU was not tested." = "ターゲット名が IPv4 アドレスに解決されませんでした。パス MTU はテストされていません。";
+
+"This describes the system proxy configuration, not what each app uses. The PAC script was not executed; an app can override proxies in its own settings." = "これはシステムのプロキシ設定を説明するもので、各アプリが実際に使うものではありません。PAC スクリプトは実行されておらず、アプリは独自の設定でプロキシを上書きできます。";
+
+"could not run /sbin/ping" = "/sbin/ping を実行できませんでした";
+
+"fragmentation needed" = "フラグメンテーションが必要";
+
+"listed domains" = "記載されたドメイン";
+
+"message too long" = "メッセージが長すぎる";
+
+"no proxy enabled" = "プロキシは無効";
+
+"no reply" = "応答なし";
+
+"reply" = "応答";
+
+"the response was not HTTP" = "応答が HTTP ではありませんでした";
+
+"tool failure" = "ツールの失敗";
+
+"A NAT-PMP gateway responded and reported external IPv4 %@." = "NAT-PMP ゲートウェイが応答し、外部 IPv4 %@ を報告しました。";
+
+"A NAT-PMP gateway responded with result code %lld." = "NAT-PMP ゲートウェイが結果コード %lld で応答しました。";
+
+"A PCP server responded with result code %lld; no mapping was created." = "PCP サーバーが結果コード %lld で応答しました。マッピングは作成されていません。";
+
+"A PCP server responded; no mapping was created." = "PCP サーバーが応答しました。マッピングは作成されていません。";
+
+"A UPnP Internet Gateway Device responded on this LAN: %@ (%@)." = "この LAN で UPnP インターネットゲートウェイデバイスが応答しました: %@（%@）。";
+
+"Check router services" = "ルーターサービスを確認";
+
+"NAT-PMP external IPv4" = "NAT-PMP 外部 IPv4";
+
+"No NAT-PMP response was observed from %@. It may be disabled, blocked or not supported." = "%@ から NAT-PMP の応答は観測されませんでした。無効、ブロック済み、または未対応の可能性があります。";
+
+"No PCP response was observed from %@. It may be disabled, blocked or not supported." = "%@ から PCP の応答は観測されませんでした。無効、ブロック済み、または未対応の可能性があります。";
+
+"No UPnP IGD response was observed on %@. UPnP may be disabled, blocked by a firewall or Wi-Fi isolation, or not supported; this is not proof that UPnP is off." = "%@ で UPnP IGD の応答は観測されませんでした。UPnP が無効、ファイアウォールや Wi-Fi アイソレーションでブロック、または未対応の可能性があります。UPnP がオフだとは証明できません。";
+
+"No router probe has run yet. The check is read-only and uses the LAN interfaces of this Mac." = "ルーターのプローブはまだ実行されていません。このチェックは読み取り専用で、この Mac の LAN インターフェースを使用します。";
+
+"Port mapping enumeration failed (UPnP error %lld). The mapping count is unknown." = "ポートマッピングの列挙に失敗しました（UPnP エラー %lld）。マッピング数は不明です。";
+
+"Port mapping enumeration requires authorization (UPnP error %lld). This does not mean there are no mappings." = "ポートマッピングの列挙には認証が必要です（UPnP エラー %lld）。マッピングがないという意味ではありません。";
+
+"Port mapping enumeration returned no entries and no error. The mapping count is unknown." = "ポートマッピングの列挙はエントリもエラーも返しませんでした。マッピング数は不明です。";
+
+"Router services" = "ルーターサービス";
+
+"Sends a UPnP M-SEARCH, a NAT-PMP request and a PCP ANNOUNCE on the LAN. Read-only: no port mapping is created or removed." = "LAN で UPnP M-SEARCH、NAT-PMP リクエスト、PCP ANNOUNCE を送信します。読み取り専用で、ポートマッピングの作成や削除は行いません。";
+
+"The router reports its WAN address as %@." = "ルーターは WAN アドレスを %@ と報告しています。";
+
+"The router returned %lld port mapping entries to this read-only query." = "ルーターはこの読み取り専用クエリに %lld 件のポートマッピングエントリを返しました。";
+
+"The router returned at least %lld port mapping entries to this read-only query; the list may be incomplete." = "ルーターはこの読み取り専用クエリに少なくとも %lld 件のポートマッピングエントリを返しました。リストは不完全な可能性があります。";
+
+"These probes are LAN-side and read-only. They do not prove that the router admin page or UPnP is exposed to the internet, and no port mapping was created or removed." = "これらのプローブは LAN 側から行う読み取り専用のものです。ルーターの管理画面や UPnP がインターネットに公開されているとは証明できず、ポートマッピングの作成や削除も行いません。";
+
+"UPnP IGD" = "UPnP IGD";
+
+"the available LAN interfaces" = "利用可能な LAN インターフェース";
+
+"the gateway" = "ゲートウェイ";
+"unknown interface" = "不明なインターフェース";
+"Bonjour discovery is active: it sends multicast queries visible on the local network. Names and TXT records are self-reported and unauthenticated; discovery does not prove reachability, and this list can include services advertised by this Mac itself." = "Bonjour 検出はアクティブです。ローカルネットワーク上に表示されるマルチキャストクエリを送信します。名前と TXT レコードは各デバイスによる自己申告で認証されません。検出は到達可能性や安全性を証明せず、このリストにはこの Mac 自身が通知するサービスも含まれます。";
+"macOS denied local network access for Bonjour browsing (PolicyDenied). Allow LanFi in System Settings → Privacy & Security → Local Network, then check again." = "macOS が Bonjour ブラウズのローカルネットワークアクセスを拒否しました（PolicyDenied）。システム設定 → プライバシーとセキュリティ → ローカルネットワークで LanFi を許可し、再度確認してください。";
+"Bonjour browsing could not start (%@). No conclusion about local services can be drawn." = "Bonjour ブラウズを開始できませんでした（%@）。ローカルサービスについて結論は出せません。";
+"No Bonjour services were observed during the browse window. Devices may be asleep, isolated, or not advertise these types; this is not a clean-network verdict." = "ブラウズ中に Bonjour サービスは観測されませんでした。デバイスがスリープ中、隔離されている、またはこれらのタイプを通知していない可能性があります。ネットワークが安全である証拠ではありません。";
+"Observed %lld service instances across %lld types." = "%lld 個のサービスインスタンスを %lld タイプで観測しました。";
+"Remote access service advertised: %@. Discovery does not imply reachability or weak configuration." = "リモートアクセスサービスが通知されています：%@。検出は到達可能性や脆弱な設定を証明しません。";
+"File sharing service advertised: %@." = "ファイル共有サービスが通知されています：%@。";
+"Printer service advertised: %@." = "印刷サービスが通知されています：%@。";
+"Media service advertised: %@." = "メディアサービスが通知されています：%@。";
+"Web interface advertised: %@. The type does not prove whether the page uses HTTPS or needs a login." = "Web インターフェースが通知されています：%@。このタイプはページが HTTPS を使うかログインを求めるかを証明しません。";
+"and %lld more" = "ほか %lld 件";
+"Bonjour services" = "Bonjour サービス";
+"Check Bonjour services" = "Bonjour サービスを確認";
+"Sends active multicast queries for a short list of service types declared in Info.plist. No connections are made." = "Info.plist で宣言された少数のサービスタイプに対してアクティブなマルチキャストクエリを送信します。接続は行いません。";
+"Types" = "タイプ";
+"Interfaces: %@" = "インターフェース：%@";
+"TXT: %@" = "TXT：%@";
+"No Bonjour check has run yet. macOS can ask for Local Network access on the first check." = "Bonjour チェックはまだ実行されていません。初回チェック時に macOS がローカルネットワークへのアクセスを求める場合があります。";
+"IPv4, IPv6, UDP, ICMPv6 and interface counters are host-wide aggregates since boot. They are not per-connection or per-app. On macOS errors are ill-defined, checksum offload can hide corruption, and interface counters come from the driver. Counter decreases are treated as a reset." = "IPv4、IPv6、UDP、ICMPv6、インターフェースの各カウンタは起動以来のホスト全体の集計です。接続単位やアプリ単位ではありません。macOS ではエラーの定義があいまいで、チェックサムオフロードが破損を隠す場合があり、インターフェースのカウンタはドライバーが返します。カウンタの減少はリセットとして扱います。";
+"TCP counters were not measured: macOS returns an all-zero TCP statistics block to processes without root. A zero TCP block does not mean the stack is healthy." = "TCP カウンタは測定していません。macOS は root でないプロセスに値がすべてゼロの TCP 統計ブロックを返します。TCP がゼロでもスタックが正常とは言えません。";
+"Counters could not be read. No conclusion about the network stack can be drawn." = "カウンタを読み取れませんでした。ネットワークスタックについて結論は出せません。";
+"Over %@ s: %lld IPv4 packets in, %lld IPv4 packets out, %lld IPv6 packets in, %lld UDP datagrams in, %lld UDP datagrams out." = "%@ 秒間：IPv4 受信 %lld パケット、IPv4 送信 %lld パケット、IPv6 受信 %lld パケット、UDP 受信 %lld データグラム、UDP 送信 %lld データグラム。";
+"Some counters decreased during the window and were treated as reset; their deltas are excluded." = "測定中に減少したカウンタはリセットとして扱い、差分から除外しました。";
+"Host-wide IPv4 bad header checksums increased by %lld. This can point to corruption or a malformed sender; checksum offload can also affect this counter." = "ホスト全体の IPv4 ヘッダーチェックサムエラーが %lld 増加しました。破損や不正な送信元の可能性があります。チェックサムオフロードもこのカウンタに影響します。";
+"Host-wide IPv4 output packets dropped for lack of buffers increased by %lld." = "ホスト全体のバッファ不足による IPv4 送信パケット破棄が %lld 増加しました。";
+"Host-wide IPv4 output packets discarded because of no route increased by %lld." = "ホスト全体のルートなしによる IPv4 送信パケット破棄が %lld 増加しました。";
+"Host-wide IPv6 bad header checksums increased by %lld." = "ホスト全体の IPv6 ヘッダーチェックサムエラーが %lld 増加しました。";
+"Host-wide UDP datagrams with bad checksum increased by %lld." = "ホスト全体の UDP チェックサムエラーのデータグラムが %lld 増加しました。";
+"Host-wide UDP datagrams dropped because no socket was listening increased by %lld. This often means an app is not listening." = "ホスト全体の待ち受けソケットなしで破棄された UDP データグラムが %lld 増加しました。アプリが待ち受けていないことがよくあります。";
+"Host-wide UDP datagrams dropped because socket buffers were full increased by %lld." = "ホスト全体のソケットバッファ満杯で破棄された UDP データグラムが %lld 増加しました。";
+"Host-wide ICMPv6 messages with bad checksum increased by %lld." = "ホスト全体の ICMPv6 チェックサムエラーのメッセージが %lld 増加しました。";
+"ICMPv6 rate limiting suppressed %lld error message(s); this is informational, not a fault." = "ICMPv6 のレート制限によりエラーメッセージが %lld 件抑制されました。これは情報であり、障害ではありません。";
+"Interface %@ during the window: +%lld input errors, +%lld output errors, +%lld collisions, +%lld drops." = "測定中のインターフェース %@：受信エラー +%lld、送信エラー +%lld、衝突 +%lld、破棄 +%lld。";
+"The kernel denied %lld network memory requests during the window; mbufs currently in use: %@." = "測定中にカーネルがネットワークメモリ要求を %lld 回拒否しました。現在使用中の mbuf：%@。";
+"No new host-wide IPv4, IPv6, UDP, ICMPv6, interface or network-memory error counters were observed during the window." = "測定中にホスト全体の IPv4、IPv6、UDP、ICMPv6、インターフェース、ネットワークメモリの新しいエラーカウンタは観測されませんでした。";
+"Copy report" = "レポートをコピー";
+"Checked %@" = "確認時刻 %@";
+"TCP/IP stack" = "TCP/IP スタック";
+"Sample 5 s" = "5 秒間サンプル";
+"Reads unprivileged netstat counters twice, 5 seconds apart. TCP counters are not measured: macOS zeroes them without root." = "非特権の netstat カウンタを 5 秒間隔で 2 回読み取ります。TCP カウンタは測定しません。macOS は root なしではゼロを返します。";
+"IPv4 in / out" = "IPv4 受信 / 送信";
+"IPv6 in" = "IPv6 受信";
+"UDP in / out" = "UDP 受信 / 送信";
+"No stack sample has run yet. The sample takes 5 seconds and changes nothing on this Mac." = "スタックのサンプルはまだ実行されていません。所要時間は 5 秒で、この Mac の設定は変更しません。";
+"Findings describe one scan only and are not proof of an attacker. CoreWLAN gives no per-BSSID timestamp, so stale cache entries are possible; grouping uses the decoded SSID because raw SSID bytes are not kept." = "この検出結果は 1 回のスキャンのみを表し、攻撃者の存在を証明しません。CoreWLAN は BSSID ごとのタイムスタンプを返さないため、古いキャッシュ項目が含まれる可能性があります。生の SSID バイトは保持しないため、グループ化にはデコード済み SSID を使います。";
+"SSID %@ is advertised by %lld BSSIDs across %@. This is normal for multi-AP, multi-band and mesh networks." = "SSID %@ は %@ 上の %lld 個の BSSID から通知されています。マルチ AP、マルチバンド、メッシュネットワークでは正常です。";
+"Security for SSID %@ differs across BSSIDs: %@. Mixed WPA2/WPA3 or OWE/Open can be legitimate; verify if unexpected." = "SSID %@ のセキュリティは BSSID ごとに異なります：%@。WPA2/WPA3 や OWE/Open の混在は正当な場合があります。想定外なら確認してください。";
+"BSSID %@ appears on channels %@ in this scan — inconsistency to verify. Some vendors reuse one virtual MAC on two radios, and the scan cache may be stale." = "BSSID %@ はこのスキャンでチャネル %@ に現れています — 確認すべき不整合です。2 つの無線で同じ仮想 MAC を再利用するベンダーもあり、スキャンキャッシュが古い可能性があります。";
+"BSSID %@ reports different security settings (%@) in this scan — inconsistency to verify." = "BSSID %@ はこのスキャンで異なるセキュリティ設定（%@）を報告しています — 確認すべき不整合です。";
+"%lld BSSIDs use locally administered addresses. This is informational and common for virtual, guest, mesh and hidden BSSIDs." = "%lld 個の BSSID がローカル管理アドレスを使用しています。仮想、ゲスト、メッシュ、非表示 BSSID では一般的で、情報提供です。";
+"BSSID %@ has a malformed address (unparseable, multicast or all-zero). The scan data is inconsistent." = "BSSID %@ のアドレスが不正です（解析不能、マルチキャスト、または全ゼロ）。スキャンデータが矛盾しています。";
+"No consistency findings in this scan. This is not a clean-network verdict; it only means this snapshot has no duplicate or malformed entries among the checked fields." = "このスキャンで一貫性の検出はありません。ネットワークが安全という判定ではありません。確認した項目に重複や不正なエントリがないというだけです。";
+"SSID consistency" = "SSID の一貫性";
+"Check in progress" = "確認を実行中";
+"Report copied to clipboard" = "レポートをクリップボードにコピーしました";
+"Check neighbors" = "近隣を確認";
+"Reads the kernel ARP and NDP tables without root. No packets are sent." = "root なしでカーネルの ARP と NDP テーブルを読み取ります。パケットは送信しません。";
+"Incomplete" = "不完全";
+"No neighbor check has run yet. It reads the local ARP and NDP tables and sends nothing." = "近隣の確認はまだ実行されていません。ローカルの ARP と NDP テーブルを読み取り、何も送信しません。";
+"No ARP or NDP entries were returned. The tables can be empty on a quiet network." = "ARP または NDP のエントリが返されませんでした。静かなネットワークではテーブルが空のことがあります。";
+"%d IPv4 and %d IPv6 neighbors; %d incomplete." = "IPv4 %d 件、IPv6 %d 件の近隣。不完全 %d 件。";
+"IP %@ maps to %d different link-layer addresses: %@." = "IP %@ は %d 個の異なるリンク層アドレスに対応しています: %@。";
+"%d neighbor entries have no link-layer address yet." = "%d 件の近隣エントリにまだリンク層アドレスがありません。";
+"%d neighbors use a locally administered address. This is normal for private Wi-Fi addresses and is not evidence of spoofing." = "%d 件の近隣がローカル管理アドレスを使用しています。プライベート Wi-Fi アドレスでは正常で、なりすましの証拠ではありません。";
+"%d neighbor entries have an unreadable link-layer address." = "%d 件の近隣エントリのリンク層アドレスを読み取れません。";
+"Read from the kernel ARP and NDP tables without root. Entries can be stale, and a locally administered address is normal for privacy features; it is not evidence of spoofing." = "root なしでカーネルの ARP と NDP テーブルから読み取りました。エントリは古くなっている場合があり、ローカル管理アドレスはプライバシー機能では正常で、なりすましの証拠ではありません。";
+"Export report…" = "レポートを書き出す…";
+"Network Monitor report" = "ネットワークモニターレポート";
+"Export report" = "レポートを書き出す";
+"Exported %@" = "%@ を書き出しました";
+"Couldn't export the report" = "レポートを書き出せませんでした";
+"Export failed. %@" = "書き出しに失敗しました。%@";
+"DHCP policy check" = "DHCP ポリシー確認";
+"Check DHCP policy" = "DHCP ポリシーを確認";
+"Reads the DHCP reply this Mac accepted with ipconfig getpacket. No packets are sent." = "ipconfig getpacket でこの Mac が受け入れた DHCP 応答を読み取ります。パケットは送信しません。";
+"No DHCP policy check has run yet. It reads the accepted DHCP reply and sends nothing." = "DHCP ポリシー確認はまだ実行されていません。受け入れた DHCP 応答を読み取り、何も送信しません。";
+"No DHCP lease was found for this interface. The service may use a static address or only IPv6." = "このインターフェイスの DHCP リースが見つかりません。固定アドレスか IPv6 のみを使用している可能性があります。";
+"DHCP lease on %@: address %@; router %@; DNS %@." = "%@ の DHCP リース: アドレス %@、ルーター %@、DNS %@。";
+"Router %@ is outside the lease subnet %@." = "ルーター %@ はリースのサブネット %@ の外にあります。";
+"DNS server %@ is %@; DNS is allowed to be off-link." = "DNS サーバー %@ は%@です。DNS はリンク外でも許可されます。";
+"outside the local subnet" = "ローカルサブネットの外";
+"a public resolver" = "パブリックリゾルバー";
+"DHCP server %@ is outside the lease subnet; this can be normal with a relay." = "DHCP サーバー %@ はリースのサブネットの外です。リレーがある場合は正常なことがあります。";
+"Router option repeats %@." = "ルーターオプションが %@ を繰り返しています。";
+"DNS option repeats %@." = "DNS オプションが %@ を繰り返しています。";
+"The DHCP reply carries an infinite lease. This is valid but unusual on networks that rotate addresses." = "DHCP 応答に無限リースが含まれています。有効ですが、アドレスを入れ替えるネットワークでは珍しいです。";
+"Lease time is short: %d seconds." = "リース時間が短いです: %d 秒。";
+"The DHCP reply has no lease time option. RFC 2131 requires it in an offer or acknowledgement." = "DHCP 応答にリース時間オプションがありません。RFC 2131 は offer または acknowledgement で必須としています。";
+"A classless static routes option is present. Per RFC 3442, the router option is ignored when that option is present." = "クラスレス静的ルートオプションがあります。RFC 3442 により、その場合はルーターオプションが無視されます。";
+"Only the DHCP reply this Mac accepted is visible without root. Other DHCP servers on the segment, if any, were not observed. Findings are observations about this lease, not proof of a rogue server." = "root なしではこの Mac が受け入れた DHCP 応答だけが見えます。セグメント上の他の DHCP サーバーは観測していません。結果はこのリースの観察であり、悪意あるサーバーの証拠ではありません。";
+"WPS audit" = "WPS 監査";
+"%lld of %lld networks advertise WPS." = "%lld / %lld 件のネットワークが WPS を通知しています。";
+"WPS attributes come from the AP's information element and are self-reported, not authenticated. An absent element in one scan does not prove WPS is off. AP Setup Locked is a lock-out mitigation, not disablement." = "WPS 属性は AP の情報要素から来ており、自己申告で認証されていません。1 回のスキャンで要素がないことは WPS が無効である証拠ではありません。AP Setup Locked はロックアウト緩和であり、無効化ではありません。";
+"%@ advertises WPS in its information element. These values are reported by the AP and not authenticated." = "%@ は情報要素で WPS を通知しています。値は AP の申告で認証されていません。";
+"%@ has truncated or malformed WPS attributes; no conclusions are drawn from them." = "%@ の WPS 属性は切り詰められているか不正です。そこから結論は出しません。";
+"%@ reports WPS state Not configured. Factory-fresh APs can report this; verify the router settings if unexpected." = "%@ は WPS 状態を未設定と報告しています。新品の AP ではあり得ます。予期しない場合はルーター設定を確認してください。";
+"%@ advertises device-password (PIN) setup methods: %@. Whether the AP rate-limits PIN attempts cannot be determined from the IE." = "%@ はデバイスパスワード (PIN) 方式を通知しています: %@。AP が PIN 試行を制限するかは IE から判断できません。";
+"%@ reports AP Setup Locked. This is a lock-out mitigation, not disablement; adding enrollee devices can still work." = "%@ は AP Setup Locked を報告しています。これはロックアウト緩和で無効化ではなく、enrollee デバイスの追加はまだ可能です。";
+"%@ advertises PIN methods and does not report AP Setup Locked right now. Check the router's WPS settings if this network matters to you." = "%@ は PIN 方式を通知し、現在 AP Setup Locked を報告していません。重要なネットワークならルーターの WPS 設定を確認してください。";
+"%@ reports Selected Registrar at capture time. This is a transient window, not a permanent configuration." = "%@ は取得時に Selected Registrar を報告しています。一時的なウィンドウで、恒久的な設定ではありません。";
+"No WPS element was seen in this scan. This does not prove WPS is off; a scan can miss beacons." = "このスキャンでは WPS 要素が見つかりませんでした。WPS が無効とは証明できず、スキャンはビーコンを取りこぼすことがあります。";

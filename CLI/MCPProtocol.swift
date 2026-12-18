@@ -37,13 +37,34 @@ enum MCPProtocol {
                 return errorResponse(id, code: -32602, message: "Invalid tools/call params.")
             }
             let arguments = params["arguments"] as? [String: Any] ?? [:]
-            guard let outcome = await MCPToolkit.call(name, arguments: arguments) else {
+            guard MCPToolRegistry.names.contains(name) else {
+                return errorResponse(id, code: -32602, message: "Unknown tool: \(name)")
+            }
+            if let invalid = MCPArgumentValidator.validate(name: name, arguments: arguments) {
+                return result(
+                    id,
+                    [
+                        "content": [["type": "text", "text": invalid.text]],
+                        "isError": true,
+                    ])
+            }
+            if let busy = await MCPProbeGate.shared.acquire(name) {
+                return result(
+                    id,
+                    [
+                        "content": [["type": "text", "text": busy]],
+                        "isError": true,
+                    ])
+            }
+            let outcome = await MCPToolkit.call(name, arguments: arguments)
+            await MCPProbeGate.shared.release(name)
+            guard let outcome else {
                 return errorResponse(id, code: -32602, message: "Unknown tool: \(name)")
             }
             return result(
                 id,
                 [
-                    "content": [["type": "text", "text": outcome.text]],
+                    "content": [["type": "text", "text": MCPOutputBudget.cap(outcome.text)]],
                     "isError": outcome.isError,
                 ])
         default:

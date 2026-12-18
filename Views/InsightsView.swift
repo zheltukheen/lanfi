@@ -238,6 +238,9 @@ struct InsightsView: View {
                 if !rnrEntries.isEmpty {
                     rnrSection
                 }
+                if !wifi7Audit.isEmpty {
+                    wifi7ReadinessSection
+                }
                 configDriftSection
                 if showChannelGraphs {
                     channelSection
@@ -423,6 +426,80 @@ struct InsightsView: View {
 
     private var rnrEntries: [RNRMapEntry] {
         RNRMap.sixGHzEntries(in: viewModel.networks)
+    }
+
+    private var wifi7Audit: WiFi7ReadinessReport {
+        WiFi7ReadinessAudit.report(networks: viewModel.networks)
+    }
+
+    /// What the beacons advertise and what this scan can actually see. The
+    /// numbers are beacon facts, never a claim about this Mac's live link.
+    private var wifi7ReadinessSection: some View {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            Text("Wi-Fi 7 readiness")
+                .font(Theme.Typography.cardTitle)
+            Text(
+                "Read from beacon elements only. Advertised capability is not a measurement of this Mac's link."
+            )
+            .font(.caption)
+            .foregroundColor(.secondary)
+
+            HStack(spacing: DesignToken.Spacing.compact) {
+                StatCard(
+                    title: "Wi-Fi 7 radios", value: "\(wifi7Audit.wiFi7Radios)",
+                    tint: wifi7Audit.wiFi7Radios > 0 ? AppPalette.info : .secondary)
+                StatCard(
+                    title: "6 GHz visible", value: "\(wifi7Audit.sixGHzVisible)",
+                    tint: wifi7Audit.sixGHzVisible > 0 ? AppPalette.ok : .secondary)
+                StatCard(
+                    title: "6 GHz in RNR", value: "\(wifi7Audit.sixGHzAdvertised)",
+                    tint: wifi7Audit.sixGHzUnseen > 0 ? AppPalette.warning : .secondary)
+                StatCard(
+                    title: "Multi-link APs", value: "\(wifi7Audit.multiLinkGroups)",
+                    tint: wifi7Audit.multiLinkGroups > 0 ? AppPalette.info : .secondary)
+                StatCard(
+                    title: "320 MHz advertised", value: "\(wifi7Audit.wide320Advertised)",
+                    tint: wifi7Audit.wide320Advertised > 0 ? AppPalette.info : .secondary)
+            }
+
+            VStack(spacing: 0) {
+                ForEach(wifi7Audit.findings) { finding in
+                    if finding.id != wifi7Audit.findings.first?.id { Divider() }
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                        Image(systemName: wifi7Icon(for: finding.kind))
+                            .foregroundColor(wifi7Tint(for: finding.kind))
+                            .frame(width: DesignToken.Layout.rowIconSlot)
+                        Text(finding.text)
+                            .font(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                    }
+                    .padding(.vertical, DesignToken.Spacing.tight)
+                }
+            }
+            .padding(.horizontal, DesignToken.Spacing.compact)
+            .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
+        }
+    }
+
+    private func wifi7Icon(for kind: WiFi7ReadinessFinding.Kind) -> String {
+        switch kind {
+        case .unseenSixGHz: return "antenna.radiowaves.left.and.right"
+        case .visibleSixGHz: return "checkmark.circle"
+        case .multiLink: return "link"
+        case .wide320: return "arrow.left.and.right"
+        case .linkConflict: return "exclamationmark.triangle"
+        case .none: return "info.circle"
+        }
+    }
+
+    private func wifi7Tint(for kind: WiFi7ReadinessFinding.Kind) -> Color {
+        switch kind {
+        case .unseenSixGHz, .linkConflict: return AppPalette.warning
+        case .visibleSixGHz: return AppPalette.ok
+        case .multiLink, .wide320: return AppPalette.info
+        case .none: return .secondary
+        }
     }
 
     private var driftReport: ConfigDriftReport? {

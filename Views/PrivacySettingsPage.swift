@@ -11,6 +11,7 @@ struct PrivacySettingsPage: View {
     var body: some View {
         SettingsPage {
             summaryCard
+            PermissionDoctorCard()
             statisticsCard
             boundariesCard
             rightsCard

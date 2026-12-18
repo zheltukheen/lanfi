@@ -109,20 +109,125 @@ final class InformationElementParserTests: XCTestCase {
         XCTAssertNil(parsed.wpsEnabled)
     }
 
+    func testRsnNamesOWEAndExtendedSAEAKMs() throws {
+        for (type, expected) in [(UInt8(18), "OWE"), (24, "SAE-EXT-KEY"), (25, "FT-SAE-EXT-KEY")] {
+            let payload = rsnPayload(pmfRequired: false, akmType: type)
+            let parsed = InformationElementParser.parse(Data(ie(48, payload)))
+            let element = try XCTUnwrap(parsed.elements.first { $0.elementId == 48 })
+            XCTAssertTrue(element.summary.contains(expected), "\(type): \(element.summary)")
+        }
+    }
+
+    func testRsnxeReportsSAEH2EAndSAEPK() {
+        // Field length 1, SAE H2E (bit 5) and SAE-PK (bit 6).
+        let parsed = InformationElementParser.parse(Data(ie(244, [0x60])))
+        XCTAssertEqual(parsed.saeH2E, true)
+        XCTAssertEqual(parsed.saePK, true)
+        let element = parsed.elements.first { $0.elementId == 244 }
+        XCTAssertEqual(element?.name, "RSNXE")
+        XCTAssertTrue(element?.summary.contains("SAE Hash-to-Element") == true)
+        XCTAssertTrue(element?.summary.contains("SAE-PK") == true)
+    }
+
+    func testMdieReportsFTOverDS() {
+        let parsed = InformationElementParser.parse(Data(ie(54, [0x12, 0x34, 0x01])))
+        XCTAssertEqual(parsed.ftOverDS, true)
+        let element = parsed.elements.first { $0.elementId == 54 }
+        XCTAssertEqual(element?.name, "Mobility Domain")
+        XCTAssertTrue(element?.summary.contains("FT over DS") == true)
+    }
+
+    func testRmAndExtendedCapabilitiesReportNeighborAndTransitionBits() {
+        let rm = InformationElementParser.parse(Data(ie(70, [0x02, 0, 0, 0, 0])))
+        XCTAssertEqual(rm.neighborReport, true)
+        let ext = InformationElementParser.parse(Data(ie(127, [0, 0, 0x08])))
+        XCTAssertEqual(ext.bssTransition, true)
+        let element = ext.elements.first { $0.elementId == 127 }
+        XCTAssertTrue(element?.summary.contains("BSS Transition") == true)
+    }
+
+    func testNeighborReportElementIsDecoded() throws {
+        let payload: [UInt8] = [
+            0x00, 0x11, 0x22, 0x33, 0x44, 0x55,
+            0xAF, 0x58, 0x00, 0x00,
+            0x51, 0x06, 0x07,
+        ]
+        let parsed = InformationElementParser.parse(Data(ie(52, payload)))
+        let element = try XCTUnwrap(parsed.elements.first { $0.elementId == 52 })
+        XCTAssertEqual(element.name, "Neighbor Report")
+        XCTAssertTrue(element.summary.contains("00:11:22:33:44:55"), element.summary)
+        XCTAssertTrue(element.summary.contains("reachable"), element.summary)
+        XCTAssertTrue(element.detailLines.contains { $0.contains("PHY Type: HT") })
+    }
+
+    func testWpsStateLockedAndVersion2() {
+        let payload: [UInt8] =
+            [0x00, 0x50, 0xF2, 0x04]
+            + wpsAttribute(type: 0x104A, value: [0x10])
+            + wpsAttribute(type: 0x1044, value: [0x02])
+            + wpsAttribute(type: 0x1057, value: [0x01])
+            + wpsAttribute(type: 0x1041, value: [0x01])
+            + wpsAttribute(type: 0x1012, value: [0x00, 0x04])
+            + wpsAttribute(type: 0x1008, value: [0x01, 0x80])
+            + wpsAttribute(type: 0x1049, value: [0x00, 0x37, 0x2A, 0x00, 0x01, 0x20])
+        let parsed = InformationElementParser.parse(Data(ie(221, payload)))
+        XCTAssertEqual(parsed.wpsEnabled, true)
+        XCTAssertEqual(parsed.wpsState, "Configured")
+        XCTAssertEqual(parsed.wpsLocked, true)
+        XCTAssertEqual(parsed.wpsSelectedRegistrar, true)
+        XCTAssertEqual(parsed.wpsVersion2, 0x20)
+        XCTAssertEqual(parsed.wpsConfigMethods, ["PushButton", "Keypad"])
+        let element = parsed.elements.first { $0.elementId == 221 }
+        XCTAssertTrue(element?.detailLines.contains { $0.contains("PushButton") } == true)
+        XCTAssertTrue(element?.detailLines.contains { $0.contains("Setup locked") } == true)
+    }
+
+    func testWpsTruncatedAttributesAreRejected() {
+        let payload: [UInt8] =
+            [0x00, 0x50, 0xF2, 0x04]
+            + wpsAttribute(type: 0x104A, value: [0x10])
+            + wpsAttribute(type: 0x1044, value: [0x02])
+            + [0x10, 0x47, 0x00, 0x10, 0x00, 0x11, 0x22, 0x33]
+        let parsed = InformationElementParser.parse(Data(ie(221, payload)))
+        XCTAssertEqual(parsed.wpsEnabled, true)
+        XCTAssertNil(parsed.wpsState)
+        XCTAssertTrue(parsed.wpsSummary?.contains("malformed") == true)
+    }
+
+    func testWpsStringsTrimTrailingNULs() {
+        let payload: [UInt8] =
+            [0x00, 0x50, 0xF2, 0x04]
+            + wpsAttribute(type: 0x1021, value: Array("Acme".utf8) + [0, 0, 0, 0])
+        let parsed = InformationElementParser.parse(Data(ie(221, payload)))
+        let element = parsed.elements.first { $0.elementId == 221 }
+        XCTAssertTrue(element?.detailLines.contains("Manufacturer: Acme") == true)
+    }
+
+    func testOweTransitionVendorElementDecodesPartner() throws {
+        let payload: [UInt8] =
+            [0x50, 0x6F, 0x9A, 0x1C, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF]
+            + Array("Open Guest".utf8)
+        let parsed = InformationElementParser.parse(Data(ie(221, payload)))
+        let element = try XCTUnwrap(parsed.elements.first { $0.elementId == 221 })
+        XCTAssertEqual(element.name, "OWE Transition")
+        XCTAssertTrue(element.summary.contains("aa:bb:cc:dd:ee:ff"), element.summary)
+        XCTAssertTrue(element.detailLines.contains { $0.contains("Open Guest") })
+    }
+
     // MARK: - Builders
 
     private func ie(_ id: UInt8, _ payload: [UInt8]) -> [UInt8] {
         [id, UInt8(payload.count)] + payload
     }
 
-    private func rsnPayload(pmfRequired: Bool) -> [UInt8] {
+    private func rsnPayload(pmfRequired: Bool, akmType: UInt8 = 2) -> [UInt8] {
         var payload: [UInt8] = [
             0x01, 0x00,  // version
             0x00, 0x0F, 0xAC, 0x04,  // group cipher: CCMP-128
             0x01, 0x00,  // pairwise count
             0x00, 0x0F, 0xAC, 0x04,  // pairwise cipher: CCMP-128
             0x01, 0x00,  // AKM count
-            0x00, 0x0F, 0xAC, 0x02,  // AKM: PSK
+            0x00, 0x0F, 0xAC, akmType,  // AKM
         ]
         if pmfRequired {
             payload += [0xC0, 0x00]  // PMF required + capable

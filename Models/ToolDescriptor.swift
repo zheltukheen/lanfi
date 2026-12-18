@@ -150,7 +150,11 @@ enum ToolRegistry {
             tool: .advancedTools, screen: .advancedTools, title: String(localized: "Advanced Tools"),
             icon: "terminal", section: .networkTools),
         ToolDescriptor(
-            tool: .networkMonitor, screen: .networkMonitor, mcpTools: ["lanfi_interfaces", "lanfi_routes"],
+            tool: .networkMonitor, screen: .networkMonitor,
+            mcpTools: [
+                "lanfi_interfaces", "lanfi_routes", "lanfi_proxy_audit", "lanfi_router_services",
+                "lanfi_bonjour_services", "lanfi_tcpip_stack",
+            ],
             title: String(localized: "Network Monitor"),
             icon: "waveform.path.ecg", section: .monitoring),
         ToolDescriptor(

@@ -12,7 +12,9 @@ final class MCPProtocolTests: XCTestCase {
         "lanfi_spectrum", "lanfi_devices", "lanfi_har", "lanfi_client_analytics",
         "lanfi_survey_plan", "lanfi_open_connections", "lanfi_decoded_fields",
         "lanfi_scan_now", "lanfi_start_capture", "lanfi_survey_sample", "lanfi_topology",
-        "lanfi_isolation", "lanfi_report",
+        "lanfi_isolation", "lanfi_report", "lanfi_captive_portal", "lanfi_tls_interception",
+        "lanfi_dhcp_dns", "lanfi_ipv6_reality", "lanfi_proxy_audit", "lanfi_router_services",
+        "lanfi_bonjour_services", "lanfi_tcpip_stack", "lanfi_neighbors", "lanfi_dhcp_policy",
     ]
 
     // MARK: - Handshake
@@ -277,6 +279,56 @@ final class MCPProtocolTests: XCTestCase {
     func testSpectrumRejectsAMissingFile() async throws {
         let payload = try await callTool("lanfi_spectrum", ["path": "/tmp/lanfi-missing-spectrum.csv"])
         XCTAssertTrue(payload.isError)
+    }
+
+    func testUnknownArgumentReturnsActionableToolError() async throws {
+        let payload = try await callTool("lanfi_info", ["bogus": 1])
+        XCTAssertTrue(payload.isError)
+        XCTAssertTrue(payload.text.contains("bogus"), payload.text)
+        XCTAssertTrue(payload.text.contains("unknown argument"), payload.text)
+    }
+
+    func testWrongArgumentTypeReturnsToolError() async throws {
+        let payload = try await callTool("lanfi_ping", ["host": "127.0.0.1", "count": "five"])
+        XCTAssertTrue(payload.isError)
+        XCTAssertTrue(payload.text.contains("count"), payload.text)
+        XCTAssertTrue(payload.text.contains("expected integer"), payload.text)
+    }
+
+    func testMissingRequiredArgumentReturnsToolError() async throws {
+        let payload = try await callTool("lanfi_ping", [:])
+        XCTAssertTrue(payload.isError)
+        XCTAssertTrue(payload.text.contains("Pass `host`."), payload.text)
+    }
+
+    func testNeighborsPayloadListsEntriesAndFindings() throws {
+        let entries = ARPTableParser.parse("? (192.168.1.1) at aa:bb:cc:dd:ee:ff on en0 ifscope [ethernet]")
+        let report = NeighborTableAuditAnalyzer.report(ipv4: entries, ipv6: [])
+        let payload = MCPToolkit.neighborsPayload(report)
+        let ipv4 = try XCTUnwrap(payload["ipv4"] as? [[String: Any]])
+        XCTAssertEqual(ipv4.first?["ip"] as? String, "192.168.1.1")
+        XCTAssertEqual(ipv4.first?["mac"] as? String, "aa:bb:cc:dd:ee:ff")
+        XCTAssertNotNil(payload["caveat"] as? String)
+    }
+
+    func testDHCPPolicyPayloadIncludesLeaseAndFindings() throws {
+        let text = """
+            op = 2
+            yiaddr = 192.168.4.10
+            options:
+            subnet_mask (ip): 255.255.255.0
+            router (ip_mult): {10.0.0.1}
+            lease_time (uint32): 0x164a
+            server_identifier (ip): 192.168.4.1
+            end (none):
+            """
+        let snapshot = DHCPPacketParser.parse(text, interface: "en0")
+        let report = DHCPConfigurationAuditAnalyzer.report(snapshot: snapshot, interface: "en0")
+        let payload = MCPToolkit.dhcpPolicyPayload(report)
+        let lease = try XCTUnwrap(payload["lease"] as? [String: Any])
+        XCTAssertEqual(lease["assignedIPv4"] as? String, "192.168.4.10")
+        let findings = try XCTUnwrap(payload["findings"] as? [[String: Any]])
+        XCTAssertTrue(findings.contains { $0["kind"] as? String == "gatewayOutsideSubnet" })
     }
 
     func testInfoReportsTheSnapshotPath() async throws {

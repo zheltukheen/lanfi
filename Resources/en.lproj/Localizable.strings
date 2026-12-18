@@ -3901,3 +3901,503 @@
 "Newest saved scan" = "Newest saved scan";
 
 "Monitor mode" = "Monitor mode";
+
+"A captive portal is intercepting traffic. Sign-in page: %@" = "A captive portal is intercepting traffic. Sign-in page: %@";
+
+"A system proxy is set (%@). A captive portal page may not load through a proxy; turn it off for this network and retry." = "A system proxy is set (%@). A captive portal page may not load through a proxy; turn it off for this network and retry.";
+
+"Check again" = "Check again";
+
+"Checking the sign-in page…" = "Checking the sign-in page…";
+
+"Open sign-in page" = "Open sign-in page";
+
+"Page title: %@" = "Page title: %@";
+
+"Raw DNS answers, but the macOS system resolver does not. Apps on this Mac may fail to resolve names." = "Raw DNS answers, but the macOS system resolver does not. Apps on this Mac may fail to resolve names.";
+
+"Redirect chain" = "Redirect chain";
+
+"The check endpoint answered HTTP %lld without its Success marker. No sign-in page was found." = "The check endpoint answered HTTP %lld without its Success marker. No sign-in page was found.";
+
+"The macOS system resolver did not answer in time." = "The macOS system resolver did not answer in time.";
+
+"The macOS system resolver returned no address." = "The macOS system resolver returned no address.";
+
+"The macOS system resolver row uses getaddrinfo, the same path apps use. It can fail while raw DNS answers." = "The macOS system resolver row uses getaddrinfo, the same path apps use. It can fail while raw DNS answers.";
+
+"The page contains a sign-in form." = "The page contains a sign-in form.";
+
+"The sign-in page is at %@, a private or local address. That is usually the router or the access point itself." = "The sign-in page is at %@, a private or local address. That is usually the router or the access point itself.";
+
+"The sign-in page is at %@, a public host. It must be reachable before you can sign in; a proxy or DNS filter can block it." = "The sign-in page is at %@, a public host. It must be reachable before you can sign in; a proxy or DNS filter can block it.";
+
+"The sign-in page uses HTTPS. Check that the page is served by this network before you enter a password." = "The sign-in page uses HTTPS. Check that the page is served by this network before you enter a password.";
+
+"The system resolver path can only be checked for A and AAAA lookups." = "The system resolver path can only be checked for A and AAAA lookups.";
+
+"captive.apple.com did not answer. The internet may be offline, so no portal can be checked." = "captive.apple.com did not answer. The internet may be offline, so no portal can be checked.";
+
+"captive.apple.com returned its Success marker, so no portal is intercepting traffic." = "captive.apple.com returned its Success marker, so no portal is intercepting traffic.";
+
+"macOS reported no DNS server. The sign-in page name may not resolve until DNS is configured." = "macOS reported no DNS server. The sign-in page name may not resolve until DNS is configured.";
+
+"macOS system resolver" = "macOS system resolver";
+
+"%lld RNR entries advertise 6 GHz radios that this scan did not hear. An advertisement is not coverage; move closer or scan from 6 GHz-capable hardware to confirm." = "%lld RNR entries advertise 6 GHz radios that this scan did not hear. An advertisement is not coverage; move closer or scan from 6 GHz-capable hardware to confirm.";
+
+"%lld multi-link link IDs are advertised with two BSSIDs. One beacon may be stale, or two devices share one AP MLD address." = "%lld multi-link link IDs are advertised with two BSSIDs. One beacon may be stale, or two devices share one AP MLD address.";
+
+"A system proxy is set (%@). These probes followed the system network settings." = "A system proxy is set (%@). These probes followed the system network settings.";
+
+"Advertised by %lld multi-link APs: %lld links, %lld seen in this scan. macOS does not report which link this Mac uses." = "Advertised by %lld multi-link APs: %lld links, %lld seen in this scan. macOS does not report which link this Mac uses.";
+
+"All %lld probe hosts validated with the system roots alone. Interception on other hosts or in other apps is not ruled out." = "All %lld probe hosts validated with the system roots alone. Interception on other hosts or in other apps is not ruled out.";
+
+"Checks three public hosts from this Mac. A locally trusted CA in the path is real, but it can be a company, a debugging proxy or an attacker; this does not show that other apps are inspected." = "Checks three public hosts from this Mac. A locally trusted CA in the path is real, but it can be a company, a debugging proxy or an attacker; this does not show that other apps are inspected.";
+
+"HTTPS from LanFi to %lld of %lld probe hosts was re-signed by a CA that is trusted only through local settings. This describes this app's path, not proof that other apps are inspected." = "HTTPS from LanFi to %lld of %lld probe hosts was re-signed by a CA that is trusted only through local settings. This describes this app's path, not proof that other apps are inspected.";
+
+"Locally trusted CA" = "Locally trusted CA";
+
+"Locally trusted CA in path" = "Locally trusted CA in path";
+
+"No Wi-Fi 7, 6 GHz neighbour report or multi-link element is present in this scan." = "No Wi-Fi 7, 6 GHz neighbour report or multi-link element is present in this scan.";
+
+"No local CA seen" = "No local CA seen";
+
+"No probe host completed a TLS handshake, so interception cannot be judged." = "No probe host completed a TLS handshake, so interception cannot be judged.";
+
+"Not measured" = "Not measured";
+
+"Not trusted" = "Not trusted";
+
+"Read from beacon elements only. Advertised capability is not a measurement of this Mac's link." = "Read from beacon elements only. Advertised capability is not a measurement of this Mac's link.";
+
+"Root CA: %@" = "Root CA: %@";
+
+"System roots only" = "System roots only";
+
+"TLS interception" = "TLS interception";
+
+"The TLS handshake did not finish in time." = "The TLS handshake did not finish in time.";
+
+"The probe host could not be built." = "The probe host could not be built.";
+
+"The server did not present a certificate chain." = "The server did not present a certificate chain.";
+
+"The system root list could not be read." = "The system root list could not be read.";
+
+"Visible 6 GHz radios: %lld. CoreWLAN sees 6 GHz only when this Mac has a 6 GHz-capable radio and the region allows it." = "Visible 6 GHz radios: %lld. CoreWLAN sees 6 GHz only when this Mac has a 6 GHz-capable radio and the region allows it.";
+
+"Wi-Fi 7 radios" = "Wi-Fi 7 radios";
+
+"Wi-Fi 7 readiness" = "Wi-Fi 7 readiness";
+
+"%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault." = "%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault.";
+
+"%lld seconds supplied" = "%lld seconds supplied";
+
+"A link-local IPv6 DNS server is configured (%@). This often comes from Router Advertisements, but the source is not proven." = "A link-local IPv6 DNS server is configured (%@). This often comes from Router Advertisements, but the source is not proven.";
+
+"All global IPv6 addresses on %@ are marked deprecated. This can be normal during prefix renumbering; new connections may avoid them." = "All global IPv6 addresses on %@ are marked deprecated. This can be normal during prefix renumbering; new connections may avoid them.";
+
+"Checks stored addresses, flags and routes. It does not measure reachability or prove which address a connection uses." = "Checks stored addresses, flags and routes. It does not measure reachability or prove which address a connection uses.";
+
+"DHCP & IPv6" = "DHCP & IPv6";
+
+"DHCP DNS matches the active resolver for %@." = "DHCP DNS matches the active resolver for %@.";
+
+"DHCP lease and DNS" = "DHCP lease and DNS";
+
+"DHCP offers DNS %@ on %@, but the active service resolver uses %@. A manual override, VPN, IPv6 DNS or another primary service can explain this." = "DHCP offers DNS %@ on %@, but the active service resolver uses %@. A manual override, VPN, IPv6 DNS or another primary service can explain this.";
+
+"DHCPv4 leases" = "DHCPv4 leases";
+
+"Default resolver" = "Default resolver";
+
+"Default routes: %@" = "Default routes: %@";
+
+"Global addresses" = "Global addresses";
+
+"IPv6 DNS servers" = "IPv6 DNS servers";
+
+"IPv6 address modes on %@: %lld SLAAC, %lld DHCPv6, %lld temporary." = "IPv6 address modes on %@: %lld SLAAC, %lld DHCPv6, %lld temporary.";
+
+"IPv6 default routes" = "IPv6 default routes";
+
+"IPv6 default routes exist on %@, not on %@. A VPN or another interface may carry IPv6; this is not called a fault." = "IPv6 default routes exist on %@, not on %@. A VPN or another interface may carry IPv6; this is not called a fault.";
+
+"IPv6 reality check" = "IPv6 reality check";
+
+"Lease: %@" = "Lease: %@";
+
+"Manual DNS" = "Manual DNS";
+
+"Manual DNS servers are set on %@ (%@). The DHCP offer (%@) is not used while the manual override is active." = "Manual DNS servers are set on %@ (%@). The DHCP offer (%@) is not used while the manual override is active.";
+
+"No IPv6 configuration inconsistency was found. This does not prove IPv6 reachability." = "No IPv6 configuration inconsistency was found. This does not prove IPv6 reachability.";
+
+"No active DHCPv4 lease was found. A service may use a static address or only IPv6; static DNS is not a DHCP failure." = "No active DHCPv4 lease was found. A service may use a static address or only IPv6; static DNS is not a DHCP failure.";
+
+"No global IPv6 address is configured on this Mac. IPv4-only networks are normal." = "No global IPv6 address is configured on this Mac. IPv4-only networks are normal.";
+
+"Offered DNS: %@" = "Offered DNS: %@";
+
+"Read-only · SystemConfiguration" = "Read-only · SystemConfiguration";
+
+"Service resolver: %@" = "Service resolver: %@";
+
+"Split DNS on %@ uses extra resolvers for %@: %@." = "Split DNS on %@ uses extra resolvers for %@: %@.";
+
+"The DHCPv4 lease on %@ expires in %lld seconds. Renewal is usually automatic; a failed renewal can drop the connection." = "The DHCPv4 lease on %@ expires in %lld seconds. Renewal is usually automatic; a failed renewal can drop the connection.";
+
+"The IPv6 route table could not be read, so default routes were not checked." = "The IPv6 route table could not be read, so default routes were not checked.";
+
+"The default resolver includes IPv6 servers (%@). These can come from Router Advertisements or DHCPv6, not from the DHCPv4 lease." = "The default resolver includes IPv6 servers (%@). These can come from Router Advertisements or DHCPv6, not from the DHCPv4 lease.";
+
+"The default resolver is the global DNS list, not the answer for every query. VPN, IPv6 DNS and per-service settings can change it." = "The default resolver is the global DNS list, not the answer for every query. VPN, IPv6 DNS and per-service settings can change it.";
+
+"This Mac has a global IPv6 address on %@, but no IPv6 default route. IPv6-only sites and apps may fail; local IPv6 can still work." = "This Mac has a global IPv6 address on %@, but no IPv6 default route. IPv6-only sites and apps may fail; local IPv6 can still work.";
+
+"expires %@" = "expires %@";
+
+"infinite" = "infinite";
+
+"macOS did not report IPv6 interface state, so this check could not run." = "macOS did not report IPv6 interface state, so this check could not run.";
+
+"macOS reports an IPv6 router on %@ (%@), but the route table has no default route for it. Configuration and routing disagree; the cause is not established." = "macOS reports an IPv6 router on %@ (%@), but the route table has no default route for it. Configuration and routing disagree; the cause is not established.";
+
+"netstat -rn -f inet6 + SystemConfiguration" = "netstat -rn -f inet6 + SystemConfiguration";
+
+"no extra servers listed" = "no extra servers listed";
+
+"none" = "none";
+
+"none offered" = "none offered";
+
+"not reported" = "not reported";
+
+"not set" = "not set";
+
+"not supplied" = "not supplied";
+
+"A Bonjour browse succeeded, so local network traffic is not blocked right now. macOS does not expose the Local Network switch to apps; this is a probe result, not the setting." = "A Bonjour browse succeeded, so local network traffic is not blocked right now. macOS does not expose the Local Network switch to apps; this is a probe result, not the setting.";
+
+"A network name is readable." = "A network name is readable.";
+
+"All three permission checks passed." = "All three permission checks passed.";
+
+"At least one permission check needs attention." = "At least one permission check needs attention.";
+
+"Checked at %@" = "Checked at %@";
+
+"CoreWLAN could not be queried (%@). This does not prove a permission problem." = "CoreWLAN could not be queried (%@). This does not prove a permission problem.";
+
+"CoreWLAN reported no Wi-Fi interface. This Mac may have no Wi-Fi hardware, or the API returned nothing; this is not a permission verdict." = "CoreWLAN reported no Wi-Fi interface. This Mac may have no Wi-Fi hardware, or the API returned nothing; this is not a permission verdict.";
+
+"CoreWLAN reports Wi-Fi interface %@. %@ %@" = "CoreWLAN reports Wi-Fi interface %@. %@ %@";
+
+"Local Network" = "Local Network";
+
+"Location Services" = "Location Services";
+
+"Location access is denied or restricted. Wi-Fi names stay hidden until you allow LanFi in System Settings → Privacy & Security → Location Services." = "Location access is denied or restricted. Wi-Fi names stay hidden until you allow LanFi in System Settings → Privacy & Security → Location Services.";
+
+"Location access is granted. macOS can show Wi-Fi names and channels to LanFi." = "Location access is granted. macOS can show Wi-Fi names and channels to LanFi.";
+
+"Needs attention" = "Needs attention";
+
+"No network name is readable; this can be normal when not connected." = "No network name is readable; this can be normal when not connected.";
+
+"Open Local Network Settings" = "Open Local Network Settings";
+
+"Open Location Settings" = "Open Location Settings";
+
+"Permission doctor" = "Permission doctor";
+
+"Power state was not reported." = "Power state was not reported.";
+
+"Request Local Network" = "Request Local Network";
+
+"Some permission checks could not be determined." = "Some permission checks could not be determined.";
+
+"The Bonjour browse did not finish in time, so Local Network access is unknown. This does not prove that access is off." = "The Bonjour browse did not finish in time, so Local Network access is unknown. This does not prove that access is off.";
+
+"These checks do not change any permission. Use System Settings to change access." = "These checks do not change any permission. Use System Settings to change access.";
+
+"Three independent checks: Location Services, Local Network and the Wi-Fi API. macOS does not expose the Local Network switch to apps, so that check reports a probe result, not an on/off setting." = "Three independent checks: Location Services, Local Network and the Wi-Fi API. macOS does not expose the Local Network switch to apps, so that check reports a probe result, not an on/off setting.";
+
+"Wi-Fi API" = "Wi-Fi API";
+
+"Wi-Fi is off." = "Wi-Fi is off.";
+
+"Wi-Fi is on." = "Wi-Fi is on.";
+
+"macOS has not been asked for Location access yet. Press Allow Access to show the system prompt." = "macOS has not been asked for Location access yet. Press Allow Access to show the system prompt.";
+
+"macOS refused the Bonjour browse with a policy error. Local Network access is likely off for LanFi. Enable it in System Settings → Privacy & Security → Local Network, then check again." = "macOS refused the Bonjour browse with a policy error. Local Network access is likely off for LanFi. Enable it in System Settings → Privacy & Security → Local Network, then check again.";
+
+"no interface named %@" = "no interface named %@";
+
+"/sbin/ping -D" = "/sbin/ping -D";
+
+"A %lld-byte probe got no reply and no fragmentation-needed message. This can be a path MTU black hole or ICMP filtering; the test cannot tell which." = "A %lld-byte probe got no reply and no fragmentation-needed message. This can be a path MTU black hole or ICMP filtering; the test cannot tell which.";
+
+"A router on the path reported a needed MTU of %lld bytes for %lld-byte probes." = "A router on the path reported a needed MTU of %lld bytes for %lld-byte probes.";
+
+"A router on the path reported a needed MTU of %lld bytes." = "A router on the path reported a needed MTU of %lld bytes.";
+
+"Automatic proxy discovery (WPAD) is enabled. macOS does not expose the discovered script in the system proxy dictionary, so this audit cannot check it." = "Automatic proxy discovery (WPAD) is enabled. macOS does not expose the discovered script in the system proxy dictionary, so this audit cannot check it.";
+
+"Domain-scoped proxy entries exist for %@; they apply only to those domains." = "Domain-scoped proxy entries exist for %@; they apply only to those domains.";
+
+"Enabled proxy entries" = "Enabled proxy entries";
+
+"Exceptions" = "Exceptions";
+
+"Fallback is disabled (FallbackAllowed = 0): a proxy failure leaves no direct path for apps that honour this setting." = "Fallback is disabled (FallbackAllowed = 0): a proxy failure leaves no direct path for apps that honour this setting.";
+
+"Global proxy summary: %@" = "Global proxy summary: %@";
+
+"Interface-scoped proxy entries exist for %@; the global dictionary alone does not describe them." = "Interface-scoped proxy entries exist for %@; the global dictionary alone does not describe them.";
+
+"Largest unfragmented probe that completed: %lld bytes. %lld-byte probes did not complete, so the path MTU is between %lld and %lld bytes." = "Largest unfragmented probe that completed: %lld bytes. %lld-byte probes did not complete, so the path MTU is between %lld and %lld bytes.";
+
+"Local MTU" = "Local MTU";
+
+"No MTU probe could be sent for this target. The path MTU was not tested." = "No MTU probe could be sent for this target. The path MTU was not tested.";
+
+"No unfragmented probe received a reply. The host or path may drop ICMP, so the path MTU is unknown." = "No unfragmented probe received a reply. The host or path may drop ICMP, so the path MTU is unknown.";
+
+"PAC" = "PAC";
+
+"PAC enabled" = "PAC enabled";
+
+"PAC inline script" = "PAC inline script";
+
+"PAC is enabled and points at %@." = "PAC is enabled and points at %@.";
+
+"PAC is enabled but no PAC URL or inline script is present." = "PAC is enabled but no PAC URL or inline script is present.";
+
+"PAC is enabled with inline JavaScript and no URL. The inline script was not executed; this audit cannot tell which proxy it selects." = "PAC is enabled with inline JavaScript and no URL. The inline script was not executed; this audit cannot tell which proxy it selects.";
+
+"Packets of %lld bytes completed the round trip without fragmentation. The path MTU is at least %lld bytes." = "Packets of %lld bytes completed the round trip without fragmentation. The path MTU is at least %lld bytes.";
+
+"Path MTU (IPv4)" = "Path MTU (IPv4)";
+
+"Probes left through %@ (local MTU %lld, a tunnel interface). The result describes the usable size inside the tunnel, not the underlying link MTU." = "Probes left through %@ (local MTU %lld, a tunnel interface). The result describes the usable size inside the tunnel, not the underlying link MTU.";
+
+"Probes: %@" = "Probes: %@";
+
+"Proxy & MTU" = "Proxy & MTU";
+
+"Resolved IPv4" = "Resolved IPv4";
+
+"Sends a few DF pings to one host to find the largest packet size that completes. No administrator rights and no settings changes." = "Sends a few DF pings to one host to find the largest packet size that completes. No administrator rights and no settings changes.";
+
+"System proxy and PAC" = "System proxy and PAC";
+
+"TCP is not checked. MSS is negotiated from each end's own interface MTU and does not prove the path MTU." = "TCP is not checked. MSS is negotiated from each end's own interface MTU and does not prove the path MTU.";
+
+"Target host" = "Target host";
+
+"Test path MTU" = "Test path MTU";
+
+"The MTU probe could not run. No conclusion about the network can be drawn." = "The MTU probe could not run. No conclusion about the network can be drawn.";
+
+"The PAC URL could not be fetched (%@). No conclusion about its content can be drawn." = "The PAC URL could not be fetched (%@). No conclusion about its content can be drawn.";
+
+"The PAC URL response had no HTTP status. Its content was not judged." = "The PAC URL response had no HTTP status. Its content was not judged.";
+
+"The PAC URL returned HTTP %lld. Apps that rely on this PAC may not get proxy settings." = "The PAC URL returned HTTP %lld. Apps that rely on this PAC may not get proxy settings.";
+
+"The PAC URL returned HTTP 200 (%lld bytes) and the text contains FindProxyForURL. The script was not executed, so which proxy it selects is not known." = "The PAC URL returned HTTP 200 (%lld bytes) and the text contains FindProxyForURL. The script was not executed, so which proxy it selects is not known.";
+
+"The PAC URL returned HTTP 200 (%lld bytes), but the text does not contain FindProxyForURL. The script was not executed; this does not prove it is invalid." = "The PAC URL returned HTTP 200 (%lld bytes), but the text does not contain FindProxyForURL. The script was not executed; this does not prove it is invalid.";
+
+"The PAC URL returned HTTP 200; only the first %lld bytes were read and they do not contain FindProxyForURL. The script was not executed." = "The PAC URL returned HTTP 200; only the first %lld bytes were read and they do not contain FindProxyForURL. The script was not executed.";
+
+"The PAC URL was not fetched, so its content is unknown." = "The PAC URL was not fetched, so its content is unknown.";
+
+"The global system proxy dictionary has no HTTP, HTTPS, SOCKS, PAC or auto-discovery proxy enabled. Apps can still use their own proxy settings." = "The global system proxy dictionary has no HTTP, HTTPS, SOCKS, PAC or auto-discovery proxy enabled. Apps can still use their own proxy settings.";
+
+"The proxy dictionary includes %lld per-app entries. Their identifiers are private to the system; this audit counts them but does not interpret them." = "The proxy dictionary includes %lld per-app entries. Their identifiers are private to the system; this audit counts them but does not interpret them.";
+
+"The system proxy dictionary enables HTTP proxy %@." = "The system proxy dictionary enables HTTP proxy %@.";
+
+"The system proxy dictionary enables HTTPS proxy %@." = "The system proxy dictionary enables HTTPS proxy %@.";
+
+"The system proxy dictionary enables SOCKS proxy %@." = "The system proxy dictionary enables SOCKS proxy %@.";
+
+"The system refused to send a %lld-byte probe (Message too long). That is a local or cached limit, not a path measurement." = "The system refused to send a %lld-byte probe (Message too long). That is a local or cached limit, not a path measurement.";
+
+"The target name did not resolve to an IPv4 address. The path MTU was not tested." = "The target name did not resolve to an IPv4 address. The path MTU was not tested.";
+
+"This describes the system proxy configuration, not what each app uses. The PAC script was not executed; an app can override proxies in its own settings." = "This describes the system proxy configuration, not what each app uses. The PAC script was not executed; an app can override proxies in its own settings.";
+
+"could not run /sbin/ping" = "could not run /sbin/ping";
+
+"fragmentation needed" = "fragmentation needed";
+
+"listed domains" = "listed domains";
+
+"message too long" = "message too long";
+
+"no proxy enabled" = "no proxy enabled";
+
+"no reply" = "no reply";
+
+"reply" = "reply";
+
+"the response was not HTTP" = "the response was not HTTP";
+
+"tool failure" = "tool failure";
+
+"A NAT-PMP gateway responded and reported external IPv4 %@." = "A NAT-PMP gateway responded and reported external IPv4 %@.";
+
+"A NAT-PMP gateway responded with result code %lld." = "A NAT-PMP gateway responded with result code %lld.";
+
+"A PCP server responded with result code %lld; no mapping was created." = "A PCP server responded with result code %lld; no mapping was created.";
+
+"A PCP server responded; no mapping was created." = "A PCP server responded; no mapping was created.";
+
+"A UPnP Internet Gateway Device responded on this LAN: %@ (%@)." = "A UPnP Internet Gateway Device responded on this LAN: %@ (%@).";
+
+"Check router services" = "Check router services";
+
+"NAT-PMP external IPv4" = "NAT-PMP external IPv4";
+
+"No NAT-PMP response was observed from %@. It may be disabled, blocked or not supported." = "No NAT-PMP response was observed from %@. It may be disabled, blocked or not supported.";
+
+"No PCP response was observed from %@. It may be disabled, blocked or not supported." = "No PCP response was observed from %@. It may be disabled, blocked or not supported.";
+
+"No UPnP IGD response was observed on %@. UPnP may be disabled, blocked by a firewall or Wi-Fi isolation, or not supported; this is not proof that UPnP is off." = "No UPnP IGD response was observed on %@. UPnP may be disabled, blocked by a firewall or Wi-Fi isolation, or not supported; this is not proof that UPnP is off.";
+
+"No router probe has run yet. The check is read-only and uses the LAN interfaces of this Mac." = "No router probe has run yet. The check is read-only and uses the LAN interfaces of this Mac.";
+
+"Port mapping enumeration failed (UPnP error %lld). The mapping count is unknown." = "Port mapping enumeration failed (UPnP error %lld). The mapping count is unknown.";
+
+"Port mapping enumeration requires authorization (UPnP error %lld). This does not mean there are no mappings." = "Port mapping enumeration requires authorization (UPnP error %lld). This does not mean there are no mappings.";
+
+"Port mapping enumeration returned no entries and no error. The mapping count is unknown." = "Port mapping enumeration returned no entries and no error. The mapping count is unknown.";
+
+"Router services" = "Router services";
+
+"Sends a UPnP M-SEARCH, a NAT-PMP request and a PCP ANNOUNCE on the LAN. Read-only: no port mapping is created or removed." = "Sends a UPnP M-SEARCH, a NAT-PMP request and a PCP ANNOUNCE on the LAN. Read-only: no port mapping is created or removed.";
+
+"The router reports its WAN address as %@." = "The router reports its WAN address as %@.";
+
+"The router returned %lld port mapping entries to this read-only query." = "The router returned %lld port mapping entries to this read-only query.";
+
+"The router returned at least %lld port mapping entries to this read-only query; the list may be incomplete." = "The router returned at least %lld port mapping entries to this read-only query; the list may be incomplete.";
+
+"These probes are LAN-side and read-only. They do not prove that the router admin page or UPnP is exposed to the internet, and no port mapping was created or removed." = "These probes are LAN-side and read-only. They do not prove that the router admin page or UPnP is exposed to the internet, and no port mapping was created or removed.";
+
+"UPnP IGD" = "UPnP IGD";
+
+"the available LAN interfaces" = "the available LAN interfaces";
+
+"the gateway" = "the gateway";
+"unknown interface" = "unknown interface";
+"Bonjour discovery is active: it sends multicast queries visible on the local network. Names and TXT records are self-reported and unauthenticated; discovery does not prove reachability, and this list can include services advertised by this Mac itself." = "Bonjour discovery is active: it sends multicast queries visible on the local network. Names and TXT records are self-reported and unauthenticated; discovery does not prove reachability, and this list can include services advertised by this Mac itself.";
+"macOS denied local network access for Bonjour browsing (PolicyDenied). Allow LanFi in System Settings → Privacy & Security → Local Network, then check again." = "macOS denied local network access for Bonjour browsing (PolicyDenied). Allow LanFi in System Settings → Privacy & Security → Local Network, then check again.";
+"Bonjour browsing could not start (%@). No conclusion about local services can be drawn." = "Bonjour browsing could not start (%@). No conclusion about local services can be drawn.";
+"No Bonjour services were observed during the browse window. Devices may be asleep, isolated, or not advertise these types; this is not a clean-network verdict." = "No Bonjour services were observed during the browse window. Devices may be asleep, isolated, or not advertise these types; this is not a clean-network verdict.";
+"Observed %lld service instances across %lld types." = "Observed %lld service instances across %lld types.";
+"Remote access service advertised: %@. Discovery does not imply reachability or weak configuration." = "Remote access service advertised: %@. Discovery does not imply reachability or weak configuration.";
+"File sharing service advertised: %@." = "File sharing service advertised: %@.";
+"Printer service advertised: %@." = "Printer service advertised: %@.";
+"Media service advertised: %@." = "Media service advertised: %@.";
+"Web interface advertised: %@. The type does not prove whether the page uses HTTPS or needs a login." = "Web interface advertised: %@. The type does not prove whether the page uses HTTPS or needs a login.";
+"and %lld more" = "and %lld more";
+"Bonjour services" = "Bonjour services";
+"Check Bonjour services" = "Check Bonjour services";
+"Sends active multicast queries for a short list of service types declared in Info.plist. No connections are made." = "Sends active multicast queries for a short list of service types declared in Info.plist. No connections are made.";
+"Types" = "Types";
+"Interfaces: %@" = "Interfaces: %@";
+"TXT: %@" = "TXT: %@";
+"No Bonjour check has run yet. macOS can ask for Local Network access on the first check." = "No Bonjour check has run yet. macOS can ask for Local Network access on the first check.";
+"IPv4, IPv6, UDP, ICMPv6 and interface counters are host-wide aggregates since boot. They are not per-connection or per-app. On macOS errors are ill-defined, checksum offload can hide corruption, and interface counters come from the driver. Counter decreases are treated as a reset." = "IPv4, IPv6, UDP, ICMPv6 and interface counters are host-wide aggregates since boot. They are not per-connection or per-app. On macOS errors are ill-defined, checksum offload can hide corruption, and interface counters come from the driver. Counter decreases are treated as a reset.";
+"TCP counters were not measured: macOS returns an all-zero TCP statistics block to processes without root. A zero TCP block does not mean the stack is healthy." = "TCP counters were not measured: macOS returns an all-zero TCP statistics block to processes without root. A zero TCP block does not mean the stack is healthy.";
+"Counters could not be read. No conclusion about the network stack can be drawn." = "Counters could not be read. No conclusion about the network stack can be drawn.";
+"Over %@ s: %lld IPv4 packets in, %lld IPv4 packets out, %lld IPv6 packets in, %lld UDP datagrams in, %lld UDP datagrams out." = "Over %@ s: %lld IPv4 packets in, %lld IPv4 packets out, %lld IPv6 packets in, %lld UDP datagrams in, %lld UDP datagrams out.";
+"Some counters decreased during the window and were treated as reset; their deltas are excluded." = "Some counters decreased during the window and were treated as reset; their deltas are excluded.";
+"Host-wide IPv4 bad header checksums increased by %lld. This can point to corruption or a malformed sender; checksum offload can also affect this counter." = "Host-wide IPv4 bad header checksums increased by %lld. This can point to corruption or a malformed sender; checksum offload can also affect this counter.";
+"Host-wide IPv4 output packets dropped for lack of buffers increased by %lld." = "Host-wide IPv4 output packets dropped for lack of buffers increased by %lld.";
+"Host-wide IPv4 output packets discarded because of no route increased by %lld." = "Host-wide IPv4 output packets discarded because of no route increased by %lld.";
+"Host-wide IPv6 bad header checksums increased by %lld." = "Host-wide IPv6 bad header checksums increased by %lld.";
+"Host-wide UDP datagrams with bad checksum increased by %lld." = "Host-wide UDP datagrams with bad checksum increased by %lld.";
+"Host-wide UDP datagrams dropped because no socket was listening increased by %lld. This often means an app is not listening." = "Host-wide UDP datagrams dropped because no socket was listening increased by %lld. This often means an app is not listening.";
+"Host-wide UDP datagrams dropped because socket buffers were full increased by %lld." = "Host-wide UDP datagrams dropped because socket buffers were full increased by %lld.";
+"Host-wide ICMPv6 messages with bad checksum increased by %lld." = "Host-wide ICMPv6 messages with bad checksum increased by %lld.";
+"ICMPv6 rate limiting suppressed %lld error message(s); this is informational, not a fault." = "ICMPv6 rate limiting suppressed %lld error message(s); this is informational, not a fault.";
+"Interface %@ during the window: +%lld input errors, +%lld output errors, +%lld collisions, +%lld drops." = "Interface %@ during the window: +%lld input errors, +%lld output errors, +%lld collisions, +%lld drops.";
+"The kernel denied %lld network memory requests during the window; mbufs currently in use: %@." = "The kernel denied %lld network memory requests during the window; mbufs currently in use: %@.";
+"No new host-wide IPv4, IPv6, UDP, ICMPv6, interface or network-memory error counters were observed during the window." = "No new host-wide IPv4, IPv6, UDP, ICMPv6, interface or network-memory error counters were observed during the window.";
+"Copy report" = "Copy report";
+"Checked %@" = "Checked %@";
+"TCP/IP stack" = "TCP/IP stack";
+"Sample 5 s" = "Sample 5 s";
+"Reads unprivileged netstat counters twice, 5 seconds apart. TCP counters are not measured: macOS zeroes them without root." = "Reads unprivileged netstat counters twice, 5 seconds apart. TCP counters are not measured: macOS zeroes them without root.";
+"IPv4 in / out" = "IPv4 in / out";
+"IPv6 in" = "IPv6 in";
+"UDP in / out" = "UDP in / out";
+"No stack sample has run yet. The sample takes 5 seconds and changes nothing on this Mac." = "No stack sample has run yet. The sample takes 5 seconds and changes nothing on this Mac.";
+"Findings describe one scan only and are not proof of an attacker. CoreWLAN gives no per-BSSID timestamp, so stale cache entries are possible; grouping uses the decoded SSID because raw SSID bytes are not kept." = "Findings describe one scan only and are not proof of an attacker. CoreWLAN gives no per-BSSID timestamp, so stale cache entries are possible; grouping uses the decoded SSID because raw SSID bytes are not kept.";
+"SSID %@ is advertised by %lld BSSIDs across %@. This is normal for multi-AP, multi-band and mesh networks." = "SSID %@ is advertised by %lld BSSIDs across %@. This is normal for multi-AP, multi-band and mesh networks.";
+"Security for SSID %@ differs across BSSIDs: %@. Mixed WPA2/WPA3 or OWE/Open can be legitimate; verify if unexpected." = "Security for SSID %@ differs across BSSIDs: %@. Mixed WPA2/WPA3 or OWE/Open can be legitimate; verify if unexpected.";
+"BSSID %@ appears on channels %@ in this scan — inconsistency to verify. Some vendors reuse one virtual MAC on two radios, and the scan cache may be stale." = "BSSID %@ appears on channels %@ in this scan — inconsistency to verify. Some vendors reuse one virtual MAC on two radios, and the scan cache may be stale.";
+"BSSID %@ reports different security settings (%@) in this scan — inconsistency to verify." = "BSSID %@ reports different security settings (%@) in this scan — inconsistency to verify.";
+"%lld BSSIDs use locally administered addresses. This is informational and common for virtual, guest, mesh and hidden BSSIDs." = "%lld BSSIDs use locally administered addresses. This is informational and common for virtual, guest, mesh and hidden BSSIDs.";
+"BSSID %@ has a malformed address (unparseable, multicast or all-zero). The scan data is inconsistent." = "BSSID %@ has a malformed address (unparseable, multicast or all-zero). The scan data is inconsistent.";
+"No consistency findings in this scan. This is not a clean-network verdict; it only means this snapshot has no duplicate or malformed entries among the checked fields." = "No consistency findings in this scan. This is not a clean-network verdict; it only means this snapshot has no duplicate or malformed entries among the checked fields.";
+"SSID consistency" = "SSID consistency";
+"Check in progress" = "Check in progress";
+"Report copied to clipboard" = "Report copied to clipboard";
+"Check neighbors" = "Check neighbors";
+"Reads the kernel ARP and NDP tables without root. No packets are sent." = "Reads the kernel ARP and NDP tables without root. No packets are sent.";
+"Incomplete" = "Incomplete";
+"No neighbor check has run yet. It reads the local ARP and NDP tables and sends nothing." = "No neighbor check has run yet. It reads the local ARP and NDP tables and sends nothing.";
+"No ARP or NDP entries were returned. The tables can be empty on a quiet network." = "No ARP or NDP entries were returned. The tables can be empty on a quiet network.";
+"%d IPv4 and %d IPv6 neighbors; %d incomplete." = "%d IPv4 and %d IPv6 neighbors; %d incomplete.";
+"IP %@ maps to %d different link-layer addresses: %@." = "IP %@ maps to %d different link-layer addresses: %@.";
+"%d neighbor entries have no link-layer address yet." = "%d neighbor entries have no link-layer address yet.";
+"%d neighbors use a locally administered address. This is normal for private Wi-Fi addresses and is not evidence of spoofing." = "%d neighbors use a locally administered address. This is normal for private Wi-Fi addresses and is not evidence of spoofing.";
+"%d neighbor entries have an unreadable link-layer address." = "%d neighbor entries have an unreadable link-layer address.";
+"Read from the kernel ARP and NDP tables without root. Entries can be stale, and a locally administered address is normal for privacy features; it is not evidence of spoofing." = "Read from the kernel ARP and NDP tables without root. Entries can be stale, and a locally administered address is normal for privacy features; it is not evidence of spoofing.";
+"Export report…" = "Export report…";
+"Network Monitor report" = "Network Monitor report";
+"Export report" = "Export report";
+"Exported %@" = "Exported %@";
+"Couldn't export the report" = "Couldn't export the report";
+"Export failed. %@" = "Export failed. %@";
+"DHCP policy check" = "DHCP policy check";
+"Check DHCP policy" = "Check DHCP policy";
+"Reads the DHCP reply this Mac accepted with ipconfig getpacket. No packets are sent." = "Reads the DHCP reply this Mac accepted with ipconfig getpacket. No packets are sent.";
+"No DHCP policy check has run yet. It reads the accepted DHCP reply and sends nothing." = "No DHCP policy check has run yet. It reads the accepted DHCP reply and sends nothing.";
+"No DHCP lease was found for this interface. The service may use a static address or only IPv6." = "No DHCP lease was found for this interface. The service may use a static address or only IPv6.";
+"DHCP lease on %@: address %@; router %@; DNS %@." = "DHCP lease on %@: address %@; router %@; DNS %@.";
+"Router %@ is outside the lease subnet %@." = "Router %@ is outside the lease subnet %@.";
+"DNS server %@ is %@; DNS is allowed to be off-link." = "DNS server %@ is %@; DNS is allowed to be off-link.";
+"outside the local subnet" = "outside the local subnet";
+"a public resolver" = "a public resolver";
+"DHCP server %@ is outside the lease subnet; this can be normal with a relay." = "DHCP server %@ is outside the lease subnet; this can be normal with a relay.";
+"Router option repeats %@." = "Router option repeats %@.";
+"DNS option repeats %@." = "DNS option repeats %@.";
+"The DHCP reply carries an infinite lease. This is valid but unusual on networks that rotate addresses." = "The DHCP reply carries an infinite lease. This is valid but unusual on networks that rotate addresses.";
+"Lease time is short: %d seconds." = "Lease time is short: %d seconds.";
+"The DHCP reply has no lease time option. RFC 2131 requires it in an offer or acknowledgement." = "The DHCP reply has no lease time option. RFC 2131 requires it in an offer or acknowledgement.";
+"A classless static routes option is present. Per RFC 3442, the router option is ignored when that option is present." = "A classless static routes option is present. Per RFC 3442, the router option is ignored when that option is present.";
+"Only the DHCP reply this Mac accepted is visible without root. Other DHCP servers on the segment, if any, were not observed. Findings are observations about this lease, not proof of a rogue server." = "Only the DHCP reply this Mac accepted is visible without root. Other DHCP servers on the segment, if any, were not observed. Findings are observations about this lease, not proof of a rogue server.";
+"WPS audit" = "WPS audit";
+"%lld of %lld networks advertise WPS." = "%lld of %lld networks advertise WPS.";
+"WPS attributes come from the AP's information element and are self-reported, not authenticated. An absent element in one scan does not prove WPS is off. AP Setup Locked is a lock-out mitigation, not disablement." = "WPS attributes come from the AP's information element and are self-reported, not authenticated. An absent element in one scan does not prove WPS is off. AP Setup Locked is a lock-out mitigation, not disablement.";
+"%@ advertises WPS in its information element. These values are reported by the AP and not authenticated." = "%@ advertises WPS in its information element. These values are reported by the AP and not authenticated.";
+"%@ has truncated or malformed WPS attributes; no conclusions are drawn from them." = "%@ has truncated or malformed WPS attributes; no conclusions are drawn from them.";
+"%@ reports WPS state Not configured. Factory-fresh APs can report this; verify the router settings if unexpected." = "%@ reports WPS state Not configured. Factory-fresh APs can report this; verify the router settings if unexpected.";
+"%@ advertises device-password (PIN) setup methods: %@. Whether the AP rate-limits PIN attempts cannot be determined from the IE." = "%@ advertises device-password (PIN) setup methods: %@. Whether the AP rate-limits PIN attempts cannot be determined from the IE.";
+"%@ reports AP Setup Locked. This is a lock-out mitigation, not disablement; adding enrollee devices can still work." = "%@ reports AP Setup Locked. This is a lock-out mitigation, not disablement; adding enrollee devices can still work.";
+"%@ advertises PIN methods and does not report AP Setup Locked right now. Check the router's WPS settings if this network matters to you." = "%@ advertises PIN methods and does not report AP Setup Locked right now. Check the router's WPS settings if this network matters to you.";
+"%@ reports Selected Registrar at capture time. This is a transient window, not a permanent configuration." = "%@ reports Selected Registrar at capture time. This is a transient window, not a permanent configuration.";
+"No WPS element was seen in this scan. This does not prove WPS is off; a scan can miss beacons." = "No WPS element was seen in this scan. This does not prove WPS is off; a scan can miss beacons.";

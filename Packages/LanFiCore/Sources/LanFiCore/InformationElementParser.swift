@@ -17,7 +17,17 @@ public struct InformationElementParser {
         public let pmfCapable: Bool?
         public let wpsEnabled: Bool?
         public let wpsSummary: String?
+        public let wpsState: String?
+        public let wpsLocked: Bool?
+        public let wpsSelectedRegistrar: Bool?
+        public let wpsConfigMethods: [String]?
+        public let wpsVersion2: UInt8?
         public let protectionMode: String?
+        public let saeH2E: Bool?
+        public let saePK: Bool?
+        public let ftOverDS: Bool?
+        public let neighborReport: Bool?
+        public let bssTransition: Bool?
         /// The element whose declared length ran past the frame body, if any.
         /// The chain after it cannot be trusted, so the walk stops there.
         public let truncatedElementId: Int?
@@ -36,7 +46,17 @@ public struct InformationElementParser {
             pmfCapable: nil,
             wpsEnabled: nil,
             wpsSummary: nil,
+            wpsState: nil,
+            wpsLocked: nil,
+            wpsSelectedRegistrar: nil,
+            wpsConfigMethods: nil,
+            wpsVersion2: nil,
             protectionMode: nil,
+            saeH2E: nil,
+            saePK: nil,
+            ftOverDS: nil,
+            neighborReport: nil,
+            bssTransition: nil,
             truncatedElementId: nil,
             trailingByteCount: 0
         )
@@ -62,7 +82,17 @@ public struct InformationElementParser {
         var pmfCapable: Bool? = nil
         var wpsEnabled: Bool? = nil
         var wpsSummary: String? = nil
+        var wpsState: String? = nil
+        var wpsLocked: Bool? = nil
+        var wpsSelectedRegistrar: Bool? = nil
+        var wpsConfigMethods: [String]? = nil
+        var wpsVersion2: UInt8? = nil
         var protectionMode: String? = nil
+        var saeH2E: Bool? = nil
+        var saePK: Bool? = nil
+        var ftOverDS: Bool? = nil
+        var neighborReport: Bool? = nil
+        var bssTransition: Bool? = nil
         var htStreams: Int? = nil
         var vhtStreams: Int? = nil
         var heStreams: Int? = nil
@@ -106,6 +136,22 @@ public struct InformationElementParser {
                     pmfRequired = rsn.pmfRequired
                     pmfCapable = rsn.pmfCapable
                 }
+            case 54:
+                if payload.count >= 3 {
+                    ftOverDS = (payload[payload.startIndex + 2] & 0x01) != 0
+                }
+            case 70:
+                if let first = payload.first {
+                    neighborReport = (first & 0x02) != 0
+                }
+            case 127:
+                if payload.count >= 3 {
+                    bssTransition = (payload[payload.startIndex + 2] & 0x08) != 0
+                }
+            case 244:
+                let rsnxe = rsnxeCapabilities(payload)
+                saeH2E = rsnxe.h2e
+                saePK = rsnxe.pk
             case 221:
                 // Wi-Fi Alliance WPS vendor IE: 00:50:F2 type 4.
                 if payload.count >= 4,
@@ -117,6 +163,11 @@ public struct InformationElementParser {
                     let wps = decodeWpsAttributes(Data(payload.dropFirst(4)))
                     wpsEnabled = true
                     wpsSummary = wps.summary
+                    wpsState = wps.state
+                    wpsLocked = wps.locked
+                    wpsSelectedRegistrar = wps.selectedRegistrar
+                    wpsConfigMethods = wps.configMethods
+                    wpsVersion2 = wps.version2
                 }
             case 191:
                 vhtStreams = max(vhtStreams ?? 0, parseVhtStreams(payload))
@@ -183,7 +234,17 @@ public struct InformationElementParser {
             pmfCapable: pmfCapable,
             wpsEnabled: wpsEnabled,
             wpsSummary: wpsSummary,
+            wpsState: wpsState,
+            wpsLocked: wpsLocked,
+            wpsSelectedRegistrar: wpsSelectedRegistrar,
+            wpsConfigMethods: wpsConfigMethods,
+            wpsVersion2: wpsVersion2,
             protectionMode: protectionMode,
+            saeH2E: saeH2E,
+            saePK: saePK,
+            ftOverDS: ftOverDS,
+            neighborReport: neighborReport,
+            bssTransition: bssTransition,
             truncatedElementId: truncatedElementId,
             trailingByteCount: trailingByteCount
         )
@@ -378,6 +439,11 @@ public struct InformationElementParser {
     private static func securityDetails(
         _ elementId: Int, _ payload: Data, _ rawHex: String
     ) -> ElementDetails? {
+        if elementId == 244 {
+            let rsnxe = rsnxeCapabilities(payload)
+            return ElementDetails(
+                name: "RSNXE", summary: rsnxe.summary, detailLines: rsnxe.lines, rawHex: rawHex)
+        }
         guard elementId == 48 else { return nil }
         guard let rsn = parseRsn(payload) else { return raw("RSNE", rawHex) }
         var lines: [String] = []
@@ -399,6 +465,24 @@ public struct InformationElementParser {
     private static func neighborDetails(
         _ elementId: Int, _ payload: Data, _ rawHex: String
     ) -> ElementDetails? {
+        if elementId == 52 {
+            guard let report = NeighborReport.parseBody(payload) else {
+                return raw("Neighbor Report", rawHex)
+            }
+            return ElementDetails(
+                name: "Neighbor Report", summary: report.summary,
+                detailLines: report.detailLines, rawHex: rawHex)
+        }
+        if elementId == 54 {
+            guard payload.count >= 3 else { return raw("Mobility Domain", rawHex) }
+            let mdid = UInt16(payload[payload.startIndex]) << 8 | UInt16(payload[payload.startIndex + 1])
+            let overDS = (payload[payload.startIndex + 2] & 0x01) != 0
+            let summary = String(format: "MDID 0x%04X", mdid) + (overDS ? " · FT over DS" : "")
+            return ElementDetails(
+                name: "Mobility Domain", summary: summary,
+                detailLines: ["MDID: \(String(format: "0x%04X", mdid))", "FT over DS: \(overDS ? "yes" : "no")"],
+                rawHex: rawHex)
+        }
         guard elementId == 201 else { return nil }
         let neighbors = ReducedNeighborReport.parse(payload)
         let sixGHz = neighbors.filter(\.isSixGHz)
@@ -514,7 +598,7 @@ public struct InformationElementParser {
     }
 
     private static func decodeRmCapabilities(_ data: Data) -> String {
-        guard data.count >= 5 else { return "Raw: \(hexString(data))" }
+        guard !data.isEmpty else { return "Raw: \(hexString(data))" }
         let names: [(Int, Int, String)] = [
             (0, 0, "Link Measurement"),
             (0, 1, "Neighbor Report"),
@@ -591,13 +675,13 @@ public struct InformationElementParser {
     }
 
     private static func decodeExtendedCapabilities(_ data: Data) -> String {
-        guard data.count >= 4 else { return "Raw: \(hexString(data))" }
+        guard data.count >= 3 else { return "Raw: \(hexString(data))" }
         let features: [(Int, Int, String)] = [
             (2, 0, "Extended Channel Switching"),
+            (2, 3, "BSS Transition"),
             (2, 4, "TFS"),
             (2, 5, "WNM Sleep Mode"),
             (2, 6, "TIM Broadcast"),
-            (2, 7, "BSS Transition"),
             (3, 1, "SSID List"),
             (3, 6, "Operating Mode Notification"),
             (4, 2, "TWT Responder"),
@@ -1097,6 +1181,21 @@ public struct InformationElementParser {
                         "Payload: \(body.count) bytes",
                     ]
                 )
+            case 0x1C:
+                guard body.count >= 6 else {
+                    let raw = hexString(body)
+                    return (name: "OWE Transition", summary: "Raw: \(raw)", detailLines: ["Raw: \(raw)"])
+                }
+                let bssid = body.prefix(6).map { String(format: "%02x", $0) }.joined(separator: ":")
+                let ssid = decodeSSID(Data(body.dropFirst(6)))
+                return (
+                    name: "OWE Transition",
+                    summary: "OWE transition BSSID \(bssid)",
+                    detailLines: [
+                        "Transition BSSID: \(bssid)",
+                        "Transition SSID: \(ssid.isEmpty ? "<Hidden>" : ssid)",
+                    ]
+                )
             case 0x1F:
                 return (
                     name: "SAE-PK",
@@ -1189,6 +1288,34 @@ public struct InformationElementParser {
 
     /// RSNXE Information field: the low nibble of the first octet is the field
     /// length minus one, and the capability bits start in the same octet.
+    private static func rsnxeCapabilities(
+        _ data: Data
+    ) -> (h2e: Bool, pk: Bool, summary: String, lines: [String]) {
+        guard let first = data.first else {
+            return (false, false, "RSNXE: empty", ["Empty"])
+        }
+        let fieldLength = Int(first & 0x0F) + 1
+        let available = min(fieldLength, data.count)
+        var capabilities: UInt32 = 0
+        for (index, byte) in data.prefix(available).enumerated() where index < 4 {
+            capabilities |= UInt32(byte) << (8 * index)
+        }
+        let h2e = capabilities & (1 << 5) != 0
+        let pk = capabilities & (1 << 6) != 0
+        var flags: [String] = []
+        if h2e { flags.append("SAE Hash-to-Element") }
+        if pk { flags.append("SAE-PK") }
+        let summary = flags.isEmpty ? "RSNXE: no extended capabilities" : "RSNXE: \(flags.joined(separator: ", "))"
+        var lines = [
+            "Field length: \(fieldLength) byte\(fieldLength == 1 ? "" : "s")",
+            "Capabilities: \(flags.isEmpty ? "none advertised" : flags.joined(separator: ", "))",
+        ]
+        if available < fieldLength {
+            lines.append("Payload truncated: \(available) of \(fieldLength) bytes")
+        }
+        return (h2e, pk, summary, lines)
+    }
+
     private static func decodeRsnxe(_ data: Data) -> RsnxeInfo {
         guard let first = data.first else {
             return RsnxeInfo(summary: "Empty", detailLines: ["Empty"])
@@ -1229,11 +1356,27 @@ public struct InformationElementParser {
     private struct WpsInfo {
         let summary: String
         let detailLines: [String]
+        let state: String?
+        let locked: Bool?
+        let selectedRegistrar: Bool?
+        let configMethods: [String]?
+        let version2: UInt8?
+    }
+
+    private static func wpsString(_ data: Data, maxLength: Int) -> String? {
+        var bytes = data.prefix(maxLength)
+        while bytes.last == 0 { bytes = bytes.dropLast() }
+        guard !bytes.isEmpty else { return nil }
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     private static func decodeWpsAttributes(_ data: Data) -> WpsInfo {
         var index = 0
         var configured: Bool? = nil
+        var state: String? = nil
+        var locked: Bool? = nil
+        var selectedRegistrar: Bool? = nil
+        var devicePasswordID: UInt16? = nil
         var deviceName: String? = nil
         var configMethods: UInt16? = nil
         var manufacturer: String? = nil
@@ -1241,50 +1384,108 @@ public struct InformationElementParser {
         var modelNumber: String? = nil
         var serialNumber: String? = nil
         var primaryDeviceType: String? = nil
+        var version2: UInt8? = nil
         var isAccessPoint: Bool = false
+        var malformed = false
 
         while index + 4 <= data.count {
             let type = UInt16(data[index]) << 8 | UInt16(data[index + 1])
             let length = Int(UInt16(data[index + 2]) << 8 | UInt16(data[index + 3]))
             index += 4
-            guard index + length <= data.count else { break }
+            guard index + length <= data.count else {
+                malformed = true
+                break
+            }
             let value = data.subdata(in: index..<(index + length))
             index += length
 
             switch type {
             case 0x1044:
-                configured = (value.first == 0x02)
-            case 0x1011:
-                deviceName = String(data: value, encoding: .utf8)
-            case 0x1008:
-                if value.count >= 2 {
-                    configMethods = UInt16(value[0]) << 8 | UInt16(value[1])
+                guard value.count == 1 else { malformed = true; continue }
+                switch value[0] {
+                case 0x01: state = "Not configured"; configured = false
+                case 0x02: state = "Configured"; configured = true
+                default: state = "Unknown"
                 }
+            case 0x1057:
+                guard value.count == 1 else { malformed = true; continue }
+                if value[0] == 0x00 {
+                    locked = false
+                } else if value[0] == 0x01 {
+                    locked = true
+                } else {
+                    malformed = true
+                }
+            case 0x1041:
+                guard value.count == 1 else { malformed = true; continue }
+                if value[0] == 0x00 {
+                    selectedRegistrar = false
+                } else if value[0] == 0x01 {
+                    selectedRegistrar = true
+                } else {
+                    malformed = true
+                }
+            case 0x1012:
+                guard value.count == 2 else { malformed = true; continue }
+                devicePasswordID = UInt16(value[0]) << 8 | UInt16(value[1])
+            case 0x1011:
+                deviceName = wpsString(value, maxLength: 32)
+            case 0x1008:
+                guard value.count == 2 else { malformed = true; continue }
+                configMethods = UInt16(value[0]) << 8 | UInt16(value[1])
             case 0x1021:
-                manufacturer = String(data: value, encoding: .utf8)
+                manufacturer = wpsString(value, maxLength: 64)
             case 0x1023:
-                modelName = String(data: value, encoding: .utf8)
+                modelName = wpsString(value, maxLength: 32)
             case 0x1024:
-                modelNumber = String(data: value, encoding: .utf8)
+                modelNumber = wpsString(value, maxLength: 32)
             case 0x1042:
-                serialNumber = String(data: value, encoding: .utf8)
+                serialNumber = wpsString(value, maxLength: 32)
             case 0x1054:
                 if let parsed = decodePrimaryDeviceType(value) {
                     primaryDeviceType = parsed.label
                     isAccessPoint = parsed.isAccessPoint
+                }
+            case 0x1049:
+                if value.count >= 4, value[0] == 0x00, value[1] == 0x37, value[2] == 0x2A {
+                    var sub = 3
+                    while sub + 2 <= value.count {
+                        let subID = value[sub]
+                        let subLen = Int(value[sub + 1])
+                        sub += 2
+                        guard sub + subLen <= value.count else { break }
+                        if subID == 0x00, subLen == 1 { version2 = value[sub] }
+                        sub += subLen
+                    }
                 }
             default:
                 continue
             }
         }
 
+        if malformed {
+            return WpsInfo(
+                summary: "Wi-Fi Protected Setup (WPS); malformed attributes",
+                detailLines: ["WPS attributes are truncated or malformed"],
+                state: nil, locked: nil, selectedRegistrar: nil, configMethods: nil, version2: nil)
+        }
+
         var summary = "Wi-Fi Protected Setup (WPS)"
-        if configured == true { summary += "; Configured" }
+        if let state { summary += "; \(state)" } else if configured == true { summary += "; Configured" }
+        if locked == true { summary += "; Setup locked" }
+        if selectedRegistrar == true { summary += "; Registrar selected" }
         if isAccessPoint { summary += "; AP" }
         if let modelName, !modelName.isEmpty {
             summary += "; \(modelName)"
         }
         var detailLines: [String] = [summary]
+        if let state { detailLines.append("WPS State: \(state)") }
+        if let locked { detailLines.append("AP Setup Locked: \(locked ? "yes" : "no")") }
+        if let selectedRegistrar { detailLines.append("Selected Registrar: \(selectedRegistrar ? "yes" : "no")") }
+        if let devicePasswordID {
+            detailLines.append("Device Password ID: \(wpsDevicePasswordLabel(devicePasswordID))")
+        }
+        if let version2 { detailLines.append("WPS Version2: 0x\(String(format: "%02X", version2))") }
         if let manufacturer, !manufacturer.isEmpty {
             detailLines.append("Manufacturer: \(manufacturer)")
         }
@@ -1303,13 +1504,28 @@ public struct InformationElementParser {
         if let primaryDeviceType, !primaryDeviceType.isEmpty {
             detailLines.append("Primary Device Type: \(primaryDeviceType)")
         }
-        if let methods = configMethods {
-            let methodLabels = decodeWpsConfigMethods(methods)
-            if !methodLabels.isEmpty {
-                detailLines.append("Methods: \(methodLabels.joined(separator: ", "))")
-            }
+        let methodLabels = configMethods.map(decodeWpsConfigMethods) ?? []
+        if !methodLabels.isEmpty {
+            detailLines.append("Methods: \(methodLabels.joined(separator: ", "))")
         }
-        return WpsInfo(summary: summary, detailLines: detailLines)
+        return WpsInfo(
+            summary: summary, detailLines: detailLines, state: state, locked: locked,
+            selectedRegistrar: selectedRegistrar, configMethods: methodLabels.isEmpty ? nil : methodLabels,
+            version2: version2)
+    }
+
+    private static func wpsDevicePasswordLabel(_ id: UInt16) -> String {
+        switch id {
+        case 0x0000: return "Default (PIN)"
+        case 0x0001: return "User-specified"
+        case 0x0002: return "Machine-specified"
+        case 0x0003: return "Rekey"
+        case 0x0004: return "PushButton"
+        case 0x0005: return "Registrar-specified"
+        case 0x0007: return "NFC connection handover"
+        case 0x0008: return "P2PS"
+        default: return "Out-of-band (0x\(String(format: "%04X", id)))"
+        }
     }
 
     private static func decodeWpsConfigMethods(_ methods: UInt16) -> [String] {
@@ -1323,6 +1539,11 @@ public struct InformationElementParser {
             (0x0040, "NFC Interface"),
             (0x0080, "PushButton"),
             (0x0100, "Keypad"),
+            (0x0200, "Virtual PushButton"),
+            (0x0400, "Physical PushButton"),
+            (0x1000, "P2PS"),
+            (0x2000, "Virtual Display"),
+            (0x4000, "Physical Display"),
         ]
         return mapping.compactMap { (bit, label) in
             (methods & bit) != 0 ? label : nil
@@ -1548,6 +1769,11 @@ public struct InformationElementParser {
             case 6: return "PSK SHA-256"
             case 8: return "SAE"
             case 9: return "FT SAE"
+            case 18: return "OWE"
+            case 19: return "FT 802.1X SHA-384"
+            case 20: return "FT PSK SHA-384"
+            case 24: return "SAE-EXT-KEY"
+            case 25: return "FT-SAE-EXT-KEY"
             default: return "Unknown"
             }
         }

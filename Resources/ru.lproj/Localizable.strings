@@ -3937,3 +3937,503 @@
 "Newest saved scan" = "Самый новый сохранённый скан";
 
 "Monitor mode" = "Режим монитора";
+
+"A captive portal is intercepting traffic. Sign-in page: %@" = "Трафик перехватывает captive portal. Страница входа: %@";
+
+"A system proxy is set (%@). A captive portal page may not load through a proxy; turn it off for this network and retry." = "Задан системный прокси (%@). Страница captive portal может не загрузиться через прокси; отключите его для этой сети и повторите.";
+
+"Check again" = "Проверить снова";
+
+"Checking the sign-in page…" = "Проверяем страницу входа…";
+
+"Open sign-in page" = "Открыть страницу входа";
+
+"Page title: %@" = "Заголовок страницы: %@";
+
+"Raw DNS answers, but the macOS system resolver does not. Apps on this Mac may fail to resolve names." = "Прямой DNS отвечает, а системный резолвер macOS — нет. Приложения на этом Mac могут не разрешать имена.";
+
+"Redirect chain" = "Цепочка перенаправлений";
+
+"The check endpoint answered HTTP %lld without its Success marker. No sign-in page was found." = "Проверочная точка ответила HTTP %lld без маркера Success. Страница входа не найдена.";
+
+"The macOS system resolver did not answer in time." = "Системный резолвер macOS не ответил вовремя.";
+
+"The macOS system resolver returned no address." = "Системный резолвер macOS не вернул адрес.";
+
+"The macOS system resolver row uses getaddrinfo, the same path apps use. It can fail while raw DNS answers." = "Строка «Системный резолвер macOS» использует getaddrinfo — тот же путь, что и приложения. Она может не сработать, пока прямой DNS отвечает.";
+
+"The page contains a sign-in form." = "Страница содержит форму входа.";
+
+"The sign-in page is at %@, a private or local address. That is usually the router or the access point itself." = "Страница входа находится по адресу %@ — частному или локальному. Обычно это сам роутер или точка доступа.";
+
+"The sign-in page is at %@, a public host. It must be reachable before you can sign in; a proxy or DNS filter can block it." = "Страница входа находится на %@ — публичном узле. Он должен быть доступен до входа; прокси или DNS-фильтр может его блокировать.";
+
+"The sign-in page uses HTTPS. Check that the page is served by this network before you enter a password." = "Страница входа использует HTTPS. Убедитесь, что её выдаёт эта сеть, прежде чем вводить пароль.";
+
+"The system resolver path can only be checked for A and AAAA lookups." = "Путь системного резолвера можно проверить только для запросов A и AAAA.";
+
+"captive.apple.com did not answer. The internet may be offline, so no portal can be checked." = "captive.apple.com не ответил. Возможно, интернет отключён, поэтому проверить портал нельзя.";
+
+"captive.apple.com returned its Success marker, so no portal is intercepting traffic." = "captive.apple.com вернул маркер Success, значит, трафик не перехватывает captive portal.";
+
+"macOS reported no DNS server. The sign-in page name may not resolve until DNS is configured." = "macOS не сообщил DNS-сервер. Имя страницы входа может не разрешаться, пока DNS не настроен.";
+
+"macOS system resolver" = "Системный резолвер macOS";
+
+"%lld RNR entries advertise 6 GHz radios that this scan did not hear. An advertisement is not coverage; move closer or scan from 6 GHz-capable hardware to confirm." = "%lld записей RNR сообщают о 6 ГГц радио, которых этот скан не услышал. Объявление — не покрытие; подойдите ближе или сканируйте с 6 ГГц оборудованием, чтобы подтвердить.";
+
+"%lld multi-link link IDs are advertised with two BSSIDs. One beacon may be stale, or two devices share one AP MLD address." = "%lld идентификаторов multi-link указаны с двумя BSSID. Один beacon может быть устаревшим, или два устройства делят один адрес AP MLD.";
+
+"A system proxy is set (%@). These probes followed the system network settings." = "Задан системный прокси (%@). Эти пробы использовали системные сетевые настройки.";
+
+"Advertised by %lld multi-link APs: %lld links, %lld seen in this scan. macOS does not report which link this Mac uses." = "Объявлено %lld multi-link точками: %lld ссылок, %lld видны в этом скане. macOS не сообщает, какую ссылку использует этот Mac.";
+
+"All %lld probe hosts validated with the system roots alone. Interception on other hosts or in other apps is not ruled out." = "Все %lld проверенных хостов прошли проверку только системными корнями. Перехват на других хостах или в других приложениях не исключён.";
+
+"Checks three public hosts from this Mac. A locally trusted CA in the path is real, but it can be a company, a debugging proxy or an attacker; this does not show that other apps are inspected." = "Проверяет три публичных хоста с этого Mac. Локально доверенный CA в пути реален, но может принадлежать компании, отладочному прокси или злоумышленнику; это не доказывает, что другие приложения проверяются.";
+
+"HTTPS from LanFi to %lld of %lld probe hosts was re-signed by a CA that is trusted only through local settings. This describes this app's path, not proof that other apps are inspected." = "HTTPS от LanFi к %lld из %lld проверенных хостов переподписан CA, доверенным только через локальные настройки. Это описывает путь этого приложения, а не доказывает перехват в других приложениях.";
+
+"Locally trusted CA" = "Локально доверенный CA";
+
+"Locally trusted CA in path" = "В пути локально доверенный CA";
+
+"No Wi-Fi 7, 6 GHz neighbour report or multi-link element is present in this scan." = "В этом скане нет элементов Wi-Fi 7, отчёта соседей 6 ГГц или multi-link.";
+
+"No local CA seen" = "Локальный CA не обнаружен";
+
+"No probe host completed a TLS handshake, so interception cannot be judged." = "Ни один проверенный хост не завершил TLS-рукопожатие, поэтому перехват оценить нельзя.";
+
+"Not measured" = "Не измерено";
+
+"Not trusted" = "Не доверен";
+
+"Read from beacon elements only. Advertised capability is not a measurement of this Mac's link." = "Прочитано только из beacon-элементов. Заявленная возможность не является измерением соединения этого Mac.";
+
+"Root CA: %@" = "Корневой CA: %@";
+
+"System roots only" = "Только системные корни";
+
+"TLS interception" = "Перехват TLS";
+
+"The TLS handshake did not finish in time." = "TLS-рукопожатие не завершилось вовремя.";
+
+"The probe host could not be built." = "Не удалось сформировать проверяемый хост.";
+
+"The server did not present a certificate chain." = "Сервер не предъявил цепочку сертификатов.";
+
+"The system root list could not be read." = "Не удалось прочитать список системных корней.";
+
+"Visible 6 GHz radios: %lld. CoreWLAN sees 6 GHz only when this Mac has a 6 GHz-capable radio and the region allows it." = "Видимых 6 ГГц радио: %lld. CoreWLAN видит 6 ГГц, только если у этого Mac есть 6 ГГц радио и регион это разрешает.";
+
+"Wi-Fi 7 radios" = "Wi-Fi 7 радио";
+
+"Wi-Fi 7 readiness" = "Готовность Wi-Fi 7";
+
+"%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault." = "Глобальных префиксов IPv6 на %@: %lld, а маршрут по умолчанию один. В сети с несколькими подключениями это может быть неоднозначно; это не доказывает неисправность.";
+
+"%lld seconds supplied" = "указано %lld с";
+
+"A link-local IPv6 DNS server is configured (%@). This often comes from Router Advertisements, but the source is not proven." = "Настроен link-local IPv6 DNS-сервер (%@). Обычно это приходит из Router Advertisement, но источник не доказан.";
+
+"All global IPv6 addresses on %@ are marked deprecated. This can be normal during prefix renumbering; new connections may avoid them." = "Все глобальные IPv6-адреса на %@ помечены как устаревшие. Это может быть нормально при смене префикса; новые подключения могут их избегать.";
+
+"Checks stored addresses, flags and routes. It does not measure reachability or prove which address a connection uses." = "Проверяет сохранённые адреса, флаги и маршруты. Не измеряет доступность и не доказывает, какой адрес использует соединение.";
+
+"DHCP & IPv6" = "DHCP и IPv6";
+
+"DHCP DNS matches the active resolver for %@." = "DHCP DNS совпадает с активным резолвером для %@.";
+
+"DHCP lease and DNS" = "Аренда DHCP и DNS";
+
+"DHCP offers DNS %@ on %@, but the active service resolver uses %@. A manual override, VPN, IPv6 DNS or another primary service can explain this." = "DHCP предлагает DNS %@ на %@, но активный резолвер службы использует %@. Это может объясняться ручным переопределением, VPN, IPv6 DNS или другой основной службой.";
+
+"DHCPv4 leases" = "Аренды DHCPv4";
+
+"Default resolver" = "Резолвер по умолчанию";
+
+"Default routes: %@" = "Маршруты по умолчанию: %@";
+
+"Global addresses" = "Глобальные адреса";
+
+"IPv6 DNS servers" = "IPv6 DNS-серверы";
+
+"IPv6 address modes on %@: %lld SLAAC, %lld DHCPv6, %lld temporary." = "Режимы IPv6-адресов на %@: SLAAC — %lld, DHCPv6 — %lld, временных — %lld.";
+
+"IPv6 default routes" = "IPv6 маршруты по умолчанию";
+
+"IPv6 default routes exist on %@, not on %@. A VPN or another interface may carry IPv6; this is not called a fault." = "IPv6 маршруты по умолчанию есть на %@, но не на %@. VPN или другой интерфейс может передавать IPv6; это не считается ошибкой.";
+
+"IPv6 reality check" = "Проверка реальности IPv6";
+
+"Lease: %@" = "Аренда: %@";
+
+"Manual DNS" = "Ручной DNS";
+
+"Manual DNS servers are set on %@ (%@). The DHCP offer (%@) is not used while the manual override is active." = "На %@ заданы ручные DNS-серверы (%@). Предложение DHCP (%@) не используется, пока действует ручное переопределение.";
+
+"No IPv6 configuration inconsistency was found. This does not prove IPv6 reachability." = "Несогласованности в конфигурации IPv6 не найдено. Это не доказывает доступность IPv6.";
+
+"No active DHCPv4 lease was found. A service may use a static address or only IPv6; static DNS is not a DHCP failure." = "Активная аренда DHCPv4 не найдена. Служба может использовать статический адрес или только IPv6; статический DNS — не сбой DHCP.";
+
+"No global IPv6 address is configured on this Mac. IPv4-only networks are normal." = "На этом Mac не настроен глобальный IPv6-адрес. Сети только с IPv4 — это нормально.";
+
+"Offered DNS: %@" = "Предложенный DNS: %@";
+
+"Read-only · SystemConfiguration" = "Только чтение · SystemConfiguration";
+
+"Service resolver: %@" = "Резолвер службы: %@";
+
+"Split DNS on %@ uses extra resolvers for %@: %@." = "Split DNS на %@ использует дополнительные резолверы для %@: %@.";
+
+"The DHCPv4 lease on %@ expires in %lld seconds. Renewal is usually automatic; a failed renewal can drop the connection." = "Аренда DHCPv4 на %@ истекает через %lld с. Продление обычно автоматическое; сбой продления может разорвать соединение.";
+
+"The IPv6 route table could not be read, so default routes were not checked." = "Таблицу маршрутов IPv6 не удалось прочитать, поэтому маршруты по умолчанию не проверялись.";
+
+"The default resolver includes IPv6 servers (%@). These can come from Router Advertisements or DHCPv6, not from the DHCPv4 lease." = "Резолвер по умолчанию включает IPv6-серверы (%@). Они могут прийти из Router Advertisement или DHCPv6, но не из аренды DHCPv4.";
+
+"The default resolver is the global DNS list, not the answer for every query. VPN, IPv6 DNS and per-service settings can change it." = "Резолвер по умолчанию — это глобальный список DNS, а не ответ на каждый запрос. VPN, IPv6 DNS и настройки отдельных служб могут его менять.";
+
+"This Mac has a global IPv6 address on %@, but no IPv6 default route. IPv6-only sites and apps may fail; local IPv6 can still work." = "У этого Mac есть глобальный IPv6-адрес на %@, но нет IPv6 маршрута по умолчанию. Сайты и приложения только с IPv6 могут не работать; локальный IPv6 может работать.";
+
+"expires %@" = "истекает %@";
+
+"infinite" = "бессрочно";
+
+"macOS did not report IPv6 interface state, so this check could not run." = "macOS не сообщил состояние IPv6-интерфейсов, поэтому проверка не запустилась.";
+
+"macOS reports an IPv6 router on %@ (%@), but the route table has no default route for it. Configuration and routing disagree; the cause is not established." = "macOS сообщает об IPv6-роутере на %@ (%@), но в таблице маршрутов нет маршрута по умолчанию для него. Конфигурация и маршрутизация расходятся; причина не установлена.";
+
+"netstat -rn -f inet6 + SystemConfiguration" = "netstat -rn -f inet6 + SystemConfiguration";
+
+"no extra servers listed" = "дополнительные серверы не указаны";
+
+"none" = "нет";
+
+"none offered" = "не предлагался";
+
+"not reported" = "не сообщается";
+
+"not set" = "не задан";
+
+"not supplied" = "не указан";
+
+"A Bonjour browse succeeded, so local network traffic is not blocked right now. macOS does not expose the Local Network switch to apps; this is a probe result, not the setting." = "Поиск Bonjour выполнен успешно, поэтому локальный сетевой трафик сейчас не блокируется. macOS не показывает приложениям переключатель «Локальная сеть»; это результат пробы, а не настройка.";
+
+"A network name is readable." = "Имя сети доступно для чтения.";
+
+"All three permission checks passed." = "Все три проверки разрешений пройдены.";
+
+"At least one permission check needs attention." = "Хотя бы одна проверка разрешений требует внимания.";
+
+"Checked at %@" = "Проверено в %@";
+
+"CoreWLAN could not be queried (%@). This does not prove a permission problem." = "Не удалось опросить CoreWLAN (%@). Это не доказывает проблему с разрешениями.";
+
+"CoreWLAN reported no Wi-Fi interface. This Mac may have no Wi-Fi hardware, or the API returned nothing; this is not a permission verdict." = "CoreWLAN не сообщил ни об одном Wi-Fi-интерфейсе. Возможно, на этом Mac нет Wi-Fi-оборудования или API ничего не вернул; это не вердикт о разрешениях.";
+
+"CoreWLAN reports Wi-Fi interface %@. %@ %@" = "CoreWLAN сообщает о Wi-Fi-интерфейсе %@. %@ %@";
+
+"Local Network" = "Локальная сеть";
+
+"Location Services" = "Службы геолокации";
+
+"Location access is denied or restricted. Wi-Fi names stay hidden until you allow LanFi in System Settings → Privacy & Security → Location Services." = "Доступ к геолокации запрещён или ограничен. Имена Wi-Fi скрыты, пока вы не разрешите LanFi в «Системные настройки» → «Конфиденциальность и безопасность» → «Службы геолокации».";
+
+"Location access is granted. macOS can show Wi-Fi names and channels to LanFi." = "Доступ к геолокации разрешён. macOS может показывать LanFi имена Wi-Fi и каналы.";
+
+"Needs attention" = "Требует внимания";
+
+"No network name is readable; this can be normal when not connected." = "Имя сети недоступно для чтения; это может быть нормально, если нет подключения.";
+
+"Open Local Network Settings" = "Открыть настройки локальной сети";
+
+"Open Location Settings" = "Открыть настройки геолокации";
+
+"Permission doctor" = "Диагностика разрешений";
+
+"Power state was not reported." = "Состояние питания не сообщено.";
+
+"Request Local Network" = "Запросить доступ к локальной сети";
+
+"Some permission checks could not be determined." = "Некоторые проверки разрешений не удалось определить.";
+
+"The Bonjour browse did not finish in time, so Local Network access is unknown. This does not prove that access is off." = "Поиск Bonjour не завершился вовремя, поэтому доступ к локальной сети неизвестен. Это не доказывает, что доступ отключён.";
+
+"These checks do not change any permission. Use System Settings to change access." = "Эти проверки не меняют разрешения. Изменяйте доступ в «Системных настройках».";
+
+"Three independent checks: Location Services, Local Network and the Wi-Fi API. macOS does not expose the Local Network switch to apps, so that check reports a probe result, not an on/off setting." = "Три независимые проверки: службы геолокации, локальная сеть и Wi-Fi API. macOS не показывает приложениям переключатель «Локальная сеть», поэтому эта проверка сообщает результат пробы, а не настройку «вкл/выкл».";
+
+"Wi-Fi API" = "Wi-Fi API";
+
+"Wi-Fi is off." = "Wi-Fi выключен.";
+
+"Wi-Fi is on." = "Wi-Fi включён.";
+
+"macOS has not been asked for Location access yet. Press Allow Access to show the system prompt." = "macOS ещё не запрашивал доступ к геолокации. Нажмите «Разрешить доступ», чтобы показать системный запрос.";
+
+"macOS refused the Bonjour browse with a policy error. Local Network access is likely off for LanFi. Enable it in System Settings → Privacy & Security → Local Network, then check again." = "macOS отклонил поиск Bonjour с ошибкой политики. Доступ к локальной сети для LanFi, вероятно, отключён. Включите его в «Системные настройки» → «Конфиденциальность и безопасность» → «Локальная сеть» и проверьте снова.";
+
+"no interface named %@" = "нет интерфейса с именем %@";
+
+"/sbin/ping -D" = "/sbin/ping -D";
+
+"A %lld-byte probe got no reply and no fragmentation-needed message. This can be a path MTU black hole or ICMP filtering; the test cannot tell which." = "Проба размером %lld байт не получила ответа и сообщения о необходимости фрагментации. Это может быть «чёрная дыра» path MTU или фильтрация ICMP; тест не может их различить.";
+
+"A router on the path reported a needed MTU of %lld bytes for %lld-byte probes." = "Маршрутизатор на пути сообщил требуемый MTU %lld байт для проб размером %lld байт.";
+
+"A router on the path reported a needed MTU of %lld bytes." = "Маршрутизатор на пути сообщил требуемый MTU %lld байт.";
+
+"Automatic proxy discovery (WPAD) is enabled. macOS does not expose the discovered script in the system proxy dictionary, so this audit cannot check it." = "Автоматическое обнаружение прокси (WPAD) включено. macOS не показывает найденный сценарий в системном словаре прокси, поэтому проверка не может его проверить.";
+
+"Domain-scoped proxy entries exist for %@; they apply only to those domains." = "Есть прокси-записи для отдельных доменов: %@; они действуют только для этих доменов.";
+
+"Enabled proxy entries" = "Включённые прокси";
+
+"Exceptions" = "Исключения";
+
+"Fallback is disabled (FallbackAllowed = 0): a proxy failure leaves no direct path for apps that honour this setting." = "Резервный прямой путь отключён (FallbackAllowed = 0): при сбое прокси у приложений, учитывающих эту настройку, не остаётся прямого пути.";
+
+"Global proxy summary: %@" = "Сводка прокси: %@";
+
+"Interface-scoped proxy entries exist for %@; the global dictionary alone does not describe them." = "Есть прокси-записи для интерфейсов %@; одного глобального словаря недостаточно, чтобы их описать.";
+
+"Largest unfragmented probe that completed: %lld bytes. %lld-byte probes did not complete, so the path MTU is between %lld and %lld bytes." = "Самая большая успешная проба без фрагментации: %lld байт. Пробы по %lld байт не прошли, поэтому path MTU находится между %lld и %lld байт.";
+
+"Local MTU" = "Локальный MTU";
+
+"No MTU probe could be sent for this target. The path MTU was not tested." = "Не удалось отправить ни одну MTU-пробу к этой цели. Path MTU не проверялся.";
+
+"No unfragmented probe received a reply. The host or path may drop ICMP, so the path MTU is unknown." = "Ни одна проба без фрагментации не получила ответа. Узел или путь могут отбрасывать ICMP, поэтому path MTU неизвестен.";
+
+"PAC" = "PAC";
+
+"PAC enabled" = "PAC включён";
+
+"PAC inline script" = "Встроенный скрипт PAC";
+
+"PAC is enabled and points at %@." = "PAC включён и указывает на %@.";
+
+"PAC is enabled but no PAC URL or inline script is present." = "PAC включён, но нет ни URL PAC, ни встроенного скрипта.";
+
+"PAC is enabled with inline JavaScript and no URL. The inline script was not executed; this audit cannot tell which proxy it selects." = "PAC включён со встроенным JavaScript и без URL. Встроенный скрипт не выполнялся; проверка не может сказать, какой прокси он выбирает.";
+
+"Packets of %lld bytes completed the round trip without fragmentation. The path MTU is at least %lld bytes." = "Пакеты размером %lld байт прошли туда и обратно без фрагментации. Path MTU не меньше %lld байт.";
+
+"Path MTU (IPv4)" = "Path MTU (IPv4)";
+
+"Probes left through %@ (local MTU %lld, a tunnel interface). The result describes the usable size inside the tunnel, not the underlying link MTU." = "Пробы ушли через %@ (локальный MTU %lld, туннельный интерфейс). Результат описывает полезный размер внутри туннеля, а не MTU нижележащего канала.";
+
+"Probes: %@" = "Пробы: %@";
+
+"Proxy & MTU" = "Прокси и MTU";
+
+"Resolved IPv4" = "IPv4-адрес";
+
+"Sends a few DF pings to one host to find the largest packet size that completes. No administrator rights and no settings changes." = "Отправляет несколько DF-пингов одному узлу, чтобы найти наибольший проходящий размер пакета. Без прав администратора и без изменения настроек.";
+
+"System proxy and PAC" = "Системный прокси и PAC";
+
+"TCP is not checked. MSS is negotiated from each end's own interface MTU and does not prove the path MTU." = "TCP не проверяется. MSS согласуется из MTU интерфейса каждой стороны и не доказывает path MTU.";
+
+"Target host" = "Целевой узел";
+
+"Test path MTU" = "Проверить path MTU";
+
+"The MTU probe could not run. No conclusion about the network can be drawn." = "MTU-проба не запустилась. Нельзя сделать вывод о сети.";
+
+"The PAC URL could not be fetched (%@). No conclusion about its content can be drawn." = "Не удалось получить URL PAC (%@). Нельзя сделать вывод о его содержимом.";
+
+"The PAC URL response had no HTTP status. Its content was not judged." = "Ответ по URL PAC не содержал HTTP-статуса. Его содержимое не оценивалось.";
+
+"The PAC URL returned HTTP %lld. Apps that rely on this PAC may not get proxy settings." = "URL PAC вернул HTTP %lld. Приложения, использующие этот PAC, могут не получить настройки прокси.";
+
+"The PAC URL returned HTTP 200 (%lld bytes) and the text contains FindProxyForURL. The script was not executed, so which proxy it selects is not known." = "URL PAC вернул HTTP 200 (%lld байт), и текст содержит FindProxyForURL. Скрипт не выполнялся, поэтому неизвестно, какой прокси он выбирает.";
+
+"The PAC URL returned HTTP 200 (%lld bytes), but the text does not contain FindProxyForURL. The script was not executed; this does not prove it is invalid." = "URL PAC вернул HTTP 200 (%lld байт), но в тексте нет FindProxyForURL. Скрипт не выполнялся; это не доказывает его недействительность.";
+
+"The PAC URL returned HTTP 200; only the first %lld bytes were read and they do not contain FindProxyForURL. The script was not executed." = "URL PAC вернул HTTP 200; прочитаны только первые %lld байт, и в них нет FindProxyForURL. Скрипт не выполнялся.";
+
+"The PAC URL was not fetched, so its content is unknown." = "URL PAC не запрашивался, поэтому его содержимое неизвестно.";
+
+"The global system proxy dictionary has no HTTP, HTTPS, SOCKS, PAC or auto-discovery proxy enabled. Apps can still use their own proxy settings." = "В глобальном системном словаре прокси не включён ни HTTP-, ни HTTPS-, ни SOCKS-, ни PAC-прокси, ни автообнаружение. Приложения всё равно могут использовать собственные настройки прокси.";
+
+"The proxy dictionary includes %lld per-app entries. Their identifiers are private to the system; this audit counts them but does not interpret them." = "Словарь прокси содержит %lld записей для отдельных приложений. Их идентификаторы закрыты системой; проверка считает их, но не интерпретирует.";
+
+"The system proxy dictionary enables HTTP proxy %@." = "Системный словарь прокси включает HTTP-прокси %@.";
+
+"The system proxy dictionary enables HTTPS proxy %@." = "Системный словарь прокси включает HTTPS-прокси %@.";
+
+"The system proxy dictionary enables SOCKS proxy %@." = "Системный словарь прокси включает SOCKS-прокси %@.";
+
+"The system refused to send a %lld-byte probe (Message too long). That is a local or cached limit, not a path measurement." = "Система отказалась отправить пробу размером %lld байт (Message too long). Это локальное или кэшированное ограничение, а не измерение пути.";
+
+"The target name did not resolve to an IPv4 address. The path MTU was not tested." = "Имя цели не разрешилось в IPv4-адрес. Path MTU не проверялся.";
+
+"This describes the system proxy configuration, not what each app uses. The PAC script was not executed; an app can override proxies in its own settings." = "Это описывает системную конфигурацию прокси, а не то, что использует каждое приложение. Скрипт PAC не выполнялся; приложение может переопределить прокси в своих настройках.";
+
+"could not run /sbin/ping" = "не удалось запустить /sbin/ping";
+
+"fragmentation needed" = "требуется фрагментация";
+
+"listed domains" = "указанные домены";
+
+"message too long" = "сообщение слишком длинное";
+
+"no proxy enabled" = "прокси не включён";
+
+"no reply" = "нет ответа";
+
+"reply" = "ответ";
+
+"the response was not HTTP" = "ответ не был HTTP";
+
+"tool failure" = "сбой инструмента";
+
+"A NAT-PMP gateway responded and reported external IPv4 %@." = "NAT-PMP-шлюз ответил и сообщил внешний IPv4 %@.";
+
+"A NAT-PMP gateway responded with result code %lld." = "NAT-PMP-шлюз ответил с кодом результата %lld.";
+
+"A PCP server responded with result code %lld; no mapping was created." = "PCP-сервер ответил с кодом результата %lld; сопоставление не создавалось.";
+
+"A PCP server responded; no mapping was created." = "PCP-сервер ответил; сопоставление не создавалось.";
+
+"A UPnP Internet Gateway Device responded on this LAN: %@ (%@)." = "В этой локальной сети ответило UPnP-устройство Internet Gateway: %@ (%@).";
+
+"Check router services" = "Проверить службы роутера";
+
+"NAT-PMP external IPv4" = "Внешний IPv4 NAT-PMP";
+
+"No NAT-PMP response was observed from %@. It may be disabled, blocked or not supported." = "От %@ не получено ответа NAT-PMP. Он может быть отключён, заблокирован или не поддерживаться.";
+
+"No PCP response was observed from %@. It may be disabled, blocked or not supported." = "От %@ не получено ответа PCP. Он может быть отключён, заблокирован или не поддерживаться.";
+
+"No UPnP IGD response was observed on %@. UPnP may be disabled, blocked by a firewall or Wi-Fi isolation, or not supported; this is not proof that UPnP is off." = "На %@ не наблюдалось ответа UPnP IGD. UPnP может быть отключён, заблокирован брандмауэром или изоляцией Wi-Fi либо не поддерживаться; это не доказывает, что UPnP выключен.";
+
+"No router probe has run yet. The check is read-only and uses the LAN interfaces of this Mac." = "Проверка роутера ещё не запускалась. Она только читает данные и использует LAN-интерфейсы этого Mac.";
+
+"Port mapping enumeration failed (UPnP error %lld). The mapping count is unknown." = "Не удалось перечислить пробросы портов (ошибка UPnP %lld). Количество сопоставлений неизвестно.";
+
+"Port mapping enumeration requires authorization (UPnP error %lld). This does not mean there are no mappings." = "Для перечисления пробросов портов нужна авторизация (ошибка UPnP %lld). Это не значит, что сопоставлений нет.";
+
+"Port mapping enumeration returned no entries and no error. The mapping count is unknown." = "Перечисление пробросов портов не вернуло ни записей, ни ошибки. Количество сопоставлений неизвестно.";
+
+"Router services" = "Службы роутера";
+
+"Sends a UPnP M-SEARCH, a NAT-PMP request and a PCP ANNOUNCE on the LAN. Read-only: no port mapping is created or removed." = "Отправляет UPnP M-SEARCH, запрос NAT-PMP и PCP ANNOUNCE в локальной сети. Только чтение: проброс портов не создаётся и не удаляется.";
+
+"The router reports its WAN address as %@." = "Роутер сообщает свой WAN-адрес: %@.";
+
+"The router returned %lld port mapping entries to this read-only query." = "Роутер вернул %lld записей проброса портов на этот запрос только для чтения.";
+
+"The router returned at least %lld port mapping entries to this read-only query; the list may be incomplete." = "Роутер вернул как минимум %lld записей проброса портов на этот запрос только для чтения; список может быть неполным.";
+
+"These probes are LAN-side and read-only. They do not prove that the router admin page or UPnP is exposed to the internet, and no port mapping was created or removed." = "Эти пробы выполняются со стороны локальной сети и только читают данные. Они не доказывают, что админ-панель роутера или UPnP доступны из интернета; проброс портов не создавался и не удалялся.";
+
+"UPnP IGD" = "UPnP IGD";
+
+"the available LAN interfaces" = "доступные LAN-интерфейсы";
+
+"the gateway" = "шлюз";
+"unknown interface" = "неизвестный интерфейс";
+"Bonjour discovery is active: it sends multicast queries visible on the local network. Names and TXT records are self-reported and unauthenticated; discovery does not prove reachability, and this list can include services advertised by this Mac itself." = "Поиск Bonjour активен: он отправляет multicast-запросы, видимые в локальной сети. Имена и TXT-записи сообщают сами устройства, они не аутентифицированы; обнаружение не доказывает доступность или безопасность службы, а список может включать службы, объявленные этим Mac.";
+"macOS denied local network access for Bonjour browsing (PolicyDenied). Allow LanFi in System Settings → Privacy & Security → Local Network, then check again." = "macOS запретила доступ к локальной сети для поиска Bonjour (PolicyDenied). Разрешите LanFi в «Системные настройки» → «Конфиденциальность и безопасность» → «Локальная сеть» и повторите проверку.";
+"Bonjour browsing could not start (%@). No conclusion about local services can be drawn." = "Не удалось запустить поиск Bonjour (%@). Выводы о локальных службах сделать нельзя.";
+"No Bonjour services were observed during the browse window. Devices may be asleep, isolated, or not advertise these types; this is not a clean-network verdict." = "За время поиска службы Bonjour не обнаружены. Устройства могут спать, быть изолированы или не объявлять эти типы; это не означает, что сеть чистая.";
+"Observed %lld service instances across %lld types." = "Обнаружено служб: %lld, типов: %lld.";
+"Remote access service advertised: %@. Discovery does not imply reachability or weak configuration." = "Объявлена служба удалённого доступа: %@. Обнаружение не доказывает доступность или слабую настройку.";
+"File sharing service advertised: %@." = "Объявлена служба файлового обмена: %@.";
+"Printer service advertised: %@." = "Объявлена служба печати: %@.";
+"Media service advertised: %@." = "Объявлена медиаслужба: %@.";
+"Web interface advertised: %@. The type does not prove whether the page uses HTTPS or needs a login." = "Объявлен веб-интерфейс: %@. Тип не доказывает, использует ли страница HTTPS или требует ли входа.";
+"and %lld more" = "и ещё %lld";
+"Bonjour services" = "Службы Bonjour";
+"Check Bonjour services" = "Проверить службы Bonjour";
+"Sends active multicast queries for a short list of service types declared in Info.plist. No connections are made." = "Отправляет активные multicast-запросы по короткому списку типов служб из Info.plist. Соединения не устанавливаются.";
+"Types" = "Типы";
+"Interfaces: %@" = "Интерфейсы: %@";
+"TXT: %@" = "TXT: %@";
+"No Bonjour check has run yet. macOS can ask for Local Network access on the first check." = "Проверка Bonjour ещё не запускалась. macOS может запросить доступ к локальной сети при первой проверке.";
+"IPv4, IPv6, UDP, ICMPv6 and interface counters are host-wide aggregates since boot. They are not per-connection or per-app. On macOS errors are ill-defined, checksum offload can hide corruption, and interface counters come from the driver. Counter decreases are treated as a reset." = "Счётчики IPv4, IPv6, UDP, ICMPv6 и интерфейсов — общесистемные суммы с момента загрузки. Они не по соединениям и не по приложениям. В macOS понятие ошибки размыто, checksum offload может скрывать повреждения, а счётчики интерфейса приходят от драйвера. Уменьшение счётчика считается сбросом.";
+"TCP counters were not measured: macOS returns an all-zero TCP statistics block to processes without root. A zero TCP block does not mean the stack is healthy." = "Счётчики TCP не измерялись: macOS отдаёт процессам без root блок статистики TCP, заполненный нулями. Нулевой блок TCP не означает, что стек исправен.";
+"Counters could not be read. No conclusion about the network stack can be drawn." = "Счётчики не удалось прочитать. Выводы о сетевом стеке сделать нельзя.";
+"Over %@ s: %lld IPv4 packets in, %lld IPv4 packets out, %lld IPv6 packets in, %lld UDP datagrams in, %lld UDP datagrams out." = "За %@ с: %lld пакетов IPv4 получено, %lld пакетов IPv4 отправлено, %lld пакетов IPv6 получено, %lld датаграмм UDP получено, %lld датаграмм UDP отправлено.";
+"Some counters decreased during the window and were treated as reset; their deltas are excluded." = "Некоторые счётчики за окно уменьшились и обработаны как сброс; их дельты исключены.";
+"Host-wide IPv4 bad header checksums increased by %lld. This can point to corruption or a malformed sender; checksum offload can also affect this counter." = "Общесистемные ошибки контрольной суммы заголовка IPv4 выросли на %lld. Это может указывать на повреждение или некорректного отправителя; checksum offload тоже влияет на этот счётчик.";
+"Host-wide IPv4 output packets dropped for lack of buffers increased by %lld." = "Общесистемные отброшенные исходящие пакеты IPv4 из-за нехватки буферов выросли на %lld.";
+"Host-wide IPv4 output packets discarded because of no route increased by %lld." = "Общесистемные отброшенные исходящие пакеты IPv4 из-за отсутствия маршрута выросли на %lld.";
+"Host-wide IPv6 bad header checksums increased by %lld." = "Общесистемные ошибки контрольной суммы заголовка IPv6 выросли на %lld.";
+"Host-wide UDP datagrams with bad checksum increased by %lld." = "Общесистемные датаграммы UDP с неверной контрольной суммой выросли на %lld.";
+"Host-wide UDP datagrams dropped because no socket was listening increased by %lld. This often means an app is not listening." = "Общесистемные датаграммы UDP, отброшенные из-за отсутствия слушающего сокета, выросли на %lld. Часто это значит, что приложение не слушает порт.";
+"Host-wide UDP datagrams dropped because socket buffers were full increased by %lld." = "Общесистемные датаграммы UDP, отброшенные из-за переполнения буферов сокета, выросли на %lld.";
+"Host-wide ICMPv6 messages with bad checksum increased by %lld." = "Общесистемные сообщения ICMPv6 с неверной контрольной суммой выросли на %lld.";
+"ICMPv6 rate limiting suppressed %lld error message(s); this is informational, not a fault." = "Ограничение частоты ICMPv6 подавило %lld сообщений об ошибках; это справочно, а не сбой.";
+"Interface %@ during the window: +%lld input errors, +%lld output errors, +%lld collisions, +%lld drops." = "Интерфейс %@ за окно: +%lld ошибок входа, +%lld ошибок выхода, +%lld коллизий, +%lld сбросов.";
+"The kernel denied %lld network memory requests during the window; mbufs currently in use: %@." = "Ядро отклонило %lld запросов памяти для сети за окно; mbufs сейчас в использовании: %@.";
+"No new host-wide IPv4, IPv6, UDP, ICMPv6, interface or network-memory error counters were observed during the window." = "За окно не отмечено новых общесистемных счётчиков ошибок IPv4, IPv6, UDP, ICMPv6, интерфейса или сетевой памяти.";
+"Copy report" = "Копировать отчёт";
+"Checked %@" = "Проверено %@";
+"TCP/IP stack" = "Стек TCP/IP";
+"Sample 5 s" = "Замер 5 с";
+"Reads unprivileged netstat counters twice, 5 seconds apart. TCP counters are not measured: macOS zeroes them without root." = "Дважды читает непривилегированные счётчики netstat с интервалом 5 секунд. Счётчики TCP не измеряются: macOS обнуляет их без root.";
+"IPv4 in / out" = "IPv4 вход / выход";
+"IPv6 in" = "IPv6 вход";
+"UDP in / out" = "UDP вход / выход";
+"No stack sample has run yet. The sample takes 5 seconds and changes nothing on this Mac." = "Замер стека ещё не запускался. Замер занимает 5 секунд и ничего не меняет на этом Mac.";
+"Findings describe one scan only and are not proof of an attacker. CoreWLAN gives no per-BSSID timestamp, so stale cache entries are possible; grouping uses the decoded SSID because raw SSID bytes are not kept." = "Находки описывают только один скан и не доказывают наличие атакующего. CoreWLAN не даёт метку времени для каждого BSSID, поэтому возможны устаревшие записи кэша; группировка идёт по декодированному SSID, так как сырые байты SSID не хранятся.";
+"SSID %@ is advertised by %lld BSSIDs across %@. This is normal for multi-AP, multi-band and mesh networks." = "SSID %@ объявляется %lld BSSID на %@. Это нормально для сетей с несколькими точками, несколькими диапазонами и mesh.";
+"Security for SSID %@ differs across BSSIDs: %@. Mixed WPA2/WPA3 or OWE/Open can be legitimate; verify if unexpected." = "Безопасность SSID %@ различается между BSSID: %@. Смесь WPA2/WPA3 или OWE/Open может быть штатной; проверьте, если это неожиданно.";
+"BSSID %@ appears on channels %@ in this scan — inconsistency to verify. Some vendors reuse one virtual MAC on two radios, and the scan cache may be stale." = "BSSID %@ встречается в этом скане на каналах %@ — несоответствие для проверки. Некоторые производители используют один виртуальный MAC на двух радио, а кэш скана может быть устаревшим.";
+"BSSID %@ reports different security settings (%@) in this scan — inconsistency to verify." = "BSSID %@ сообщает разные параметры безопасности (%@) в этом скане — несоответствие для проверки.";
+"%lld BSSIDs use locally administered addresses. This is informational and common for virtual, guest, mesh and hidden BSSIDs." = "%lld BSSID используют локально назначенные адреса. Это справочно и обычно для виртуальных, гостевых, mesh- и скрытых BSSID.";
+"BSSID %@ has a malformed address (unparseable, multicast or all-zero). The scan data is inconsistent." = "BSSID %@ имеет некорректный адрес (не читается, multicast или все нули). Данные скана противоречивы.";
+"No consistency findings in this scan. This is not a clean-network verdict; it only means this snapshot has no duplicate or malformed entries among the checked fields." = "Несоответствий в этом скане нет. Это не вердикт о чистоте сети: просто в снимке нет дублирующихся или некорректных записей среди проверенных полей.";
+"SSID consistency" = "Согласованность SSID";
+"Check in progress" = "Проверка выполняется";
+"Report copied to clipboard" = "Отчёт скопирован в буфер обмена";
+"Check neighbors" = "Проверить соседей";
+"Reads the kernel ARP and NDP tables without root. No packets are sent." = "Читает таблицы ARP и NDP ядра без root. Пакеты не отправляются.";
+"Incomplete" = "Неполные";
+"No neighbor check has run yet. It reads the local ARP and NDP tables and sends nothing." = "Проверка соседей ещё не запускалась. Она читает локальные таблицы ARP и NDP и ничего не отправляет.";
+"No ARP or NDP entries were returned. The tables can be empty on a quiet network." = "Записи ARP или NDP не возвращены. В тихой сети таблицы могут быть пустыми.";
+"%d IPv4 and %d IPv6 neighbors; %d incomplete." = "Соседей IPv4: %d, IPv6: %d; неполных: %d.";
+"IP %@ maps to %d different link-layer addresses: %@." = "IP %@ соответствует %d разным адресам канального уровня: %@.";
+"%d neighbor entries have no link-layer address yet." = "У %d записей соседей ещё нет адреса канального уровня.";
+"%d neighbors use a locally administered address. This is normal for private Wi-Fi addresses and is not evidence of spoofing." = "%d соседей используют локально администрируемый адрес. Для приватных Wi-Fi-адресов это нормально и не доказывает подмену.";
+"%d neighbor entries have an unreadable link-layer address." = "У %d записей соседей нечитаемый адрес канального уровня.";
+"Read from the kernel ARP and NDP tables without root. Entries can be stale, and a locally administered address is normal for privacy features; it is not evidence of spoofing." = "Данные прочитаны из таблиц ARP и NDP ядра без root. Записи могут устареть, а локально администрируемый адрес нормален для функций приватности и не доказывает подмену.";
+"Export report…" = "Экспортировать отчёт…";
+"Network Monitor report" = "Отчёт монитора сети";
+"Export report" = "Экспорт отчёта";
+"Exported %@" = "Экспортировано: %@";
+"Couldn't export the report" = "Не удалось экспортировать отчёт";
+"Export failed. %@" = "Ошибка экспорта. %@";
+"DHCP policy check" = "Проверка политики DHCP";
+"Check DHCP policy" = "Проверить политику DHCP";
+"Reads the DHCP reply this Mac accepted with ipconfig getpacket. No packets are sent." = "Читает принятый Mac ответ DHCP через ipconfig getpacket. Пакеты не отправляются.";
+"No DHCP policy check has run yet. It reads the accepted DHCP reply and sends nothing." = "Проверка политики DHCP ещё не запускалась. Она читает принятый ответ DHCP и ничего не отправляет.";
+"No DHCP lease was found for this interface. The service may use a static address or only IPv6." = "Для этого интерфейса не найдена аренда DHCP. Служба может использовать статический адрес или только IPv6.";
+"DHCP lease on %@: address %@; router %@; DNS %@." = "Аренда DHCP на %@: адрес %@; маршрутизатор %@; DNS %@.";
+"Router %@ is outside the lease subnet %@." = "Маршрутизатор %@ вне подсети аренды %@.";
+"DNS server %@ is %@; DNS is allowed to be off-link." = "DNS-сервер %@ — %@; DNS может быть вне локального канала.";
+"outside the local subnet" = "вне локальной подсети";
+"a public resolver" = "публичный резолвер";
+"DHCP server %@ is outside the lease subnet; this can be normal with a relay." = "DHCP-сервер %@ вне подсети аренды; с ретранслятором это нормально.";
+"Router option repeats %@." = "Опция маршрутизатора повторяет %@.";
+"DNS option repeats %@." = "Опция DNS повторяет %@.";
+"The DHCP reply carries an infinite lease. This is valid but unusual on networks that rotate addresses." = "Ответ DHCP содержит бессрочную аренду. Это допустимо, но необычно для сетей со сменой адресов.";
+"Lease time is short: %d seconds." = "Короткое время аренды: %d с.";
+"The DHCP reply has no lease time option. RFC 2131 requires it in an offer or acknowledgement." = "В ответе DHCP нет опции времени аренды. RFC 2131 требует её в offer или acknowledgement.";
+"A classless static routes option is present. Per RFC 3442, the router option is ignored when that option is present." = "Есть опция бесклассовых статических маршрутов. По RFC 3442 опция маршрутизатора тогда игнорируется.";
+"Only the DHCP reply this Mac accepted is visible without root. Other DHCP servers on the segment, if any, were not observed. Findings are observations about this lease, not proof of a rogue server." = "Без root виден только принятый Mac ответ DHCP. Другие DHCP-серверы в сегменте не наблюдались. Выводы описывают эту аренду и не доказывают наличие вредоносного сервера.";
+"WPS audit" = "Аудит WPS";
+"%lld of %lld networks advertise WPS." = "WPS рекламируют %lld из %lld сетей.";
+"WPS attributes come from the AP's information element and are self-reported, not authenticated. An absent element in one scan does not prove WPS is off. AP Setup Locked is a lock-out mitigation, not disablement." = "Атрибуты WPS берутся из information element точки доступа и заявлены ей самой, без аутентификации. Отсутствие элемента в одном скане не доказывает, что WPS выключен. AP Setup Locked — это блокировка, а не отключение.";
+"%@ advertises WPS in its information element. These values are reported by the AP and not authenticated." = "%@ рекламирует WPS в information element. Значения заявлены точкой доступа и не аутентифицированы.";
+"%@ has truncated or malformed WPS attributes; no conclusions are drawn from them." = "У %@ обрезанные или повреждённые атрибуты WPS; выводы по ним не делаются.";
+"%@ reports WPS state Not configured. Factory-fresh APs can report this; verify the router settings if unexpected." = "%@ сообщает состояние WPS «Не настроено». Новые точки доступа могут так сообщать; проверьте настройки роутера, если это неожиданно.";
+"%@ advertises device-password (PIN) setup methods: %@. Whether the AP rate-limits PIN attempts cannot be determined from the IE." = "%@ рекламирует методы PIN-настройки: %@. Ограничивает ли точка доступа попытки PIN, из IE определить нельзя.";
+"%@ reports AP Setup Locked. This is a lock-out mitigation, not disablement; adding enrollee devices can still work." = "%@ сообщает AP Setup Locked. Это блокировка, а не отключение; добавление enrollee-устройств может по-прежнему работать.";
+"%@ advertises PIN methods and does not report AP Setup Locked right now. Check the router's WPS settings if this network matters to you." = "%@ рекламирует PIN-методы и сейчас не сообщает AP Setup Locked. Проверьте настройки WPS роутера, если эта сеть важна.";
+"%@ reports Selected Registrar at capture time. This is a transient window, not a permanent configuration." = "%@ сообщает Selected Registrar на момент захвата. Это временное окно, а не постоянная настройка.";
+"No WPS element was seen in this scan. This does not prove WPS is off; a scan can miss beacons." = "В этом скане элемент WPS не найден. Это не доказывает, что WPS выключен; скан может пропустить beacon-кадры.";

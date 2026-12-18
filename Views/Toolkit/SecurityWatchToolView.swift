@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Security Watch (P1.1): one screen for evil-twin and downgrade heuristics on
@@ -8,9 +9,18 @@ struct SecurityWatchToolView: View {
     @StateObject private var gatewayGuard = GatewayGuard.shared
     @StateObject private var vpnGuard = VPNGuard.shared
     @StateObject private var baseline = NetworkBaselineService.shared
+    @StateObject private var tlsAudit = TLSInterceptionAuditModel()
 
     private var report: SecurityWatchReport {
         SecurityWatchEvaluator.evaluate(networks: analyzer.networks, events: monitor.events)
+    }
+
+    private var consistencyReport: SSIDConsistencyReport {
+        SSIDConsistencyAuditAnalyzer.report(networks: analyzer.networks)
+    }
+
+    private var wpsReport: WPSAuditReport {
+        WPSAuditAnalyzer.report(networks: analyzer.networks)
     }
 
     private var deauthEvents: [MonitorEvent] {
@@ -27,12 +37,15 @@ struct SecurityWatchToolView: View {
                 baselineCard
                 integrityCard
                 vpnCard
+                tlsInterceptionCard
                 if report.alerts.isEmpty {
                     cleanState
                 } else {
                     alertList
                 }
                 deauthCard
+                consistencyCard
+                wpsAuditCard
                 methodology
             }
             .appContentPadding()
@@ -174,6 +187,94 @@ struct SecurityWatchToolView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// HTTPS interception seen from LanFi itself: a chain that the system
+    /// trusts but that fails against the immutable system roots alone means a
+    /// locally trusted CA is in the path. Other apps are out of scope.
+    private var tlsInterceptionCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("TLS interception")
+                    if tlsAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    if let report = tlsAudit.report {
+                        StatusPill(
+                            text: report.verdict.title,
+                            tone: report.verdict == .intercepted
+                                ? .warning : (report.verdict == .notDetected ? .good : .neutral))
+                    }
+                    AppButton(
+                        "Check now", isBusy: tlsAudit.isRunning, isEnabled: !tlsAudit.isRunning
+                    ) {
+                        Task { await tlsAudit.run() }
+                    }
+                }
+                Text(
+                    "Checks three public hosts from this Mac. A locally trusted CA in the path is real, but it can be a company, a debugging proxy or an attacker; this does not show that other apps are inspected."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = tlsAudit.report {
+                    Text(report.summary)
+                        .font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 0) {
+                        ForEach(report.probes) { probe in
+                            if probe.id != report.probes.first?.id { Divider() }
+                            HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                                Image(systemName: icon(for: probe))
+                                    .foregroundColor(tint(for: probe))
+                                    .frame(width: DesignToken.Layout.rowIconSlot)
+                                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                                    Text(probe.host)
+                                        .font(.caption.monospaced())
+                                    if let root = probe.rootSubject {
+                                        Text(String(format: String(localized: "Root CA: %@"), root))
+                                            .font(.caption2)
+                                            .foregroundColor(.secondary)
+                                    }
+                                }
+                                Spacer()
+                                Text(probe.statusText)
+                                    .font(.caption2)
+                                    .foregroundColor(tint(for: probe))
+                            }
+                            .padding(.vertical, DesignToken.Spacing.tight)
+                        }
+                    }
+                    .padding(.horizontal, DesignToken.Spacing.compact)
+                    .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
+                    if let proxyNote = report.proxyNote {
+                        Text(proxyNote)
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack {
+                        AppButton("Copy", tone: .secondary) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(report.exportText, forType: .string)
+                        }
+                        Spacer()
+                    }
+                }
+            }
+        }
+    }
+
+    private func icon(for probe: TLSInterceptionProbe) -> String {
+        if probe.wasIntercepted { return "exclamationmark.shield.fill" }
+        if probe.error != nil { return "questionmark.circle" }
+        return probe.isPublicTrust ? "checkmark.shield.fill" : "xmark.shield.fill"
+    }
+
+    private func tint(for probe: TLSInterceptionProbe) -> Color {
+        if probe.wasIntercepted { return AppPalette.warning }
+        if probe.error != nil { return .secondary }
+        return probe.isPublicTrust ? AppPalette.ok : AppPalette.warning
     }
 
     /// P3.4: tunnel state and the two leak indicators.
@@ -373,6 +474,144 @@ struct SecurityWatchToolView: View {
                     .padding(.bottom, DesignToken.Spacing.compact)
                 }
             }
+        }
+    }
+
+    /// One-scan consistency checks with deliberately calm wording. Multi-AP
+    /// and multi-band groups are normal; only differences are "to verify".
+    private var consistencyCard: some View {
+        let report = consistencyReport
+        return ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("SSID consistency")
+                    Spacer()
+                    Text(
+                        "\(report.networkCount) networks · \(report.ssidCount) SSIDs"
+                    )
+                    .font(.caption2.monospacedDigit())
+                    .foregroundColor(.secondary)
+                }
+                Text(report.caveat)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(report.findings.prefix(10)) { finding in
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                        Image(systemName: consistencyIcon(finding.kind))
+                            .font(.caption2)
+                            .foregroundColor(consistencyColor(finding.kind))
+                            .frame(width: DesignToken.Layout.rowIconSlot)
+                            .accessibilityHidden(true)
+                        Text(verbatim: finding.text)
+                            .font(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Text(verbatim: finding.text))
+                }
+                if report.findings.count > 10 {
+                    Text(
+                        String(
+                            format: String(localized: "and %lld more"),
+                            report.findings.count - 10)
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    /// WPS findings use calm wording: the element is self-reported, an absent
+    /// element is not proof WPS is off, and AP Setup Locked is a mitigation.
+    private var wpsAuditCard: some View {
+        let report = wpsReport
+        return ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("WPS audit")
+                    Spacer()
+                    Text(
+                        "\(report.advertisedCount) of \(report.networkCount) networks"
+                    )
+                    .font(.caption2.monospacedDigit())
+                    .foregroundColor(.secondary)
+                }
+                Text(report.caveat)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(report.findings.prefix(12)) { finding in
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                        Image(systemName: wpsIcon(finding.kind))
+                            .font(.caption2)
+                            .foregroundColor(wpsColor(finding.kind))
+                            .frame(width: DesignToken.Layout.rowIconSlot)
+                            .accessibilityHidden(true)
+                        Text(verbatim: finding.text)
+                            .font(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Text(verbatim: finding.text))
+                }
+                if report.findings.count > 12 {
+                    Text(
+                        String(
+                            format: String(localized: "and %lld more"),
+                            report.findings.count - 12)
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func wpsIcon(_ kind: WPSAuditFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .advertised: return "wifi"
+        case .stateNotConfigured, .lockNotReported: return "questionmark.circle"
+        case .pinMethods: return "key"
+        case .setupLocked: return "lock"
+        case .registrarActive: return "person.crop.circle.badge.checkmark"
+        case .malformed: return "exclamationmark.triangle"
+        case .none: return "checkmark.circle"
+        }
+    }
+
+    private func wpsColor(_ kind: WPSAuditFinding.Kind) -> Color {
+        switch kind {
+        case .pinMethods, .stateNotConfigured, .lockNotReported:
+            return AppPalette.warning
+        case .malformed: return AppPalette.warning
+        case .none: return AppPalette.ok
+        case .summary: return .accentColor
+        default: return .secondary
+        }
+    }
+
+    private func consistencyIcon(_ kind: SSIDConsistencyFinding.Kind) -> String {
+        switch kind {
+        case .essGroup: return "rectangle.3.group"
+        case .channelInconsistency: return "arrow.left.and.right"
+        case .securityInconsistency, .securityVaries: return "lock.rotation"
+        case .locallyAdministered: return "info.circle"
+        case .malformedBSSID: return "exclamationmark.triangle"
+        case .none: return "checkmark.circle"
+        }
+    }
+
+    private func consistencyColor(_ kind: SSIDConsistencyFinding.Kind) -> Color {
+        switch kind {
+        case .channelInconsistency, .securityInconsistency, .malformedBSSID:
+            return AppPalette.warning
+        case .none: return AppPalette.ok
+        case .essGroup, .securityVaries, .locallyAdministered: return .secondary
         }
     }
 

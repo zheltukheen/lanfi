@@ -567,6 +567,15 @@ struct DNSToolView: View {
                         comparison.entries.count, row: 26, header: 40, minimum: 210,
                         maximum: 540))
 
+                if comparison.entries.contains(where: { $0.transport == .system }) {
+                    Text(
+                        "The macOS system resolver row uses getaddrinfo, the same path apps use. It can fail while raw DNS answers."
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, DesignToken.Spacing.card)
+                    .padding(.top, DesignToken.Spacing.small)
+                }
                 if comparison.failedCount > 0 {
                     Text(
                         "\(comparison.failedCount) of \(comparison.entries.count) resolvers did not answer; that is reported, not hidden."

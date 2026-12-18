@@ -52,6 +52,13 @@ Claude Code / Claude Desktop, Cursor and other MCP clients take the same
 
 ## Tools
 
+Every tool definition carries explicit MCP annotations: `readOnlyHint`,
+`destructiveHint`, `idempotentHint` and `openWorldHint`. Local file and OS
+reads are closed-world; active probes (ping, scans, router, Bonjour, DNS,
+WHOIS, GeoIP, TLS, speed test) are read-only but open-world; live actions on
+the running app are not read-only or idempotent. Annotations are hints for
+clients, not enforcement.
+
 ### Scan analysis
 
 | Tool | Purpose |
@@ -87,6 +94,16 @@ Claude Code / Claude Desktop, Cursor and other MCP clients take the same
 | `lanfi_routes` | The IPv4 routing table. |
 | `lanfi_lan_scan` | ARP, Bonjour and TCP sweep of the local subnet. |
 | `lanfi_isolation` | Guest-isolation check from one LAN scan: other clients that answered, Bonjour senders and open ports; an empty ARP table reads as unknown. |
+| `lanfi_captive_portal` | Check the Apple captive-portal endpoint: sign-in page URL, redirect chain, page title and local findings (private page, proxy, DNS). Read-only; opens nothing. |
+| `lanfi_tls_interception` | Handshake with three public hosts and compare each chain with the system roots alone: reports a locally trusted CA in the path for this app only, not other apps. |
+| `lanfi_dhcp_dns` | Active DHCPv4 leases beside the DNS configuration SystemConfiguration stores for each service: offered DNS, active resolver, manual overrides, split DNS and findings. Read-only; a difference is not called a leak. |
+| `lanfi_ipv6_reality` | Stored IPv6 addresses and kernel flags beside IPv6 default routes: missing route, router not in the table, several prefixes, deprecated-only addresses and address modes. Does not measure reachability. |
+| `lanfi_proxy_audit` | System proxy dictionary: HTTP, HTTPS, SOCKS, PAC URL or inline script, WPAD, exceptions, fallback and scoped entries. A PAC URL is fetched as text only, never executed. Describes configuration, not which proxy an app uses. |
+| `lanfi_router_services` | Read-only LAN probes of the gateway: UPnP IGD discovery, description, external address and mapping enumeration, NAT-PMP external address and PCP ANNOUNCE. Never creates or removes a mapping. |
+| `lanfi_bonjour_services` | Browse declared Bonjour types for 1–5 s (`timeout`, default 2.5). Returns observed services with interfaces and redacted TXT details; sends active multicast and does not prove reachability. `status` is `observed`, `empty_window`, `permission_denied` or `unavailable`. |
+| `lanfi_tcpip_stack` | Two unprivileged `netstat` snapshots (`interval`, 1–15 s, default 5) with IPv4, IPv6, UDP, ICMPv6, interface and mbuf deltas and findings. Host-wide only; TCP counters are reported as not measured because macOS zeroes them without root. |
+| `lanfi_neighbors` | Read the kernel ARP and NDP tables without root; no packets are sent. Lists IPv4/IPv6 neighbors and flags duplicate IPs with different MACs, incomplete entries, locally administered addresses (informational) and unreadable addresses. |
+| `lanfi_dhcp_policy` | Read the accepted DHCP reply with `ipconfig getpacket` (`interface`, default `en0`) and check router/server subnet placement, duplicate routers/DNS, off-link DNS, lease time and option 121. Only the accepted reply is visible; not a rogue-server detector. |
 | `lanfi_iperf3` | Run the iperf3 client against your own server. |
 | `lanfi_speed_test` | Apple networkQuality throughput and bufferbloat. |
 | `lanfi_open_connections` | TCP connections on this Mac from read-only `lsof`: process, PID, user, protocol, endpoints and state. |

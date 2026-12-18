@@ -55,7 +55,9 @@ struct SectionLabel: View {
     }
 
     var body: some View {
-        content.appSectionLabel()
+        content
+            .appSectionLabel()
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

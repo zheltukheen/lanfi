@@ -109,6 +109,51 @@ final class DNSComparisonTests: XCTestCase {
         XCTAssertFalse(text.contains("did not answer"))
     }
 
+    func testSystemEntryComesFromTheSystemPath() async {
+        let service = DNSComparisonService(
+            systemResolver: StubSystemResolver(addresses: ["192.0.2.10"]))
+        let comparison = await service.compare(
+            host: "example.com", type: .a, udpResolvers: [], dohResolvers: [], dotResolvers: [],
+            doqResolvers: [])
+
+        XCTAssertEqual(comparison.entries.count, 1)
+        XCTAssertEqual(comparison.entries.first?.transport, .system)
+        XCTAssertEqual(comparison.entries.first?.answerValues, ["192.0.2.10"])
+        XCTAssertLessThan(DNSComparisonTransport.system.rank, DNSComparisonTransport.udp.rank)
+    }
+
+    func testSystemResolverFailureNextToAgreeingRawAnswersIsNamed() {
+        let raw = entry(name: "Cloudflare", transport: .udp, values: ["192.0.2.10"])
+        let doh = entry(name: "Cloudflare DoH", transport: .doh, values: ["192.0.2.10"])
+        let failed = DNSComparisonEntry(
+            id: "system:macos", name: "macOS system resolver", transport: .system, records: [],
+            milliseconds: 40, failure: "The macOS system resolver returned no address.")
+        let comparison = DNSComparison(
+            host: "example.com", type: .a, entries: [failed, raw, doh])
+
+        XCTAssertTrue(comparison.systemResolverFailsWhileRawAnswers)
+        XCTAssertTrue(comparison.summary.contains("Raw DNS answers"))
+        XCTAssertTrue(comparison.exportText.contains("Raw DNS answers"))
+    }
+
+    func testSystemResolverAnswerThatDiffersFromRawAnswersIsNamed() {
+        let system = entry(name: "macOS system resolver", transport: .system, values: ["10.0.0.1"])
+        let raw = entry(name: "Cloudflare", transport: .udp, values: ["192.0.2.10"])
+        let comparison = DNSComparison(host: "example.com", type: .a, entries: [system, raw])
+
+        XCTAssertTrue(comparison.systemResolverFailsWhileRawAnswers)
+    }
+
+    func testSplitHorizonRawAnswersDoNotBlameTheSystemResolver() {
+        let system = entry(name: "macOS system resolver", transport: .system, values: ["10.0.0.1"])
+        let first = entry(name: "Router", transport: .udp, values: ["10.0.0.1"])
+        let second = entry(name: "Cloudflare", transport: .udp, values: ["192.0.2.10"])
+        let comparison = DNSComparison(
+            host: "example.com", type: .a, entries: [system, first, second])
+
+        XCTAssertFalse(comparison.systemResolverFailsWhileRawAnswers)
+    }
+
     private func entry(
         name: String, transport: DNSComparisonTransport, values: [String], ttl: UInt32 = 60
     ) -> DNSComparisonEntry {
@@ -116,5 +161,13 @@ final class DNSComparisonTests: XCTestCase {
             id: "\(transport.rawValue):\(name)", name: name, transport: transport,
             records: values.map { DNSRecord(name: "example.com", type: .a, ttl: ttl, value: $0) },
             milliseconds: 10, failure: nil)
+    }
+}
+
+private struct StubSystemResolver: SystemResolverProbing {
+    let addresses: [String]
+
+    func lookup(host: String, type: DNSRecordType, timeout: TimeInterval) async throws -> [String] {
+        addresses
     }
 }
