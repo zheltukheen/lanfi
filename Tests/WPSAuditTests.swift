@@ -1,6 +1,5 @@
 import XCTest
 import LanFiCore
-@testable import LanFi
 
 final class WPSAuditTests: XCTestCase {
     private func network(ssid: String, lines: [String]) -> NetworkModel {

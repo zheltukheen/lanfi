@@ -1,5 +1,4 @@
 import XCTest
-@testable import LanFi
 
 final class DHCPConfigurationAuditTests: XCTestCase {
     private func packet(
