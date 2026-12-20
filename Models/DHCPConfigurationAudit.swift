@@ -15,6 +15,93 @@ struct DHCPConfigurationSnapshot: Equatable, Sendable {
     var isInfiniteLease: Bool { leaseSeconds == UInt32.max }
 }
 
+struct DHCPSystemResolver: Equatable, Sendable {
+    let section: String
+    let number: Int
+    let domain: String?
+    let searchDomains: [String]
+    let nameservers: [String]
+    let interfaceName: String?
+    let flags: [String]
+}
+
+enum SCUtilDNSParser {
+    static func parse(_ text: String) -> [DHCPSystemResolver] {
+        var resolvers: [DHCPSystemResolver] = []
+        var section = "default"
+        var number: Int? = nil
+        var domain: String? = nil
+        var search: [String] = []
+        var nameservers: [String] = []
+        var interfaceName: String? = nil
+        var flags: [String] = []
+
+        func reset() {
+            number = nil
+            domain = nil
+            search = []
+            nameservers = []
+            interfaceName = nil
+            flags = []
+        }
+
+        func finish() {
+            if let number {
+                resolvers.append(
+                    DHCPSystemResolver(
+                        section: section, number: number, domain: domain, searchDomains: search,
+                        nameservers: nameservers, interfaceName: interfaceName, flags: flags))
+            }
+            reset()
+        }
+
+        for line in text.split(whereSeparator: \.isNewline) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("resolver #") {
+                finish()
+                number = Int(trimmed.dropFirst("resolver #".count))
+                continue
+            }
+            if trimmed.hasPrefix("DNS configuration") {
+                finish()
+                section = trimmed
+                continue
+            }
+            guard number != nil, let colon = trimmed.firstIndex(of: ":") else { continue }
+            let key = String(trimmed[..<colon]).trimmingCharacters(in: .whitespaces)
+            let value = String(trimmed[trimmed.index(after: colon)...])
+                .trimmingCharacters(in: .whitespaces)
+            if key.hasPrefix("search domain[") {
+                search.append(value)
+            } else if key.hasPrefix("nameserver[") {
+                nameservers.append(value)
+            } else if key == "domain" {
+                domain = value
+            } else if key == "flags" {
+                flags = value.split(separator: ",").map {
+                    $0.trimmingCharacters(in: .whitespaces)
+                }.filter { !$0.isEmpty }
+            } else if key == "if_index" {
+                if let open = value.firstIndex(of: "("), let close = value.firstIndex(of: ")"), open < close {
+                    interfaceName = String(value[value.index(after: open)..<close])
+                }
+            }
+        }
+        finish()
+        return resolvers
+    }
+}
+
+enum ManualDNSParser {
+    static func parse(_ text: String) -> [String] {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || trimmed.contains("There aren't any DNS Servers set") { return [] }
+        return trimmed.split(whereSeparator: \.isNewline).map {
+            $0.trimmingCharacters(in: .whitespaces)
+        }.filter { !$0.isEmpty }
+    }
+}
+
 struct DHCPConfigurationFinding: Identifiable, Equatable, Sendable {
     enum Kind: String, Equatable, Sendable {
         case summary
@@ -28,6 +115,10 @@ struct DHCPConfigurationFinding: Identifiable, Equatable, Sendable {
         case missingLeaseTime
         case routerShadowed
         case noLease
+        case searchDomainMismatch
+        case manualDNSOverride
+        case duplicateNameserver
+        case linkLocalDNS
     }
 
     let kind: Kind
@@ -40,6 +131,8 @@ struct DHCPConfigurationAuditReport: Equatable, Sendable {
     let generatedAt: Date
     let interface: String
     let snapshot: DHCPConfigurationSnapshot?
+    let resolvers: [DHCPSystemResolver]
+    let manualDNS: [String]
     let findings: [DHCPConfigurationFinding]
 
     var caveat: String {
@@ -189,6 +282,8 @@ enum DHCPConfigurationAuditAnalyzer {
     static func report(
         snapshot: DHCPConfigurationSnapshot?,
         interface: String,
+        resolvers: [DHCPSystemResolver] = [],
+        manualDNS: [String] = [],
         at now: Date = Date()
     ) -> DHCPConfigurationAuditReport {
         guard let snapshot else {
@@ -199,7 +294,8 @@ enum DHCPConfigurationAuditAnalyzer {
                         "No DHCP lease was found for this interface. The service may use a static address or only IPv6."
                 ))
             return DHCPConfigurationAuditReport(
-                generatedAt: now, interface: interface, snapshot: nil, findings: [finding])
+                generatedAt: now, interface: interface, snapshot: nil, resolvers: resolvers,
+                manualDNS: manualDNS, findings: [finding])
         }
 
         var findings: [DHCPConfigurationFinding] = []
@@ -274,6 +370,77 @@ enum DHCPConfigurationAuditAnalyzer {
                         duplicateDNS.sorted().joined(separator: ", "))))
         }
 
+        let linkLocal = Set(
+            (snapshot.dnsServers + resolvers.flatMap(\.nameservers)).filter(isLinkLocalDNS)
+        ).sorted()
+        if !linkLocal.isEmpty {
+            findings.append(
+                DHCPConfigurationFinding(
+                    kind: .linkLocalDNS,
+                    text: String(
+                        format: String(
+                            localized:
+                                "%@ is a link-local DNS server. Link-local addresses are not meant for DNS and may mean a self-assigned address; reachability was not tested."
+                        ),
+                        linkLocal.joined(separator: ", "))))
+        }
+
+        let interfaceResolvers = resolvers.filter {
+            $0.interfaceName?.caseInsensitiveCompare(interface) == .orderedSame
+        }
+        let effectiveSearch = Set(
+            interfaceResolvers.flatMap(\.searchDomains).map(normalizedDomain)
+        ).sorted()
+        if !snapshot.domainSearch.isEmpty, !interfaceResolvers.isEmpty {
+            let offered = Set(snapshot.domainSearch.map(normalizedDomain))
+            if !offered.isSubset(of: Set(effectiveSearch)) {
+                findings.append(
+                    DHCPConfigurationFinding(
+                        kind: .searchDomainMismatch,
+                        text: String(
+                            format: String(
+                                localized:
+                                    "DHCP offers search domains %@, but the effective resolver for %@ lists %@. A profile, VPN or manual search list can cause this."
+                            ),
+                            snapshot.domainSearch.joined(separator: ", "), interface,
+                            effectiveSearch.isEmpty
+                                ? String(localized: "none") : effectiveSearch.joined(separator: ", "))))
+            }
+        }
+
+        if !manualDNS.isEmpty, Set(manualDNS) != Set(snapshot.dnsServers) {
+            findings.append(
+                DHCPConfigurationFinding(
+                    kind: .manualDNSOverride,
+                    text: String(
+                        format: String(
+                            localized:
+                                "Manual DNS servers are configured for %@ (%@); the DHCP reply offered %@. This is a supported override, not a fault."
+                        ),
+                        interface, manualDNS.joined(separator: ", "),
+                        snapshot.dnsServers.isEmpty
+                            ? String(localized: "none") : snapshot.dnsServers.joined(separator: ", "))))
+        }
+
+        var resolverUse: [String: Int] = [:]
+        for resolver in resolvers {
+            for server in Set(resolver.nameservers.map { $0.lowercased() }) {
+                resolverUse[server, default: 0] += 1
+            }
+        }
+        let repeated = resolverUse.filter { $0.value > 1 }.keys.sorted()
+        if !repeated.isEmpty {
+            findings.append(
+                DHCPConfigurationFinding(
+                    kind: .duplicateNameserver,
+                    text: String(
+                        format: String(
+                            localized:
+                                "Nameserver %@ appears in several resolver entries. This is expected with split DNS or per-interface resolvers."
+                        ),
+                        repeated.joined(separator: ", "))))
+        }
+
         if let lease = snapshot.leaseSeconds {
             if lease == UInt32.max {
                 findings.append(
@@ -311,7 +478,20 @@ enum DHCPConfigurationAuditAnalyzer {
         }
 
         return DHCPConfigurationAuditReport(
-            generatedAt: now, interface: interface, snapshot: snapshot, findings: findings)
+            generatedAt: now, interface: interface, snapshot: snapshot, resolvers: resolvers,
+            manualDNS: manualDNS, findings: findings)
+    }
+
+    private static func normalizedDomain(_ value: String) -> String {
+        var domain = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        while domain.hasSuffix(".") { domain.removeLast() }
+        return domain
+    }
+
+    private static func isLinkLocalDNS(_ value: String) -> Bool {
+        let lower = value.lowercased()
+        if lower.hasPrefix("fe80:") { return true }
+        return lower.hasPrefix("169.254.")
     }
 
     private static func duplicates(_ values: [String]) -> [String] {

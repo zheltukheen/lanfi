@@ -359,6 +359,11 @@ public struct InformationElementParser {
         _ elementId: Int, _ payload: Data, _ rawHex: String
     ) -> ElementDetails? {
         switch elementId {
+        case 11:
+            let load = decodeBssLoad(payload)
+            return ElementDetails(
+                name: "BSS Load", summary: load.summary, detailLines: load.detailLines,
+                rawHex: rawHex)
         case 71:
             let mbssid = decodeMultipleBssid(payload)
             return ElementDetails(
@@ -453,6 +458,9 @@ public struct InformationElementParser {
         lines.append("AKM Suite(s): \(rsn.akms.isEmpty ? "-" : rsn.akms.joined(separator: ", "))")
         if !rsn.capabilities.isEmpty {
             lines.append("RSN Capabilities: \(rsn.capabilities.joined(separator: ", "))")
+        }
+        if let gmcs = rsn.groupManagementCipher {
+            lines.append("Group Management Cipher: \(gmcs)")
         }
         return ElementDetails(
             name: "RSNE",
@@ -691,6 +699,9 @@ public struct InformationElementParser {
             if byteIndex < data.count, (data[byteIndex] & (1 << bit)) != 0 {
                 parts.append(name)
             }
+        }
+        if data.count >= 11, (data[10] & 0x10) != 0 {
+            parts.append("Beacon Protection")
         }
         return parts.isEmpty ? "Raw: \(hexString(data))" : parts.joined(separator: ", ")
     }
@@ -1154,10 +1165,8 @@ public struct InformationElementParser {
         if oui == [0x00, 0x50, 0xF2], data.count >= 4 {
             let type = data[3]
             if type == 2 {
-                return (
-                    name: vendorName, summary: "Wireless Multimedia (WMM)",
-                    detailLines: ["WMM: Wireless Multimedia (WMM)"]
-                )
+                let wmm = decodeWmm(Data(data.dropFirst(4)))
+                return (name: vendorName, summary: wmm.summary, detailLines: wmm.detailLines)
             }
             if type == 4 {
                 let wps = decodeWpsAttributes(Data(data.dropFirst(4)))
@@ -1302,9 +1311,22 @@ public struct InformationElementParser {
         }
         let h2e = capabilities & (1 << 5) != 0
         let pk = capabilities & (1 << 6) != 0
-        var flags: [String] = []
-        if h2e { flags.append("SAE Hash-to-Element") }
-        if pk { flags.append("SAE-PK") }
+        let mapping: [(UInt32, String)] = [
+            (1 << 4, "Protected TWT"),
+            (1 << 5, "SAE Hash-to-Element"),
+            (1 << 6, "SAE-PK"),
+            (1 << 7, "Protected WUR"),
+            (1 << 8, "Secure LTF"),
+            (1 << 9, "Secure RTT"),
+            (1 << 10, "URNM-MFPR-X20"),
+            (1 << 11, "Protected Announcement"),
+            (1 << 12, "PBAC"),
+            (1 << 21, "SSID Protection"),
+            (1 << 27, "Association Frame Encryption"),
+            (1 << 28, "802.1X in Auth Frames"),
+            (1 << 29, "PMKSA Caching Privacy"),
+        ]
+        let flags = mapping.filter { capabilities & $0.0 != 0 }.map(\.1)
         let summary = flags.isEmpty ? "RSNXE: no extended capabilities" : "RSNXE: \(flags.joined(separator: ", "))"
         var lines = [
             "Field length: \(fieldLength) byte\(fieldLength == 1 ? "" : "s")",
@@ -1336,6 +1358,10 @@ public struct InformationElementParser {
             (1 << 10, "URNM-MFPR-X20"),
             (1 << 11, "Protected Announcement"),
             (1 << 12, "PBAC"),
+            (1 << 21, "SSID Protection"),
+            (1 << 27, "Association Frame Encryption"),
+            (1 << 28, "802.1X in Auth Frames"),
+            (1 << 29, "PMKSA Caching Privacy"),
         ]
         let enabled = flags.filter { capabilities & $0.0 != 0 }.map(\.1)
         var lines = [
@@ -1624,6 +1650,67 @@ public struct InformationElementParser {
         return nil
     }
 
+    private static func decodeBssLoad(_ data: Data) -> (summary: String, detailLines: [String]) {
+        guard data.count >= 5 else {
+            return ("BSS Load (truncated)", ["BSS Load element is truncated; raw: \(hexString(data))"])
+        }
+        let stations = Int(UInt16(data[0]) | (UInt16(data[1]) << 8))
+        let rawUtilization = Int(data[2])
+        let percent = Int((Double(rawUtilization) * 100.0 / 255.0).rounded())
+        let admission = Int(UInt16(data[3]) | (UInt16(data[4]) << 8))
+        let summary =
+            "\(stations) stations · \(percent)% channel utilization (AP-reported)"
+        var lines = [
+            "Station count: \(stations) (AP-reported)",
+            "Channel utilization: \(percent)% (raw \(rawUtilization)/255, AP-reported)",
+            "Available admission capacity: \(admission) (32 µs/s units; 0 means not available)",
+        ]
+        if data.count > 5 {
+            lines.append("Trailing bytes ignored: \(data.count - 5)")
+        }
+        return (summary, lines)
+    }
+
+    private static func decodeWmm(_ data: Data) -> (summary: String, detailLines: [String]) {
+        guard let subtype = data.first else {
+            return ("Wireless Multimedia (WMM)", ["WMM: empty element"])
+        }
+        if subtype == 0 {
+            var lines = ["WMM: Information element"]
+            if data.count >= 3 {
+                let qos = data[2]
+                lines.append("U-APSD: \((qos & 0x80) != 0 ? "yes" : "no")")
+                lines.append("Parameter set count: \(Int(qos & 0x0F))")
+            }
+            return ("Wireless Multimedia (WMM)", lines)
+        }
+        guard subtype == 1, data.count >= 20 else {
+            return ("Wireless Multimedia (WMM)", ["WMM: Parameter element (truncated)"])
+        }
+        let qos = data[2]
+        let uapsd = (qos & 0x80) != 0
+        let names = ["BE", "BK", "VI", "VO"]
+        var lines = [
+            "WMM: Parameter element",
+            "U-APSD: \(uapsd ? "yes" : "no")",
+        ]
+        for index in 0..<4 {
+            let base = 4 + index * 4
+            let aifsnByte = data[base]
+            let ecw = data[base + 1]
+            let txop = Int(UInt16(data[base + 2]) | (UInt16(data[base + 3]) << 8))
+            let aifsn = Int(aifsnByte & 0x0F)
+            let acm = (aifsnByte & 0x10) != 0
+            let aci = Int((aifsnByte >> 5) & 0x03)
+            let ecwMin = Int(ecw & 0x0F)
+            let ecwMax = Int((ecw >> 4) & 0x0F)
+            lines.append(
+                "WMM \(names[index]): AIFSN \(aifsn), ECW \(ecwMin)-\(ecwMax), TXOP \(txop), ACI \(aci)"
+                    + (acm ? ", ACM" : ""))
+        }
+        return ("Wireless Multimedia (WMM)", lines)
+    }
+
     private static func decodeExtendedBssLoad(_ data: Data) -> (summary: String, detailLines: [String]) {
         guard data.count >= 6 else {
             return ("Extended BSS Load (truncated)", ["Raw: \(hexString(data))"])
@@ -1662,6 +1749,7 @@ public struct InformationElementParser {
         let pairwise: [String]
         let akms: [String]
         let capabilities: [String]
+        let groupManagementCipher: String?
     }
 
     private static func parseRsn(_ data: Data) -> RsnInfo? {
@@ -1724,6 +1812,33 @@ public struct InformationElementParser {
             pmfCapable = mfpc || mfpr
             if mfpc { capabilities.append("PMF Capable") }
             if mfpr { capabilities.append("PMF Required") }
+            if (caps & 0x0100) != 0 { capabilities.append("Joint Multi-band RSNA") }
+            if (caps & 0x0800) != 0 { capabilities.append("OCV") }
+            offset += 2
+        }
+
+        var groupManagementCipher: String? = nil
+        if offset + 4 == data.count,
+            data[offset] == 0x00, data[offset + 1] == 0x0F, data[offset + 2] == 0xAC
+        {
+            // Beacon shape: GMCS follows capabilities without a PMKID count.
+            groupManagementCipher = cipherSuiteName(
+                oui: [data[offset], data[offset + 1], data[offset + 2]], type: data[offset + 3])
+        } else if offset + 2 <= data.count {
+            let pmkidCount = Int(UInt16(data[offset]) | (UInt16(data[offset + 1]) << 8))
+            offset += 2
+            if pmkidCount <= (data.count - offset) / 16 {
+                offset += pmkidCount * 16
+            } else {
+                offset = data.count
+            }
+            if offset + 4 <= data.count,
+                data[offset] == 0x00, data[offset + 1] == 0x0F, data[offset + 2] == 0xAC
+            {
+                groupManagementCipher = cipherSuiteName(
+                    oui: [data[offset], data[offset + 1], data[offset + 2]],
+                    type: data[offset + 3])
+            }
         }
 
         let summary =
@@ -1736,7 +1851,8 @@ public struct InformationElementParser {
             groupCipher: groupCipher,
             pairwise: pairwise,
             akms: akms,
-            capabilities: capabilities
+            capabilities: capabilities,
+            groupManagementCipher: groupManagementCipher
         )
     }
 
@@ -1751,6 +1867,10 @@ public struct InformationElementParser {
             case 8: return "GCMP-128"
             case 9: return "GCMP-256"
             case 10: return "CCMP-256"
+            case 6: return "BIP-CMAC-128"
+            case 11: return "BIP-GMAC-128"
+            case 12: return "BIP-GMAC-256"
+            case 13: return "BIP-CMAC-256"
             default: return "Unknown"
             }
         }

@@ -851,9 +851,11 @@ struct NetworkMonitorToolView: View {
     private func dhcpAuditFindingIcon(_ kind: DHCPConfigurationFinding.Kind) -> String {
         switch kind {
         case .summary: return "chart.bar"
-        case .gatewayOutsideSubnet, .serverIdentifierOutsideSubnet, .shortLease, .missingLeaseTime:
+        case .gatewayOutsideSubnet, .serverIdentifierOutsideSubnet, .shortLease, .missingLeaseTime,
+            .linkLocalDNS:
             return "exclamationmark.triangle"
-        case .duplicateRouter, .duplicateDNS, .infiniteLease, .routerShadowed:
+        case .duplicateRouter, .duplicateDNS, .infiniteLease, .routerShadowed,
+            .searchDomainMismatch, .manualDNSOverride, .duplicateNameserver:
             return "info.circle"
         case .dnsOutsideSubnet: return "network"
         case .noLease: return "questionmark.circle"
@@ -862,7 +864,8 @@ struct NetworkMonitorToolView: View {
 
     private func dhcpAuditFindingColor(_ kind: DHCPConfigurationFinding.Kind) -> Color {
         switch kind {
-        case .gatewayOutsideSubnet, .serverIdentifierOutsideSubnet, .shortLease, .missingLeaseTime:
+        case .gatewayOutsideSubnet, .serverIdentifierOutsideSubnet, .shortLease, .missingLeaseTime,
+            .linkLocalDNS:
             return AppPalette.warning
         case .summary: return .accentColor
         default: return .secondary

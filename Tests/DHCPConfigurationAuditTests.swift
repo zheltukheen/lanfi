@@ -110,4 +110,92 @@ final class DHCPConfigurationAuditTests: XCTestCase {
         let report = DHCPConfigurationAuditAnalyzer.report(snapshot: snapshot, interface: "en0")
         XCTAssertEqual(report.findings.map(\.kind), [.noLease])
     }
+
+    func testSCUtilParserReadsResolversAndSearchDomains() throws {
+        let sample = """
+            DNS configuration
+
+            resolver #1
+              search domain[0] : lan
+              nameserver[0] : 192.168.1.1
+              if_index : 13 (en0)
+              flags    : Request A records, Reachable
+
+            resolver #2
+              domain   : local
+              nameserver[0] : 192.168.1.1
+
+            resolver #3
+              flags    : Request A records
+            """
+        let resolvers = SCUtilDNSParser.parse(sample)
+        XCTAssertEqual(resolvers.count, 3)
+        XCTAssertEqual(resolvers[0].number, 1)
+        XCTAssertEqual(resolvers[0].searchDomains, ["lan"])
+        XCTAssertEqual(resolvers[0].nameservers, ["192.168.1.1"])
+        XCTAssertEqual(resolvers[0].interfaceName, "en0")
+        XCTAssertEqual(resolvers[0].flags, ["Request A records", "Reachable"])
+        XCTAssertEqual(resolvers[1].domain, "local")
+        XCTAssertNil(resolvers[2].domain)
+    }
+
+    func testManualDNSParserReadsEmptyAndExplicitLists() {
+        XCTAssertEqual(
+            ManualDNSParser.parse("There aren't any DNS Servers set on Wi-Fi.\n"), [])
+        XCTAssertEqual(ManualDNSParser.parse("1.1.1.1\n8.8.8.8\n"), ["1.1.1.1", "8.8.8.8"])
+    }
+
+    func testServiceNameMappingByDevice() {
+        let sample = """
+            Hardware Port: Wi-Fi
+            Device: en0
+            Ethernet Address: aa:bb:cc:dd:ee:ff
+
+            Hardware Port: USB 10/100/1000 LAN
+            Device: en5
+            Ethernet Address: aa:bb:cc:dd:ee:00
+            """
+        XCTAssertEqual(
+            DHCPConfigurationAuditService.serviceName(for: "en0", in: sample), "Wi-Fi")
+        XCTAssertEqual(
+            DHCPConfigurationAuditService.serviceName(for: "en5", in: sample), "USB 10/100/1000 LAN")
+        XCTAssertNil(DHCPConfigurationAuditService.serviceName(for: "en1", in: sample))
+    }
+
+    func testCrossCheckFlagsSearchDomainMismatchManualDNSAndDuplicateResolver() {
+        let snapshot = DHCPConfigurationSnapshot(
+            interface: "en0", assignedIPv4: "192.168.1.10", subnetMask: "255.255.255.0",
+            routers: ["192.168.1.1"], dnsServers: ["192.168.1.1"], serverIdentifier: "192.168.1.1",
+            leaseSeconds: 86_400, domainName: nil, domainSearch: ["lan"],
+            hasClasslessStaticRoutes: false)
+        let resolvers = [
+            DHCPSystemResolver(
+                section: "DNS configuration", number: 1, domain: nil,
+                searchDomains: ["corp.example"], nameservers: ["192.168.1.1"],
+                interfaceName: "en0", flags: []),
+            DHCPSystemResolver(
+                section: "DNS configuration (for scoped queries)", number: 1, domain: "local",
+                searchDomains: [], nameservers: ["192.168.1.1"], interfaceName: nil, flags: []),
+        ]
+        let report = DHCPConfigurationAuditAnalyzer.report(
+            snapshot: snapshot, interface: "en0", resolvers: resolvers, manualDNS: ["1.1.1.1"])
+        let kinds = Set(report.findings.map(\.kind))
+        XCTAssertTrue(kinds.contains(.searchDomainMismatch))
+        XCTAssertTrue(kinds.contains(.manualDNSOverride))
+        XCTAssertTrue(kinds.contains(.duplicateNameserver))
+        XCTAssertEqual(report.resolvers.count, 2)
+        XCTAssertEqual(report.manualDNS, ["1.1.1.1"])
+    }
+
+    func testLinkLocalDNSIsReported() {
+        let snapshot = DHCPConfigurationSnapshot(
+            interface: "en0", assignedIPv4: "192.168.1.10", subnetMask: "255.255.255.0",
+            routers: ["192.168.1.1"], dnsServers: ["169.254.10.1", "fe80::1%en0"],
+            serverIdentifier: "192.168.1.1", leaseSeconds: 86_400, domainName: nil,
+            domainSearch: [], hasClasslessStaticRoutes: false)
+        let report = DHCPConfigurationAuditAnalyzer.report(snapshot: snapshot, interface: "en0")
+        let text = report.findings.filter { $0.kind == .linkLocalDNS }.map(\.text).joined()
+        XCTAssertTrue(text.contains("169.254.10.1"))
+        XCTAssertTrue(text.contains("fe80::1%en0"))
+    }
 }

@@ -1,5 +1,115 @@
 # Changelog
 
+## 5.18.0 — 2026-12-20
+
+### Added
+- **Formatted Sparkle release notes.** The release workflow still builds notes from `CHANGELOG.md` since the previous published GitHub release, and `scripts/make_appcast.py` now converts that markdown into styled HTML for the appcast description: headings, lists, inline code, links, collapsible carried versions and a compact install/verify section, with light and dark mode support.
+- **Removed the fixed in-app What's New sheet.** Release highlights live in the Sparkle update window and the GitHub release instead of the bundled `whats-new.md` excerpt.
+- **Resolver health audit in Security Watch.** Parses `scutil --dns` into
+  default and scoped resolver blocks (domain, nameservers, search domains,
+  order, reachability, interface, mDNS and Supplemental flags) and reports
+  unreachable nameservers, duplicate servers, equal-order ties, a missing
+  default resolver and a default interface without a resolver. It is a
+  configuration snapshot and does not send DNS queries. Covered by
+  `ResolverHealthAuditTests`; the card was not opened in a running app.
+- **Encrypted DNS audit in Security Watch.** Reads the active interface from
+  `scutil --nwi`, the DHCP lease option 162 (DNR), queries the lease's own
+  resolver for `_dns.resolver.arpa` TYPE64 (DDR) with `dig`, and flags a
+  loopback nameserver from `scutil --dns`. Advertised intent is not reported as
+  proof that queries are encrypted; timeouts and refusals stay not determined.
+  Covered by `EncryptedDNSAuditTests`; the card was not opened in a running
+  app.
+- **Sectioned Security Watch.** Cards are grouped under flat section headers
+  (Network checks, System exposure, Privacy, Wi-Fi beacons) without nested
+  cards, following the dashboard brief.
+- **Private Wi-Fi address audit in Security Watch.** Compares the Wi-Fi address
+  in use from `ifconfig` with the hardware address from
+  `networksetup -getmacaddress <device>`, including the locally administered
+  bit test and masked-address guard. The verdict describes the address in use
+  and never claims the root-only Off/Fixed/Rotating setting. Covered by
+  `PrivateWiFiAndLinkMediaAuditTests`; the card was not opened in a running
+  app.
+- **Link media and MTU audit in Security Watch.** Reads `ifconfig -a`,
+  `networksetup -listallhardwareports`, `-getMedia`, `-getMTU`, `ifconfig -m`
+  and the default route. Reports slow or half-duplex links on gigabit-capable
+  adapters, forced media mismatches, MTU drift and tunnel MTU close to or above
+  the parent MTU. Wi-Fi speed and duplex stay not reported. Covered by
+  `PrivateWiFiAndLinkMediaAuditTests`; the card was not opened in a running
+  app.
+- **Check all button in Security Watch.** The summary header starts every
+  on-demand audit at once and disables itself while any check is running.
+- **Configuration profiles audit in Security Watch.** Reads
+  `system_profiler SPConfigurationProfileDataType -json`, lists installed
+  profiles with payload types, flags network or security payloads (DNS,
+  Wi-Fi, proxy, web content filter, VPN, restrictions, security payloads) and
+  profiles that cannot be removed without a password or MDM. It reports the
+  verification state the system gives and does not claim to validate a
+  signature. Covered by `ConfigurationProfilesAndSharingExposureTests`; the
+  card was not opened in a running app.
+- **Sharing exposure audit in Security Watch.** Reads AirDrop discoverability
+  from `com.apple.sharingd`, the Screen Sharing and File Sharing launchd jobs
+  (plus `print-disabled system` overrides), the `com.apple.nat` file, `bridge100`
+  and the IP forwarding sysctls. IP forwarding alone is reported as not proof
+  of Internet Sharing; unset AirDrop preferences are reported as the system
+  default. Covered by `ConfigurationProfilesAndSharingExposureTests`; the card
+  was not opened in a running app.
+- **Resolution overrides audit in Security Watch.** Reads `/etc/hosts`,
+  `/etc/resolver` files and the search domains from `scutil --dns`. Reports
+  active hosts entries, overrides of Apple and `.local` names, per-domain
+  resolver files and a `local` search domain. Unreadable files are reported as
+  not determined, never as empty. Read-only; no DNS query is sent. Covered by
+  `ResolutionOverridesAndExtensionsAuditTests`; the card was not opened in a
+  running app.
+- **System extensions audit in Security Watch.** Parses
+  `systemextensionsctl list` by category (network, endpoint security, driver),
+  with team ID, version and activation state. Third-party extensions are listed
+  as installed capability, not as proof that traffic passes through them;
+  disabled ones and unreadable output get their own calm wording. Covered by
+  `ResolutionOverridesAndExtensionsAuditTests`; the card was not opened in a
+  running app.
+- **Network shares audit in Security Watch.** Reads `mount`, `smbutil statshares
+  -a -f json` and `nfsstat -m` to list mounted network shares, SMB dialect,
+  signing and encryption as reported by the session, and NFS version and
+  authentication options. Unparseable `smbutil` output is reported as not
+  determined, never as signing off. Read-only; no file is opened and no server
+  is contacted. Covered by `NetworkSharesAndClockSyncAuditTests`; the card was
+  not opened in a running app.
+- **Clock sync audit in Security Watch.** Runs `sntp -t 3 time.apple.com` and
+  reports the offset with its error bound, classifying aligned, off (> 5 s)
+  and far off (> 300 s), plus timeout, DNS, rate-limit and clock-select
+  failures. It does not change the clock and needs no admin rights; the
+  unauthenticated NTP caveat is shown in the card. Covered by
+  `NetworkSharesAndClockSyncAuditTests`; the card was not opened in a running
+  app.
+- **Firewall and listener audit in Security Watch.** Reads the Application
+  Firewall state, block-all, stealth mode and signed-software settings
+  (`socketfilterfw` with `system_profiler -json` fallback), TCP listeners from
+  `netstat -anv -p tcp` (loopback, link-local, interface-bound and wildcard),
+  and the Remote Login launchd job. `pf` is reported as not observable without
+  administrator rights, never as off. Unreadable firewall state is reported as
+  not determined. Covered by `FirewallExposureAuditTests`; the card was not
+  opened in a running app.
+- **VPN routing and split-DNS audit in Security Watch.** Parses
+  `scutil --nc list`, `scutil --nwi`, `scutil --dns`, `ifconfig`, `netstat -rn`
+  and `route -n get`. It reports tunnel-like interfaces, connected VPN services,
+  full-tunnel shadow-default routes (`0/1` + `128.0.0.0/1`), split routing,
+  domain-specific and scoped resolvers, and unknown interface attribution as
+  configuration observations only. Covered by `VPNRoutingAuditTests`; the card
+  was not opened in a running app.
+- **BSS Load, WMM, RSN and RSNXE detail decoding.** BSS Load (EID 11) shows
+  station count, channel utilization and admission capacity; WMM (EID 221)
+  decodes U-APSD and the four access categories; RSN decodes the group
+  management cipher and extra capability bits; Extended Capabilities detects
+  Beacon Protection at bit 84; RSNXE shows higher capability bits. Covered by
+  `AdvancedInformationElementTests`.
+- **DHCP and system DNS cross-check.** The DHCP policy check now also reads
+  `scutil --dns` and the manual DNS setting for the interface's service
+  (`networksetup -getdnsservers`). It reports a mismatch between DHCP search
+  domains and the effective resolver, manual DNS overrides (described as a
+  supported override, not a fault), repeated nameservers across resolver
+  entries, and link-local DNS servers. Parsers and findings are covered by
+  `DHCPConfigurationAuditTests`; the card was not opened in a running app.
+
 ## 5.17.0 — 2026-12-18
 
 ### Added

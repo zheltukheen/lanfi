@@ -454,3 +454,68 @@ final class MultiLinkProfileTests: XCTestCase {
         )
     }
 }
+
+final class AdvancedInformationElementTests: XCTestCase {
+    func testBssLoadReportsStationCountUtilizationAndAdmissionCapacity() throws {
+        let parsed = InformationElementParser.parse(Data([11, 5, 0x12, 0x00, 0x7F, 0x34, 0x12]))
+        let element = try XCTUnwrap(parsed.elements.first { $0.elementId == 11 })
+        XCTAssertEqual(element.name, "BSS Load")
+        XCTAssertEqual(parsed.stations, 18)
+        XCTAssertEqual(parsed.channelUtilization, 50)
+        XCTAssertTrue(element.summary.contains("18 stations"), element.summary)
+        XCTAssertTrue(element.detailLines.contains { $0.contains("Available admission capacity: 4660") })
+        XCTAssertTrue(element.detailLines.contains { $0.contains("AP-reported") })
+    }
+
+    func testWmmParameterDecodesFourAccessCategories() throws {
+        let payload: [UInt8] = [
+            0x00, 0x50, 0xF2, 0x02, 0x01, 0x01, 0x80, 0x00,
+            0x03, 0xA4, 0x00, 0x00,
+            0x27, 0xA4, 0x00, 0x00,
+            0x42, 0xA4, 0x00, 0x00,
+            0x62, 0x32, 0x00, 0x00,
+        ]
+        let parsed = InformationElementParser.parse(Data([221, UInt8(payload.count)] + payload))
+        let element = try XCTUnwrap(parsed.elements.first { $0.elementId == 221 })
+        XCTAssertTrue(element.summary.contains("Wireless Multimedia (WMM)"), element.summary)
+        XCTAssertTrue(element.detailLines.contains { $0.contains("U-APSD: yes") })
+        XCTAssertTrue(element.detailLines.contains { $0.contains("WMM BE: AIFSN 3, ECW 4-10, TXOP 0") })
+        XCTAssertTrue(element.detailLines.contains { $0.contains("WMM VO: AIFSN 2") })
+    }
+
+    func testRsnGroupManagementCipherAndPmf() throws {
+        let body: [UInt8] = [
+            0x01, 0x00,
+            0x00, 0x0F, 0xAC, 0x04,
+            0x01, 0x00, 0x00, 0x0F, 0xAC, 0x04,
+            0x02, 0x00, 0x00, 0x0F, 0xAC, 0x02, 0x00, 0x0F, 0xAC, 0x08,
+            0x80, 0x00,
+            0x00, 0x00,
+            0x00, 0x0F, 0xAC, 0x06,
+        ]
+        let parsed = InformationElementParser.parse(Data([48, UInt8(body.count)] + body))
+        let element = try XCTUnwrap(parsed.elements.first { $0.name == "RSNE" })
+        XCTAssertEqual(parsed.pmfCapable, true)
+        XCTAssertEqual(parsed.pmfRequired, false)
+        XCTAssertTrue(element.detailLines.contains("Group Management Cipher: BIP-CMAC-128"))
+        XCTAssertTrue(element.summary.contains("SAE"), element.summary)
+    }
+
+    func testBeaconProtectionNeedsFullExtendedCapabilities() throws {
+        let full: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10]
+        let parsed = InformationElementParser.parse(Data([127, 11] + full))
+        let element = try XCTUnwrap(parsed.elements.first { $0.elementId == 127 })
+        XCTAssertTrue(element.summary.contains("Beacon Protection"), element.summary)
+        let short: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        let other = InformationElementParser.parse(Data([127, 10] + short))
+        let otherElement = try XCTUnwrap(other.elements.first { $0.elementId == 127 })
+        XCTAssertFalse(otherElement.summary.contains("Beacon Protection"))
+    }
+
+    func testRsnxeDecodesHigherCapabilityBits() throws {
+        let parsed = InformationElementParser.parse(Data([244, 4, 0x03, 0x00, 0x20, 0x08]))
+        let element = try XCTUnwrap(parsed.elements.first { $0.elementId == 244 })
+        XCTAssertTrue(element.detailLines.contains { $0.contains("SSID Protection") })
+        XCTAssertTrue(element.detailLines.contains { $0.contains("Association Frame Encryption") })
+    }
+}

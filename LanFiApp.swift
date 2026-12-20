@@ -56,29 +56,9 @@ struct LanFiApp: App {
     @AppStorage(AccessibilityPalette.colorBlindSafeKey) private var colorBlindSafe = false
     @AppStorage("LanFi.appearance") private var appearance = "system"
     @AppStorage("LanFi.hasCompletedFirstRun") private var hasCompletedFirstRun = false
-    /// The `CFBundleVersion` whose What's New excerpt was already shown, so the
-    /// sheet opens once per build and never again for the same build.
-    @AppStorage(ReleaseNotes.seenBuildKey) private var seenWhatsNewBuild = ""
-    /// Parsed once: the excerpt ships in the bundle and cannot change at run time.
-    private let whatsNewBlocks = ReleaseNotes.bundledBlocks()
     /// False for the first update: the window paints `StartupShellView` and the
     /// workspace is only built once that frame is on screen (G27).
     @State private var hasPaintedShell = false
-
-    /// What's New opens after the first run finished, once per build. An empty
-    /// excerpt never opens an empty sheet.
-    private var whatsNewBinding: Binding<Bool> {
-        Binding(
-            get: {
-                hasCompletedFirstRun && !whatsNewBlocks.isEmpty
-                    && ReleaseNotes.shouldPresent(
-                        currentBuild: ReleaseNotes.currentBuild, seenBuild: seenWhatsNewBuild)
-            },
-            set: { presented in
-                guard !presented else { return }
-                seenWhatsNewBuild = ReleaseNotes.currentBuild
-            })
-    }
 
     private var preferredAppearance: ColorScheme? {
         switch appearance {
@@ -149,11 +129,6 @@ struct LanFiApp: App {
                                 })
                         ) {
                             LocationAccessPrompt()
-                        }
-                        .sheet(isPresented: whatsNewBinding) {
-                            WhatsNewView(blocks: whatsNewBlocks) {
-                                seenWhatsNewBuild = ReleaseNotes.currentBuild
-                            }
                         }
                         .onOpenURL { url in
                             guard let link = DeepLink.parse(url) else { return }

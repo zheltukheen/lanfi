@@ -10,6 +10,51 @@ struct SecurityWatchToolView: View {
     @StateObject private var vpnGuard = VPNGuard.shared
     @StateObject private var baseline = NetworkBaselineService.shared
     @StateObject private var tlsAudit = TLSInterceptionAuditModel()
+    @StateObject private var firewallAudit = FirewallExposureAuditModel()
+    @StateObject private var vpnRouting = VPNRoutingAuditModel()
+    @StateObject private var sharesAudit = NetworkSharesAuditModel()
+    @StateObject private var clockSync = ClockSyncAuditModel()
+    @StateObject private var resolutionAudit = ResolutionOverridesAuditModel()
+    @StateObject private var extensionsAudit = SystemExtensionsAuditModel()
+    @StateObject private var profilesAudit = ConfigurationProfilesAuditModel()
+    @StateObject private var sharingAudit = SharingExposureAuditModel()
+    @StateObject private var privateWiFiAudit = PrivateWiFiAddressAuditModel()
+    @StateObject private var linkMediaAudit = LinkMediaAuditModel()
+    @StateObject private var encryptedDNSAudit = EncryptedDNSAuditModel()
+    @StateObject private var resolverAudit = ResolverHealthAuditModel()
+
+    private var isAnyAuditRunning: Bool {
+        gatewayGuard.isSampling || vpnGuard.isSampling || tlsAudit.isRunning
+            || firewallAudit.isRunning || vpnRouting.isRunning || sharesAudit.isRunning
+            || clockSync.isRunning || resolutionAudit.isRunning || extensionsAudit.isRunning
+            || profilesAudit.isRunning || sharingAudit.isRunning || privateWiFiAudit.isRunning
+            || linkMediaAudit.isRunning || encryptedDNSAudit.isRunning
+            || resolverAudit.isRunning
+    }
+
+    private func runAllAudits() {
+        Task {
+            async let gateway: Void = gatewayGuard.sampleNow()
+            async let vpn: Void = vpnGuard.sampleNow()
+            async let tls: Void = tlsAudit.run()
+            async let firewall: Void = firewallAudit.run()
+            async let routing: Void = vpnRouting.run()
+            async let shares: Void = sharesAudit.run()
+            async let clock: Void = clockSync.run()
+            async let resolution: Void = resolutionAudit.run()
+            async let extensions: Void = extensionsAudit.run()
+            async let profiles: Void = profilesAudit.run()
+            async let sharing: Void = sharingAudit.run()
+            async let wifi: Void = privateWiFiAudit.run()
+            async let link: Void = linkMediaAudit.run()
+            async let encryptedDNS: Void = encryptedDNSAudit.run()
+            async let resolver: Void = resolverAudit.run()
+            _ = await (
+                gateway, vpn, tls, firewall, routing, shares, clock, resolution, extensions,
+                profiles, sharing, wifi, link, encryptedDNS, resolver
+            )
+        }
+    }
 
     private var report: SecurityWatchReport {
         SecurityWatchEvaluator.evaluate(networks: analyzer.networks, events: monitor.events)
@@ -34,10 +79,26 @@ struct SecurityWatchToolView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 summary
-                baselineCard
+                sectionTitle("Network checks")
                 integrityCard
                 vpnCard
+                vpnRoutingCard
+                linkMediaCard
+                clockCard
+                resolutionCard
+                encryptedDNSCard
+                resolverCard
+                sharesCard
+                sectionTitle("System exposure")
+                firewallCard
+                sharingCard
+                extensionsCard
+                profilesCard
                 tlsInterceptionCard
+                sectionTitle("Privacy")
+                privateWiFiCard
+                sectionTitle("Wi-Fi beacons")
+                baselineCard
                 if report.alerts.isEmpty {
                     cleanState
                 } else {
@@ -52,12 +113,22 @@ struct SecurityWatchToolView: View {
         }
     }
 
+    private func sectionTitle(_ title: LocalizedStringKey) -> some View {
+        SectionLabel(title)
+            .padding(.top, DesignToken.Spacing.small)
+    }
+
     private var summary: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
-                HStack {
+                HStack(spacing: DesignToken.Spacing.small) {
                     SectionLabel("Watch summary")
                     Spacer()
+                    AppButton(
+                        "Check all", isBusy: isAnyAuditRunning, isEnabled: !isAnyAuditRunning
+                    ) {
+                        runAllAudits()
+                    }
                     StatusPill(
                         text: report.alerts.isEmpty ? "No alerts" : "\(report.alerts.count) alerts",
                         tone: report.alerts.isEmpty ? .good : .bad)
@@ -186,6 +257,1070 @@ struct SecurityWatchToolView: View {
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    /// Split-routing and split-DNS view built from scutil, ifconfig and
+    /// routes. Configuration only; no traffic or queries are observed.
+    private var vpnRoutingCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("VPN routing and split DNS")
+                    if vpnRouting.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    AppButton(
+                        "Check now", isBusy: vpnRouting.isRunning,
+                        isEnabled: !vpnRouting.isRunning
+                    ) {
+                        Task { await vpnRouting.run() }
+                    }
+                }
+                Text(
+                    "Reads scutil, ifconfig, route and netstat. It reports configured routes and resolvers, not observed packets, and does not call any VPN provider."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = vpnRouting.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "VPN connected",
+                            value: "\(report.connectedServices.count)",
+                            tint: report.connectedServices.isEmpty ? .secondary : AppPalette.ok)
+                        ToolkitMetric(
+                            title: "Tunnel interfaces", value: "\(report.tunnels.count)",
+                            tint: report.tunnels.isEmpty ? .secondary : .primary)
+                        ToolkitMetric(
+                            title: "Split resolvers",
+                            value: "\(report.resolvers.filter { $0.domain != nil }.count)",
+                            tint: .primary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: vpnRoutingIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(vpnRoutingColor(finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !vpnRouting.isRunning {
+                    Text(
+                        "No routing audit has run yet. It reads local network configuration only."
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    /// Mounted network shares, SMB session signing and encryption, and NFS
+    /// mount options. Read-only; no file is opened and no server is contacted.
+    private var sharesCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Network shares")
+                    if sharesAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    AppButton(
+                        "Check now", isBusy: sharesAudit.isRunning,
+                        isEnabled: !sharesAudit.isRunning
+                    ) {
+                        Task { await sharesAudit.run() }
+                    }
+                }
+                Text(
+                    "Reads mounted network shares, SMB session signing and encryption, and NFS mount options. No files are opened and nothing is sent."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = sharesAudit.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "Shares", value: "\(report.networkMounts.count)",
+                            tint: report.networkMounts.isEmpty ? .secondary : .primary)
+                        ToolkitMetric(
+                            title: "SMB sessions", value: "\(report.smbSessions.count)",
+                            tint: report.smbReadable ? .primary : .secondary)
+                        ToolkitMetric(
+                            title: "NFS mounts", value: "\(report.nfsSessions.count)",
+                            tint: .primary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: sharesIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(sharesColor(finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !sharesAudit.isRunning {
+                    Text(
+                        "No share audit has run yet. It reads mounted shares and session metadata only."
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func sharesIcon(_ kind: NetworkSharesFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .smbUnavailable: return "questionmark.circle"
+        case .smbLegacyDialect, .smbSigningOff, .smbEncryptionOff: return "exclamationmark.triangle"
+        case .smbSigningNotDetermined: return "questionmark.circle"
+        case .nfsSystemAuth, .nfsLegacyVersion: return "info.circle"
+        case .noShares: return "checkmark.circle"
+        }
+    }
+
+    private func sharesColor(_ kind: NetworkSharesFinding.Kind) -> Color {
+        switch kind {
+        case .smbLegacyDialect, .smbSigningOff, .smbEncryptionOff: return AppPalette.warning
+        case .nfsSystemAuth, .nfsLegacyVersion: return .secondary
+        case .noShares: return AppPalette.ok
+        case .summary: return .accentColor
+        default: return .secondary
+        }
+    }
+
+    /// Clock offset against time.apple.com. Reports only; does not set the clock.
+    private var clockCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Clock sync")
+                    if clockSync.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    if let report = clockSync.report {
+                        StatusPill(
+                            text: report.verdict.label,
+                            tone: clockTone(report.verdict))
+                    }
+                    AppButton(
+                        "Check now", isBusy: clockSync.isRunning,
+                        isEnabled: !clockSync.isRunning
+                    ) {
+                        Task { await clockSync.run() }
+                    }
+                }
+                Text(
+                    "Queries time.apple.com with sntp and reports the clock offset. It does not change the clock and needs no admin rights."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = clockSync.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "Offset",
+                            value: report.offsetText ?? String(localized: "Not measured"),
+                            tint: clockTone(report.verdict).color)
+                        ToolkitMetric(
+                            title: "Error bound",
+                            value: report.errorText ?? "—",
+                            tint: .secondary)
+                        ToolkitMetric(
+                            title: "Server", value: report.serverText,
+                            tint: .primary)
+                        Spacer()
+                    }
+                    Text(verbatim: report.detail)
+                        .font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if !clockSync.isRunning {
+                    Text("No clock check has run yet.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func clockTone(_ verdict: ClockSyncVerdict) -> StatusTone {
+        switch verdict {
+        case .aligned: return .good
+        case .off: return .warning
+        case .farOff: return .bad
+        case .notMeasured: return .neutral
+        }
+    }
+
+    /// `/etc/hosts`, `/etc/resolver` and search domains. File overrides only;
+    /// no DNS query is sent and no cache is changed.
+    private var resolutionCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Resolution overrides")
+                    if resolutionAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    AppButton(
+                        "Check now", isBusy: resolutionAudit.isRunning,
+                        isEnabled: !resolutionAudit.isRunning
+                    ) {
+                        Task { await resolutionAudit.run() }
+                    }
+                }
+                Text(
+                    "Reads /etc/hosts, /etc/resolver and the search domains from scutil --dns. It does not query DNS or change the cache."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = resolutionAudit.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "Hosts entries",
+                            value: report.hostsReadable
+                                ? "\(report.hostsEntries.count)"
+                                : String(localized: "Not measured"),
+                            tint: report.hostsReadable ? .primary : .secondary)
+                        ToolkitMetric(
+                            title: "Resolver files",
+                            value: report.resolverFiles.map { "\($0.count)" }
+                                ?? String(localized: "Not measured"),
+                            tint: .primary)
+                        ToolkitMetric(
+                            title: "Search domains", value: "\(report.searchDomains.count)",
+                            tint: .primary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: resolutionIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(resolutionColor(finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !resolutionAudit.isRunning {
+                    Text("No resolution override check has run yet.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func resolutionIcon(_ kind: ResolutionOverridesFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .hostsUnreadable, .resolverUnreadable: return "questionmark.circle"
+        case .hostsAppleNames, .searchDomainLocal: return "exclamationmark.triangle"
+        case .hostsCustom, .hostsLocalNames, .resolverFile: return "info.circle"
+        case .noOverrides: return "checkmark.circle"
+        }
+    }
+
+    private func resolutionColor(_ kind: ResolutionOverridesFinding.Kind) -> Color {
+        switch kind {
+        case .hostsAppleNames, .searchDomainLocal: return AppPalette.warning
+        case .hostsCustom, .hostsLocalNames, .resolverFile: return .secondary
+        case .noOverrides: return AppPalette.ok
+        case .summary: return .accentColor
+        default: return .secondary
+        }
+    }
+
+    /// Installed system extensions: what can see or modify traffic by design.
+    private var extensionsCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("System extensions")
+                    if extensionsAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    AppButton(
+                        "Check now", isBusy: extensionsAudit.isRunning,
+                        isEnabled: !extensionsAudit.isRunning
+                    ) {
+                        Task { await extensionsAudit.run() }
+                    }
+                }
+                Text(
+                    "Lists installed system extensions with team ID and activation state from systemextensionsctl. It does not show which traffic is filtered."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = extensionsAudit.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "Extensions",
+                            value: report.readable
+                                ? "\(report.extensions.count)"
+                                : String(localized: "Not measured"),
+                            tint: report.readable ? .primary : .secondary)
+                        ToolkitMetric(
+                            title: "Network",
+                            value: report.readable
+                                ? "\(report.networkCount)" : String(localized: "Not measured"),
+                            tint: .primary)
+                        ToolkitMetric(
+                            title: "Endpoint",
+                            value: report.readable
+                                ? "\(report.endpointCount)" : String(localized: "Not measured"),
+                            tint: .primary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: extensionsIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(extensionsColor(finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !extensionsAudit.isRunning {
+                    Text("No system extension check has run yet.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func extensionsIcon(_ kind: SystemExtensionsFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .unreadable: return "questionmark.circle"
+        case .networkExtensions, .endpointExtensions: return "info.circle"
+        case .disabledExtensions: return "pause.circle"
+        case .noneThirdParty: return "checkmark.circle"
+        }
+    }
+
+    private func extensionsColor(_ kind: SystemExtensionsFinding.Kind) -> Color {
+        switch kind {
+        case .networkExtensions, .endpointExtensions: return .secondary
+        case .disabledExtensions: return AppPalette.warning
+        case .noneThirdParty: return AppPalette.ok
+        case .summary: return .accentColor
+        default: return .secondary
+        }
+    }
+
+    /// Installed configuration profiles and the payload types they claim.
+    private var profilesCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Configuration profiles")
+                    if profilesAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    AppButton(
+                        "Check now", isBusy: profilesAudit.isRunning,
+                        isEnabled: !profilesAudit.isRunning
+                    ) {
+                        Task { await profilesAudit.run() }
+                    }
+                }
+                Text(
+                    "Reads system_profiler SPConfigurationProfileDataType and lists installed profiles with their payload types. It does not validate a profile's signature."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = profilesAudit.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "Profiles",
+                            value: report.readable
+                                ? "\(report.profiles.count)" : String(localized: "Not measured"),
+                            tint: report.readable ? .primary : .secondary)
+                        ToolkitMetric(
+                            title: "Network or security",
+                            value: report.readable
+                                ? "\(report.networkProfileCount)" : String(localized: "Not measured"),
+                            tint: .primary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: profilesIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(profilesColor(finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !profilesAudit.isRunning {
+                    Text("No configuration profiles check has run yet.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func profilesIcon(_ kind: ConfigurationProfilesFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .unreadable: return "questionmark.circle"
+        case .noProfiles: return "checkmark.circle"
+        case .networkProfile, .removalDisallowed: return "info.circle"
+        }
+    }
+
+    private func profilesColor(_ kind: ConfigurationProfilesFinding.Kind) -> Color {
+        switch kind {
+        case .noProfiles: return AppPalette.ok
+        case .networkProfile, .removalDisallowed: return .secondary
+        case .summary: return .accentColor
+        default: return .secondary
+        }
+    }
+
+    /// AirDrop, Screen Sharing, File Sharing and Internet Sharing state.
+    private var sharingCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Sharing exposure")
+                    if sharingAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    AppButton(
+                        "Check now", isBusy: sharingAudit.isRunning,
+                        isEnabled: !sharingAudit.isRunning
+                    ) {
+                        Task { await sharingAudit.run() }
+                    }
+                }
+                Text(
+                    "Reads AirDrop discoverability, the Screen Sharing and File Sharing launchd jobs, the NAT file and IP forwarding. It does not scan the network."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = sharingAudit.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "AirDrop", value: report.airDrop.label,
+                            tint: report.airDrop == .everyone ? AppPalette.warning : .primary)
+                        ToolkitMetric(
+                            title: "Screen Sharing", value: report.screenSharing.label,
+                            tint: report.screenSharing == .loaded
+                                ? AppPalette.warning : .secondary)
+                        ToolkitMetric(
+                            title: "File Sharing", value: report.fileSharing.label,
+                            tint: report.fileSharing == .loaded
+                                ? AppPalette.warning : .secondary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: sharingIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(sharingColor(report, finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !sharingAudit.isRunning {
+                    Text("No sharing exposure check has run yet.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func sharingIcon(_ kind: SharingExposureFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .internetSharingActive: return "exclamationmark.triangle"
+        case .screenSharing, .fileSharing: return "person.2"
+        case .airDrop: return "dot.radiowaves.left.and.right"
+        case .forwardingOn: return "info.circle"
+        case .noExposure: return "checkmark.circle"
+        }
+    }
+
+    private func sharingColor(_ report: SharingExposureReport, _ kind: SharingExposureFinding.Kind)
+        -> Color
+    {
+        switch kind {
+        case .internetSharingActive: return AppPalette.warning
+        case .screenSharing:
+            return report.screenSharing == .loaded ? AppPalette.warning : AppPalette.ok
+        case .fileSharing:
+            return report.fileSharing == .loaded ? AppPalette.warning : AppPalette.ok
+        case .airDrop:
+            return report.airDrop == .everyone ? AppPalette.warning : AppPalette.ok
+        case .forwardingOn: return .secondary
+        case .noExposure: return AppPalette.ok
+        case .summary: return .accentColor
+        }
+    }
+
+    /// Wi-Fi address in use compared with the hardware address.
+    private var privateWiFiCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Private Wi-Fi address")
+                    if privateWiFiAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    if let report = privateWiFiAudit.report {
+                        StatusPill(
+                            text: report.verdict.label,
+                            tone: privateWiFiTone(report.verdict))
+                    }
+                    AppButton(
+                        "Check now", isBusy: privateWiFiAudit.isRunning,
+                        isEnabled: !privateWiFiAudit.isRunning
+                    ) {
+                        Task { await privateWiFiAudit.run() }
+                    }
+                }
+                Text(
+                    "Compares the Wi-Fi address in use with the hardware address. macOS does not expose the Off, Fixed or Rotating setting to a standard app."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = privateWiFiAudit.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "In use",
+                            value: report.inUseMAC ?? String(localized: "not determined"),
+                            tint: privateWiFiTone(report.verdict).color)
+                        ToolkitMetric(
+                            title: "Hardware",
+                            value: report.hardwareMAC ?? String(localized: "not determined"),
+                            tint: .secondary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: privateWiFiIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(privateWiFiFindingColor(finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !privateWiFiAudit.isRunning {
+                    Text("No private Wi-Fi address check has run yet.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func privateWiFiTone(_ verdict: PrivateWiFiVerdict) -> StatusTone {
+        switch verdict {
+        case .privateAddress: return .good
+        case .hardwareAddress: return .info
+        case .unexpectedAddress: return .warning
+        default: return .neutral
+        }
+    }
+
+    private func privateWiFiIcon(_ kind: PrivateWiFiFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .privateAddress: return "checkmark.shield"
+        case .hardwareAddress, .unexpectedAddress: return "info.circle"
+        case .noWiFi, .noAddress, .masked, .hardwareLocallyAdministered:
+            return "questionmark.circle"
+        }
+    }
+
+    private func privateWiFiFindingColor(_ kind: PrivateWiFiFinding.Kind) -> Color {
+        switch kind {
+        case .privateAddress: return AppPalette.ok
+        case .unexpectedAddress: return AppPalette.warning
+        case .summary: return .accentColor
+        default: return .secondary
+        }
+    }
+
+    /// Link state, negotiated media, MTU and tunnel MTU compared with parent.
+    private var linkMediaCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Link media and MTU")
+                    if linkMediaAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    AppButton(
+                        "Check now", isBusy: linkMediaAudit.isRunning,
+                        isEnabled: !linkMediaAudit.isRunning
+                    ) {
+                        Task { await linkMediaAudit.run() }
+                    }
+                }
+                Text(
+                    "Reads ifconfig, networksetup media and MTU settings and the default route. Speed and duplex are not reported for Wi-Fi."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = linkMediaAudit.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "Active ports", value: "\(report.activePortCount)",
+                            tint: report.activePortCount > 0 ? AppPalette.ok : .secondary)
+                        ToolkitMetric(
+                            title: "Default interface",
+                            value: report.defaultInterface ?? String(localized: "not determined"),
+                            tint: .primary)
+                        ToolkitMetric(
+                            title: "Tunnels", value: "\(report.tunnelMTUs.count)", tint: .primary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: linkMediaIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(linkMediaColor(finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !linkMediaAudit.isRunning {
+                    Text("No link media check has run yet.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func linkMediaIcon(_ kind: LinkMediaFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .wifiLink: return "wifi"
+        case .slowLink, .halfDuplex, .forcedMediaMismatch, .tunnelMTU:
+            return "exclamationmark.triangle"
+        case .mtuDrift, .noActivePort, .noWiFi: return "info.circle"
+        }
+    }
+
+    private func linkMediaColor(_ kind: LinkMediaFinding.Kind) -> Color {
+        switch kind {
+        case .slowLink, .halfDuplex, .forcedMediaMismatch, .tunnelMTU:
+            return AppPalette.warning
+        case .wifiLink: return AppPalette.ok
+        case .summary: return .accentColor
+        default: return .secondary
+        }
+    }
+
+    /// Encrypted DNS intent from DHCP option 162, DDR and scutil --dns.
+    private var encryptedDNSCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Encrypted DNS")
+                    if encryptedDNSAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    AppButton(
+                        "Check now", isBusy: encryptedDNSAudit.isRunning,
+                        isEnabled: !encryptedDNSAudit.isRunning
+                    ) {
+                        Task { await encryptedDNSAudit.run() }
+                    }
+                }
+                Text(
+                    "Reads the DHCP lease (option 162), queries the local resolver for _dns.resolver.arpa and checks scutil --dns for a loopback nameserver."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = encryptedDNSAudit.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "DHCP option 162", value: encryptedDNSOptionLabel(report),
+                            tint: report.dnrAdvertised == true ? AppPalette.ok : .secondary)
+                        ToolkitMetric(
+                            title: "DDR probe", value: report.ddr.label,
+                            tint: report.ddr == .advertised ? AppPalette.ok : .secondary)
+                        ToolkitMetric(
+                            title: "DNS server",
+                            value: report.dnsServer ?? String(localized: "not determined"),
+                            tint: .primary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: encryptedDNSIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(encryptedDNSColor(finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !encryptedDNSAudit.isRunning {
+                    Text("No encrypted DNS check has run yet.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func encryptedDNSOptionLabel(_ report: EncryptedDNSReport) -> String {
+        guard let advertised = report.dnrAdvertised else {
+            return String(localized: "not determined")
+        }
+        return advertised ? String(localized: "advertised") : String(localized: "not advertised")
+    }
+
+    private func encryptedDNSIcon(_ kind: EncryptedDNSFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .unreadable, .ddrRefused, .ddrNotMeasurable, .noDNSServer:
+            return "questionmark.circle"
+        default: return "info.circle"
+        }
+    }
+
+    private func encryptedDNSColor(_ kind: EncryptedDNSFinding.Kind) -> Color {
+        switch kind {
+        case .summary: return .accentColor
+        default: return .secondary
+        }
+    }
+
+    /// Resolver order, reachability and duplicate servers from scutil --dns.
+    private var resolverCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Resolver health")
+                    if resolverAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    AppButton(
+                        "Check now", isBusy: resolverAudit.isRunning,
+                        isEnabled: !resolverAudit.isRunning
+                    ) {
+                        Task { await resolverAudit.run() }
+                    }
+                }
+                Text(
+                    "Reads scutil --dns and the default route and checks resolver order, reachability and duplicate nameservers. It does not send DNS queries."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = resolverAudit.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "Resolvers",
+                            value: report.readable
+                                ? "\(report.blocks.count)" : String(localized: "Not measured"),
+                            tint: report.readable ? .primary : .secondary)
+                        ToolkitMetric(
+                            title: "Nameservers",
+                            value: report.readable
+                                ? "\(report.uniqueNameservers.count)"
+                                : String(localized: "Not measured"),
+                            tint: .primary)
+                        ToolkitMetric(
+                            title: "Search domains",
+                            value: report.readable
+                                ? "\(report.searchDomainCount)" : String(localized: "Not measured"),
+                            tint: .primary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: resolverIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(resolverColor(finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !resolverAudit.isRunning {
+                    Text("No resolver health check has run yet.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func resolverIcon(_ kind: ResolverHealthFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .unreadable: return "questionmark.circle"
+        case .noDefaultResolver, .interfaceWithoutResolver: return "exclamationmark.triangle"
+        case .notReachable, .duplicateServer, .orderTie: return "info.circle"
+        }
+    }
+
+    private func resolverColor(_ kind: ResolverHealthFinding.Kind) -> Color {
+        switch kind {
+        case .noDefaultResolver, .interfaceWithoutResolver: return AppPalette.warning
+        case .summary: return .accentColor
+        default: return .secondary
+        }
+    }
+
+    private func vpnRoutingIcon(_ kind: VPNRoutingFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .tunnelObserved, .fullTunnel, .vpnServiceConnected: return "lock.shield"
+        case .splitRouting, .splitDNS, .scopedDNS, .attributionUnknown: return "arrow.triangle.branch"
+        case .noTunnel: return "checkmark.circle"
+        }
+    }
+
+    private func vpnRoutingColor(_ kind: VPNRoutingFinding.Kind) -> Color {
+        switch kind {
+        case .fullTunnel, .vpnServiceConnected: return AppPalette.ok
+        case .splitRouting, .splitDNS, .scopedDNS, .attributionUnknown:
+            return .secondary
+        case .summary: return .accentColor
+        default: return .secondary
+        }
+    }
+
+    /// Root-free view of the Application Firewall, TCP listeners and the
+    /// Remote Login launchd job. pf stays explicitly undetermined.
+    private var firewallCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("Firewall and listeners")
+                    if firewallAudit.isRunning { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    AppButton(
+                        "Check now", isBusy: firewallAudit.isRunning,
+                        isEnabled: !firewallAudit.isRunning
+                    ) {
+                        Task { await firewallAudit.run() }
+                    }
+                }
+                Text(
+                    "Reads the local Application Firewall settings, the TCP listener table and the Remote Login launchd job. No ports are probed and nothing is sent."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let report = firewallAudit.report {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "Firewall", value: report.state.label,
+                            tint: report.state == .off ? AppPalette.warning : .primary)
+                        ToolkitMetric(
+                            title: "Stealth", value: boolText(report.stealth), tint: .primary)
+                        ToolkitMetric(
+                            title: "Listeners", value: "\(report.listeners.count)",
+                            tint: report.wildcardListenerCount > 0
+                                ? AppPalette.warning : .secondary)
+                        Spacer()
+                    }
+                    Text(report.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !report.listeners.isEmpty {
+                        VStack(spacing: 0) {
+                            ForEach(report.listeners.prefix(10)) { listener in
+                                if listener.id != report.listeners.first?.id { Divider() }
+                                HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                                    Image(systemName: firewallListenerIcon(listener.scope))
+                                        .font(.caption2)
+                                        .foregroundColor(
+                                            listener.scope == .wildcard
+                                                ? AppPalette.warning : .secondary
+                                        )
+                                        .frame(width: DesignToken.Layout.rowIconSlot)
+                                        .accessibilityHidden(true)
+                                    Text(verbatim: firewallListenerText(listener))
+                                        .font(.caption.monospaced())
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.vertical, DesignToken.Spacing.tight)
+                            }
+                        }
+                        .padding(.horizontal, DesignToken.Spacing.compact)
+                        .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
+                    }
+                    ForEach(report.findings.prefix(10)) { finding in
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
+                            Image(systemName: firewallFindingIcon(finding.kind))
+                                .font(.caption2)
+                                .foregroundColor(firewallFindingColor(finding.kind))
+                                .frame(width: DesignToken.Layout.rowIconSlot)
+                                .accessibilityHidden(true)
+                            Text(verbatim: finding.text)
+                                .font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(Text(verbatim: finding.text))
+                    }
+                } else if !firewallAudit.isRunning {
+                    Text(
+                        "No firewall check has run yet. It reads local firewall settings and the TCP listener table only."
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func boolText(_ value: Bool?) -> String {
+        guard let value else { return String(localized: "not determined") }
+        return value ? String(localized: "on") : String(localized: "off")
+    }
+
+    private func firewallListenerText(_ listener: TCPListener) -> String {
+        let owner = listener.pid.map { "pid \($0)" } ?? String(localized: "pid unknown")
+        return "\(listener.proto) \(listener.address) · \(listener.port) · \(owner)"
+    }
+
+    private func firewallListenerIcon(_ scope: TCPListener.Scope) -> String {
+        switch scope {
+        case .wildcard: return "network"
+        case .loopback: return "desktopcomputer"
+        case .linkLocal: return "link"
+        case .interfaceAddress: return "cable.connector"
+        }
+    }
+
+    private func firewallFindingIcon(_ kind: FirewallExposureFinding.Kind) -> String {
+        switch kind {
+        case .summary: return "chart.bar"
+        case .firewallOff, .wildcardListeners: return "exclamationmark.triangle"
+        case .stealthOff, .remoteLoginLoaded: return "info.circle"
+        case .firewallBlockAll, .firewallLimited: return "checkmark.shield"
+        case .firewallUndetermined, .pfUndetermined: return "questionmark.circle"
+        case .remoteLoginAbsent: return "checkmark.circle"
+        }
+    }
+
+    private func firewallFindingColor(_ kind: FirewallExposureFinding.Kind) -> Color {
+        switch kind {
+        case .firewallOff, .wildcardListeners: return AppPalette.warning
+        case .firewallBlockAll, .firewallLimited, .remoteLoginAbsent: return AppPalette.ok
+        case .summary: return .accentColor
+        default: return .secondary
         }
     }
 
