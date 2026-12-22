@@ -7,6 +7,13 @@ struct NetworkInspectorView: View {
     /// G24: the access point the radar sheet is following, if any.
     @State private var radarTarget: RadarTarget?
 
+    private var liveBSSID: String? {
+        #if DEBUG
+            if viewModel.isDemoSeeded { return nil }
+        #endif
+        return viewModel.loadedSession == nil ? viewModel.currentConnectedBSSID : nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -30,8 +37,11 @@ struct NetworkInspectorView: View {
 
             // The Link block stays pinned above the scrolling detail sections so
             // live rate/signal is always visible while editing notes or specs.
-            if viewModel.selectedNetworkIds.count == 1, let pinned = viewModel.selectedNetwork {
+            if viewModel.selectedNetworkIds.count == 1, let pinned = viewModel.selectedNetwork,
+                LinkTelemetryPresentation.matches(pinned.bssid, connectedTo: liveBSSID)
+            {
                 LinkInspectorSection(network: pinned)
+                    .id(pinned.bssid)
                     .padding(.horizontal, DesignToken.Spacing.medium)
                     .padding(.vertical, DesignToken.Spacing.small)
                 Divider()
@@ -41,6 +51,10 @@ struct NetworkInspectorView: View {
                 if viewModel.selectedNetworkIds.count > 1 {
                     MultiSelectionInspector(viewModel: viewModel)
                 } else if let network = viewModel.selectedNetwork {
+                    let connected =
+                        viewModel.loadedSession == nil
+                        && LinkTelemetryPresentation.matches(
+                            network.bssid, connectedTo: viewModel.currentConnectedBSSID)
                     VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
 
                         // Header
@@ -49,7 +63,7 @@ struct NetworkInspectorView: View {
                                 Text(viewModel.displayName(for: network))
                                     .font(Theme.Typography.pageTitle)
                                     .foregroundColor(
-                                        network.bssid == viewModel.currentConnectedBSSID ? .accentColor : .primary
+                                        connected ? .accentColor : .primary
                                     )
                                     .lineLimit(2)
 
@@ -61,7 +75,7 @@ struct NetworkInspectorView: View {
                                         .cornerRadius(DesignToken.Radius.badge)
                                         .textSelection(.enabled)
 
-                                    if network.bssid == viewModel.currentConnectedBSSID {
+                                    if connected {
                                         Image(systemName: "checkmark.circle.fill")
                                             .foregroundColor(AppPalette.ok)
                                             .help("Currently Connected")

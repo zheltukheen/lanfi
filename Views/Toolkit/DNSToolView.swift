@@ -6,63 +6,51 @@ struct DNSToolView: View {
     @ObservedObject var model: DNSToolModel
     @ObservedObject var propagation: DNSPropagationToolModel
     @ObservedObject var toolkit: ToolkitViewModel
+    @State private var showsBenchmark = false
     @StateObject private var benchmark = DNSBenchmarkModel()
     @StateObject private var resolverSwitch = DNSResolverSwitchModel()
 
-    private enum Section: String, CaseIterable, Identifiable {
-        case lookup, propagation
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .lookup: return String(localized: "Lookup")
-            case .propagation: return String(localized: "Propagation")
-            }
-        }
-    }
-
-    @State private var section: Section = .lookup
+    private var isPropagation: Bool { toolkit.selection == .dnsPropagation }
 
     var body: some View {
         VStack(spacing: 0) {
-            // The Lookup/Propagation split is the same tab strip as Whois,
-            // Traceroute and Network Monitor: this screen used to carry a
-            // segmented picker inside its scrolling content instead.
             ToolkitHeaderBar {
                 AppTabBar(
-                    sections: [
+                    items: [
                         .init(
-                            id: "dns", title: nil,
-                            items: [
-                                .init(
-                                    id: Section.lookup.rawValue, title: "Lookup",
-                                    icon: "magnifyingglass"),
-                                .init(
-                                    id: Section.propagation.rawValue, title: "Propagation",
-                                    icon: "globe"),
-                            ])
+                            id: ToolboxTool.dnsLookup.rawValue, title: "Lookup",
+                            icon: "magnifyingglass"),
+                        .init(
+                            id: ToolboxTool.dnsPropagation.rawValue, title: "Propagation",
+                            icon: "globe"),
                     ],
                     selection: Binding(
-                        get: { section.rawValue },
-                        set: { section = Section(rawValue: $0) ?? section }),
-                    showsGroupTitles: false)
+                        get: { toolkit.selection.rawValue },
+                        set: {
+                            toolkit.select($0 == ToolboxTool.dnsPropagation.rawValue ? .dnsPropagation : .dnsLookup)
+                        }))
             } trailing: {
-                Text(
-                    "One name, two questions: what does it resolve to now, and does every resolver agree?"
-                )
-                .font(.caption2)
-                .foregroundColor(.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
+                if !isPropagation {
+                    Button {
+                        showsBenchmark.toggle()
+                    } label: {
+                        Label("Resolver benchmark", systemImage: showsBenchmark ? "chevron.up" : "chevron.down")
+                    }
+                    .controlSize(.small)
+                    if benchmark.isRunning { ProgressView().controlSize(.small) }
+                }
             }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
-                    if section == .lookup {
+                    if !isPropagation {
                         controls
                         if let error = model.errorMessage {
                             ToolkitErrorBanner(message: error)
                         }
-                        benchmarkCard
+                        if showsBenchmark {
+                            benchmarkCard.task { await resolverSwitch.load() }
+                        }
                         switch model.tab {
                         case .records:
                             recordsContent
@@ -79,26 +67,17 @@ struct DNSToolView: View {
             }
         }
         .onAppear {
-            syncSection(with: toolkit.selection)
             syncPropagationHost()
-            Task { await resolverSwitch.load() }
         }
         .sheet(item: $resolverSwitch.pendingPlan) { plan in
             confirmationSheet(plan)
         }
-        .onChange(of: toolkit.selection) { selection in syncSection(with: selection) }
         .onChange(of: model.host) { _ in syncPropagationHost() }
         .onChange(of: propagation.host) { _ in
-            if section == .propagation, propagation.host != model.host {
+            if isPropagation, propagation.host != model.host {
                 model.host = propagation.host
             }
         }
-    }
-
-    /// A deep link to the propagation tool opens its own tab.
-    private func syncSection(with tool: ToolboxTool) {
-        if tool == .dnsPropagation { section = .propagation }
-        if tool == .dnsLookup { section = .lookup }
     }
 
     private func syncPropagationHost() {
@@ -122,6 +101,33 @@ struct DNSToolView: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .frame(width: DesignToken.Layout.controlWidthWide)
+                    Spacer()
+                    AppButton(
+                        localized: runButtonTitle, tone: .primary, isBusy: model.isRunning,
+                        isEnabled: !model.isRunning
+                    ) {
+                        model.run()
+                    }
+                    if model.tab == .records {
+                        AppButton("Compare", tone: .secondary) { model.compare() }
+                            .disabled(model.isComparing || model.isRunning)
+                    }
+                    AppButton("Copy", tone: .secondary) { copy() }
+                        .disabled(!hasResult)
+                    AppButton("Clear", tone: .quiet) { model.clear() }
+                        .disabled(!hasResult && model.errorMessage == nil)
+                    StatusPill(text: statusText, tone: statusTone)
+                }
+                HStack(spacing: DesignToken.Spacing.medium) {
+                    if model.tab == .records {
+                        Picker("Type", selection: $model.type) {
+                            ForEach(DNSRecordType.allCases) { type in
+                                Text(type.label).tag(type)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: DesignToken.Layout.controlWidthSmall)
+                    }
                     Picker("Resolver", selection: $model.resolverChoice) {
                         Text("System").tag("system")
                         Text("Cloudflare").tag("cloudflare")
@@ -134,30 +140,6 @@ struct DNSToolView: View {
                         TextField("1.1.1.1", text: $model.customResolver)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: DesignToken.Layout.controlWidthMedium)
-                    }
-                    Spacer()
-                    AppButton(localized: runButtonTitle, tone: .primary, isEnabled: !model.isRunning) {
-                        model.run()
-                    }
-                    if model.tab == .records {
-                        AppButton("Compare", tone: .secondary) { model.compare() }
-                            .disabled(model.isComparing || model.isRunning)
-                    }
-                    AppButton("Copy", tone: .secondary) { copy() }
-                        .disabled(!hasResult)
-                    AppButton("Clear", tone: .quiet) { model.clear() }
-                        .disabled(!hasResult)
-                    StatusPill(text: statusText, tone: statusTone)
-                }
-                HStack(spacing: DesignToken.Spacing.medium) {
-                    if model.tab == .records {
-                        Picker("Type", selection: $model.type) {
-                            ForEach(DNSRecordType.allCases) { type in
-                                Text(type.label).tag(type)
-                            }
-                        }
-                        .labelsHidden()
-                        .frame(width: DesignToken.Layout.controlWidthSmall)
                     }
                     Text(note)
                         .font(.caption2)
@@ -176,10 +158,6 @@ struct DNSToolView: View {
                 HStack(spacing: DesignToken.Spacing.small) {
                     SectionLabel("Resolver benchmark")
                     Spacer()
-                    if benchmark.isRunning {
-                        ProgressView()
-                            .controlSize(.small)
-                    }
                     AppButton(benchmark.isRunning ? "Stop" : "Benchmark", tone: .secondary) {
                         if benchmark.isRunning { benchmark.stop() } else { benchmark.run() }
                     }
@@ -310,7 +288,6 @@ struct DNSToolView: View {
                     resolverSwitch.prepareRevert()
                 }
                 AppButton("Refresh", tone: .quiet) {
-                    Task { await resolverSwitch.load() }
                 }
             }
             if let message = resolverSwitch.message {
@@ -357,7 +334,7 @@ struct DNSToolView: View {
             .padding(DesignToken.Spacing.small)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                Color(nsColor: .controlBackgroundColor),
+                Theme.Surface.panel,
                 in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
             Text(
                 "macOS will ask for administrator authorization. The change persists across restarts; the DNS cache is flushed as part of it."
@@ -472,7 +449,7 @@ struct DNSToolView: View {
                     notesCard
                 }
             }
-        } else if !model.isRunning {
+        } else if !model.isRunning, model.errorMessage == nil {
             ToolkitEmptyState(
                 icon: "magnifyingglass",
                 title: "Look up a record",
@@ -720,7 +697,7 @@ struct DNSToolView: View {
             if !report.issues.isEmpty {
                 issuesCard(report)
             }
-        } else if !model.isRunning {
+        } else if !model.isRunning, model.errorMessage == nil {
             ToolkitEmptyState(
                 icon: "envelope.badge.shield.half.filled",
                 title: "Check mail records",
@@ -827,7 +804,7 @@ struct DNSToolView: View {
             if !report.issues.isEmpty {
                 issuesCard(report)
             }
-        } else if !model.isRunning {
+        } else if !model.isRunning, model.errorMessage == nil {
             ToolkitEmptyState(
                 icon: "doc.text.magnifyingglass",
                 title: "Build a mail report",
@@ -874,7 +851,7 @@ struct DNSToolView: View {
             Image(systemName: passed ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .foregroundColor(passed ? AppPalette.ok : AppPalette.warning)
             Text(title)
-                .font(.callout)
+                .font(Theme.Typography.bodyText)
             Spacer()
             Text(passed ? String(localized: "Pass") : String(localized: "Missing"))
                 .font(.caption)

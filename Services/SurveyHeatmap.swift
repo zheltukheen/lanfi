@@ -334,6 +334,28 @@ enum SurveyHeatConfidence {
 /// divide evenly, so the cells are stretched instead of leaving an unpainted
 /// strip at the right and bottom edges.
 enum SurveyHeatGeometry {
+    /// The largest rectangle inside `rect` that holds the plan at its own
+    /// aspect ratio, centred. Without an image the rect is used as it is.
+    static func fittedRect(imageSize: CGSize?, in rect: CGRect) -> CGRect {
+        guard let imageSize, imageSize.width > 0, imageSize.height > 0,
+            rect.width > 0, rect.height > 0
+        else { return rect }
+        let scale = min(rect.width / imageSize.width, rect.height / imageSize.height)
+        let width = imageSize.width * scale
+        let height = imageSize.height * scale
+        return CGRect(
+            x: rect.minX + (rect.width - width) / 2,
+            y: rect.minY + (rect.height - height) / 2,
+            width: width, height: height)
+    }
+
+    /// Limit bitmap memory and grid work even for a very tall floor plan.
+    static func exportSize(aspect: Double) -> CGSize {
+        guard aspect.isFinite, aspect > 0 else { return CGSize(width: 1600, height: 1600) }
+        let width = min(1600, 3200 / aspect)
+        return CGSize(width: max(1, width), height: max(1, width * aspect))
+    }
+
     static func cellSize(rect: CGRect, columns: Int, rows: Int) -> CGSize {
         CGSize(
             width: rect.width / CGFloat(max(1, columns)),

@@ -19,24 +19,14 @@ struct CommandPaletteView: View {
         CommandIndex.results(for: query)
     }
 
-    private var groups: [(category: String, items: [CommandItem])] {
-        var order: [String] = []
-        var byCategory: [String: [CommandItem]] = [:]
-        for item in results {
-            if byCategory[item.category] == nil { order.append(item.category) }
-            byCategory[item.category, default: []].append(item)
-        }
-        return order.map { ($0, byCategory[$0] ?? []) }
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             searchField
             Divider()
             content
         }
-        .frame(width: 560, height: 420)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(width: Theme.Layout.paletteWidth, height: Theme.Layout.paletteHeight)
+        .background(Theme.Surface.window)
         .onAppear {
             isSearchFocused = true
             selection.reset(to: results)
@@ -86,18 +76,8 @@ struct CommandPaletteView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(groups, id: \.category) { group in
-                            Text(group.category.uppercased())
-                                .font(DesignToken.Typography.badge)
-                                .tracking(Theme.Tracking.badge)
-                                .foregroundColor(.secondary)
-                                .padding(.horizontal, DesignToken.Spacing.medium)
-                                .padding(.top, DesignToken.Spacing.small)
-                                .padding(.bottom, DesignToken.Spacing.hairline)
-                            ForEach(group.items) { item in
-                                row(item)
-                                    .id(item.id)
-                            }
+                        ForEach(results) { item in
+                            row(item).id(item.id)
                         }
                     }
                     .padding(.bottom, DesignToken.Spacing.small)
@@ -146,6 +126,12 @@ struct CommandPaletteView: View {
                     }
                 }
                 Spacer(minLength: DesignToken.Spacing.small)
+                if item.category != item.subtitle {
+                    Text(item.category)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                }
                 if isSelected {
                     Text("↩")
                         .font(.caption2.monospaced())
@@ -165,6 +151,7 @@ struct CommandPaletteView: View {
         .help(item.subtitle.isEmpty ? item.title : item.subtitle)
         .accessibilityLabel(item.title)
         .accessibilityHint(item.subtitle)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering in
             // Hovering previews the keyboard target, so the mouse and the
             // keyboard never disagree about what Return will open.
@@ -176,7 +163,7 @@ struct CommandPaletteView: View {
         switch item.destination {
         case .tool(let tool): return tool.icon
         case .settings(let section): return section.icon
-        case .wifiTab: return "rectangle.split.3x1"
+        case .wifiTab(let id): return WiFiPanel(rawValue: id)?.icon ?? "wifi"
         }
     }
 
@@ -187,7 +174,7 @@ struct CommandPaletteView: View {
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard
+            guard isSearchFocused,
                 event.modifierFlags.intersection([.command, .option, .control]).isEmpty
             else { return event }
             switch event.keyCode {

@@ -1,5 +1,37 @@
 import Foundation
 
+/// Raw values are stored in existing window layouts and used by deep links.
+enum WiFiPanel: Int, CaseIterable {
+    case overview = 0, profile = 1, rawData = 3, allBands = 9
+    case spectrum = 4, history = 5, monitor = 8, capture = 7
+
+    var title: String {
+        switch self {
+        case .overview: return String(localized: "Overview")
+        case .profile: return String(localized: "Profile")
+        case .rawData: return String(localized: "Raw Data")
+        case .allBands: return String(localized: "All Bands")
+        case .spectrum: return String(localized: "Spectrum")
+        case .history: return String(localized: "History")
+        case .monitor: return String(localized: "Monitor")
+        case .capture: return String(localized: "Capture")
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .overview: return "sparkles"
+        case .profile: return "square.stack.3d.up"
+        case .rawData: return "list.bullet.rectangle"
+        case .allBands: return "rectangle.split.3x1"
+        case .spectrum: return "waveform.path.ecg"
+        case .history: return "clock.arrow.circlepath"
+        case .monitor: return "waveform.path.ecg.rectangle"
+        case .capture: return "record.circle"
+        }
+    }
+}
+
 /// Where a command palette entry takes the user.
 enum CommandDestination: Equatable {
     case tool(ToolboxTool)
@@ -33,9 +65,30 @@ enum CommandIndex {
     /// Ranked matches, best first. An empty query returns nothing: the palette
     /// lists destinations only once the user starts typing.
     static func results(for query: String, limit: Int = 12) -> [CommandItem] {
+        Array(matches(in: all, query: query).prefix(max(0, limit)))
+    }
+
+    static func tools(for query: String) -> [ToolboxTool] {
+        matches(in: toolItems, query: query).compactMap {
+            guard case .tool(let tool) = $0.destination else { return nil }
+            return tool
+        }
+    }
+
+    private static func matches(in items: [CommandItem], query: String) -> [CommandItem] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
-        return all.compactMap { item -> (item: CommandItem, score: Int)? in
+        return items.compactMap { item -> (item: CommandItem, score: Int)? in
+            if case .tool(let tool) = item.destination,
+                let tab = searchableTabs.first(where: {
+                    $0.sidebarHost == tool && $0.title.localizedCaseInsensitiveContains(trimmed)
+                        && ($0.title.localizedCaseInsensitiveCompare(trimmed) == .orderedSame || trimmed.count >= 3)
+                        && !tool.title.localizedCaseInsensitiveContains(trimmed)
+                })
+            {
+                let match = toolItem(tab)
+                return (match, rank(match, query: trimmed) ?? 3)
+            }
             guard let score = rank(item, query: trimmed) else { return nil }
             return (item, score)
         }
@@ -46,7 +99,6 @@ enum CommandIndex {
             }
             return lhs.item.title.localizedStandardCompare(rhs.item.title) == .orderedAscending
         }
-        .prefix(max(0, limit))
         .map(\.item)
     }
 
@@ -65,16 +117,20 @@ enum CommandIndex {
 
     // MARK: - Entries
 
-    private static var toolItems: [CommandItem] {
-        ToolboxTool.allCases.filter { $0.isAvailable && $0.showsInSidebar }.map { tool in
-            CommandItem(
-                id: "tool.\(tool.rawValue)",
-                title: tool.title,
-                subtitle: tool.plannedDetail,
-                category: tool.section.title,
-                keywords: tool.mcpTools,
-                destination: .tool(tool))
-        }
+    private static let searchableTabs: [ToolboxTool] = [.mtr, .dnsPropagation, .processTraffic]
+
+    private static let toolItems: [CommandItem] =
+        ToolboxTool.allCases.filter { $0.isAvailable && $0.showsInSidebar }.map(toolItem)
+
+    private static func toolItem(_ tool: ToolboxTool) -> CommandItem {
+        CommandItem(
+            id: "tool.\(tool.rawValue)",
+            title: tool.title,
+            subtitle: tool.plannedDetail,
+            category: tool.section.title,
+            keywords: tool.mcpTools
+                + ToolboxTool.allCases.filter { !$0.showsInSidebar && $0.sidebarHost == tool }.map(\.title),
+            destination: .tool(tool))
     }
 
     private static var settingsItems: [CommandItem] {
@@ -91,23 +147,14 @@ enum CommandIndex {
 
     /// Panels of the Wi-Fi workspace, with the bottom-tab index each one uses.
     private static var workspaceItems: [CommandItem] {
-        [
-            (0, String(localized: "Insights"), "sparkles"),
-            (1, String(localized: "Profile"), "square.stack.3d.up"),
-            (3, String(localized: "Raw Data"), "list.bullet.rectangle"),
-            (4, String(localized: "Spectrum"), "waveform.path.ecg"),
-            (5, String(localized: "History"), "clock.arrow.circlepath"),
-            (7, String(localized: "Capture"), "record.circle"),
-            (8, String(localized: "Monitor"), "waveform.path.ecg.rectangle"),
-            (9, String(localized: "All Bands"), "rectangle.split.3x1"),
-        ].map { tab, title, _ in
+        WiFiPanel.allCases.map { panel in
             CommandItem(
-                id: "workspace.\(tab)",
-                title: title,
+                id: "workspace.\(panel.rawValue)",
+                title: panel.title,
                 subtitle: String(localized: "Wi-Fi workspace"),
                 category: String(localized: "Wi-Fi workspace"),
-                keywords: [],
-                destination: .wifiTab(tab))
+                keywords: panel == .overview ? [String(localized: "Insights")] : [],
+                destination: .wifiTab(panel.rawValue))
         }
     }
 

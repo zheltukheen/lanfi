@@ -6,8 +6,19 @@ final class AppUIState: ObservableObject {
     /// Fresh installs open on the all-band RF overview; existing layouts keep
     /// whatever bottom tab they stored.
     @Published var selectedBottomTab: Int = 9 { didSet { store() } }
+    @Published var focusNetworkSearch = false
     @Published var customIntervalText: String = ""
     @Published var showingCustomIntervalAlert: Bool = false
+
+    func editInterval(_ value: TimeInterval) {
+        customIntervalText = value.formatted(.number.precision(.fractionLength(0...10)))
+        showingCustomIntervalAlert = true
+    }
+
+    static func intervalLabel(_ value: TimeInterval) -> String {
+        let seconds = value.formatted(.number.precision(.fractionLength(0...10)))
+        return String(format: String(localized: "%@ s"), seconds)
+    }
 
     private static let tabLayoutVersion = 5
 
@@ -30,16 +41,16 @@ final class AppUIState: ObservableObject {
                 selectedBottomTab = mapped
                 defaults.set(mapped, forKey: AppSettingsKey.bottomTab.rawValue)
             }
-            defaults.set(Self.tabLayoutVersion, forKey: AppSettingsKey.tabLayoutVersion.rawValue)
         } else if defaults.object(forKey: AppSettingsKey.bottomTab.rawValue) != nil {
             selectedBottomTab = defaults.integer(forKey: AppSettingsKey.bottomTab.rawValue)
         }
 
-        // 5.0: Interfaces and Diagnostics moved into the Network Toolkit.
-        if layoutVersion < 5 {
-            if selectedBottomTab == 2 || selectedBottomTab == 6 {
-                selectedBottomTab = 0
-            }
+        // Retired or unknown identifiers must not leave the tab strip unselected.
+        if WiFiPanel(rawValue: selectedBottomTab) == nil {
+            selectedBottomTab = WiFiPanel.overview.rawValue
+            defaults.set(selectedBottomTab, forKey: AppSettingsKey.bottomTab.rawValue)
+        }
+        if layoutVersion < Self.tabLayoutVersion {
             defaults.set(Self.tabLayoutVersion, forKey: AppSettingsKey.tabLayoutVersion.rawValue)
         }
     }

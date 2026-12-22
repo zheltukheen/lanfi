@@ -38,39 +38,34 @@ struct NetworkMonitorToolView: View {
         VStack(spacing: 0) {
             ToolkitHeaderBar {
                 AppTabBar(
-                    sections: [
+                    items: [
                         .init(
-                            id: "monitor", title: nil,
-                            items: [
-                                .init(
-                                    id: NetworkMonitorTab.overview.rawValue,
-                                    title: "Overview", icon: "gauge"),
-                                .init(
-                                    id: NetworkMonitorTab.routes.rawValue,
-                                    title: "Routes", icon: "arrow.triangle.branch"),
-                                .init(
-                                    id: NetworkMonitorTab.configuration.rawValue,
-                                    title: "DHCP & IPv6", icon: "network"),
-                                .init(
-                                    id: NetworkMonitorTab.path.rawValue,
-                                    title: "Proxy & MTU", icon: "lock.shield"),
-                                .init(
-                                    id: NetworkMonitorTab.router.rawValue,
-                                    title: "Router services",
-                                    icon: "dot.radiowaves.left.and.right"),
-                                .init(
-                                    id: NetworkMonitorTab.bonjour.rawValue,
-                                    title: "Bonjour services", icon: "bonjour"),
-                                .init(
-                                    id: NetworkMonitorTab.stack.rawValue,
-                                    title: "TCP/IP stack", icon: "waveform.path.ecg"),
-                                .init(
-                                    id: NetworkMonitorTab.neighbors.rawValue,
-                                    title: "Neighbors", icon: "point.3.connected.trianglepath.dotted"),
-                            ])
+                            id: NetworkMonitorTab.overview.rawValue,
+                            title: "Overview", icon: "gauge"),
+                        .init(
+                            id: NetworkMonitorTab.routes.rawValue,
+                            title: "Routes", icon: "arrow.triangle.branch"),
+                        .init(
+                            id: NetworkMonitorTab.configuration.rawValue,
+                            title: "DHCP & IPv6", icon: "network"),
+                        .init(
+                            id: NetworkMonitorTab.path.rawValue,
+                            title: "Proxy & MTU", icon: "lock.shield"),
+                        .init(
+                            id: NetworkMonitorTab.router.rawValue,
+                            title: "Router services",
+                            icon: "dot.radiowaves.left.and.right"),
+                        .init(
+                            id: NetworkMonitorTab.bonjour.rawValue,
+                            title: "Bonjour services", icon: "bonjour"),
+                        .init(
+                            id: NetworkMonitorTab.stack.rawValue,
+                            title: "TCP/IP stack", icon: "waveform.path.ecg"),
+                        .init(
+                            id: NetworkMonitorTab.neighbors.rawValue,
+                            title: "Neighbors", icon: "point.3.connected.trianglepath.dotted"),
                     ],
-                    selection: tabSelection,
-                    showsGroupTitles: false)
+                    selection: tabSelection)
             } trailing: {
                 HStack(spacing: DesignToken.Spacing.small) {
                     if isTabBusy {
@@ -424,7 +419,7 @@ struct NetworkMonitorToolView: View {
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                             HStack(spacing: DesignToken.Spacing.small) {
                                 Text(verbatim: service.name)
-                                    .font(.caption.weight(.semibold))
+                                    .font(Theme.Typography.captionEmphasis)
                                 Text(verbatim: service.type)
                                     .font(.caption2.monospaced())
                                     .foregroundColor(.secondary)
@@ -948,7 +943,7 @@ struct NetworkMonitorToolView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             HStack(spacing: DesignToken.Spacing.small) {
                 Text(verbatim: lease.displayName)
-                    .font(.caption.weight(.semibold))
+                    .font(Theme.Typography.captionEmphasis)
                 Text(verbatim: lease.interfaceName ?? "—")
                     .font(.caption2.monospaced())
                     .foregroundColor(.secondary)
@@ -1216,7 +1211,7 @@ struct NetworkMonitorToolView: View {
     }
 
     private func presentExportError(_ error: Error, url: URL) {
-        let message = error.localizedDescription
+        let message = String(format: String(localized: "Export failed: %@"), error.localizedDescription)
         NSAccessibility.post(
             element: NSApp.mainWindow as Any,
             notification: .announcementRequested,
@@ -1398,6 +1393,8 @@ struct NetworkMonitorToolView: View {
             set: { raw in tab = NetworkMonitorTab(rawValue: raw) ?? .overview })
     }
 
+    @State private var showingResetUsage = false
+
     /// P2: day/week/month/total volumes from the interface counters, stored
     /// locally next to the other LanFi stores.
     private var usageCard: some View {
@@ -1407,7 +1404,7 @@ struct NetworkMonitorToolView: View {
                     SectionLabel("Data usage")
                     Spacer()
                     AppButton("Export CSV…") { accounting.exportCSV() }
-                    AppButton("Reset", tone: .quiet) { accounting.reset() }
+                    AppButton("Reset", tone: .quiet) { showingResetUsage = true }
                 }
                 HStack(spacing: DesignToken.Spacing.section) {
                     ForEach(TrafficRange.allCases) { range in
@@ -1423,6 +1420,16 @@ struct NetworkMonitorToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
             }
+        }
+        .confirmationDialog(
+            "Reset the traffic ledger?",
+            isPresented: $showingResetUsage,
+            titleVisibility: .visible
+        ) {
+            Button("Reset", role: .destructive) { accounting.reset() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("All traffic totals recorded on this Mac are cleared.")
         }
     }
 
@@ -1573,10 +1580,10 @@ struct NetworkMonitorToolView: View {
         do {
             let read = try await RouteTableReader().read()
             routes = read
-            routeChangeLog.observe(read, at: Date())
+            _ = routeChangeLog.observe(read, at: Date())
             routesLoaded = true
         } catch {
-            routesError = error.localizedDescription
+            routesError = String(format: String(localized: "Could not load routes: %@"), error.localizedDescription)
         }
         isLoadingRoutes = false
     }

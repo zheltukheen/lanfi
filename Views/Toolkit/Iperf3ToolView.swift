@@ -6,6 +6,7 @@ import LanFiCore
 
 struct Iperf3ToolView: View {
     @ObservedObject var model: Iperf3ToolModel
+    @State private var showingClearHistory = false
 
     var body: some View {
         ScrollView {
@@ -20,7 +21,7 @@ struct Iperf3ToolView: View {
                 if let report = model.report {
                     metrics(report)
                     chart(report)
-                } else if !model.isRunning {
+                } else if !model.isRunning, model.errorMessage == nil {
                     ToolkitEmptyState(
                         icon: "arrow.up.arrow.down",
                         title: "Measure a link with iperf3",
@@ -33,6 +34,16 @@ struct Iperf3ToolView: View {
                 }
             }
             .appContentPadding()
+        }
+        .confirmationDialog(
+            "Clear iperf3 history?",
+            isPresented: $showingClearHistory,
+            titleVisibility: .visible
+        ) {
+            Button("Clear history", role: .destructive) { model.clearHistory() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every saved iperf3 run is deleted from this Mac.")
         }
     }
 
@@ -73,7 +84,7 @@ struct Iperf3ToolView: View {
                     AppButton("Copy", tone: .secondary) { copy() }
                         .disabled(model.report == nil)
                     AppButton("Clear", tone: .quiet) { model.clear() }
-                        .disabled(model.report == nil)
+                        .disabled(model.report == nil && model.errorMessage == nil)
                     StatusPill(text: statusText, tone: statusTone)
                 }
                 HStack(spacing: DesignToken.Spacing.card) {
@@ -108,7 +119,7 @@ struct Iperf3ToolView: View {
                     .foregroundColor(AppPalette.warning)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("iperf3 is not installed")
-                        .font(.caption.weight(.semibold))
+                        .font(Theme.Typography.captionEmphasis)
                     Text(
                         "Install it with one click. LanFi uses Homebrew and enables Run as soon as the client is available."
                     )
@@ -225,7 +236,7 @@ struct Iperf3ToolView: View {
                 HStack {
                     SectionLabel("History")
                     Spacer()
-                    AppButton("Clear history", tone: .quiet) { model.clearHistory() }
+                    AppButton("Clear history", tone: .quiet) { showingClearHistory = true }
                         .font(.caption2)
                 }
                 .padding(.horizontal, DesignToken.Spacing.card)

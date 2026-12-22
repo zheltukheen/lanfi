@@ -11,9 +11,12 @@ struct NetworkToolkitView: View {
     @EnvironmentObject private var interfaces: InterfacesViewModel
     @EnvironmentObject private var uptime: UptimeMonitor
     @EnvironmentObject private var analyzer: AnalyzerViewModel
+    @EnvironmentObject private var uiState: AppUIState
     @EnvironmentObject private var survey: SurveyViewModel
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var access = LocationAccessCenter.shared
+    @State private var overviewBand: WiFiBand?
+    @State private var overviewChannel: SupportedChannel?
     @State private var searchText = ""
     @State private var showingPalette = false
     @State private var showingSupport = false
@@ -25,14 +28,7 @@ struct NetworkToolkitView: View {
     }
 
     private var searchResults: [ToolboxTool] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return [] }
-        return ToolboxTool.allCases.filter { tool in
-            tool.showsInSidebar
-                && (tool.title.localizedCaseInsensitiveContains(query)
-                    || tool.section.title.localizedCaseInsensitiveContains(query)
-                    || tool.plannedDetail.localizedCaseInsensitiveContains(query))
-        }
+        CommandIndex.tools(for: searchText)
     }
 
     var body: some View {
@@ -40,9 +36,8 @@ struct NetworkToolkitView: View {
             sidebar
             sidebarResizer
             VStack(spacing: 0) {
-                // The Location check is app-wide, so the reminder sits in the
-                // shell every tool renders inside, not in the analyzer alone.
-                if !access.isAuthorized {
+                // The overview already includes the permission in its list of issues.
+                if !access.isAuthorized && toolkit.selection != .overview && !analyzer.isLocationAuthorized {
                     LocationAccessBanner(access: access)
                 }
                 if !isWorkspaceTool {
@@ -50,18 +45,31 @@ struct NetworkToolkitView: View {
                 }
                 detail
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.Surface.window)
             }
         }
         .frame(
             minWidth: DesignToken.Layout.windowMinWidth,
             minHeight: DesignToken.Layout.windowMinHeight
         )
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
         .appTableDensity()
         .background {
             if #available(macOS 14.0, *) {
                 SettingsOpenerRegistration()
             }
+        }
+        .alert("Custom Interval", isPresented: $uiState.showingCustomIntervalAlert) {
+            TextField("Seconds", text: $uiState.customIntervalText)
+            Button("OK") {
+                if let value = ScanCadence.parse(uiState.customIntervalText) {
+                    analyzer.updateRefreshInterval(to: value)
+                }
+            }
+            .disabled(ScanCadence.parse(uiState.customIntervalText) == nil)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Enter refresh interval in seconds:") + Text(verbatim: " 0.5–60")
         }
         .sheet(isPresented: $showingPalette) {
             CommandPaletteView { item in
@@ -78,6 +86,7 @@ struct NetworkToolkitView: View {
             if let raw = note.userInfo?["tool"] as? String,
                 let tool = ToolboxTool(rawValue: raw)
             {
+                searchText = ""
                 toolkit.select(tool)
             }
         }
@@ -104,13 +113,13 @@ struct NetworkToolkitView: View {
     /// system Settings window reads from, because the window itself has no
     /// programmatic selection API on macOS 13.
     private func perform(_ item: CommandItem) {
+        searchText = ""
         switch item.destination {
         case .tool(let tool):
             toolkit.select(tool)
         case .wifiTab(let tab):
+            uiState.selectedBottomTab = tab
             toolkit.select(.wifiAnalyzer)
-            NotificationCenter.default.post(
-                name: .lanfiSelectBottomTab, object: nil, userInfo: ["tab": tab])
         case .settings(let section):
             SettingsRouter.shared.open(section)
         }
@@ -119,96 +128,86 @@ struct NetworkToolkitView: View {
     private var sidebar: some View {
         VStack(spacing: 0) {
             searchField
-            ScrollView {
-                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                    if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        ForEach(ToolboxSection.allCases) { section in
-                            sectionHeader(section.title)
-                            ForEach(
-                                ToolboxTool.allCases.filter {
-                                    $0.section == section && $0.showsInSidebar
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                        if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            ForEach(ToolboxSection.allCases) { section in
+                                if section != .overview { sectionHeader(section.title) }
+                                ForEach(
+                                    ToolboxTool.allCases.filter {
+                                        $0.section == section && $0.showsInSidebar
+                                    }
+                                ) { tool in
+                                    toolRow(tool)
                                 }
-                            ) { tool in
-                                toolRow(tool)
                             }
-                        }
-                    } else {
-                        sectionHeader(String(localized: "Results"))
-                        if searchResults.isEmpty {
-                            Text("No tools found")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .padding(.horizontal, DesignToken.Spacing.compact)
-                                .padding(.vertical, DesignToken.Spacing.small)
                         } else {
-                            ForEach(searchResults) { tool in
-                                toolRow(tool)
+                            sectionHeader(String(localized: "Results"))
+                            let matches = searchResults
+                            if matches.isEmpty {
+                                Text("No tools found")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                    .padding(.horizontal, DesignToken.Spacing.compact)
+                                    .padding(.vertical, DesignToken.Spacing.small)
+                            } else {
+                                ForEach(matches) { tool in
+                                    toolRow(tool)
+                                }
                             }
                         }
                     }
+                    .padding(.horizontal, Theme.Spacing.small)
+                    .padding(.bottom, Theme.Spacing.small)
                 }
-                .padding(DesignToken.Spacing.small)
+                .onAppear { proxy.scrollTo(toolkit.selection.sidebarHost) }
+                .onChange(of: toolkit.selection.sidebarHost) { tool in
+                    proxy.scrollTo(tool)
+                }
+                .onChange(of: searchText) { text in
+                    if text.isEmpty { proxy.scrollTo(toolkit.selection.sidebarHost) }
+                }
             }
             sidebarFooter
         }
         .frame(width: currentSidebarWidth)
-        .background(Color(nsColor: .windowBackgroundColor))
-    }
-
-    /// Feedback and sponsorship live at the bottom of the sidebar, out of the
-    /// tool list and always one click away.
-    private var sidebarFooter: some View {
-        VStack(spacing: 0) {
-            Divider()
-            feedbackRow
-            Divider()
-            supportRow
-        }
-        .padding(.horizontal, DesignToken.Spacing.small)
-        .padding(.bottom, DesignToken.Spacing.small)
-    }
-
-    /// The Discord server where bugs, ideas and questions go.
-    private var feedbackRow: some View {
-        Link(destination: Self.feedbackURL) {
-            HStack(spacing: DesignToken.Spacing.small) {
-                Image(systemName: "bubble.left.and.bubble.right.fill")
-                    .foregroundColor(AppPalette.info)
-                Text("Feedback")
-                    .font(.callout)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, DesignToken.Spacing.compact)
-            .padding(.vertical, DesignToken.Spacing.small)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("Open the LanFi Discord server")
-        .accessibilityLabel("Feedback")
+        .background(Theme.Surface.subtleFill)
     }
 
     private static let feedbackURL = URL(string: "https://discord.gg/CR2VZvV834")!
 
-    private var supportRow: some View {
-        VStack(spacing: 0) {
-            Button {
-                showingSupport = true
-            } label: {
-                HStack(spacing: DesignToken.Spacing.small) {
-                    Image(systemName: "heart.fill")
-                        .foregroundColor(AppPalette.info)
-                    Text("Support LanFi")
-                        .font(.callout)
-                    Spacer(minLength: 0)
+    private var sidebarFooter: some View {
+        VStack(spacing: DesignToken.Spacing.small) {
+            Divider()
+            HStack(spacing: 0) {
+                AppIconButton(systemImage: "chevron.left", label: "Back") {
+                    searchText = ""
+                    toolkit.goBack()
                 }
-                .padding(.horizontal, DesignToken.Spacing.compact)
-                .padding(.vertical, DesignToken.Spacing.small)
-                .contentShape(Rectangle())
+                .keyboardShortcut("[")
+                .disabled(toolkit.history.back.isEmpty)
+                AppIconButton(systemImage: "chevron.right", label: "Forward") {
+                    searchText = ""
+                    toolkit.goForward()
+                }
+                .keyboardShortcut("]")
+                .disabled(toolkit.history.forward.isEmpty)
+                AppIconButton(systemImage: "command", label: "Quick actions") { showingPalette = true }
+                Spacer(minLength: 0)
+                Link(destination: Self.feedbackURL) {
+                    Image(systemName: "bubble.left.and.bubble.right")
+                        .frame(width: DesignToken.Toolbar.iconWidth, height: DesignToken.Toolbar.height)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Open the LanFi Discord server")
+                .accessibilityLabel("Feedback")
+                AppIconButton(systemImage: "heart", label: "Support LanFi") { showingSupport = true }
             }
-            .buttonStyle(.plain)
-            .help("Sponsorship and support links")
-            .accessibilityLabel("Support LanFi")
         }
+        .padding(.horizontal, DesignToken.Spacing.small)
+        .padding(.bottom, DesignToken.Spacing.small)
     }
 
     private var sidebarResizer: some View {
@@ -223,9 +222,14 @@ struct NetworkToolkitView: View {
     }
 
     private var searchField: some View {
-        AppSearchField(placeholder: "Search tools", text: $searchText)
-            .padding(.horizontal, DesignToken.Spacing.small)
-            .padding(.top, DesignToken.Spacing.small)
+        AppSearchField(placeholder: "Search tools", text: $searchText) {
+            if let first = searchResults.first {
+                searchText = ""
+                toolkit.select(first)
+            }
+        }
+        .onExitCommand { searchText = "" }
+        .padding(DesignToken.Spacing.small)
     }
 
     private func sectionHeader(_ title: String) -> some View {
@@ -240,12 +244,14 @@ struct NetworkToolkitView: View {
             icon: tool.icon,
             title: tool.title,
             trailingText: tool.isAvailable ? nil : String(localized: "Soon"),
-            isSelected: toolkit.selection.sidebarHost == tool,
+            isSelected: tool.showsInSidebar ? toolkit.selection.sidebarHost == tool : toolkit.selection == tool,
             isEnabled: tool.isAvailable,
             help: tool.isAvailable ? tool.title : tool.plannedDetail
         ) {
+            searchText = ""
             toolkit.select(tool)
         }
+        .id(tool)
     }
 
     private var detailHeader: some View {
@@ -258,9 +264,11 @@ struct NetworkToolkitView: View {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(toolkit.selection.sidebarHost.title)
                         .font(Theme.Typography.heading)
-                    Text(toolkit.selection.section.title)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    if toolkit.selection.section != .overview {
+                        Text(toolkit.selection.section.title)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
                 }
             }
         } trailing: {
@@ -280,7 +288,9 @@ struct NetworkToolkitView: View {
     private var detail: some View {
         switch toolkit.selection.screen {
         case .overview:
-            OverviewDashboardView(toolkit: toolkit, meter: meter)
+            OverviewDashboardView(
+                toolkit: toolkit, meter: meter, speedTest: toolkit.speedTest, selectedBand: $overviewBand,
+                selectedChannel: $overviewChannel)
         case .internetCheck:
             InternetCheckToolView(diagnostics: diagnostics, speedTest: toolkit.speedTest)
         case .ping:
@@ -294,7 +304,7 @@ struct NetworkToolkitView: View {
             DNSToolView(
                 model: toolkit.dns, propagation: toolkit.dnsPropagation, toolkit: toolkit)
         case .whoisGeoIP:
-            WhoisGeoIPToolView(whois: toolkit.whois, geo: toolkit.geoIP, toolkit: toolkit)
+            WhoisGeoIPToolView(whois: toolkit.whois, geo: toolkit.geoIP)
         case .sslCertificate:
             SSLToolView(model: toolkit.ssl)
         case .wifiCalling:

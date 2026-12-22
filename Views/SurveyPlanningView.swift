@@ -62,24 +62,18 @@ struct SurveyPlanningView: View {
                 subtitle:
                     "Size the space, choose a target, get an AP layout, then track the active walk-through."
             ) {
-                Button("Close") { dismiss() }
+                AppButton("Close", tone: .secondary) { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }
 
             AppTabBar(
-                sections: [
-                    AppTabBar.Section(
-                        id: "planning",
-                        title: nil,
-                        items: [
-                            .init(id: "plan", title: "Plan", icon: "ruler"),
-                            .init(
-                                id: "active", title: "Active survey",
-                                icon: "figure.walk"),
-                        ])
+                items: [
+                    .init(id: "plan", title: "Plan", icon: "ruler"),
+                    .init(
+                        id: "active", title: "Active survey",
+                        icon: "figure.walk"),
                 ],
-                selection: $tab,
-                showsGroupTitles: false
+                selection: $tab
             )
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -145,20 +139,17 @@ struct SurveyPlanningView: View {
                                 .frame(width: DesignToken.Layout.controlWidthSmall)
                         }
                     }
-                    Button {
+                    AppButton(
+                        "Suggest AP layout", systemImage: "antenna.radiowaves.left.and.right",
+                        tone: .primary
+                    ) {
                         result = SurveyPlanner.plan(request)
-                    } label: {
-                        Label("Suggest AP layout", systemImage: "antenna.radiowaves.left.and.right")
                     }
-                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
-                    Button {
+                    AppButton("Optimise placement", systemImage: "wand.and.stars", tone: .secondary) {
                         result = nil
                         placement = SurveyPlacementOptimizer.optimise(optimizerRequest)
-                    } label: {
-                        Label("Optimise placement", systemImage: "wand.and.stars")
                     }
-                    .buttonStyle(.bordered)
                     .help(
                         "Place APs against the walls and cutouts already drawn on this floor."
                     )
@@ -187,16 +178,14 @@ struct SurveyPlanningView: View {
                                 .foregroundColor(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        Button {
+                        AppButton(
+                            localized: "Place \(result.accessPointCount) APs on the plan",
+                            systemImage: "square.and.arrow.down", tone: .secondary
+                        ) {
                             survey.applyPlannedAccessPoints(
                                 result.accessPoints, band: band, channel: channel)
                             dismiss()
-                        } label: {
-                            Label(
-                                "Place \(result.accessPointCount) APs on the plan",
-                                systemImage: "square.and.arrow.down")
                         }
-                        .buttonStyle(.bordered)
                     } else if let placement {
                         HStack(spacing: DesignToken.Spacing.large) {
                             StatTile(
@@ -216,15 +205,13 @@ struct SurveyPlanningView: View {
                                 .foregroundColor(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        Button {
+                        AppButton(
+                            localized: "Place \(placement.accessPoints.count) APs on the plan",
+                            systemImage: "square.and.arrow.down", tone: .secondary
+                        ) {
                             survey.applyPlacedAccessPoints(placement.accessPoints)
                             dismiss()
-                        } label: {
-                            Label(
-                                "Place \(placement.accessPoints.count) APs on the plan",
-                                systemImage: "square.and.arrow.down")
                         }
-                        .buttonStyle(.bordered)
                     } else {
                         Text(
                             "Run the planner to see the suggested number and positions of access points for this floor."

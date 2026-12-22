@@ -5,7 +5,6 @@ import Foundation
 /// `Services`), and because the shared test target compiles `Services` without
 /// the `Views` folder.
 extension Notification.Name {
-    static let lanfiFocusSearch = Notification.Name("LanFi.focusSearch")
     static let lanfiShowWiFiTool = Notification.Name("LanFi.showWiFiTool")
     static let lanfiSelectBottomTab = Notification.Name("LanFi.selectBottomTab")
     static let lanfiShowInspector = Notification.Name("LanFi.showInspector")

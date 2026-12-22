@@ -35,6 +35,7 @@ struct LanFiCommands: Commands {
                 viewModel.refresh()
             }
             .keyboardShortcut("r")
+            .disabled(viewModel.loadedSession != nil || viewModel.isScanning)
 
             Divider()
 
@@ -45,15 +46,12 @@ struct LanFiCommands: Commands {
                     set: { viewModel.updateRefreshInterval(to: $0) }
                 )
             ) {
-                Text("1s").tag(1.0)
-                Text("3s").tag(3.0)
-                Text("5s").tag(5.0)
-                Text("10s").tag(10.0)
-                Text("30s").tag(30.0)
+                ForEach(ScanCadence.choices(including: viewModel.refreshInterval), id: \.self) { interval in
+                    Text(AppUIState.intervalLabel(interval)).tag(interval)
+                }
             }
             Button("Custom Interval…") {
-                uiState.customIntervalText = String(Int(viewModel.refreshInterval))
-                uiState.showingCustomIntervalAlert = true
+                uiState.editInterval(viewModel.refreshInterval)
             }
 
             Divider()
@@ -62,6 +60,7 @@ struct LanFiCommands: Commands {
             Toggle("5 GHz", isOn: $viewModel.filterBand5)
             Toggle("6 GHz", isOn: $viewModel.filterBand6)
             Picker("Min Signal", selection: $viewModel.minSignalThreshold) {
+                Text("Any signal").tag(-100.0)
                 Text("-90 dBm").tag(-90.0)
                 Text("-80 dBm").tag(-80.0)
                 Text("-70 dBm").tag(-70.0)
@@ -72,7 +71,8 @@ struct LanFiCommands: Commands {
                 viewModel.clearQuickFilters()
             }
             Button("Search Networks…") {
-                NotificationCenter.default.post(name: .lanfiFocusSearch, object: nil)
+                uiState.focusNetworkSearch = true
+                showPanel(uiState.selectedBottomTab)
             }
             .keyboardShortcut("f")
         }
@@ -89,7 +89,7 @@ struct LanFiCommands: Commands {
 
             Picker("Group By", selection: $viewModel.groupMode) {
                 ForEach(NetworkGroupMode.allCases) { mode in
-                    Text(mode.title).tag(mode)
+                    Text(LocalizedStringKey(mode.title)).tag(mode)
                 }
             }
             Picker("Signal Unit", selection: $viewModel.signalDisplayMode) {
@@ -130,14 +130,9 @@ struct LanFiCommands: Commands {
                     set: { showPanel($0) }
                 )
             ) {
-                Text("Overview").tag(0)
-                Text("Profile").tag(1)
-                Text("Raw Data").tag(3)
-                Text("All Bands").tag(9)
-                Text("Spectrum").tag(4)
-                Text("History").tag(5)
-                Text("Capture").tag(7)
-                Text("Monitor").tag(8)
+                ForEach(WiFiPanel.allCases, id: \.rawValue) { panel in
+                    Text(panel.title).tag(panel.rawValue)
+                }
             }
 
             Button("Show Overview") { showPanel(0) }

@@ -27,6 +27,13 @@ struct SurveyView: View {
     @State private var show3DFloors = false
     @State private var calibrationPoints: [SurveyPoint] = []
     @State private var showingClearConfirm = false
+    @State private var pendingClear: PendingSurveyClear?
+
+    private struct PendingSurveyClear: Identifiable {
+        let id = UUID()
+        let title: String
+        let action: () -> Void
+    }
     @State private var showingBlankPlan = false
     @State private var showingPlanning = false
     @State private var showingMap = false
@@ -152,7 +159,7 @@ struct SurveyView: View {
             }
         }
         .frame(minWidth: 980, minHeight: 620)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
         .onChange(of: heatLayer) { layer in
             // Until the new grid arrives the legend must not show the previous
             // layer's window with the new unit.
@@ -182,12 +189,34 @@ struct SurveyView: View {
         .sheet(isPresented: $showingSnapshots) {
             SurveySnapshotsView(survey: survey)
         }
-        .onDisappear { heatBuildTask?.cancel() }
+        .onDisappear {
+            heatBuildTask?.cancel()
+            survey.flushPendingSave()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            survey.flushPendingSave()
+        }
         .alert("Clear all survey points?", isPresented: $showingClearConfirm) {
             Button("Cancel", role: .cancel) {}
             Button("Clear Points", role: .destructive) { survey.clearSamples() }
         } message: {
             Text("Walls, rooms and predictive access points stay in place.")
+        }
+        .confirmationDialog(
+            pendingClear?.title ?? "",
+            isPresented: Binding(
+                get: { pendingClear != nil },
+                set: { if !$0 { pendingClear = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingClear
+        ) { item in
+            Button(String(localized: "Clear"), role: .destructive) {
+                item.action()
+                pendingClear = nil
+            }
+            Button("Cancel", role: .cancel) { pendingClear = nil }
+        } message: { _ in
+            Text("Removed drawing elements cannot be restored.")
         }
     }
 
@@ -339,7 +368,7 @@ struct SurveyView: View {
             }
             Divider()
             Button(String(localized: "Clear Points"), role: .destructive) {
-                survey.clearSamples()
+                showingClearConfirm = true
             }
             .disabled(survey.samples.isEmpty)
         } label: {
@@ -392,8 +421,10 @@ struct SurveyView: View {
             Button(String(localized: "Finish Room")) { finishRoom() }
                 .disabled(roomPoints.count < 3)
             Button(String(localized: "Clear Rooms"), role: .destructive) {
-                survey.clearObstacles()
-                roomPoints = []
+                pendingClear = PendingSurveyClear(title: String(localized: "Clear Rooms")) {
+                    survey.clearObstacles()
+                    roomPoints = []
+                }
             }
             .disabled(survey.obstacles.isEmpty)
             Button(String(localized: "Draw zone"), systemImage: "square.dashed") {
@@ -403,19 +434,27 @@ struct SurveyView: View {
             Button(String(localized: "Finish Zone")) { finishZone() }
                 .disabled(zonePoints.count < 3)
             Button(String(localized: "Clear Zones"), role: .destructive) {
-                survey.clearZones()
-                zonePoints = []
+                pendingClear = PendingSurveyClear(title: String(localized: "Clear Zones")) {
+                    survey.clearZones()
+                    zonePoints = []
+                }
             }
             .disabled(survey.project.zones.isEmpty)
             Button(String(localized: "Finish Cutout")) { finishCutout() }
                 .disabled(cutoutPoints.count < 3)
             Button(String(localized: "Clear Cutouts"), role: .destructive) {
-                survey.clearCutouts()
-                cutoutPoints = []
+                pendingClear = PendingSurveyClear(title: String(localized: "Clear Cutouts")) {
+                    survey.clearCutouts()
+                    cutoutPoints = []
+                }
             }
             .disabled(survey.cutouts.isEmpty)
             Button(String(localized: "Clear Predictive APs"), role: .destructive) {
-                survey.clearAccessPoints()
+                pendingClear = PendingSurveyClear(
+                    title: String(localized: "Clear Predictive APs")
+                ) {
+                    survey.clearAccessPoints()
+                }
             }
             .disabled(survey.accessPoints.isEmpty)
             Divider()
@@ -454,8 +493,10 @@ struct SurveyView: View {
             Toggle(String(localized: "Calibrate from samples"), isOn: $useCalibration)
                 .disabled(calibration == nil)
             Button(String(localized: "Clear Walls"), role: .destructive) {
-                survey.clearWalls()
-                pendingWallStart = nil
+                pendingClear = PendingSurveyClear(title: String(localized: "Clear Walls")) {
+                    survey.clearWalls()
+                    pendingWallStart = nil
+                }
             }
             .disabled(survey.walls.isEmpty)
         } label: {
@@ -516,7 +557,7 @@ struct SurveyView: View {
                 SectionLabel("Capture")
                 if let network = captureNetwork {
                     Text(network.displaySSID)
-                        .font(.caption.weight(.semibold))
+                        .font(Theme.Typography.captionEmphasis)
                         .lineLimit(1)
                     Text("\(network.signal) dBm · \(network.bandLabel) · ch \(network.channel)")
                         .font(.caption2.monospaced())
@@ -564,7 +605,7 @@ struct SurveyView: View {
                     Text(
                         "Import a floor plan, record signal strength around the space, and see a continuous coverage heatmap."
                     )
-                    .font(.callout)
+                    .font(Theme.Typography.bodyText)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 520)
@@ -780,18 +821,15 @@ struct SurveyView: View {
                         }
 
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                            Text(selectedNetwork?.displaySSID ?? "All networks")
-                                .font(.caption.bold())
-                            Text(
-                                "\(heatSamples.count) points · \(survey.walls.count) walls · \(survey.obstacles.count) rooms"
-                            )
-                            .font(.caption2)
+                            Text(selectedNetwork?.displaySSID ?? String(localized: "All networks"))
+                                .font(Theme.Typography.captionEmphasis)
+                            HStack(spacing: Theme.Spacing.small) {
+                                Text("Points") + Text(verbatim: " \(heatSamples.count)")
+                                Text("Walls") + Text(verbatim: " \(survey.walls.count)")
+                                Text("Rooms") + Text(verbatim: " \(survey.obstacles.count)")
+                            }
+                            .font(.caption.monospacedDigit())
                             .foregroundColor(.secondary)
-                            Text(survey.statusMessage)
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                                .lineLimit(2)
-                                .frame(maxWidth: 260, alignment: .leading)
                             if heatGrid == nil,
                                 !heatSamples.isEmpty
                                     || (mode == .predictive && !survey.accessPoints.isEmpty)
@@ -805,32 +843,13 @@ struct SurveyView: View {
                         .appCardSurface(radius: Theme.Radius.control)
                         .padding(DesignToken.Spacing.small)
 
-                        VStack {
-                            Spacer()
-                            HStack {
-                                Spacer()
-                                SurveyLegendBar(
-                                    heatLayer: $heatLayer,
-                                    showsHeatmap: $showsHeatmap,
-                                    heatOpacity: $heatOpacity,
-                                    heatScale: effectiveHeatScale,
-                                    isPredictive: mode == .predictive,
-                                    availability: heatAvailability,
-                                    requirement: survey.requirement,
-                                    manualRange: manualHeatRangeBinding,
-                                    phyStandards: presentPhyStandards,
-                                    bandScope: bandScope)
-                            }
-                        }
-                        .padding(DesignToken.Spacing.small)
-
                         if heatSamples.isEmpty, mode != .predictive {
                             VStack(spacing: DesignToken.Spacing.tight) {
                                 Image(systemName: mode.icon)
                                     .font(Theme.Typography.leadingGlyph)
                                     .foregroundColor(.accentColor)
                                 Text(mode.hint)
-                                    .font(.caption.weight(.semibold))
+                                    .font(Theme.Typography.captionEmphasis)
                                     .multilineTextAlignment(.center)
                                     .frame(maxWidth: 260)
                                 Text(
@@ -925,8 +944,21 @@ struct SurveyView: View {
                     .allowsHitTesting(false)
                 }
                 .overlay(alignment: .bottomLeading) {
-                    planZoomControls()
-                        .padding(DesignToken.Spacing.small)
+                    HStack(alignment: .bottom, spacing: Theme.Spacing.small) {
+                        planZoomControls().fixedSize()
+                        SurveyLegendBar(
+                            heatLayer: $heatLayer,
+                            showsHeatmap: $showsHeatmap,
+                            heatOpacity: $heatOpacity,
+                            heatScale: effectiveHeatScale,
+                            isPredictive: mode == .predictive,
+                            availability: heatAvailability,
+                            requirement: survey.requirement,
+                            manualRange: manualHeatRangeBinding,
+                            phyStandards: presentPhyStandards,
+                            bandScope: bandScope)
+                    }
+                    .padding(Theme.Spacing.small)
                 }
                 .clipped()
             }
@@ -941,12 +973,14 @@ struct SurveyView: View {
                 planZoom = max(SurveyPlanViewport.zoomRange.lowerBound, planZoom / 1.25)
                 if planZoom <= 1 { planPan = .zero }
             }
+            .disabled(planZoom <= SurveyPlanViewport.zoomRange.lowerBound)
             Text(verbatim: "\(Int(planZoom * 100))%")
                 .font(.caption2.monospacedDigit())
                 .frame(width: 38)
             AppIconButton(systemImage: "plus.magnifyingglass", label: "Zoom in") {
                 planZoom = min(SurveyPlanViewport.zoomRange.upperBound, planZoom * 1.25)
             }
+            .disabled(planZoom >= SurveyPlanViewport.zoomRange.upperBound)
             AppIconButton(systemImage: "arrow.counterclockwise", label: "Reset view") {
                 planZoom = 1
                 planPan = .zero
@@ -1096,7 +1130,7 @@ struct SurveyView: View {
                     .font(Theme.Typography.leadingGlyph)
                     .foregroundColor(.accentColor)
                 Text(title)
-                    .font(.caption.weight(.semibold))
+                    .font(Theme.Typography.captionEmphasis)
                 Text(detail)
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -1178,15 +1212,8 @@ struct SurveyView: View {
     /// it is a metre grid rather than a photograph and used to sit in the middle
     /// of the workspace as a square with empty bands on both sides.
     private func fittedRect(in size: CGSize) -> CGRect {
-        if let image = survey.floorPlanImage, image.size.width > 0, image.size.height > 0 {
-            let scale = min(size.width / image.size.width, size.height / image.size.height)
-            let width = image.size.width * scale
-            let height = image.size.height * scale
-            return CGRect(
-                x: (size.width - width) / 2, y: (size.height - height) / 2,
-                width: width, height: height)
-        }
-        return CGRect(origin: .zero, size: size)
+        SurveyHeatGeometry.fittedRect(
+            imageSize: survey.floorPlanImage?.size, in: CGRect(origin: .zero, size: size))
     }
 
 }

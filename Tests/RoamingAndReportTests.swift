@@ -94,6 +94,14 @@ final class LinkTelemetryTests: XCTestCase {
         XCTAssertEqual(LinkTelemetryPresentation.rate(nil), "—")
     }
 
+    func testLinkTelemetryRequiresTheSameKnownAccessPoint() {
+        let selected = "AA:BB:CC:11:22:33"
+        XCTAssertTrue(LinkTelemetryPresentation.matches(selected, connectedTo: selected.lowercased()))
+        XCTAssertFalse(LinkTelemetryPresentation.matches(selected, connectedTo: "AA:BB:CC:11:22:34"))
+        XCTAssertFalse(LinkTelemetryPresentation.matches(selected, connectedTo: nil))
+        XCTAssertFalse(LinkTelemetryPresentation.matches("", connectedTo: ""))
+    }
+
     func testNSSIsLabelledAsCapability() {
         XCTAssertEqual(LinkTelemetryPresentation.nssCapability(streams: 1), "1 stream (capability)")
         XCTAssertEqual(LinkTelemetryPresentation.nssCapability(streams: 4), "4 streams (capability)")

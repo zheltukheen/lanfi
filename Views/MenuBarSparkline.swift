@@ -102,20 +102,20 @@ struct MenuBarLabel: View {
             return NetworkColumnFormatter.formatSignal(connected.signal, mode: signalMode)
         case .quality:
             guard let connected, let metrics = viewModel.metrics(for: connected) else { return "—" }
-            return "\\(metrics.qualityScore)"
+            return "\(metrics.qualityScore)"
         case .latency:
             // The watchdog samples every few seconds, so the label reflects the
             // link now instead of the last manual diagnostics run.
             let latency =
                 connectivity.latencyMilliseconds ?? diagnostics.publicLatencyMilliseconds
             guard let latency else { return "—" }
-            return "\\(latency)"
+            return "\(latency)"
         case .route:
             // P3.2: the destination hop of the one continuous route monitor.
             guard let latency = route.samples.last?.destinationLatencyMilliseconds else {
                 return "—"
             }
-            return "\\(Int(latency.rounded()))"
+            return "\(Int(latency.rounded()))"
         }
     }
 
@@ -159,17 +159,19 @@ struct MenuBarLabel: View {
         if let templateText { return templateText }
         switch metric {
         case .throughput:
-            return "Throughput " + ThroughputFormatter.rate(meter.primaryRate?.totalBytesPerSecond ?? 0, unit: unit)
+            return String(
+                format: String(localized: "Throughput %@"),
+                ThroughputFormatter.rate(meter.primaryRate?.totalBytesPerSecond ?? 0, unit: unit))
         case .signal:
-            return "Signal " + metricText
+            return String(format: String(localized: "Signal %@"), metricText)
         case .quality:
-            return "Quality " + metricText
+            return String(format: String(localized: "Quality %@"), metricText)
         case .latency:
             let verdict = connectivity.verdict
             let state = verdict == .unknown ? "" : ", \(verdict.title)"
-            return "Latency " + metricText + state
+            return String(format: String(localized: "Latency %@"), metricText) + state
         case .route:
-            return "Route latency " + metricText
+            return String(format: String(localized: "Route latency %@"), metricText)
         }
     }
 
@@ -179,7 +181,9 @@ struct MenuBarLabel: View {
                 .symbolRenderingMode(.monochrome)
             if showsGraph {
                 MenuBarSparkline(values: graphValues, tint: .primary)
-                    .frame(width: 34, height: 12)
+                    .frame(
+                        width: Theme.Layout.menuBarSparklineWidth,
+                        height: Theme.Layout.menuBarSparklineHeight)
             }
             if let templateText {
                 Text(verbatim: templateText)
@@ -194,6 +198,6 @@ struct MenuBarLabel: View {
         .foregroundStyle(.primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-        .accessibilityValue(showsGraph ? "Sparkline shown" : "")
+        .accessibilityValue(showsGraph ? String(localized: "Sparkline shown") : "")
     }
 }

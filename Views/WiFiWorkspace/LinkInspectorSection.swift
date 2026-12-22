@@ -37,16 +37,17 @@ struct LinkInspectorSection: View {
                     DetailRow(label: "BSSID", value: network.bssid.isEmpty ? "—" : network.bssid)
                 }
 
-                if let minimum = summary.rateMin, let maximum = summary.rateMax,
+                if summary.sampleCount > 1, let minimum = summary.rateMin, let maximum = summary.rateMax,
                     let average = summary.rateAverage
                 {
                     Text(
-                        "Rate over the last \(summary.sampleCount) samples: "
-                            + String(format: "%.0f–%.0f Mbps (avg %.0f)", minimum, maximum, average)
+                        String(
+                            format: String(localized: "%lld samples · %.0f–%.0f Mbps · average %.0f"),
+                            summary.sampleCount, minimum, maximum, average)
                     )
                     .font(.caption2)
                     .foregroundColor(.secondary)
-                } else {
+                } else if summary.sampleCount == 1 {
                     Text("Collecting link samples every 5 s…")
                         .font(.caption2)
                         .foregroundColor(.secondary)
@@ -60,7 +61,7 @@ struct LinkInspectorSection: View {
         } label: {
             Label("Link", systemImage: "antenna.radiowaves.left.and.right")
         }
-        .onAppear { monitor.start() }
+        .onAppear { monitor.start(bssid: network.bssid) }
         .onDisappear { monitor.stop() }
     }
 }

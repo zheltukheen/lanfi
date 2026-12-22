@@ -1,99 +1,120 @@
 import SwiftUI
 
-private enum SpeedTestTab: String, CaseIterable, Identifiable {
+private enum SpeedTestTab: String {
     case result, history
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .result: return String(localized: "Result")
-        case .history: return String(localized: "History")
-        }
-    }
 }
 
 struct SpeedTestToolView: View {
     @ObservedObject var model: SpeedTestToolModel
     @State private var tab: SpeedTestTab = .result
     @State private var historyNetworkKey: String?
+    @State private var showingClearHistory = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
-                controls
-                Picker("Mode", selection: $tab) {
-                    ForEach(SpeedTestTab.allCases) { tab in
-                        Text(tab.title).tag(tab)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 210)
-                if let error = model.errorMessage {
-                    ToolkitErrorBanner(message: error)
-                }
-                switch tab {
-                case .result:
-                    if let report = model.report {
-                        metrics(report)
-                        gradeCard(report)
-                    } else if !model.isRunning {
-                        ToolkitEmptyState(
-                            icon: "speedometer",
-                            title: "Measure the line",
-                            message:
-                                "Download, upload, latency and responsiveness from Apple's networkQuality. It uses real test traffic for up to 20 seconds."
-                        )
-                    }
-                case .history:
-                    historySection
-                }
+        VStack(spacing: 0) {
+            ToolkitHeaderBar {
+                AppTabBar(
+                    items: [
+                        .init(id: SpeedTestTab.result.rawValue, title: "Result", icon: "speedometer"),
+                        .init(id: SpeedTestTab.history.rawValue, title: "History", icon: "clock.arrow.circlepath"),
+                    ],
+                    selection: Binding(
+                        get: { tab.rawValue },
+                        set: { tab = SpeedTestTab(rawValue: $0) ?? tab }))
+            } trailing: {
+                StatusPill(text: statusText, tone: statusTone)
             }
-            .appContentPadding()
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Spacing.card) {
+                    controls
+                    if let error = model.errorMessage {
+                        ToolkitErrorBanner(message: error)
+                    }
+                    switch tab {
+                    case .result:
+                        if let report = model.report {
+                            metrics(report)
+                            if let group = historyGroups.first(where: { $0.latest?.report == report }) {
+                                networkSummary(group, showsLatest: false)
+                            }
+                            if report.bufferbloatGrade != nil { gradeCard(report) }
+                        } else if !model.isRunning && model.errorMessage == nil {
+                            ToolkitEmptyState(
+                                icon: "speedometer",
+                                title: "Measure the line",
+                                message:
+                                    "Download, upload, latency and responsiveness from Apple's networkQuality. It uses real test traffic for up to 20 seconds."
+                            )
+                        }
+                    case .history:
+                        historySection
+                    }
+                }
+                .appContentPadding()
+            }
+        }
+        .confirmationDialog(
+            "Clear speed-test history?",
+            isPresented: $showingClearHistory,
+            titleVisibility: .visible
+        ) {
+            Button("Clear history", role: .destructive) {
+                historyNetworkKey = nil
+                model.clearHistory()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every saved speed test is deleted, including the per-network averages and deltas.")
         }
     }
 
     private var controls: some View {
         ToolkitCard {
             HStack(spacing: DesignToken.Spacing.compact) {
-                Text("Apple networkQuality")
-                    .font(.callout.weight(.medium))
-                Text("No third-party service; results stay on this Mac.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                    Text("Apple networkQuality")
+                        .font(Theme.Typography.cardTitle)
+                    Text("No third-party service; results stay on this Mac.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
                 Spacer()
-                Picker("Schedule", selection: $model.schedule) {
-                    ForEach(SpeedTestSchedule.allCases) { schedule in
-                        Text(schedule.title).tag(schedule)
+                VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                    Picker("Schedule", selection: $model.schedule) {
+                        ForEach(SpeedTestSchedule.allCases) { schedule in
+                            Text(schedule.title).tag(schedule)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: DesignToken.Layout.controlWidthComfortable)
+                    if model.schedule != .off {
+                        Text(nextRunText)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
                 }
-                .labelsHidden()
-                .frame(width: DesignToken.Layout.controlWidthComfortable)
-                Text(nextRunText)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                if model.isRunning {
-                    ProgressView()
-                        .controlSize(.small)
+                AppButton("Run Test", tone: .primary, isBusy: model.isRunning) {
+                    tab = .result
+                    model.run()
                 }
-                AppButton("Run Test", tone: .primary) { model.run() }
-                    .disabled(model.isRunning)
-                AppButton("Clear", tone: .quiet) { model.clear() }
-                    .disabled(model.report == nil)
-                StatusPill(text: statusText, tone: statusTone)
+                if tab == .result {
+                    AppButton("Clear", tone: .quiet) { model.clear() }
+                        .disabled(model.isRunning || (model.report == nil && model.errorMessage == nil))
+                }
             }
         }
     }
 
     private var statusText: String {
         if model.isRunning { return String(localized: "Testing…") }
+        if model.errorMessage != nil { return String(localized: "Failed") }
         guard let report = model.report else { return String(localized: "Ready") }
-        return report.summary
+        return report.testedAt.formatted(date: .abbreviated, time: .shortened)
     }
 
     private var statusTone: StatusTone {
         if model.isRunning { return .running }
+        if model.errorMessage != nil { return .bad }
         return model.report == nil ? .neutral : .good
     }
 
@@ -134,16 +155,11 @@ struct SpeedTestToolView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
             },
-            trailing: {
-                Text(report.testedAt.formatted(date: .omitted, time: .standard))
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            }
+            trailing: { EmptyView() }
         )
     }
 
     private var nextRunText: String {
-        guard model.schedule != .off else { return String(localized: "Schedule off") }
         guard let nextRun = model.nextRun else {
             return String(localized: "Runs at the next check")
         }
@@ -196,15 +212,16 @@ struct SpeedTestToolView: View {
         }
     }
 
-    private func networkSummary(_ group: SpeedTestNetworkHistory) -> some View {
+    private func networkSummary(_ group: SpeedTestNetworkHistory, showsLatest: Bool = true) -> some View {
         AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "wifi")
                         .foregroundColor(AppPalette.band(.band5))
                     Text(group.network.displayName)
+                        .lineLimit(1).truncationMode(.middle)
                         .font(Theme.Typography.cardTitle)
-                    if let bssid = group.network.bssid {
+                    if let bssid = group.latest?.network?.bssid {
                         Text(bssid)
                             .font(.caption2.monospaced())
                             .foregroundColor(.secondary)
@@ -213,36 +230,43 @@ struct SpeedTestToolView: View {
                     Text(String(format: String(localized: "%lld tests"), group.testCount))
                         .font(.caption2)
                         .foregroundColor(.secondary)
-                    if let grade = group.latest?.bufferbloatGrade {
+                    if !showsLatest {
+                        AppButton("History", systemImage: "clock.arrow.circlepath", tone: .quiet) {
+                            historyNetworkKey = group.id
+                            tab = .history
+                        }
+                    } else if let grade = group.latest?.bufferbloatGrade {
                         StatusPill(text: "Bufferbloat \(grade)", tone: gradeTone(grade))
                     }
                 }
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 140), spacing: DesignToken.Spacing.large)],
-                    alignment: .leading,
-                    spacing: DesignToken.Spacing.medium
-                ) {
-                    summaryMetric(
-                        title: "Latest down",
-                        value: group.latest?.report.downloadMbps,
-                        unit: "Mbps",
-                        delta: group.downloadDeltaMbps,
-                        higherIsBetter: true)
-                    summaryMetric(
-                        title: "Latest up",
-                        value: group.latest?.report.uploadMbps,
-                        unit: "Mbps",
-                        delta: group.uploadDeltaMbps,
-                        higherIsBetter: true)
-                    summaryMetric(
-                        title: "Latency",
-                        value: group.latest?.report.latencyMilliseconds,
-                        unit: "ms",
-                        delta: group.latencyDeltaMilliseconds,
-                        higherIsBetter: false)
-                    ToolkitMetric(
-                        title: "Average down",
-                        value: ToolkitFormat.megabitsPerSecond(group.averageDownloadMbps))
+                if showsLatest {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 140), spacing: DesignToken.Spacing.large)],
+                        alignment: .leading,
+                        spacing: DesignToken.Spacing.medium
+                    ) {
+                        summaryMetric(
+                            title: "Latest down",
+                            value: group.latest?.report.downloadMbps,
+                            unit: "Mbps",
+                            delta: group.downloadDeltaMbps,
+                            higherIsBetter: true)
+                        summaryMetric(
+                            title: "Latest up",
+                            value: group.latest?.report.uploadMbps,
+                            unit: "Mbps",
+                            delta: group.uploadDeltaMbps,
+                            higherIsBetter: true)
+                        summaryMetric(
+                            title: "Latency",
+                            value: group.latest?.report.latencyMilliseconds,
+                            unit: "ms",
+                            delta: group.latencyDeltaMilliseconds,
+                            higherIsBetter: false)
+                        ToolkitMetric(
+                            title: "Average down",
+                            value: ToolkitFormat.megabitsPerSecond(group.averageDownloadMbps))
+                    }
                 }
                 if let delta = group.downloadDeltaMbps {
                     Text(
@@ -302,9 +326,9 @@ struct SpeedTestToolView: View {
                 HStack {
                     SectionLabel("History")
                     Spacer()
-                    AppButton("Clear", tone: .quiet) { model.clearHistory() }
+                    AppButton("Clear history", tone: .quiet) { showingClearHistory = true }
                         .font(.caption2)
-                        .disabled(model.history.isEmpty)
+                        .disabled(model.history.isEmpty || model.isRunning)
                 }
                 .padding(.horizontal, DesignToken.Spacing.card)
                 .padding(.top, DesignToken.Spacing.medium)
@@ -349,7 +373,7 @@ struct SpeedTestToolView: View {
                                 .lineLimit(1)
                             },
                             AppTableColumn(
-                                id: "down", title: "Down", minWidth: 90,
+                                id: "down", title: "Download", minWidth: 90,
                                 value: { .number($0.report.downloadMbps) }
                             ) { measurement in
                                 Text(
@@ -358,7 +382,7 @@ struct SpeedTestToolView: View {
                                 .font(.caption.monospacedDigit())
                             },
                             AppTableColumn(
-                                id: "up", title: "Up", minWidth: 90,
+                                id: "up", title: "Upload", minWidth: 90,
                                 value: { .number($0.report.uploadMbps) }
                             ) { measurement in
                                 Text(

@@ -7,27 +7,26 @@ struct NATToolView: View {
     @ObservedObject var model: NATToolModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
-            controls
-            if let error = model.errorMessage {
-                ToolkitErrorBanner(message: error)
+        ScrollView {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
+                controls
+                if let error = model.errorMessage {
+                    ToolkitErrorBanner(message: error)
+                }
+                if let report = model.report {
+                    verdictCard(report)
+                    probeTable(report)
+                } else if !model.isRunning, model.errorMessage == nil {
+                    ToolkitEmptyState(
+                        icon: "network",
+                        title: "Check the router",
+                        message:
+                            "Sends STUN binding requests to two public servers from one socket and reports the mapping the router gives this Mac."
+                    )
+                }
             }
-            if let report = model.report {
-                verdictCard(report)
-                probeTable(report)
-            } else if !model.isRunning {
-                ToolkitEmptyState(
-                    icon: "network",
-                    title: "Check the router",
-                    message:
-                        "Sends STUN binding requests to two public servers from one socket and reports the mapping the router gives this Mac."
-                )
-            }
+            .appContentPadding()
         }
-        // Without this the stack sizes to its widest card and the window
-        // centres the whole screen, which put the target field in the middle.
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .appContentPadding()
     }
 
     private var controls: some View {
@@ -36,10 +35,8 @@ struct NATToolView: View {
                 TextField("stun.l.google.com:19302", text: $model.server)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 240)
-                AppButton(
-                    localized: model.isRunning ? String(localized: "Checking…") : String(localized: "Run test"),
-                    tone: .primary, isEnabled: !model.isRunning
-                ) {
+                    .onSubmit { model.run() }
+                AppButton("Run test", tone: .primary, isBusy: model.isRunning) {
                     model.run()
                 }
                 AppButton("Copy", tone: .secondary) { model.copy() }
@@ -47,9 +44,6 @@ struct NATToolView: View {
                 AppButton("Clear", tone: .quiet) { model.clear() }
                     .disabled(model.report == nil && model.errorMessage == nil)
                 Spacer()
-                Text("Only public STUN servers are contacted; nothing is sent anywhere else.")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
             }
         }
     }

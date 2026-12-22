@@ -24,7 +24,7 @@ import LanFiCore
         ) {
             guard !didSchedule else { return }
             let arguments = ProcessInfo.processInfo.arguments
-            Self.log("entry args=\(arguments.joined(separator: " "))")
+            guard !arguments.contains("--ui-smoke") || arguments.contains("--demo") else { return }
 
             if let value = argument("--appearance", in: arguments) {
                 NSApp.appearance = NSAppearance(named: value == "dark" ? .darkAqua : .aqua)
@@ -188,7 +188,7 @@ import LanFiCore
             }
         }
 
-        private static func writePNG(of view: NSView, to path: String) {
+        static func writePNG(of view: NSView, to path: String) {
             guard let representation = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
                 exit(3)
             }

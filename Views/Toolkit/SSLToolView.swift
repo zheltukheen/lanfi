@@ -15,7 +15,7 @@ struct SSLToolView: View {
                 if let report = model.report {
                     summary(report)
                     chainTable(report)
-                } else if !model.isRunning {
+                } else if !model.isRunning, model.errorMessage == nil {
                     ToolkitEmptyState(
                         icon: "lock.shield",
                         title: "Inspect a certificate",
@@ -41,7 +41,7 @@ struct SSLToolView: View {
                 AppButton("Copy", tone: .secondary) { copy() }
                     .disabled(model.report == nil)
                 AppButton("Clear", tone: .quiet) { model.clear() }
-                    .disabled(model.report == nil)
+                    .disabled(model.report == nil && model.errorMessage == nil)
                 StatusPill(text: statusText, tone: statusTone)
             }
         }

@@ -50,7 +50,7 @@ extension AnalyzerViewModel {
                     events: monitor.events,
                     annotations: annotations
                 )
-                let html = try CombinedReportExporter.html(for: report)
+                let html = CombinedReportExporter.html(for: report)
                 try html.write(to: url, atomically: true, encoding: .utf8)
             } else if format == "PDF" {
                 let data = ScanReportExporter.makePDF(
@@ -63,7 +63,7 @@ extension AnalyzerViewModel {
                 let exporter = ScanCSVExporter(
                     columns: columnDefinitions, formatter: columnFormatter,
                     expressions: expressionColumns, metrics: analysis.metricsByNetworkId)
-                let csv = try exporter.make(networks: networks)
+                let csv = exporter.make(networks: networks)
                 try csv.write(to: url, atomically: true, encoding: .utf8)
             }
             sessionMessage = String(

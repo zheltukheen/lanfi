@@ -4,8 +4,18 @@ import SwiftUI
 
 @MainActor
 final class ToolkitViewModel: ObservableObject {
-    @Published var selection: ToolboxTool = .overview {
-        didSet { UserDefaults.standard.set(selection.rawValue, forKey: Self.selectionKey) }
+    var selection: ToolboxTool { history.current }
+
+    @Published private(set) var history = ToolHistory() {
+        didSet {
+            guard history.current != oldValue.current else { return }
+            #if DEBUG
+                guard !CommandLine.arguments.contains("--ui-smoke"), !CommandLine.arguments.contains("--demo") else {
+                    return
+                }
+            #endif
+            UserDefaults.standard.set(selection.rawValue, forKey: Self.selectionKey)
+        }
     }
 
     private static let selectionKey = AppSettingsKey.toolkitSelection.rawValue
@@ -33,13 +43,15 @@ final class ToolkitViewModel: ObservableObject {
             // same screen as the analyzer, so old selections map onto it.
             let migrated = raw == "wifiNetworks" ? ToolboxTool.wifiAnalyzer.rawValue : raw
             if let stored = ToolboxTool(rawValue: migrated), stored.isAvailable {
-                selection = stored
+                history = ToolHistory(stored)
             }
         }
     }
 
     func select(_ tool: ToolboxTool) {
-        guard tool.isAvailable else { return }
-        selection = tool
+        history.visit(tool)
     }
+
+    func goBack() { history.goBack() }
+    func goForward() { history.goForward() }
 }

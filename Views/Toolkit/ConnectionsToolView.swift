@@ -28,20 +28,14 @@ struct ConnectionsToolView: View {
         VStack(spacing: 0) {
             ToolkitHeaderBar {
                 AppTabBar(
-                    sections: [
+                    items: [
+                        .init(id: "sockets", title: "Sockets", icon: "arrow.triangle.branch"),
                         .init(
-                            id: "connections",
-                            title: nil,
-                            items: [
-                                .init(id: "sockets", title: "Sockets", icon: "arrow.triangle.branch"),
-                                .init(
-                                    id: "traffic", title: "Traffic",
-                                    icon: "arrow.up.arrow.down.circle"),
-                                .init(id: "rules", title: "Rules", icon: "shield.lefthalf.filled"),
-                            ])
+                            id: "traffic", title: "Traffic",
+                            icon: "arrow.up.arrow.down.circle"),
+                        .init(id: "rules", title: "Rules", icon: "shield.lefthalf.filled"),
                     ],
-                    selection: selection,
-                    showsGroupTitles: false
+                    selection: selection
                 )
             }
 

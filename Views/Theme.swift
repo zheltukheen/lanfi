@@ -115,6 +115,21 @@ enum Theme {
         /// 16x8 in its row legend and 14x7 in its item legend.
         static let legendSwatchWidth: CGFloat = 16
         static let legendSwatchHeight: CGFloat = 8
+        /// The slot a sheet header's leading glyph sits in, so the title beside
+        /// it starts at the same x in every sheet.
+        static let sheetHeaderIconWidth: CGFloat = 26
+        /// The disclosure chevron slot in `AppDisclosureGroup`.
+        static let chevronSlot: CGFloat = 12
+        /// The menu-bar popover's width.
+        static let menuBarWidth: CGFloat = 320
+        /// The live sparkline in the menu-bar icon.
+        static let menuBarSparklineWidth: CGFloat = 34
+        static let menuBarSparklineHeight: CGFloat = 12
+        /// A sparkline inside a menu-bar card.
+        static let sparklineHeight: CGFloat = 24
+        /// The ⌘K palette's frame.
+        static let paletteWidth: CGFloat = 560
+        static let paletteHeight: CGFloat = 420
     }
 
     /// One toolbar rhythm for the Wi-Fi workspace and the toolkit header.
@@ -217,6 +232,13 @@ enum Theme {
         /// A CIDR value in a subnet summary: a title2 rounded semibold number
         /// with a plain prefix beside it.
         static let cidrValue = Font.system(.title2, design: .rounded).weight(.semibold)
+        /// A caption that carries a label: a banner title, a card header, a
+        /// small field heading. Screens wrote `.caption.weight(.semibold)` by
+        /// hand.
+        static let captionEmphasis = Font.caption.weight(.semibold)
+        /// Ordinary reading text: a list row title, a search field, a help
+        /// paragraph. `.callout` was picked at the call site in several views.
+        static let bodyText = Font.callout
         /// The leading score of a result card: a mail-check count, a bufferbloat
         /// grade. Drawn at 40 and 42 pt by hand in two tools.
         static let resultScore = Font.system(size: 40, weight: .bold, design: .rounded)
@@ -230,6 +252,8 @@ enum Theme {
     /// Role-based colours for surfaces, borders and fills. System colours adapt
     /// to light/dark and increased contrast on their own.
     enum Surface {
+        /// The window background every page, popover and sheet header sits on.
+        static let window = Color(nsColor: .windowBackgroundColor)
         /// Content card background.
         static let card = Color(nsColor: .textBackgroundColor)
         /// A panel that sits directly on the window background (toolbars,

@@ -14,6 +14,10 @@
 
             var checks: [(String, Bool)] = []
             let toolkit = ToolkitViewModel()
+            // Opt-in renders for reviewing the same layout across languages and appearances.
+            let output =
+                CommandLine.arguments.contains("--demo")
+                ? ProcessInfo.processInfo.environment["LANFI_UI_PREVIEWS"] : nil
             let host = NSHostingView(
                 rootView:
                     NetworkToolkitView(toolkit: toolkit)
@@ -24,12 +28,20 @@
                     .environmentObject(SurveyViewModel())
                     .environmentObject(AppUIState())
             )
-            host.frame = NSRect(x: 0, y: 0, width: 1180, height: 760)
+            host.frame = NSRect(x: 0, y: 0, width: Theme.Layout.windowMinWidth, height: 760)
+            if let index = CommandLine.arguments.firstIndex(of: "--appearance"),
+                index + 1 < CommandLine.arguments.count
+            {
+                host.appearance = NSAppearance(named: CommandLine.arguments[index + 1] == "dark" ? .darkAqua : .aqua)
+            }
             host.layoutSubtreeIfNeeded()
 
             for tool in ToolboxTool.allCases where tool.isAvailable {
                 toolkit.select(tool)
                 host.layoutSubtreeIfNeeded()
+                if let output {
+                    ToolkitSnapshot.writePNG(of: host, to: "\(output)/\(tool.rawValue).png")
+                }
                 let size = host.fittingSize
                 checks.append(
                     (

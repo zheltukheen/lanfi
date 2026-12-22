@@ -2,6 +2,15 @@ import XCTest
 import LanFiCore
 
 final class NetworkAnalyzerTests: XCTestCase {
+    func testChannelChartSeparatesBandsAndSkipsMissingChannels() {
+        let groups = SupportedChannel.groups(in: [
+            makeNetwork(band: .band24, channel: 1), makeNetwork(band: .band6, channel: 1),
+            makeNetwork(band: .band6, channel: 1), makeNetwork(band: .unknown, channel: 0),
+        ])
+        XCTAssertEqual(groups.count, 2)
+        XCTAssertEqual(groups[SupportedChannel(band: .band24, channel: 1)]?.count, 1)
+        XCTAssertEqual(groups[SupportedChannel(band: .band6, channel: 1)]?.count, 2)
+    }
 
     // MARK: - Scoring
 

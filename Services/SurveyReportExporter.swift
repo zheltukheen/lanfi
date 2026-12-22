@@ -379,7 +379,7 @@ private final class SurveyReportView: NSView {
         )
 
         let planRect = NSRect(x: 28, y: 72, width: bounds.width - 56, height: bounds.height - 150)
-        let fitted = image.map { aspectFit($0.size, in: planRect) } ?? planRect
+        let fitted = SurveyHeatGeometry.fittedRect(imageSize: image?.size, in: planRect)
         if let image {
             image.draw(
                 in: fitted, from: .zero, operation: .copy, fraction: 1, respectFlipped: true,
@@ -635,15 +635,5 @@ private final class SurveyReportView: NSView {
             path.lineWidth = 1.5
             path.stroke()
         }
-    }
-
-    private func aspectFit(_ size: NSSize, in rect: NSRect) -> NSRect {
-        guard size.width > 0, size.height > 0 else { return rect }
-        let scale = min(rect.width / size.width, rect.height / size.height)
-        let width = size.width * scale
-        let height = size.height * scale
-        return NSRect(
-            x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height
-        )
     }
 }

@@ -141,7 +141,7 @@ enum ToolRegistry {
             icon: "arrow.triangle.branch", section: .monitoring,
             plannedDetail: String(localized: "TCP connections and the processes that own them.")),
         ToolDescriptor(
-            tool: .processTraffic, screen: .connections, title: String(localized: "Connections"),
+            tool: .processTraffic, screen: .connections, title: String(localized: "Traffic"),
             icon: "arrow.up.arrow.down.circle", section: .monitoring,
             plannedDetail: String(localized: "Per-process receive and send rates from nettop."),
             // Rendered as the Traffic tab of the Connections tool.

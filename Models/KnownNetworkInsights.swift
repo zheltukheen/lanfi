@@ -82,10 +82,10 @@ enum KnownNetworkFilter: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: return "All saved"
-        case .inRange: return "In range"
-        case .outOfRange: return "Not in range"
-        case .insecure: return "Weak security"
+        case .all: return String(localized: "All saved")
+        case .inRange: return String(localized: "In range")
+        case .outOfRange: return String(localized: "Not in range")
+        case .insecure: return String(localized: "Weak security")
         }
     }
 }
@@ -99,9 +99,9 @@ enum KnownNetworkSort: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .name: return "Name"
-        case .signal: return "Signal"
-        case .channel: return "Channel"
+        case .name: return String(localized: "Name")
+        case .signal: return String(localized: "Signal")
+        case .channel: return String(localized: "Channel")
         }
     }
 }

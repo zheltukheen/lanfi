@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Report localization coverage for LanFi.
 
-Three questions, three answers:
+Checks:
 
 1. Does every locale have the same keys as `en`?  A key that exists only in
    `en` is a visible English string in that language.
@@ -12,10 +12,13 @@ Three questions, three answers:
    entry and drops the earlier ones silently, so a translator who edits the
    first copy saves a change that is then overwritten at runtime.
 
+4. Do translated format strings preserve argument positions and types?
+   Reordered placeholders must carry explicit positions.
+
 Usage:
     python3 scripts/localization_audit.py            # summary
     python3 scripts/localization_audit.py --list     # every missing key
-    python3 scripts/localization_audit.py --strict   # exit 1 on any gap or duplicate
+    python3 scripts/localization_audit.py --strict   # exit 1 on gaps, duplicates or format errors
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ import sys
 
 LOCALES = ["en", "de", "fr", "ru", "zh-Hans", "es", "ja"]
 ROOT = "Resources"
-ENTRY = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*=\s*"(?:[^"\\]|\\.)*";\s*$')
+ENTRY = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)";\s*$')
 
 # Literals that reach SwiftUI's localization machinery. Interpolated literals
 # are skipped: their runtime key is built from the format, not the source text.
@@ -47,6 +50,13 @@ UI_LITERAL = [
     # headers never showed up here either; the call sites now pass the key
     # directly and this pattern keeps them covered.
     re.compile(r'SectionLabel\(\s*"((?:[^"\\]|\\.)*)"'),
+    # AppKit dialogs and table headers take a plain `String`, so a literal here
+    # is never localized: `alert.informativeText = "..."` renders in English in
+    # every language. Only `String(localized:)` reaches the catalogue.
+    re.compile(r'(?:messageText|informativeText)\s*=\s*"((?:[^"\\]|\\.)*)"'),
+    re.compile(r'addButton\(withTitle:\s*"((?:[^"\\]|\\.)*)"'),
+    re.compile(r'(?:\.title|\.message)\s*=\s*"((?:[^"\\]|\\.)*)"'),
+    re.compile(r'textCell:\s*"((?:[^"\\]|\\.)*)"'),
 ]
 # Source files that are not UI copy and must not count as debt:
 #   * test fixtures assert against literals, they never reach a screen;
@@ -82,6 +92,18 @@ SKIP_SHAPES = (
 )
 
 
+# Foundation formats used in the catalogue. Skip %% and menu bar template tokens.
+FORMAT = re.compile(r"%(?:(\d+)\$)?(?:\.\d+)?(lld|ld|d|f|@)")
+
+
+def arguments(value: str) -> list[tuple[int, str]]:
+    matches = FORMAT.findall(value.replace("%%", ""))
+    return sorted(
+        (int(position) if position else index, kind)
+        for index, (position, kind) in enumerate(matches, 1)
+    )
+
+
 def load(locale: str) -> tuple[dict[str, str], list[tuple[str, list[int]]]]:
     """Return the locale's entries and the keys it defines more than once."""
     path = f"{ROOT}/{locale}.lproj/Localizable.strings"
@@ -91,7 +113,7 @@ def load(locale: str) -> tuple[dict[str, str], list[tuple[str, list[int]]]]:
         match = ENTRY.match(line.strip())
         if match:
             key = match.group(1)
-            entries[key] = line
+            entries[key] = match.group(2)
             seen.setdefault(key, []).append(number)
     duplicates = sorted(
         (key, numbers) for key, numbers in seen.items() if len(numbers) > 1
@@ -166,6 +188,15 @@ def main() -> int:
                 lines = ", ".join(str(number) for number in numbers)
                 print(f"    - {key}: lines {lines}")
     problems += duplicated
+
+    print("\nFormat argument mismatches:")
+    for locale, entries in candidates.items():
+        invalid = sorted(key for key, value in entries.items() if arguments(key) != arguments(value))
+        problems += len(invalid)
+        print(f"{locale:8} {len(invalid):6}")
+        if args.list:
+            for key in invalid:
+                print(f"    - {key}")
 
     if args.strict and (problems or untranslated):
         return 1

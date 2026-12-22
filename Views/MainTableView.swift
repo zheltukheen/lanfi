@@ -57,9 +57,6 @@ struct MainTableView: View {
                 viewModel: viewModel,
                 passiveScan: viewModel.passiveScan,
                 showInspector: $uiState.showInspector,
-                customIntervalText: $uiState.customIntervalText,
-                showingCustomIntervalAlert: $uiState.showingCustomIntervalAlert,
-                selectedBottomTab: $uiState.selectedBottomTab,
                 showingScanModes: $showingScanModes
             )
             FilterBarView(viewModel: viewModel)
@@ -140,7 +137,7 @@ struct MainTableView: View {
 
                             NetworkInspectorView(viewModel: viewModel)
                                 .frame(width: currentInspectorWidth)
-                                .background(Color(nsColor: .controlBackgroundColor))
+                                .background(Theme.Surface.panel)
                                 .transition(.move(edge: .trailing))
                         }
                     }
@@ -173,17 +170,18 @@ struct MainTableView: View {
 
                         // Контент графиков
                         ZStack {
-                            Color(nsColor: .controlBackgroundColor).edgesIgnoringSafeArea(.all)
+                            Theme.Surface.panel.edgesIgnoringSafeArea(.all)
 
-                            switch uiState.selectedBottomTab {
-                            case 1: ProtocolsView(viewModel: viewModel)
-                            case 3: RawDataView(viewModel: viewModel)
-                            case 4: SpectrumView(viewModel: viewModel)
-                            case 5: SignalHistoryView(viewModel: viewModel)
-                            case 7: LiveCaptureView(viewModel: viewModel, embedded: true)
-                            case 8: MonitorView(monitor: viewModel.monitor, gateway: GatewayLatencyMonitor.shared)
-                            case 9: RFOverviewView(viewModel: viewModel)
-                            default: InsightsView(viewModel: viewModel)
+                            switch WiFiPanel(rawValue: uiState.selectedBottomTab) ?? .overview {
+                            case .profile: ProtocolsView(viewModel: viewModel)
+                            case .rawData: RawDataView(viewModel: viewModel)
+                            case .spectrum: SpectrumView(viewModel: viewModel)
+                            case .history: SignalHistoryView(viewModel: viewModel)
+                            case .capture: LiveCaptureView(viewModel: viewModel, embedded: true)
+                            case .monitor:
+                                MonitorView(monitor: viewModel.monitor, gateway: GatewayLatencyMonitor.shared)
+                            case .allBands: RFOverviewView(viewModel: viewModel)
+                            case .overview: InsightsView(viewModel: viewModel)
                             }
                         }
                         .clipped()
@@ -191,18 +189,6 @@ struct MainTableView: View {
                     .frame(height: min(currentBottomPanelHeight, max(240, geo.size.height * 0.6)))
                 }
             }
-        }
-        // Алерт для ввода кастомного интервала
-        .alert("Custom Interval", isPresented: $uiState.showingCustomIntervalAlert) {
-            TextField("Seconds", text: $uiState.customIntervalText)
-            Button("OK") {
-                if let val = Double(uiState.customIntervalText), val > 0 {
-                    viewModel.updateRefreshInterval(to: val)
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Enter refresh interval in seconds:")
         }
         .sheet(isPresented: $showingHardwareSpectrum) {
             HardwareSpectrumView()
@@ -223,7 +209,9 @@ struct MainTableView: View {
         }
         // Запрос прав при появлении
         .onReceive(NotificationCenter.default.publisher(for: .lanfiSelectBottomTab)) { note in
-            if let tab = note.userInfo?["tab"] as? Int { uiState.selectedBottomTab = tab }
+            if let tab = note.userInfo?["tab"] as? Int, WiFiPanel(rawValue: tab) != nil {
+                uiState.selectedBottomTab = tab
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .lanfiShowInspector)) { _ in
             uiState.showInspector = true

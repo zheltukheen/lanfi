@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Overview groups link, internet and throughput together. Selecting a band or
+  channel filters the adjacent network list. Open a radio in the analyzer
+  and return to the same selection with Back. Channels with the same number
+  on different bands now have separate counts.
+- Tool navigation supports Back and Forward with Command-[ and Command-].
+  Search can open MTR, DNS Propagation and Traffic directly.
+- Workload estimates use speed tests from the connected Wi-Fi network.
+  Attributed speed results link to that network’s history.
+- DNS resolver benchmarking opens on demand. Whois and GeoIP wait for an
+  explicit lookup. Edited subnet addresses immediately replace stale results.
+  Empty tables distinguish loading from a filter with no matches.
+- The sidebar and command palette share search ranking. Wi-Fi panels use the
+  same names, icons and saved identifiers across menus, tabs and the palette.
+  Tab strips drop icons or switch to a picker when space is tight.
+- The Wi-Fi toolbar adapts to long labels and shows a single-line signal.
+  Survey zoom controls and the legend occupy separate space. Speed test
+  results and history use the shared tab strip.
+
+### Fixed
+- The inspector only samples the connected access point. Selecting a nearby
+  radio, loading a session or previewing demo data no longer shows the Mac’s
+  live transfer rate as if it belonged to the selected network.
+- General settings changes survive reopening the window without rolling back
+  other preferences. The scan timer, menus and settings share interval choices
+  and accept decimal seconds from 0.5 through 60.
+- Opening a Wi-Fi panel or searching networks from another tool now routes to
+  the analyzer. Interface discovery shows progress before its first result.
+- Corrected 20 reordered format strings in Russian, Japanese and Simplified
+  Chinese. The localization audit now checks argument positions and types.
+- The menu bar shows numeric quality, latency and route latency values again.
+- Survey edits are saved before changing floors, leaving the survey or quitting.
+  Failed saves, report exports and CSV reads now show an error. Editing points
+  no longer rewrites the floor plan image.
+- The live survey, PDF and PNG share one fitted plan rectangle. PNG and SVG
+  preserve wide plans and bound the height of tall exports to 3200 pixels.
+
 ## 5.18.0 — 2026-12-20
 
 ### Added

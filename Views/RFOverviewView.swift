@@ -135,7 +135,7 @@ private struct RFOverviewHelp: View {
             }
             .padding(.top, DesignToken.Spacing.tight)
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                Text(title).font(.caption.weight(.semibold))
+                Text(title).font(Theme.Typography.captionEmphasis)
                 Text(detail)
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -173,7 +173,7 @@ private struct RFBandPanel: View {
     private var header: some View {
         HStack(spacing: DesignToken.Spacing.small) {
             BandChip(band: layout.band)
-            Text("\(layout.spans.count) networks")
+            Text(String(format: String(localized: "%lld networks"), layout.spans.count))
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .lineLimit(1)
@@ -237,7 +237,7 @@ private struct RFBandPanel: View {
             }
             Spacer(minLength: 0)
             if layout.maxDepth > 1 {
-                Text("\(layout.maxDepth) overlapping")
+                Text(String(format: String(localized: "%lld overlapping"), layout.maxDepth))
                     .font(.caption2)
                     .foregroundColor(AppPalette.warning)
             } else {

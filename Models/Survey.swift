@@ -324,11 +324,13 @@ final class SurveyStore {
         return projects.sorted { $0.updatedAt > $1.updatedAt }
     }
 
-    func save(_ project: SurveyProject, imageData: Data?) {
-        file(at: projectDirectory(project).appendingPathComponent("survey.json")).save(project)
+    func save(_ project: SurveyProject, imageData: Data?) throws {
+        let folder = projectDirectory(project)
         if let imageData, let name = project.imageFileName {
-            try? imageData.write(to: projectDirectory(project).appendingPathComponent(name), options: .atomic)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try imageData.write(to: folder.appendingPathComponent(name), options: .atomic)
         }
+        try file(at: folder.appendingPathComponent("survey.json")).write(project)
     }
 
     func imageData(for project: SurveyProject) -> Data? {

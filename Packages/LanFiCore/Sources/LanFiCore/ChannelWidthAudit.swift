@@ -129,7 +129,7 @@ public struct ChannelWidthAudit: Equatable, Codable, Sendable {
         // MARK: 6 GHz (HE)
 
         var heSixGHzWidth: Int? = six?.widthMHz
-        if band == .band6, let he, six == nil {
+        if band == .band6, he != nil, six == nil {
             defects.append(.sixGHzInfoMissing)
             heSixGHzWidth = nil
         }

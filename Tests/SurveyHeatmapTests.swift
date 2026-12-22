@@ -1,6 +1,23 @@
 import XCTest
 
 final class SurveyHeatmapTests: XCTestCase {
+    func testPlanAndGridShareTheFittedRectangle() {
+        let canvas = CGRect(x: 10, y: 20, width: 400, height: 200)
+        let plan = SurveyHeatGeometry.fittedRect(imageSize: CGSize(width: 50, height: 100), in: canvas)
+        XCTAssertEqual(plan, CGRect(x: 160, y: 20, width: 100, height: 200))
+        XCTAssertEqual(
+            SurveyHeatGeometry.rect(column: 1, row: 1, in: plan, columns: 2, rows: 2),
+            CGRect(x: 210, y: 120, width: 50, height: 100))
+        XCTAssertEqual(SurveyHeatGeometry.fittedRect(imageSize: nil, in: canvas), canvas)
+        XCTAssertEqual(SurveyHeatGeometry.fittedRect(imageSize: .zero, in: canvas), canvas)
+    }
+
+    func testExportPreservesExtremePlanProportionsWithinBitmapBudget() {
+        XCTAssertEqual(SurveyHeatGeometry.exportSize(aspect: 0.05), CGSize(width: 1600, height: 80))
+        XCTAssertEqual(SurveyHeatGeometry.exportSize(aspect: 40), CGSize(width: 80, height: 3200))
+        XCTAssertEqual(SurveyHeatGeometry.exportSize(aspect: 0.75), CGSize(width: 1600, height: 1200))
+    }
+
     private func sample(
         id: UUID = UUID(), x: Double = 0.5, y: Double = 0.5, rssi: Int = -50,
         noise: Int? = nil, band: WiFiBand? = nil, download: Double? = nil,

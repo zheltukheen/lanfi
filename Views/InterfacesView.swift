@@ -31,7 +31,11 @@ struct InterfacesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 header
-                if interfaces.report.interfaces.isEmpty {
+                if !interfaces.hasScanned {
+                    ProgressView().accessibilityLabel("Scanning…")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Theme.Spacing.section)
+                } else if interfaces.report.interfaces.isEmpty {
                     emptyState
                 } else {
                     if let primaryInterface {
@@ -78,16 +82,16 @@ struct InterfacesView: View {
             }
             .padding(DesignToken.Spacing.card)
         }
-        .background(Color(nsColor: .controlBackgroundColor))
+        .background(Theme.Surface.panel)
         .task {
-            if interfaces.report.interfaces.isEmpty {
+            if !interfaces.hasScanned || interfaces.autoRefresh {
                 await interfaces.refresh()
             }
             while !Task.isCancelled {
-                if interfaces.autoRefresh {
-                    await interfaces.refresh()
-                }
-                try? await Task.sleep(nanoseconds: 8_000_000_000)
+                do {
+                    try await Task.sleep(nanoseconds: 8_000_000_000)
+                } catch { return }
+                if interfaces.autoRefresh { await interfaces.refresh() }
             }
         }
     }
@@ -104,7 +108,7 @@ struct InterfacesView: View {
                             interfaces.report.upCount,
                             interfaces.report.tunnelCount,
                             interfaces.lastUpdatedText)
-                        : String(localized: "Not scanned yet")
+                        : String(localized: "Scanning…")
                 )
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -116,7 +120,7 @@ struct InterfacesView: View {
             Button {
                 Task { await interfaces.refresh() }
             } label: {
-                if interfaces.isScanning {
+                if interfaces.isScanning && interfaces.hasScanned {
                     ProgressView().controlSize(.small)
                 } else {
                     Image(systemName: "arrow.clockwise")
@@ -132,6 +136,7 @@ struct InterfacesView: View {
                 Image(systemName: "doc.on.doc")
             }
             .controlSize(.small)
+            .disabled(interfaces.report.interfaces.isEmpty)
             .help("Copy interface report")
             .accessibilityLabel("Copy interface report")
         }
@@ -300,7 +305,7 @@ private struct CompactInterfaceRow: View {
         .padding(.horizontal, DesignToken.Spacing.compact)
         .padding(.vertical, DesignToken.Spacing.small)
         .background(
-            Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: DesignToken.Radius.control)
+            Theme.Surface.panel, in: RoundedRectangle(cornerRadius: DesignToken.Radius.control)
         )
         .overlay(
             RoundedRectangle(cornerRadius: DesignToken.Radius.control)

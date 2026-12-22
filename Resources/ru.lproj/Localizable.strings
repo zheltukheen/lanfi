@@ -194,7 +194,7 @@
 "Seen" = "Замечена";
 "Last Seen" = "Последний раз";
 "First Seen" = "Первый раз";
-"Uptime" = "В сети";
+"Uptime" = "Доступность";
 "Congestion" = "Загруженность";
 "Channel Utilization" = "Загрузка канала";
 "Clients" = "Клиенты";
@@ -315,7 +315,7 @@
 "Not reported" = "Не сообщается";
 "Yes" = "Да";
 "No" = "Нет";
-"Open" = "Открытая";
+"Open" = "Открыть";
 "Required" = "Требуется";
 "Not required" = "Не требуется";
 "Enabled" = "Включено";
@@ -1655,7 +1655,7 @@
 "Open Uptime Monitor" = "Открыть монитор доступности";
 "Quick actions" = "Быстрые действия";
 "Connections" = "Подключения";
-"Link automation" = "Автоматика линка";
+"Link automation" = "Переключение Wi-Fi";
 "Paused" = "Пауза";
 "Wi-Fi is on" = "Wi-Fi включён";
 "Wi-Fi is off, Ethernet carries traffic" = "Wi-Fi выключен, трафик идёт через Ethernet";
@@ -3207,7 +3207,7 @@
 "Missing method." = "Missing method.";
 "Monitor roam events" = "Отслеживать роуминг";
 "NS" = "NS";
-"NSS is the beacon's capability, not a live measurement." = "NSS — это заявленная возможность beacon, а не живой замер.";
+"NSS is the beacon's capability, not a live measurement." = "NSS показывает, сколько потоков поддерживает точка доступа.";
 "Network comparison" = "Сравнение сетей";
 "New since baseline" = "Новое с базовой линии";
 "No access point advertised a client count in this scan." = "Ни одна точка доступа не сообщила число клиентов в этом скане.";
@@ -3227,7 +3227,7 @@
 "One name, two questions: what does it resolve to now, and does every resolver agree?" = "Одно имя, два вопроса: во что оно резолвится сейчас и согласны ли все резолверы?";
 "Open README" = "Открыть README";
 "Open in table" = "Открыть в таблице";
-"Open network" = "Открыть сеть";
+"Open network" = "Открытая";
 "Open packet capture" = "Открыть захват пакетов";
 "Open spectrum in a window" = "Открыть спектр в отдельном окне";
 "PASS · %@ (%lld points)" = "PASS · %@ (%lld точек)";
@@ -3541,7 +3541,7 @@
 
 "Suits" = "Подходит";
 
-"Workload" = "Нагрузка";
+"Workload" = "Для каких задач подходит сеть";
 
 "Network Compare" = "Сравнение сетей";
 
@@ -4028,7 +4028,7 @@
 
 "Wi-Fi 7 readiness" = "Готовность Wi-Fi 7";
 
-"%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault." = "Глобальных префиксов IPv6 на %@: %lld, а маршрут по умолчанию один. В сети с несколькими подключениями это может быть неоднозначно; это не доказывает неисправность.";
+"%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault." = "Глобальных префиксов IPv6 на %2$@: %1$lld, а маршрут по умолчанию один. В сети с несколькими подключениями это может быть неоднозначно; это не доказывает неисправность.";
 
 "%lld seconds supplied" = "указано %lld с";
 
@@ -4640,3 +4640,39 @@
 "Network checks" = "Проверки сети";
 "System exposure" = "Открытость системы";
 "Wi-Fi beacons" = "Beacons Wi-Fi";
+"Throughput %@" = "Скорость %@";
+"Signal %@" = "Сигнал %@";
+"Quality %@" = "Качество %@";
+"Latency %@" = "Задержка %@";
+"Route latency %@" = "Задержка маршрута %@";
+"Sparkline shown" = "Спарклайн показан";
+"Reset the traffic ledger?" = "Сбросить журнал трафика?";
+"All traffic totals recorded on this Mac are cleared." = "Все записанные на этом Mac итоги трафика будут удалены.";
+"Removed drawing elements cannot be restored." = "Удалённые элементы чертежа восстановить нельзя.";
+"Could not load routes: %@" = "Не удалось загрузить маршруты: %@";
+"Failed: %@" = "Ошибка: %@";
+"Could not refresh connections: %@" = "Не удалось обновить подключения: %@";
+"Could not refresh processes: %@" = "Не удалось обновить процессы: %@";
+"Clear speed-test history?" = "Очистить историю тестов скорости?";
+"Every saved speed test is deleted, including the per-network averages and deltas." = "Все сохранённые тесты скорости будут удалены, включая средние значения и отклонения по сетям.";
+"Clear iperf3 history?" = "Очистить историю iperf3?";
+"Every saved iperf3 run is deleted from this Mac." = "Все сохранённые запуски iperf3 будут удалены с этого Mac.";
+"Could not save the survey: %@" = "Не удалось сохранить обследование: %@";
+"Tabs" = "Вкладки";
+"%@ s" = "%@ с";
+"Any signal" = "Любой сигнал";
+"No grouping" = "Без группировки";
+"%lld networks" = "Сетей — %lld";
+"%lld overlapping" = "Перекрытий — %lld";
+"%lld stream (capability)" = "До %lld";
+"%lld streams (capability)" = "До %lld";
+"%lld samples · %.0f–%.0f Mbps · average %.0f" = "Замеров — %lld · %.0f–%.0f Мбит/с · в среднем %.0f";
+"In range" = "В зоне действия";
+"No open connections" = "Нет открытых соединений";
+"No process traffic" = "Нет трафика процессов";
+"Enter a valid IPv4 CIDR or address + netmask, for example 192.168.1.10/24." = "Введите IPv4-адрес с префиксом или маской сети, например 192.168.1.10/24.";
+"Could not determine this Mac's IPv4 network." = "Не удалось определить сеть IPv4 этого Mac.";
+"Enter a domain or IP address to check registration and location. Choose My IP to check your public address." = "Введите домен или IP-адрес, чтобы узнать данные о регистрации и местоположении. Кнопка «Мой IP» покажет ваш внешний адрес.";
+"Back" = "Назад";
+"Forward" = "Вперёд";
+"Networks by channel" = "Сети по каналам";

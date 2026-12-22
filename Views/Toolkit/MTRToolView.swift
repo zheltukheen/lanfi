@@ -19,7 +19,7 @@ struct MTRToolView: View {
                     hopsTable(report)
                 } else if model.isRunning {
                     measuringCard
-                } else {
+                } else if model.errorMessage == nil {
                     ToolkitEmptyState(
                         icon: "chart.line.uptrend.xyaxis",
                         title: "Watch a route over time",
@@ -60,7 +60,7 @@ struct MTRToolView: View {
                     AppButton("Copy", tone: .secondary) { copy() }
                         .disabled(model.report == nil)
                     AppButton("Clear", tone: .quiet) { model.clear() }
-                        .disabled(model.report == nil)
+                        .disabled(model.report == nil && model.errorMessage == nil)
                     StatusPill(text: statusText, tone: statusTone)
                 }
                 Text("One traceroute probe per hop per round; loss and jitter are aggregated across rounds.")
@@ -78,7 +78,7 @@ struct MTRToolView: View {
                 ProgressView().controlSize(.small)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text("Measuring the route…")
-                        .font(.caption.weight(.semibold))
+                        .font(Theme.Typography.captionEmphasis)
                     Text(
                         "Each round is one traceroute probe per hop. The chart appears after the first round."
                     )

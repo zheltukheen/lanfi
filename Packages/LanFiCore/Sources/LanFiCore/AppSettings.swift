@@ -422,7 +422,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     /// Keeps values in the ranges the UI actually supports.
     public mutating func normalize() {
-        if !(0.5...60).contains(refreshInterval) {
+        if !ScanCadence.allowed.contains(refreshInterval) {
             refreshInterval = 3
         }
         if ![24, 30, 38].contains(rowDensity) {

@@ -71,7 +71,7 @@ extension AnalyzerViewModel {
         let defaults = UserDefaults.standard
 
         let savedInterval = defaults.double(forKey: refreshIntervalKey)
-        if savedInterval >= 0.5 { refreshInterval = savedInterval }
+        if ScanCadence.allowed.contains(savedInterval) { refreshInterval = savedInterval }
 
         if defaults.object(forKey: AppSettingsKey.filterBand24.rawValue) != nil {
             filterBand24 = defaults.bool(forKey: AppSettingsKey.filterBand24.rawValue)

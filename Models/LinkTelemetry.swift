@@ -34,11 +34,19 @@ struct LinkTelemetrySummary: Equatable {
 }
 
 enum LinkTelemetryPresentation {
+    static func matches(_ bssid: String, connectedTo current: String?) -> Bool {
+        guard !bssid.isEmpty, let current else { return false }
+        return bssid.caseInsensitiveCompare(current) == .orderedSame
+    }
+
     /// CoreWLAN does not expose MCS or NSS for the live link, so the value comes
     /// from the beacon's spatial-streams and must be labelled as capability.
     static func nssCapability(streams: Int?) -> String {
         guard let streams, streams > 0 else { return "—" }
-        return "\(streams) stream\(streams == 1 ? "" : "s") (capability)"
+        let format =
+            streams == 1
+            ? String(localized: "%lld stream (capability)") : String(localized: "%lld streams (capability)")
+        return String(format: format, streams)
     }
 
     static func rate(_ value: Double?) -> String {

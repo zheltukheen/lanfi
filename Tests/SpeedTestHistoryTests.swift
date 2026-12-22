@@ -1,6 +1,17 @@
 import XCTest
 
 final class SpeedTestHistoryTests: XCTestCase {
+    func testDashboardOnlyUsesMeasurementsFromTheConnectedNetwork() {
+        let current = makeNetwork(ssid: "Home")
+        let other = measurement(down: 90, network: SpeedTestNetwork(ssid: "Office", bssid: nil))
+        let unknown = measurement(down: 50, network: nil)
+        let home = measurement(down: 20, network: SpeedTestNetwork(ssid: "Home", bssid: nil))
+        XCTAssertNil(SpeedTestHistoryIndex.latest(on: current, in: [other, unknown]))
+        XCTAssertEqual(SpeedTestHistoryIndex.latest(on: current, in: [home, other, unknown]), home.report)
+        let hidden = makeNetwork(bssid: "AB:CD:EF:01:23:45", ssid: "")
+        let sample = measurement(down: 5, network: SpeedTestNetwork(ssid: "", bssid: "ab:cd:ef:01:23:45"))
+        XCTAssertEqual(SpeedTestHistoryIndex.latest(on: hidden, in: [sample, unknown]), sample.report)
+    }
 
     func testScheduleDueLogic() {
         let now = Date()

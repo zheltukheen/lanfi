@@ -4,6 +4,25 @@ import LanFiCore
 /// The registry is the single routing table: a tool points at one `ToolScreen`,
 /// and the MCP specs it exposes are named on the same descriptor.
 final class ToolRoutingTests: XCTestCase {
+    func testNavigationRestoresTabsAndBranchesOnlyForNewDestinations() {
+        var history = ToolHistory(.dnsPropagation)
+        history.goBack()
+        history.visit(.visualTraceroute)
+        history.visit(.mtr)
+        history.goBack()
+        XCTAssertEqual(history.current, .visualTraceroute)
+        history.visit(.visualTraceroute)
+        history.goForward()
+        XCTAssertEqual(history.current, .mtr)
+        history.goBack()
+        history.goBack()
+        XCTAssertEqual(history.current, .dnsPropagation)
+        history.visit(.ping)
+        history.goForward()
+        XCTAssertEqual(history.current, .ping)
+        XCTAssertEqual(history.back, [.dnsPropagation])
+    }
+
     func testEveryToolHasARoute() {
         for tool in ToolboxTool.allCases {
             XCTAssertFalse(tool.screen.rawValue.isEmpty, "No route for \(tool.rawValue)")

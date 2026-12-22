@@ -1,6 +1,19 @@
 import XCTest
 
 final class SurveyTests: XCTestCase {
+    func testFailedImageWriteLeavesPreviousProjectReadable() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SurveyStore(directory: directory)
+        var project = SurveyProject.new(name: "Original")
+        try store.save(project, imageData: nil)
+        project.name = "Changed"
+        project.imageFileName = "missing/plan.png"
+        XCTAssertThrowsError(try store.save(project, imageData: Data([1])))
+        XCTAssertEqual(store.latestProject()?.name, "Original")
+        XCTAssertNil(store.latestProject()?.imageFileName)
+    }
+
     func testSurveyRoundTripWithFloorPlanData() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("LanFi-survey-tests-\(UUID().uuidString)", isDirectory: true)
@@ -17,7 +30,7 @@ final class SurveyTests: XCTestCase {
             )
         ]
         let image = Data([0x89, 0x50, 0x4E, 0x47])
-        store.save(project, imageData: image)
+        try store.save(project, imageData: image)
 
         let latest = try XCTUnwrap(store.latestProject())
         XCTAssertEqual(latest.name, "Office")

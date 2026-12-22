@@ -138,7 +138,7 @@ enum ConnectivityRunBuilder {
         // run that is otherwise passing is turned into a failure by it.
         if !items.contains(where: { $0.outcome == .failed }),
             let limit = profile.maxLatencyMilliseconds,
-            let slowest = items.filter { $0.outcome == .passed }.compactMap(\.latencyMilliseconds)
+            let slowest = items.filter({ $0.outcome == .passed }).compactMap(\.latencyMilliseconds)
                 .max(),
             slowest > limit,
             let index = items.firstIndex(where: {

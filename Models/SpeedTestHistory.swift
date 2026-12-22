@@ -72,6 +72,15 @@ struct SpeedTestNetworkHistory: Identifiable, Equatable {
 }
 
 enum SpeedTestHistoryIndex {
+    /// Don't grade the active link with a measurement from a different network.
+    static func latest(on network: NetworkModel, in history: [ThroughputMeasurement]) -> ThroughputReport? {
+        history.filter { sample in
+            guard let source = sample.network else { return false }
+            if !network.ssid.isEmpty { return source.ssid == network.ssid }
+            return !network.bssid.isEmpty && source.bssid?.uppercased() == network.bssid.uppercased()
+        }.max { $0.testedAt < $1.testedAt }?.report
+    }
+
     /// Tests grouped by network, most recently tested first. Tests without a
     /// recorded network stay out of the per-network list; the All view still
     /// shows them.

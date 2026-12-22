@@ -91,3 +91,35 @@ enum ToolboxTool: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// MCP specs this tool's area exposes.
     var mcpTools: [String] { ToolRegistry.descriptor(for: self).mcpTools }
 }
+
+/// A visit is a concrete destination, including tabs such as MTR. Only the
+/// current destination survives a relaunch.
+struct ToolHistory {
+    private(set) var current: ToolboxTool
+    private(set) var back: [ToolboxTool] = []
+    private(set) var forward: [ToolboxTool] = []
+
+    init(_ initial: ToolboxTool = .overview) {
+        current = initial
+    }
+
+    mutating func visit(_ tool: ToolboxTool) {
+        guard tool.isAvailable, tool != current else { return }
+        back.append(current)
+        if back.count > 100 { back.removeFirst() }
+        current = tool
+        forward.removeAll()
+    }
+
+    mutating func goBack() {
+        guard let tool = back.popLast() else { return }
+        forward.append(current)
+        current = tool
+    }
+
+    mutating func goForward() {
+        guard let tool = forward.popLast() else { return }
+        back.append(current)
+        current = tool
+    }
+}

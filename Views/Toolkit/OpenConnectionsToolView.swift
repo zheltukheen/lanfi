@@ -101,7 +101,11 @@ struct OpenConnectionsToolView: View {
                 }
                 summary
                 watcherCard
-                table
+                if !filtered.isEmpty {
+                    table
+                } else if errorMessage == nil {
+                    ToolkitTableEmptyState(search: $search, isLoading: isLoading, title: "No open connections")
+                }
             }
             .appContentPadding()
         }
@@ -676,7 +680,8 @@ struct OpenConnectionsToolView: View {
             connections = try await OpenConnectionsService.fetch(
                 includeListeners: includeListeners, includeUDP: includeUDP)
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = String(
+                format: String(localized: "Could not refresh connections: %@"), error.localizedDescription)
         }
         isLoading = false
     }
@@ -789,28 +794,23 @@ struct BlockRuleEditorSheet: View {
             }
 
             AppTabBar(
-                sections: [
+                items: [
                     .init(
-                        id: "ruleSource", title: nil,
-                        items: [
-                            .init(
-                                id: Source.running.rawValue,
-                                title: LocalizedStringKey(Source.running.title),
-                                icon: Source.running.icon),
-                            .init(
-                                id: Source.applications.rawValue,
-                                title: LocalizedStringKey(Source.applications.title),
-                                icon: Source.applications.icon),
-                            .init(
-                                id: Source.custom.rawValue,
-                                title: LocalizedStringKey(Source.custom.title),
-                                icon: Source.custom.icon),
-                        ])
+                        id: Source.running.rawValue,
+                        title: LocalizedStringKey(Source.running.title),
+                        icon: Source.running.icon),
+                    .init(
+                        id: Source.applications.rawValue,
+                        title: LocalizedStringKey(Source.applications.title),
+                        icon: Source.applications.icon),
+                    .init(
+                        id: Source.custom.rawValue,
+                        title: LocalizedStringKey(Source.custom.title),
+                        icon: Source.custom.icon),
                 ],
                 selection: Binding(
                     get: { source.rawValue },
-                    set: { source = Source(rawValue: $0) ?? source }),
-                showsGroupTitles: false)
+                    set: { source = Source(rawValue: $0) ?? source }))
 
             if source == .custom {
                 Picker("Match", selection: $scope) {
@@ -887,7 +887,7 @@ struct BlockRuleEditorSheet: View {
                     .frame(height: 200)
                     .background(
                         RoundedRectangle(cornerRadius: DesignToken.Radius.control)
-                            .fill(Color(nsColor: .controlBackgroundColor))
+                            .fill(Theme.Surface.panel)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: DesignToken.Radius.control)

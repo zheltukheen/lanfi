@@ -13,6 +13,7 @@ struct KnownNetworksToolView: View {
     @State private var networks: [KnownNetwork] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var exportError: String?
     @State private var selectedSSID: String?
     @State private var shareTarget: KnownNetwork?
     @State private var filter: KnownNetworkFilter = .all
@@ -33,18 +34,22 @@ struct KnownNetworksToolView: View {
     private var selectedRow: KnownNetworkRow? {
         visibleRows.first { $0.id == selectedSSID }
             ?? visibleRows.first
-            ?? rows.first { $0.id == selectedSSID }
-            ?? rows.first
     }
 
     var body: some View {
         VStack(spacing: 0) {
             headerBar
             Divider()
+            if let exportError {
+                ToolkitErrorBanner(message: exportError)
+                    .appContentPadding()
+            }
             if let errorMessage {
                 ToolkitErrorBanner(message: errorMessage)
                     .appContentPadding()
                 Spacer()
+            } else if isLoading && networks.isEmpty {
+                ProgressView("Loading…").frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if networks.isEmpty {
                 ToolkitEmptyState(
                     icon: "wifi.router",
@@ -52,6 +57,13 @@ struct KnownNetworksToolView: View {
                     message:
                         "Join a network in System Settings and reload. LanFi lists saved names only and cannot show or export their passwords."
                 )
+                Spacer()
+            } else if visibleRows.isEmpty {
+                AppEmptyState(
+                    icon: "line.3.horizontal.decrease.circle", title: Text("No matches"),
+                    actions: {
+                        AppButton("Clear Filters") { filter = .all }
+                    })
                 Spacer()
             } else {
                 HSplitView {
@@ -63,11 +75,9 @@ struct KnownNetworksToolView: View {
             }
         }
         .task { await load() }
-        .onAppear {
-            if selectedSSID == nil { selectedSSID = networks.first?.id }
+        .onChange(of: visibleRows.map(\.id)) { ids in
+            if !ids.contains(where: { $0 == selectedSSID }) { selectedSSID = ids.first }
         }
-        .onChange(of: filter) { _ in selectedSSID = visibleRows.first?.id }
-        .onChange(of: sort) { _ in selectedSSID = visibleRows.first?.id }
         .sheet(item: $shareTarget) { network in
             KnownNetworkQRSheet(
                 ssid: network.ssid,
@@ -150,7 +160,7 @@ struct KnownNetworksToolView: View {
                 .frame(width: DesignToken.Layout.rowIconSlot)
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text(row.ssid)
-                    .font(.callout)
+                    .font(Theme.Typography.bodyText)
                     .lineLimit(1)
                 Text(
                     row.isInRange
@@ -342,7 +352,7 @@ struct KnownNetworksToolView: View {
                                 .font(.caption2.monospacedDigit())
                                 .foregroundColor(.secondary)
                             if network.security.lowercased().contains("open") {
-                                Text("Open")
+                                Text("Open network")
                                     .font(.caption2)
                                     .foregroundColor(AppPalette.warning)
                             }
@@ -401,7 +411,13 @@ struct KnownNetworksToolView: View {
         } else {
             content = KnownNetworksAnalysis.csv(rows: visibleRows)
         }
-        try? content.write(to: url, atomically: true, encoding: .utf8)
+        do {
+            try content.write(to: url, atomically: true, encoding: .utf8)
+            exportError = nil
+        } catch {
+            exportError = String(
+                format: String(localized: "Export failed: %@"), error.localizedDescription)
+        }
     }
 
     private func load() async {
@@ -412,11 +428,6 @@ struct KnownNetworksToolView: View {
             KnownNetworksService().preferredNetworks()
         }.value
         networks = names
-        if selectedSSID == nil { selectedSSID = names.first?.id }
-        if names.isEmpty {
-            errorMessage =
-                "macOS returned no saved networks. This can happen when Wi-Fi is off or System Settings has no preferred networks."
-        }
         isLoading = false
     }
 }
@@ -450,7 +461,7 @@ private struct KnownNetworkQRSheet: View {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                     field("Network") {
                         Text(ssid)
-                            .font(.callout)
+                            .font(Theme.Typography.bodyText)
                             .lineLimit(1)
                             .textSelection(.enabled)
                     }

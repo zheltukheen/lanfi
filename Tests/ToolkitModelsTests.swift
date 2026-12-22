@@ -3,6 +3,25 @@ import LanFiCore
 
 final class ToolkitModelsTests: XCTestCase {
 
+    @MainActor
+    func testSubnetEditsNeverLeaveThePreviousResultAvailable() {
+        let model = SubnetToolModel()
+        model.calculate()
+        XCTAssertEqual(model.result?.usableHosts, 254)
+        model.input = "192.0.2.9/31"
+        XCTAssertEqual(model.result?.usableHosts, 2)
+        model.input = "192.0.2.9/33"
+        XCTAssertNil(model.result)
+        XCTAssertNil(model.errorMessage)
+        model.calculate()
+        XCTAssertNotNil(model.errorMessage)
+        model.input = "192.0.2.9/32"
+        XCTAssertNil(model.errorMessage)
+        XCTAssertEqual(model.result?.usableHosts, 1)
+        model.input = ""
+        XCTAssertNil(model.result)
+    }
+
     // MARK: - ToolTarget
 
     func testTargetParsesHostAndPort() {

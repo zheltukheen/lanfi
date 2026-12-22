@@ -1434,6 +1434,7 @@
 		F346255314ED134FDB80EFE2 /* GeoIPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2C0275C479306683C618E9F /* GeoIPClient.swift */; };
 		F38A89DB80BD63C987604FB8 /* AlertDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2840E1FF358D74B898FA32F /* AlertDelivery.swift */; };
 		F39348DD63B10E4FE0F01F55 /* RemoteSensorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B7B5A874EDD3200AC7A13DC /* RemoteSensorTests.swift */; };
+		F3A87167C35F30855E8CB459 /* SubnetToolModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C73CE2BA5145B0D081F14B48 /* SubnetToolModel.swift */; };
 		F3B9CD1EF3A3AF816A4D0F7F /* STUNTester.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D7EE0457B7F983E14737372 /* STUNTester.swift */; };
 		F48DBA8AA91808CFB7A5DF48 /* SurveyBandScopeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05256690C618474999794EA5 /* SurveyBandScopeTests.swift */; };
 		F4B149A65A8DFC54D98DED83 /* ProxyAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72588375A1473CAF1BF09BD4 /* ProxyAudit.swift */; };
@@ -4207,6 +4208,7 @@
 				37F21B3101E321C639C8D37C /* SpectrumWaterfallTests.swift in Sources */,
 				8127B1B259EC7DD93511830B /* SpeedTestHistory.swift in Sources */,
 				87A8252C0BA6BFF6ADBA8C5A /* SpeedTestHistoryTests.swift in Sources */,
+				F3A87167C35F30855E8CB459 /* SubnetToolModel.swift in Sources */,
 				2DD6BC37DC08DBF87AF6C6EA /* SupervisedCommand.swift in Sources */,
 				7CCCB889D6C2D86F8B84FB7D /* SupervisedProcess.swift in Sources */,
 				3912004400F890E9269F459D /* SupervisedProcessTests.swift in Sources */,

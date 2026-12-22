@@ -25,14 +25,14 @@ public enum ISOTime {
 /// that.
 public enum TimeFormat {
     /// `HH:mm:ss`, for samples that live inside one session.
-    nonisolated(unsafe) public static let clock: DateFormatter = {
+    public static let clock: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm:ss"
         return formatter
     }()
 
     /// Time only, in the user's locale.
-    nonisolated(unsafe) public static let time: DateFormatter = {
+    public static let time: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .none
         formatter.timeStyle = .short
@@ -40,7 +40,7 @@ public enum TimeFormat {
     }()
 
     /// Date and time in the user's locale, minutes only.
-    nonisolated(unsafe) public static let shortDateTime: DateFormatter = {
+    public static let shortDateTime: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .short
         formatter.timeStyle = .short
@@ -48,7 +48,7 @@ public enum TimeFormat {
     }()
 
     /// Date and time in the user's locale, seconds included.
-    nonisolated(unsafe) public static let dateTime: DateFormatter = {
+    public static let dateTime: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .short
         formatter.timeStyle = .medium
@@ -56,14 +56,15 @@ public enum TimeFormat {
     }()
 
     /// `yyyy-MM-dd`, for file names.
-    nonisolated(unsafe) public static let day: DateFormatter = {
+    public static let day: DateFormatter = {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter
     }()
 
     /// Date and time in a printed report: "15 Jan 2027 at 08:00".
-    nonisolated(unsafe) public static let reportDateTime: DateFormatter = {
+    public static let reportDateTime: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short

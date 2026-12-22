@@ -31,23 +31,18 @@ struct TracerouteTabsView: View {
         }
     }
 
-    @State private var tab: Tab = .trace
+    private var tab: Tab { toolkit.selection == .mtr ? .continuous : .trace }
 
     var body: some View {
         VStack(spacing: 0) {
             ToolkitHeaderBar {
                 AppTabBar(
-                    sections: [
-                        .init(
-                            id: "traceroute", title: nil,
-                            items: Tab.allCases.map {
-                                .init(id: $0.rawValue, title: $0.title, icon: $0.icon)
-                            })
-                    ],
+                    items: Tab.allCases.map {
+                        .init(id: $0.rawValue, title: $0.title, icon: $0.icon)
+                    },
                     selection: Binding(
                         get: { tab.rawValue },
-                        set: { tab = Tab(rawValue: $0) ?? tab }),
-                    showsGroupTitles: false)
+                        set: { toolkit.select($0 == Tab.continuous.rawValue ? .mtr : .visualTraceroute) }))
             } trailing: {
                 Text(tab == .trace ? visual.host : mtr.host)
                     .font(.caption2.monospaced())
@@ -62,14 +57,8 @@ struct TracerouteTabsView: View {
                 MTRToolView(model: mtr)
             }
         }
-        .onAppear { syncTab(with: toolkit.selection) }
-        .onChange(of: toolkit.selection) { selection in syncTab(with: selection) }
         .onChange(of: visual.host) { value in
             if !value.isEmpty, mtr.host.isEmpty { mtr.host = value }
         }
-    }
-
-    private func syncTab(with tool: ToolboxTool) {
-        if tool == .mtr { tab = .continuous }
     }
 }

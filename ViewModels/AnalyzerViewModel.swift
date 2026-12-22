@@ -64,7 +64,7 @@ class AnalyzerViewModel: ObservableObject {
     var persistentNetworks: [String: NetworkModel] = [:]
     var timer: Timer?
     var cancellables = Set<AnyCancellable>()
-    var isScanning = false
+    @Published var isScanning = false
     #if DEBUG
         /// Snapshot harness only: blocks live scans and Location updates so the
         /// seeded fixtures stay exactly as captured.
@@ -234,6 +234,15 @@ class AnalyzerViewModel: ObservableObject {
     }
 
     func setupBindings() {
+        NotificationCenter.default.publisher(for: .lanFiSettingsDidChange)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                let interval = AppSettingsStore.shared.settings.refreshInterval
+                guard let self, self.refreshInterval != interval else { return }
+                self.refreshInterval = interval
+                self.refreshScanCadence()
+            }
+            .store(in: &cancellables)
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in self?.setAppActive(true) }
             .store(in: &cancellables)

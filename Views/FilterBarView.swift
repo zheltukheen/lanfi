@@ -6,7 +6,6 @@ import LanFiCore
 /// grouping, saved filter rules and per-value quick filters are all one row.
 struct FilterBarView: View {
     @ObservedObject var viewModel: AnalyzerViewModel
-    @Environment(\.lanFiHighContrast) private var highContrast
     @State private var showCategoryFilters = false
     @State private var showCustomFilters = false
 
@@ -38,21 +37,22 @@ struct FilterBarView: View {
     private let signalPresets: [Double] = [-100, -90, -80, -70, -60, -50]
 
     var body: some View {
-        HStack(spacing: DesignToken.Spacing.compact) {
-            bandChips
-            Divider().frame(height: 20)
-            signalMenu
-            sortMenu
-            groupMenu
-            rulesMenu
-            queryField
-            categoriesButton
-            Spacer(minLength: 8)
-            Text("\(viewModel.networks.count)/\(viewModel.totalNetworkCount)")
-                .font(.caption2.monospacedDigit())
-                .foregroundColor(.secondary)
-                .help("Visible networks / networks in the scan")
-            clearButton
+        VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Spacing.small) {
+                    primaryFilters
+                    queryControls
+                }
+                VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                    primaryFilters
+                    queryControls
+                }
+            }
+            if let error = viewModel.filterQueryError {
+                Label(queryErrorText(error), systemImage: "exclamationmark.circle.fill")
+                    .font(.caption)
+                    .foregroundColor(Theme.Palette.danger)
+            }
         }
         .padding(.horizontal, DesignToken.Spacing.medium)
         .padding(.vertical, DesignToken.Spacing.small)
@@ -66,13 +66,38 @@ struct FilterBarView: View {
         }
     }
 
+    private var primaryFilters: some View {
+        HStack(spacing: Theme.Spacing.micro) {
+            bandChips.fixedSize()
+            Divider().frame(height: Theme.Toolbar.height)
+            signalMenu
+            sortMenu
+            groupMenu
+            rulesMenu
+        }
+    }
+
+    private var queryControls: some View {
+        HStack(spacing: Theme.Spacing.small) {
+            queryField
+            categoriesButton
+            Spacer(minLength: 0)
+            Text("\(viewModel.networks.count)/\(viewModel.totalNetworkCount)")
+                .font(.caption.monospacedDigit())
+                .foregroundColor(.secondary)
+                .fixedSize()
+                .help("Visible networks / networks in the scan")
+            clearButton
+        }
+    }
+
     private var bandChips: some View {
         HStack(spacing: DesignToken.Spacing.small) {
             BandFilterChip(title: "2.4", color: AppPalette.band(.band24), isOn: $viewModel.filterBand24)
             BandFilterChip(title: "5", color: AppPalette.band(.band5), isOn: $viewModel.filterBand5)
             BandFilterChip(title: "6", color: AppPalette.band(.band6), isOn: $viewModel.filterBand6)
-            BandFilterChip(title: "7", color: AppPalette.ok, isOn: $viewModel.filterWiFi7)
-            BandFilterChip(title: "Other", color: .gray, isOn: $viewModel.filterOther)
+            BandFilterChip(title: "Wi-Fi 7", color: AppPalette.ok, isOn: $viewModel.filterWiFi7)
+            BandFilterChip(title: String(localized: "Other"), color: .gray, isOn: $viewModel.filterOther)
         }
     }
 
@@ -91,8 +116,7 @@ struct FilterBarView: View {
             }
         } label: {
             AppMenuLabel(
-                title: viewModel.minSignalThreshold <= -100
-                    ? "Any signal" : "≥ \(Int(viewModel.minSignalThreshold)) dBm",
+                title: signalTitle(viewModel.minSignalThreshold),
                 systemImage: "cellularbars",
                 isActive: viewModel.minSignalThreshold > -100)
         }
@@ -101,7 +125,7 @@ struct FilterBarView: View {
     }
 
     private func signalTitle(_ value: Double) -> String {
-        value <= -100 ? "Any signal" : "\(Int(value)) dBm"
+        value <= -100 ? String(localized: "Any signal") : "≥ \(Int(value)) dBm"
     }
 
     private var sortMenu: some View {
@@ -152,15 +176,15 @@ struct FilterBarView: View {
                     viewModel.groupMode = mode
                 } label: {
                     if viewModel.groupMode == mode {
-                        Label(mode.title, systemImage: "checkmark")
+                        Label(LocalizedStringKey(mode.title), systemImage: "checkmark")
                     } else {
-                        Text(mode.title)
+                        Text(LocalizedStringKey(mode.title))
                     }
                 }
             }
         } label: {
             AppMenuLabel(
-                title: viewModel.groupMode == .none ? "No grouping" : viewModel.groupMode.title,
+                title: viewModel.groupMode == .none ? String(localized: "No grouping") : viewModel.groupMode.title,
                 systemImage: "square.grid.2x2",
                 isActive: viewModel.groupMode != .none)
         }
@@ -206,7 +230,7 @@ struct FilterBarView: View {
             TextField("Filter query", text: $viewModel.filterQueryText)
                 .textFieldStyle(.plain)
                 .font(.caption.monospaced())
-                .frame(width: DesignToken.Layout.controlWidthComfortable)
+                .frame(minWidth: Theme.Layout.controlWidthSmall, idealWidth: Theme.Layout.controlWidthComfortable)
             if !viewModel.filterQueryText.isEmpty {
                 Button {
                     viewModel.filterQueryText = ""
@@ -218,13 +242,7 @@ struct FilterBarView: View {
                 .help("Clear search")
                 .accessibilityLabel("Clear search")
             }
-            if let error = viewModel.filterQueryError {
-                Text(queryErrorText(error))
-                    .font(DesignToken.Typography.captionSmall)
-                    .foregroundColor(DesignToken.Palette.danger)
-                    .lineLimit(1)
-                    .help(queryErrorText(error))
-            } else if !viewModel.filterQueryText.isEmpty {
+            if viewModel.filterQueryError == nil && !viewModel.filterQueryText.isEmpty {
                 if viewModel.canSaveFilterQuery {
                     Button {
                         viewModel.saveFilterQueryAsFilter()
@@ -328,7 +346,7 @@ struct FilterBarView: View {
         }
         .frame(width: 320)
         .frame(maxHeight: 430)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
     }
 
     private var clearButton: some View {

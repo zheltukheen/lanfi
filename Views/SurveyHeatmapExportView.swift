@@ -22,9 +22,12 @@ struct SurveyHeatmapExportView: View {
     var body: some View {
         Canvas { context, canvasSize in
             let rect = CGRect(origin: .zero, size: canvasSize)
-            context.fill(Path(rect), with: .color(Color(nsColor: .controlBackgroundColor)))
+            context.fill(Path(rect), with: .color(Theme.Surface.panel))
+            // The plan keeps its aspect ratio and the heat grid, walls and
+            // points follow it, so the exported picture matches the live plan.
+            let planRect = SurveyHeatGeometry.fittedRect(imageSize: floorPlan?.size, in: rect)
             if let floorPlan {
-                context.draw(Image(nsImage: floorPlan), in: rect)
+                context.draw(Image(nsImage: floorPlan), in: planRect)
             }
             let renderer = SurveyPlanRenderer(
                 project: project,
@@ -39,14 +42,16 @@ struct SurveyHeatmapExportView: View {
                 cutoutPoints: [],
                 calibrationPoints: [])
             renderer.drawHeatGrid(
-                context: context, rect: rect, grid: grid, scale: scale, opacity: opacity,
+                context: context, rect: planRect, grid: grid, scale: scale, opacity: opacity,
                 confidenceRadiusMeters: radiusMeters)
-            renderer.drawWalls(context: context, rect: rect)
-            renderer.drawRooms(context: context, rect: rect)
-            renderer.drawCutouts(context: context, rect: rect)
-            renderer.drawAccessPoints(context: context, rect: rect)
+            renderer.drawWalls(context: context, rect: planRect)
+            renderer.drawRooms(context: context, rect: planRect)
+            renderer.drawCutouts(context: context, rect: planRect)
+            renderer.drawAccessPoints(context: context, rect: planRect)
             for sample in samples {
-                let point = CGPoint(x: sample.x * rect.width, y: sample.y * rect.height)
+                let point = CGPoint(
+                    x: planRect.minX + sample.x * planRect.width,
+                    y: planRect.minY + sample.y * planRect.height)
                 renderer.drawSample(
                     context: context, at: point,
                     rssi: SurveyHeatLayer.measuredValue(
@@ -59,7 +64,8 @@ struct SurveyHeatmapExportView: View {
             {
                 for failure in validation.failures {
                     let point = CGPoint(
-                        x: failure.x * rect.width, y: failure.y * rect.height)
+                        x: planRect.minX + failure.x * planRect.width,
+                        y: planRect.minY + failure.y * planRect.height)
                     context.stroke(
                         Path(
                             ellipseIn: CGRect(

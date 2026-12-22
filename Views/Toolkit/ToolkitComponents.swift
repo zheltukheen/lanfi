@@ -81,6 +81,26 @@ struct ToolkitEmptyState: View {
     }
 }
 
+struct ToolkitTableEmptyState: View {
+    @Binding var search: String
+    let isLoading: Bool
+    let title: LocalizedStringKey
+
+    var body: some View {
+        if !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            AppEmptyState(
+                icon: "magnifyingglass", title: Text("No matches"),
+                actions: {
+                    AppButton("Clear search") { search = "" }
+                })
+        } else if isLoading {
+            ProgressView("Loading…").frame(maxWidth: .infinity)
+        } else {
+            AppEmptyState(icon: "network", title: Text(title))
+        }
+    }
+}
+
 struct ToolkitErrorBanner: View {
     let message: String
 

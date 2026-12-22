@@ -23,17 +23,11 @@ struct LANScannerToolView: View {
         VStack(spacing: 0) {
             ToolkitHeaderBar {
                 AppTabBar(
-                    sections: [
-                        .init(
-                            id: "lan",
-                            title: nil,
-                            items: [
-                                .init(id: "0", title: "Scan", icon: "dot.radiowaves.left.and.right"),
-                                .init(id: "1", title: "Devices", icon: "square.stack.3d.up"),
-                            ])
+                    items: [
+                        .init(id: "0", title: "Scan", icon: "dot.radiowaves.left.and.right"),
+                        .init(id: "1", title: "Devices", icon: "square.stack.3d.up"),
                     ],
-                    selection: tabSelection,
-                    showsGroupTitles: false
+                    selection: tabSelection
                 )
                 Text(
                     "The shelf keeps every device, its name, ports, availability and history across scans."

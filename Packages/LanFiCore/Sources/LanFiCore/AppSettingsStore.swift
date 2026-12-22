@@ -50,6 +50,14 @@ public final class AppSettingsStore: @unchecked Sendable {
 
     // MARK: - Persistence
 
+    /// Read direct writers first so they cannot undo the field being edited.
+    public func set<Value>(_ keyPath: WritableKeyPath<AppSettings, Value>, to value: Value) {
+        var current = settings
+        Self.readLegacyOwned(into: &current, storage: storage)
+        current[keyPath: keyPath] = value
+        save(current, refreshingLegacyOwned: false)
+    }
+
     /// Saves the model. Legacy-owned values are refreshed from their keys first
     /// so direct writers are never rolled back.
     public func save(_ newSettings: AppSettings) {

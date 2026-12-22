@@ -61,6 +61,30 @@ final class CommandIndexTests: XCTestCase {
         XCTAssertEqual(Set(panels.map(\.id)).count, panels.count)
     }
 
+    func testSidebarAndPaletteAgreeOnToolOrderAndTabAliases() {
+        for query in ["  ping ", "dns", "MTR", "monitor", "  ", "zzzzzz"] {
+            let tools = CommandIndex.results(for: query, limit: 100).compactMap { item -> ToolboxTool? in
+                guard case .tool(let tool) = item.destination else { return nil }
+                return tool
+            }
+            XCTAssertEqual(CommandIndex.tools(for: query), tools)
+        }
+        for tab in [ToolboxTool.mtr, .dnsPropagation, .processTraffic] {
+            XCTAssertEqual(CommandIndex.tools(for: tab.title).first, tab)
+            XCTAssertEqual(CommandIndex.results(for: tab.title).first?.destination, .tool(tab))
+            XCTAssertEqual(CommandIndex.tools(for: tab.sidebarHost.title).first, tab.sidebarHost)
+        }
+    }
+
+    func testPanelNamesAndStoredIdentifiersStayInSync() {
+        XCTAssertEqual(WiFiPanel.allCases.map(\.rawValue), [0, 1, 3, 9, 4, 5, 8, 7])
+        for panel in WiFiPanel.allCases {
+            let item = CommandIndex.all.first { $0.destination == .wifiTab(panel.rawValue) }
+            XCTAssertEqual(item?.title, panel.title)
+        }
+        XCTAssertTrue(CommandIndex.results(for: "Insights").contains { $0.destination == .wifiTab(0) })
+    }
+
     func testResultsRespectTheLimit() {
         let results = CommandIndex.results(for: "o", limit: 3)
         XCTAssertLessThanOrEqual(results.count, 3)

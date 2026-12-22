@@ -85,7 +85,7 @@ enum BonjourServiceAuditService {
                             let interfaces = result.interfaces.map(\.name).sorted()
                             var txt: [String: String] = [:]
                             if case .bonjour(let record) = result.metadata {
-                                txt = record.dictionary ?? [:]
+                                txt = record.dictionary
                             }
                             let observation = BonjourServiceObservation(
                                 name: name, type: normalizedType,

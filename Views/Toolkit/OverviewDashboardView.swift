@@ -21,26 +21,31 @@ struct OverviewDashboardView: View {
     @StateObject private var vpn = VPNGuard.shared
     @StateObject private var automation = LinkAutomation.shared
     @StateObject private var locationAccess = LocationAccessCenter.shared
-    /// The newest stored speed test feeds the workload card; nothing new is
-    /// sampled here.
-    @State private var latestSpeed: ThroughputReport?
+    @ObservedObject var speedTest: SpeedTestToolModel
+    @EnvironmentObject private var uiState: AppUIState
+    @Binding var selectedBand: WiFiBand?
+    @Binding var selectedChannel: SupportedChannel?
+
+    private var latestSpeed: ThroughputReport? {
+        guard let network = connected, analyzer.loadedSession == nil else { return nil }
+        return SpeedTestHistoryIndex.latest(on: network, in: speedTest.history)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 attentionCard
                 heroRow
-                keyMetrics
-                liveRow
-                workloadCard
                 wifiRow
+                HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
+                    workloadCard
+                    uptimeCard.dashboardLink { toolkit.select(.uptimeMonitor) }
+                    linkCard.dashboardLink { SettingsRouter.shared.open(.general) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
                 actionRow
-                footer
             }
             .appContentPadding()
-        }
-        .task {
-            latestSpeed = ThroughputHistoryStore().load().last?.report
         }
     }
 
@@ -114,7 +119,7 @@ struct OverviewDashboardView: View {
                     icon: "lock.open", tone: .warning,
                     destination: .tool(.wifiAnalyzer)))
         }
-        if !locationAccess.isAuthorized {
+        if !locationAccess.isAuthorized && !analyzer.isLocationAuthorized {
             found.append(
                 Issue(
                     id: "location", title: String(localized: "Network names are hidden"),
@@ -135,19 +140,7 @@ struct OverviewDashboardView: View {
     @ViewBuilder
     private var attentionCard: some View {
         let issues = self.issues
-        if issues.isEmpty {
-            if connectivity.verdict == .online {
-                HStack(spacing: DesignToken.Spacing.tight) {
-                    Image(systemName: "checkmark.seal.fill")
-                        .foregroundColor(AppPalette.ok)
-                    Text("Everything looks fine: online, stable signal and no leaks.")
-                        .font(.caption)
-                    Spacer()
-                }
-                .padding(.vertical, DesignToken.Spacing.tight)
-                .padding(.horizontal, DesignToken.Spacing.small)
-            }
-        } else {
+        if !issues.isEmpty {
             ToolkitCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     HStack {
@@ -157,7 +150,7 @@ struct OverviewDashboardView: View {
                             .font(.caption2.monospacedDigit())
                             .foregroundColor(.secondary)
                     }
-                    ForEach(issues.prefix(3)) { issue in
+                    ForEach(issues) { issue in
                         HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(systemName: issue.icon)
                                 .foregroundColor(issue.tone.color)
@@ -186,15 +179,6 @@ struct OverviewDashboardView: View {
         }
     }
 
-    private func signalWord(_ rssi: Int) -> String {
-        switch rssi {
-        case (-55)...: return String(localized: "Excellent signal")
-        case (-67)..<(-55): return String(localized: "Good signal")
-        case (-75)..<(-67): return String(localized: "Fair signal")
-        default: return String(localized: "Weak signal")
-        }
-    }
-
     private func signalTone(_ rssi: Int) -> StatusTone {
         switch rssi {
         case (-67)...: return .good
@@ -205,7 +189,10 @@ struct OverviewDashboardView: View {
 
     // MARK: - Hero: link and internet
 
-    private var connected: NetworkModel? { analyzer.connectedNetwork }
+    private var connected: NetworkModel? {
+        guard let bssid = analyzer.currentConnectedBSSID else { return nil }
+        return analyzer.connectedNetwork ?? analyzer.persistentNetworks.values.first { $0.bssid == bssid }
+    }
 
     private var qualityScore: Int? {
         guard let connected else { return nil }
@@ -213,136 +200,157 @@ struct OverviewDashboardView: View {
     }
 
     private var heroRow: some View {
-        HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
-            connectionCard.dashboardLink { toolkit.select(.wifiAnalyzer) }
-            internetCard.dashboardLink { toolkit.select(.internetCheck) }
+        ToolkitCard {
+            HStack(alignment: .top, spacing: DesignToken.Spacing.section) {
+                connectionCard
+                Divider()
+                internetCard
+                Divider()
+                throughputCard
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var connectionCard: some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                HStack {
-                    SectionLabel("Connection")
-                    Spacer()
-                    if let network = connected {
-                        StatusPill(text: network.band.label, tone: .neutral)
-                    }
-                }
-
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            HStack {
+                SectionLabel("Connection")
+                Spacer()
                 if let network = connected {
-                    Text(analyzer.displayName(for: network))
-                        .font(Theme.Typography.metricLarge)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-
-                    HStack(spacing: DesignToken.Spacing.compact) {
-                        signalChip(network)
-                        if let qualityScore {
-                            chip(
-                                title: String(localized: "Quality"),
-                                value: "\(qualityScore)/100",
-                                tone: qualityScore >= 70 ? .good : (qualityScore >= 45 ? .warning : .bad)
-                            )
-                        }
-                        if network.maxRate.map({ $0 > 0 }) == true {
-                            chip(
-                                title: String(localized: "Link"),
-                                value: String(format: "%.0f Mbit/s", network.maxRate ?? 0),
-                                tone: .neutral
-                            )
-                        }
-                        Spacer(minLength: 0)
-                    }
-
-                    LevelBar(
-                        fraction: levelFraction(for: network),
-                        color: AppPalette.band(network.band))
-
-                    Text(
-                        verbatim:
-                            "Ch \(network.channel) · \(network.channelWidthLabel) · \(network.security)"
-                    )
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                } else {
-                    Text("No Wi-Fi connection")
-                        .font(Theme.Typography.cardTitle)
-                    Text(
-                        "Ethernet may be carrying traffic, or Location access is off so SSIDs are hidden."
-                    )
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    AppButton("Open Wi-Fi Analyzer", tone: .secondary) {
-                        toolkit.select(.wifiAnalyzer)
-                    }
-                }
-
-                // Gateway, its MAC and the DNS verdict describe the active link,
-                // not Wi-Fi: keep them on screen when Ethernet carries traffic.
-                Divider()
-
-                HStack(spacing: DesignToken.Spacing.card) {
-                    fact(
-                        title: "Gateway", value: gateway.gatewayIP ?? "—",
-                        detail: gateway.gatewayMAC)
-                    fact(
-                        title: "DNS", value: dnsShortValue,
-                        detail: resolverLine, tone: dnsTone)
-                    Spacer(minLength: 0)
+                    StatusPill(text: bandLegendTitle(network.band), tone: .neutral)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            if let network = connected {
+                Button {
+                    inspect(network)
+                } label: {
+                    HStack {
+                        Text(analyzer.displayName(for: network))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                .help("Open Wi-Fi Analyzer")
+                .font(Theme.Typography.metricLarge)
+
+                HStack(spacing: DesignToken.Spacing.tight) {
+                    signalChip(network)
+                    if let qualityScore {
+                        chip(
+                            title: String(localized: "Quality"),
+                            value: "\(qualityScore)/100",
+                            tone: qualityScore >= 70 ? .good : (qualityScore >= 45 ? .warning : .bad)
+                        )
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                LevelBar(
+                    fraction: levelFraction(for: network),
+                    color: AppPalette.band(network.band))
+
+                let link = network.maxRate.flatMap { $0 > 0 ? String(format: " · %.0f Mbit/s", $0) : nil } ?? ""
+                Text(
+                    verbatim:
+                        "\(String(localized: "Channel")) \(network.channel) · \(network.channelWidthLabel) · \(network.security)\(link)"
+                )
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+            } else {
+                Text("No Wi-Fi connection")
+                    .font(Theme.Typography.cardTitle)
+                Text(
+                    "Ethernet may be carrying traffic, or Location access is off so SSIDs are hidden."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                AppButton("Open Wi-Fi Analyzer", tone: .secondary) {
+                    toolkit.select(.wifiAnalyzer)
+                }
+            }
+
+            // Gateway, its MAC and the DNS verdict describe the active link,
+            // not Wi-Fi: keep them on screen when Ethernet carries traffic.
+            Divider()
+
+            HStack(spacing: DesignToken.Spacing.card) {
+                fact(
+                    title: "Gateway", value: gateway.gatewayIP ?? "—",
+                    detail: gateway.gatewayMAC)
+                fact(
+                    title: "DNS", value: dnsShortValue,
+                    detail: gateway.resolverCheck.verdict == .unknown ? resolverLine : nil, tone: dnsTone)
+                Spacer(minLength: 0)
+            }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var internetCard: some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                HStack {
-                    SectionLabel("Internet")
-                    Spacer()
-                    StatusPill(text: connectivity.verdict.title, tone: connectivityTone)
-                }
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            HStack {
+                SectionLabel("Internet")
+                Spacer()
+                StatusPill(text: connectivity.verdict.title, tone: connectivityTone)
+            }
 
-                HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.tight) {
-                    Text(latencyLine)
-                        .font(Theme.Typography.displayNumber)
-                        .monospacedDigit()
-                }
-
-                Text(checkedLine(connectivity.lastCheckedAt))
-                    .font(.caption2)
+            if let latency = connectivity.latencyMilliseconds {
+                Text(ToolkitFormat.milliseconds(Double(latency)))
+                    .font(Theme.Typography.displayNumber)
+                    .monospacedDigit()
+            }
+            if connectivity.verdict == .unknown, connectivity.lastCheckedAt == nil {
+                Label("Wi-Fi link, gateway, DNS, HTTPS and latency", systemImage: "network")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .font(Theme.Typography.bodyText)
                     .foregroundColor(.secondary)
+            }
+            if let checked = connectivity.lastCheckedAt {
+                Text(checkedLine(checked))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
 
+            Divider()
+            HStack(spacing: DesignToken.Spacing.card) {
+                Button {
+                    toolkit.select(.securityWatch)
+                } label: {
+                    fact(title: "VPN", value: vpnValue, detail: leakLine, tone: vpn.report.hasLeak ? .bad : .neutral)
+                }.buttonStyle(.plain)
                 if let ip = meter.publicIP {
-                    Divider()
                     fact(
                         title: "Public IP", value: ip,
                         detail: meter.publicCountry)
                 }
-
-                HStack(spacing: DesignToken.Spacing.small) {
-                    AppButton(
-                        "Check now", systemImage: "arrow.clockwise",
-                        isBusy: connectivity.isChecking,
-                        isEnabled: !connectivity.isChecking
-                    ) {
-                        Task { await connectivity.checkNow() }
-                    }
-                    .frame(maxWidth: .infinity)
-                    AppButton("Internet Check", tone: .secondary) {
-                        toolkit.select(.internetCheck)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            Spacer(minLength: 0)
+            ViewThatFits {
+                HStack { checkActions }
+                VStack(alignment: .leading) { checkActions }
+            }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    @ViewBuilder private var checkActions: some View {
+        AppButton(
+            "Check now", systemImage: "arrow.clockwise", tone: .primary,
+            isBusy: connectivity.isChecking,
+            isEnabled: !connectivity.isChecking
+        ) {
+            Task { await connectivity.checkNow() }
+        }
+        AppButton("Internet Check", tone: .secondary) {
+            toolkit.select(.internetCheck)
+        }
     }
 
     private var connectivityTone: StatusTone {
@@ -352,77 +360,6 @@ struct OverviewDashboardView: View {
         case .offline: return .bad
         case .unknown: return .neutral
         }
-    }
-
-    private var latencyLine: String {
-        guard let latency = connectivity.latencyMilliseconds else { return "—" }
-        return "\(latency) ms"
-    }
-
-    // MARK: - Key metrics
-
-    private var keyMetrics: some View {
-        LazyVGrid(
-            columns: Array(
-                repeating: GridItem(.flexible(), spacing: DesignToken.Spacing.card),
-                count: 4),
-            spacing: DesignToken.Spacing.card
-        ) {
-            metricTile(
-                title: "VPN", value: vpnValue, detail: leakLine, icon: "lock.shield",
-                tone: vpn.report.hasLeak ? .bad : (vpn.report.vpn.isUp ? .good : .neutral)
-            ) { toolkit.select(.securityWatch) }
-            metricTile(
-                title: "Wi-Fi", value: "\(analyzer.networks.count) networks",
-                detail: scanLine, icon: "wifi",
-                tone: connected == nil ? .warning : .good
-            ) { toolkit.select(.wifiAnalyzer) }
-            metricTile(
-                title: "Traffic today",
-                value: TrafficByteFormat.string(accounting.volume(.today).total),
-                detail: rateText, icon: "arrow.up.arrow.down", tone: .neutral
-            ) { toolkit.select(.processTraffic) }
-            metricTile(
-                title: "Signal",
-                value: connected.map { "\($0.signal) dBm" } ?? "—",
-                detail: connected.map { signalWord($0.signal) }
-                    ?? String(localized: "No Wi-Fi connection"),
-                icon: "cellularbars",
-                tone: connected.map { signalTone($0.signal) } ?? .neutral
-            ) { toolkit.select(.wifiAnalyzer) }
-        }
-    }
-
-    private func metricTile(
-        title: LocalizedStringKey, value: String, detail: String, icon: String, tone: StatusTone,
-        action: @escaping () -> Void
-    ) -> some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                HStack(spacing: DesignToken.Spacing.tight) {
-                    Image(systemName: icon)
-                        .font(DesignToken.Typography.controlIcon)
-                        .foregroundColor(tone.color)
-                    Text(title)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundColor(.secondary)
-                        .textCase(.uppercase)
-                    Spacer(minLength: 0)
-                }
-                Text(value)
-                    .font(.callout.weight(.semibold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, minHeight: 62, alignment: .topLeading)
-        }
-        .frame(maxWidth: .infinity)
-        .dashboardLink(action)
     }
 
     private var automationTone: StatusTone {
@@ -465,11 +402,6 @@ struct OverviewDashboardView: View {
         return String(localized: "No leaks")
     }
 
-    private var rateText: String {
-        guard let rate = meter.primaryRate else { return String(localized: "Not sampled yet") }
-        return "\(TrafficByteFormat.string(UInt64(rate.receivedBytesPerSecond)))/s"
-    }
-
     private var scanLine: String {
         guard let last = analyzer.lastScanDate else { return String(localized: "No scan yet") }
         return String(localized: "Last scan") + " "
@@ -496,10 +428,13 @@ struct OverviewDashboardView: View {
                 HStack {
                     SectionLabel("Workload")
                     Spacer()
-                    if let download = latestSpeed?.downloadMbps {
-                        Text(String(format: String(localized: "%.0f Mbps down"), download))
-                            .font(.caption2.monospacedDigit())
-                            .foregroundColor(.secondary)
+                    if let speed = latestSpeed, let download = speed.downloadMbps {
+                        Text(
+                            verbatim: speed.testedAt.formatted(date: .abbreviated, time: .shortened) + " · "
+                                + String(format: String(localized: "%.0f Mbps down"), download)
+                        )
+                        .font(.caption2.monospacedDigit())
+                        .foregroundColor(.secondary)
                     }
                 }
                 if results.allSatisfy({ $0.verdict == .insufficient }) {
@@ -522,7 +457,7 @@ struct OverviewDashboardView: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .dashboardLink { toolkit.select(.speedTest) }
     }
@@ -555,50 +490,48 @@ struct OverviewDashboardView: View {
 
     // MARK: - Live throughput and uptime
 
-    private var liveRow: some View {
-        HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
-            throughputCard.dashboardLink { toolkit.select(.speedTest) }
-            uptimeCard.dashboardLink { toolkit.select(.uptimeMonitor) }
-        }
-    }
-
     private var throughputCard: some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                HStack {
-                    SectionLabel("Live throughput")
-                    Spacer()
-                    if let rate = meter.primaryRate {
-                        Text(verbatim: "\(TrafficByteFormat.string(UInt64(rate.totalBytesPerSecond)))/s")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundColor(.secondary)
-                    }
-                }
-                if meter.samples.count < 2 {
-                    Text("Not sampled yet")
-                        .font(.caption)
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            HStack {
+                SectionLabel("Live throughput")
+                Spacer()
+                if let rate = meter.primaryRate {
+                    Text(verbatim: "\(TrafficByteFormat.string(UInt64(rate.totalBytesPerSecond)))/s")
+                        .font(.caption2.monospacedDigit())
                         .foregroundColor(.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .center)
-                } else {
-                    DashboardSparkline(samples: meter.samples)
-                        .frame(height: 46)
-                }
-                HStack(spacing: DesignToken.Spacing.card) {
-                    rateColumn(
-                        title: "Down", icon: "arrow.down",
-                        value: meter.primaryRate?.receivedBytesPerSecond)
-                    rateColumn(
-                        title: "Up", icon: "arrow.up",
-                        value: meter.primaryRate?.sentBytesPerSecond)
-                    Spacer()
-                    AppButton("Speed Test", tone: .quiet) {
-                        toolkit.select(.speedTest)
-                    }
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            if meter.samples.count < 2 {
+                Text("Not sampled yet")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .center)
+            } else {
+                DashboardSparkline(samples: meter.samples)
+                    .frame(height: 46)
+            }
+            HStack(spacing: DesignToken.Spacing.card) {
+                rateColumn(
+                    title: "Download", icon: "arrow.down",
+                    value: meter.primaryRate?.receivedBytesPerSecond)
+                rateColumn(
+                    title: "Upload", icon: "arrow.up",
+                    value: meter.primaryRate?.sentBytesPerSecond)
+                Spacer()
+            }
+            Spacer(minLength: 0)
+            Divider()
+            HStack {
+                fact(
+                    title: "Traffic today", value: TrafficByteFormat.string(accounting.volume(.today).total),
+                    detail: nil)
+                Spacer()
+                AppButton("Traffic", systemImage: "arrow.up.arrow.down", tone: .quiet) {
+                    toolkit.select(.processTraffic)
+                }
+            }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func rateColumn(title: LocalizedStringKey, icon: String, value: Double?) -> some View {
@@ -675,167 +608,185 @@ struct OverviewDashboardView: View {
 
     // MARK: - Wi-Fi landscape
 
-    private var bandCounts: [(band: WiFiBand, count: Int)] {
-        WiFiBand.allCases.compactMap { band in
-            let count = analyzer.networks.filter { $0.band == band }.count
-            return count > 0 ? (band, count) : nil
+    private func inspect(_ network: NetworkModel) {
+        if analyzer.networks.contains(where: { $0.id == network.id }) {
+            analyzer.selectedNetworkId = network.id
+            uiState.selectedBottomTab = WiFiPanel.profile.rawValue
         }
-    }
-
-    private var bandCard: some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                SectionLabel("Networks by band")
-                if bandCounts.isEmpty {
-                    Text("No scan yet")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .center)
-                } else {
-                    GeometryReader { geometry in
-                        HStack(spacing: DesignToken.Spacing.hairline) {
-                            ForEach(bandCounts, id: \.band) { entry in
-                                RoundedRectangle(cornerRadius: Theme.Radius.tiny)
-                                    .fill(AppPalette.band(entry.band))
-                                    .frame(
-                                        width: max(
-                                            4,
-                                            geometry.size.width * CGFloat(entry.count)
-                                                / CGFloat(max(totalNetworks, 1))))
-                            }
-                        }
-                    }
-                    .frame(height: 10)
-                    VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                        ForEach(bandCounts, id: \.band) { entry in
-                            HStack(spacing: DesignToken.Spacing.tight) {
-                                Circle()
-                                    .fill(AppPalette.band(entry.band))
-                                    .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
-                                Text(entry.band.label)
-                                    .font(.caption2)
-                                Spacer()
-                                Text(verbatim: "\(entry.count)")
-                                    .font(.caption2.monospacedDigit())
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var totalNetworks: Int {
-        bandCounts.reduce(0) { $0 + $1.count }
-    }
-
-    /// Six busiest channels, so an over-crowded 2.4 GHz channel is visible
-    /// before opening the analyzer.
-    private var topChannels: [(channel: Int, count: Int)] {
-        var counts: [Int: Int] = [:]
-        for network in analyzer.networks {
-            counts[network.channel, default: 0] += 1
-        }
-        let ordered = counts.map { (channel: $0.key, count: $0.value) }.sorted { lhs, rhs in
-            if lhs.count == rhs.count { return lhs.channel < rhs.channel }
-            return lhs.count > rhs.count
-        }
-        return Array(ordered.prefix(6))
-    }
-
-    private var channelCard: some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                HStack {
-                    SectionLabel("Busiest channels")
-                    Spacer()
-                    AppButton("Analyzer", tone: .quiet) {
-                        toolkit.select(.wifiAnalyzer)
-                    }
-                }
-                if topChannels.isEmpty {
-                    Text("No scan yet")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .center)
-                } else {
-                    let peak = max(topChannels.map(\.count).max() ?? 1, 1)
-                    HStack(alignment: .bottom, spacing: DesignToken.Spacing.small) {
-                        ForEach(topChannels, id: \.channel) { entry in
-                            VStack(spacing: DesignToken.Spacing.tight) {
-                                Text(verbatim: "\(entry.count)")
-                                    .font(.caption2.monospacedDigit())
-                                    .foregroundColor(.secondary)
-                                RoundedRectangle(cornerRadius: Theme.Radius.tiny)
-                                    .fill(Color.accentColor.opacity(0.75))
-                                    .frame(height: max(4, 44 * CGFloat(entry.count) / CGFloat(peak)))
-                                Text(verbatim: "\(entry.channel)")
-                                    .font(.caption2.monospacedDigit())
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .frame(height: 76, alignment: .bottom)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .frame(maxWidth: .infinity)
+        toolkit.select(.wifiAnalyzer)
     }
 
     private var wifiRow: some View {
-        HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
-            bandCard.dashboardLink { toolkit.select(.wifiAnalyzer) }
-            channelCard.dashboardLink { toolkit.select(.wifiAnalyzer) }
+        let networks = analyzer.networks
+        let connectedID = connected?.id
+        let counts = Dictionary(grouping: networks, by: \.band).mapValues(\.count)
+        let bands = WiFiBand.allCases.filter { counts[$0] != nil }
+        let band = selectedBand.flatMap { counts[$0] == nil ? nil : $0 }
+        let visible = networks.filter { band == nil || $0.band == band }
+        let groups = SupportedChannel.groups(in: visible)
+        let selection = selectedChannel.flatMap { groups[$0] == nil ? nil : $0 }
+        let rows = (selection.flatMap { groups[$0] } ?? visible).sorted {
+            $0.signal == $1.signal ? $0.id < $1.id : $0.signal > $1.signal
         }
+        return ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
+                HStack {
+                    SectionLabel("Wi-Fi Analyzer")
+                    Text(scanLine).font(.caption).foregroundColor(.secondary)
+                    Spacer()
+                    if !bands.isEmpty {
+                        Picker(
+                            "Band",
+                            selection: Binding(
+                                get: { band },
+                                set: {
+                                    selectedBand = $0; selectedChannel = nil
+                                }
+                            )
+                        ) {
+                            Text("All bands").tag(WiFiBand?.none)
+                            ForEach(bands, id: \.self) { option in
+                                Text(verbatim: "\(bandLegendTitle(option)) · \(counts[option] ?? 0)").tag(
+                                    Optional(option))
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                    AppButton("Open", systemImage: "arrow.up.right", tone: .quiet) { toolkit.select(.wifiAnalyzer) }
+                }
+                if networks.isEmpty {
+                    Text(analyzer.totalNetworkCount > 0 ? "No matches" : "No networks in this scan")
+                        .font(Theme.Typography.bodyText).foregroundColor(.secondary)
+                } else {
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.section) {
+                        channelChart(groups, selection: selection)
+                        Divider()
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                            HStack {
+                                SectionLabel("Networks")
+                                Text(verbatim: "\(rows.count)").font(.caption).foregroundColor(.secondary)
+                                Spacer()
+                                if let selection {
+                                    Button {
+                                        selectedChannel = nil
+                                    } label: {
+                                        Label(
+                                            "\(bandLegendTitle(selection.band)) · \(selection.channel)",
+                                            systemImage: "xmark.circle.fill")
+                                    }.buttonStyle(.plain).font(.caption).foregroundColor(.accentColor)
+                                }
+                            }
+                            ScrollView {
+                                LazyVStack(spacing: DesignToken.Spacing.tight) {
+                                    ForEach(rows) { network in
+                                        Button {
+                                            inspect(network)
+                                        } label: {
+                                            HStack {
+                                                Circle().fill(AppPalette.band(network.band)).frame(
+                                                    width: DesignToken.Layout.statusDot,
+                                                    height: DesignToken.Layout.statusDot)
+                                                Text(analyzer.displayName(for: network)).lineLimit(1).truncationMode(
+                                                    .middle)
+                                                if network.id == connectedID {
+                                                    Image(systemName: "checkmark.circle.fill").foregroundColor(
+                                                        AppPalette.ok)
+                                                }
+                                                Spacer()
+                                                Text(verbatim: "\(network.channel)").foregroundColor(.secondary)
+                                                LevelBar(
+                                                    fraction: levelFraction(for: network),
+                                                    color: signalTone(network.signal).color
+                                                )
+                                                .frame(width: 54)
+                                                Text(verbatim: "\(network.signal) dBm").monospacedDigit()
+                                                Image(systemName: "chevron.right").foregroundColor(.secondary)
+                                            }
+                                            .font(Theme.Typography.bodyText)
+                                            .padding(.vertical, DesignToken.Spacing.tight)
+                                            .contentShape(Rectangle())
+                                        }.buttonStyle(.plain).help("Open Wi-Fi Analyzer")
+                                    }
+                                }
+                            }.frame(height: 136)
+                        }.frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+    }
+
+    private func channelChart(_ groups: [SupportedChannel: [NetworkModel]], selection: SupportedChannel?) -> some View {
+        let channels = groups.keys.sorted {
+            $0.band == $1.band ? $0.channel < $1.channel : $0.band.sortOrder < $1.band.sortOrder
+        }
+        let peak = groups.values.map(\.count).max() ?? 1
+        return VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            SectionLabel("Networks by channel")
+            if channels.isEmpty {
+                Text("Not enough data").foregroundColor(.secondary)
+            } else {
+                GeometryReader { geometry in
+                    ScrollView(.horizontal) {
+                        LazyHStack(alignment: .bottom, spacing: 0) {
+                            ForEach(channels) { channel in
+                                let count = groups[channel]?.count ?? 0
+                                let color = AppPalette.band(channel.band)
+                                Button {
+                                    selectedChannel = selection == channel ? nil : channel
+                                } label: {
+                                    VStack(spacing: DesignToken.Spacing.tight) {
+                                        Text(verbatim: "\(count)").foregroundColor(.secondary)
+                                        RoundedRectangle(cornerRadius: Theme.Radius.tiny)
+                                            .fill(color)
+                                            .frame(width: 24, height: 76 * CGFloat(count) / CGFloat(peak))
+                                        Text(verbatim: "\(channel.channel)").fontWeight(.semibold)
+                                    }
+                                    .font(.caption.monospacedDigit())
+                                    .frame(
+                                        width: max(36, geometry.size.width / CGFloat(channels.count)), height: 122,
+                                        alignment: .bottom
+                                    )
+                                    .opacity(selection == nil || selection == channel ? 1 : 0.4)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(
+                                    Text(
+                                        "\(bandLegendTitle(channel.band)) · \(String(localized: "Channel")) \(channel.channel)"
+                                    )
+                                )
+                                .accessibilityValue(Text(String(format: String(localized: "%lld networks"), count)))
+                                .accessibilityAddTraits(selection == channel ? .isSelected : [])
+                                .help(
+                                    Text(
+                                        "\(bandLegendTitle(channel.band)) · \(String(localized: "Channel")) \(channel.channel)"
+                                    ))
+                            }
+                        }
+                    }
+                }.frame(height: 136)
+            }
+        }.frame(maxWidth: .infinity)
     }
 
     // MARK: - Actions
 
-    private var quickTools: [(title: LocalizedStringKey, icon: String, tool: ToolboxTool)] {
-        [
-            ("Wi-Fi Analyzer", "wifi", .wifiAnalyzer),
-            ("Ping", "dot.radiowaves.left.and.right", .ping),
-            ("DNS Lookup", "magnifyingglass", .dnsLookup),
-            ("Speed Test", "speedometer", .speedTest),
-            ("Connections", "arrow.triangle.branch", .openConnections),
-            ("LAN Scanner", "desktopcomputer", .lanScanner),
-        ]
-    }
-
     private var actionRow: some View {
-        HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
-            ToolkitCard {
-                VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    SectionLabel("Quick actions")
-                    LazyVGrid(
-                        columns: Array(
-                            repeating: GridItem(.flexible(), spacing: DesignToken.Spacing.small),
-                            count: 3),
-                        spacing: DesignToken.Spacing.small
-                    ) {
-                        ForEach(quickTools.indices, id: \.self) { index in
-                            AppButton(
-                                quickTools[index].title,
-                                systemImage: quickTools[index].icon
-                            ) {
-                                toolkit.select(quickTools[index].tool)
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                    }
+        let tools: [ToolboxTool] = [.wifiAnalyzer, .ping, .dnsLookup, .speedTest, .openConnections, .lanScanner]
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 142))], spacing: DesignToken.Spacing.small) {
+            ForEach(tools) { tool in
+                Button {
+                    toolkit.select(tool)
+                } label: {
+                    Label(tool.title, systemImage: tool.icon)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .help(tool.title)
             }
-            .frame(maxWidth: .infinity)
-            .dashboardLink { toolkit.select(.advancedTools) }
-
-            linkCard
-                .frame(maxWidth: .infinity)
-                .dashboardLink { SettingsRouter.shared.open(.general) }
         }
     }
 
@@ -876,21 +827,6 @@ struct OverviewDashboardView: View {
         case false?: return String(localized: "Wi-Fi is off, Ethernet carries traffic")
         case nil: return String(localized: "Wi-Fi state unknown")
         }
-    }
-
-    private var footer: some View {
-        HStack(spacing: DesignToken.Spacing.tight) {
-            Image(systemName: "clock.arrow.circlepath")
-                .font(.caption2)
-            Text(scanLine)
-                .font(.caption2)
-            Spacer()
-            Text(
-                "Every number here is measured on this Mac. Nothing is uploaded."
-            )
-            .font(.caption2)
-        }
-        .foregroundColor(.secondary)
     }
 
     // MARK: - Small pieces
@@ -934,6 +870,7 @@ struct OverviewDashboardView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
             Text(value)
+                .foregroundColor(tone == .neutral ? .primary : tone.color)
                 .font(.caption.monospacedDigit().weight(.medium))
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -955,8 +892,7 @@ struct OverviewDashboardView: View {
         return (clamped + 100) / 70
     }
 
-    private func checkedLine(_ date: Date?) -> String {
-        guard let date else { return String(localized: "Not checked yet") }
+    private func checkedLine(_ date: Date) -> String {
         return String(localized: "Checked at") + " "
             + date.formatted(date: .omitted, time: .shortened)
     }
@@ -1030,6 +966,7 @@ private struct DashboardLink: ViewModifier {
             )
             .animation(.easeOut(duration: 0.12), value: isHovering)
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction { action() }
     }
 }
 

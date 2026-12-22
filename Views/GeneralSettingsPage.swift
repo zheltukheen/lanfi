@@ -49,6 +49,9 @@ struct GeneralSettingsPage: View {
             launchAtLogin.refresh()
             settings = AppSettingsStore.shared.settings
         }
+        .onReceive(NotificationCenter.default.publisher(for: .lanFiSettingsDidChange)) { _ in
+            settings = AppSettingsStore.shared.settings
+        }
     }
 
     // MARK: - Cards
@@ -104,7 +107,7 @@ struct GeneralSettingsPage: View {
                 hotKeyCenter.set(hotKey)
                 hotKeyMessage = hotKeyCenter.lastError
             case .failure(let error):
-                hotKeyMessage = error.localizedDescription
+                hotKeyMessage = String(format: String(localized: "Failed: %@"), error.localizedDescription)
             }
             stopRecordingHotKey()
             return nil
@@ -202,11 +205,9 @@ struct GeneralSettingsPage: View {
             Toggle("Start scanning on launch", isOn: binding(\.scanOnLaunch))
             LabeledContent("Refresh interval") {
                 Picker("Refresh interval", selection: binding(\.refreshInterval)) {
-                    Text("1 s").tag(1.0)
-                    Text("2 s").tag(2.0)
-                    Text("3 s").tag(3.0)
-                    Text("5 s").tag(5.0)
-                    Text("10 s").tag(10.0)
+                    ForEach(ScanCadence.choices(including: settings.refreshInterval), id: \.self) { interval in
+                        Text(AppUIState.intervalLabel(interval)).tag(interval)
+                    }
                 }
                 .labelsHidden()
                 .frame(width: DesignToken.Layout.controlWidthMedium)
@@ -251,14 +252,14 @@ struct GeneralSettingsPage: View {
 
     private var menuBarCard: some View {
         SettingsCard(title: "Menu bar", icon: "menubar.rectangle") {
-            Picker("Label", selection: menuBarBinding(\.labelStyle)) {
+            Picker("Label", selection: binding(\.menuBar.labelStyle)) {
                 Text("Icon only").tag(AppSettings.MenuBarMeterSettings.LabelStyle.iconOnly)
                 Text("Icon + number").tag(AppSettings.MenuBarMeterSettings.LabelStyle.iconAndNumber)
                 Text("Icon + graph").tag(AppSettings.MenuBarMeterSettings.LabelStyle.iconAndGraph)
                 Text("Icon + graph + number").tag(
                     AppSettings.MenuBarMeterSettings.LabelStyle.iconGraphAndNumber)
             }
-            Picker("Metric", selection: menuBarBinding(\.metric)) {
+            Picker("Metric", selection: binding(\.menuBar.metric)) {
                 Text("Throughput").tag(AppSettings.MenuBarMeterSettings.Metric.throughput)
                 Text("Signal").tag(AppSettings.MenuBarMeterSettings.Metric.signal)
                 Text("Quality").tag(AppSettings.MenuBarMeterSettings.Metric.quality)
@@ -284,7 +285,7 @@ struct GeneralSettingsPage: View {
                 .font(.caption2)
                 .foregroundColor(AppPalette.warning)
             }
-            Picker("Throughput unit", selection: menuBarBinding(\.unit)) {
+            Picker("Throughput unit", selection: binding(\.menuBar.unit)) {
                 Text("bit/s").tag(AppSettings.MenuBarMeterSettings.Unit.bits)
                 Text("byte/s").tag(AppSettings.MenuBarMeterSettings.Unit.bytes)
             }
@@ -299,10 +300,10 @@ struct GeneralSettingsPage: View {
 
     private var connectivityCard: some View {
         SettingsCard(title: "Connectivity watchdog", icon: "network") {
-            Toggle("Watch connectivity", isOn: connectivityBinding(\.enabled))
+            Toggle("Watch connectivity", isOn: binding(\.connectivity.enabled))
                 .help("Checks the internet every few seconds and flips the menu-bar state when it drops.")
             LabeledContent("Check every") {
-                Picker("Check every", selection: connectivityBinding(\.intervalSeconds)) {
+                Picker("Check every", selection: binding(\.connectivity.intervalSeconds)) {
                     Text("15 s").tag(15.0)
                     Text("30 s").tag(30.0)
                     Text("1 min").tag(60.0)
@@ -313,18 +314,18 @@ struct GeneralSettingsPage: View {
                 .frame(width: DesignToken.Layout.controlWidthMedium)
             }
             LabeledContent("Primary probe") {
-                TextField("URL", text: connectivityBinding(\.primaryProbeURL))
+                TextField("URL", text: binding(\.connectivity.primaryProbeURL))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
             }
             LabeledContent("Fallback probe") {
-                TextField("URL", text: connectivityBinding(\.fallbackProbeURL))
+                TextField("URL", text: binding(\.connectivity.fallbackProbeURL))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
             }
-            Toggle("Notify when offline", isOn: connectivityBinding(\.notifyOffline))
-            Toggle("Notify on a captive portal", isOn: connectivityBinding(\.notifyCaptivePortal))
-            Toggle("Notify when the connection returns", isOn: connectivityBinding(\.notifyRestored))
+            Toggle("Notify when offline", isOn: binding(\.connectivity.notifyOffline))
+            Toggle("Notify on a captive portal", isOn: binding(\.connectivity.notifyCaptivePortal))
+            Toggle("Notify when the connection returns", isOn: binding(\.connectivity.notifyRestored))
             Text(
                 "A single failed probe never flips the state, and quiet hours come from the Wi-Fi Monitor alerts. Probes are plain HTTP GETs to the captive-portal endpoints; nothing is uploaded."
             )
@@ -457,8 +458,7 @@ struct GeneralSettingsPage: View {
         Binding(
             get: { settings[keyPath: keyPath] },
             set: { newValue in
-                settings[keyPath: keyPath] = newValue
-                AppSettingsStore.shared.save(settings)
+                AppSettingsStore.shared.set(keyPath, to: newValue)
             }
         )
     }
@@ -474,8 +474,7 @@ struct GeneralSettingsPage: View {
             get: { settings.automation.linkAutomation },
             set: { newValue in
                 let wasOn = settings.automation.linkAutomation
-                settings.automation.linkAutomation = newValue
-                AppSettingsStore.shared.save(settings)
+                binding(\.automation.linkAutomation).wrappedValue = newValue
                 guard newValue, !wasOn else { return }
                 Task { @MainActor in
                     let granted = await MonitorNotifier.shared.requestAuthorization()
@@ -495,34 +494,6 @@ struct GeneralSettingsPage: View {
                 AccessibilityPalette.setEnabled(enabled)
                 colorBlindSafe = enabled
             })
-    }
-
-    private func menuBarBinding<T>(
-        _ keyPath: WritableKeyPath<AppSettings.MenuBarMeterSettings, T>
-    ) -> Binding<T> {
-        Binding(
-            get: { settings.menuBar[keyPath: keyPath] },
-            set: { newValue in
-                var updated = settings
-                updated.menuBar[keyPath: keyPath] = newValue
-                settings = updated
-                AppSettingsStore.shared.save(updated)
-            }
-        )
-    }
-
-    private func connectivityBinding<T>(
-        _ keyPath: WritableKeyPath<AppSettings.ConnectivitySettings, T>
-    ) -> Binding<T> {
-        Binding(
-            get: { settings.connectivity[keyPath: keyPath] },
-            set: { newValue in
-                var updated = settings
-                updated.connectivity[keyPath: keyPath] = newValue
-                settings = updated
-                AppSettingsStore.shared.save(updated)
-            }
-        )
     }
 
     private func exportSettings() {

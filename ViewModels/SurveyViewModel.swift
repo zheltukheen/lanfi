@@ -17,6 +17,8 @@ final class SurveyViewModel: ObservableObject {
     private let store = SurveyStore()
     private let snapshotStore = SurveySnapshotStore()
     private var pendingSave: DispatchWorkItem?
+    private var saveFailed = false
+    private var imageChanged = false
 
     init() {
         if let latest = store.latestProject() {
@@ -55,7 +57,7 @@ final class SurveyViewModel: ObservableObject {
 
     func restore(_ snapshot: SurveySnapshot) {
         project = snapshot.applying(to: project)
-        save()
+        guard save() else { return }
         statusMessage = String(
             format: String(localized: "Restored snapshot: %@"), snapshot.name)
     }
@@ -100,7 +102,8 @@ final class SurveyViewModel: ObservableObject {
         project.imageFileName = name
         project.updatedAt = Date()
         floorPlanData = data
-        store.save(project, imageData: data)
+        imageChanged = true
+        guard save() else { return }
         statusMessage = String(localized: "Floor plan loaded. Click on the plan to record signal.")
     }
 
@@ -172,7 +175,7 @@ final class SurveyViewModel: ObservableObject {
                 project.samples[index].lossPercent = ping?.packetLossPercent
                 project.samples[index].measuredAt = report.testedAt
                 project.updatedAt = Date()
-                save()
+                guard save() else { return }
                 statusMessage = String(
                     format: String(localized: "Point measured · %@ · %@"),
                     report.downloadMbps.map { String(format: "%.0f Mbps", $0) }
@@ -218,7 +221,7 @@ final class SurveyViewModel: ObservableObject {
         guard !trimmed.isEmpty else { return }
         project.name = trimmed
         project.updatedAt = Date()
-        save()
+        guard save() else { return }
         statusMessage = String(format: String(localized: "Renamed to %@."), trimmed)
     }
 
@@ -294,7 +297,7 @@ final class SurveyViewModel: ObservableObject {
         guard !project.cutouts.isEmpty else { return }
         project.cutouts.removeAll()
         project.updatedAt = Date()
-        save()
+        guard save() else { return }
         statusMessage = String(localized: "No-coverage areas cleared.")
     }
 
@@ -322,7 +325,7 @@ final class SurveyViewModel: ObservableObject {
             project.accessPoints[index].headingDegrees = headingDegrees
         }
         project.updatedAt = Date()
-        save()
+        guard save() else { return }
         statusMessage = String(
             format: String(localized: "Antenna applied to %lld APs."),
             project.accessPoints.count)
@@ -343,7 +346,7 @@ final class SurveyViewModel: ObservableObject {
     func applyPlacedAccessPoints(_ accessPoints: [SurveyAccessPoint]) {
         project.accessPoints = accessPoints
         project.updatedAt = Date()
-        save()
+        guard save() else { return }
         statusMessage = String(
             format: String(localized: "Planned %lld access points."), project.accessPoints.count)
     }
@@ -352,7 +355,7 @@ final class SurveyViewModel: ObservableObject {
     func setGPSTrack(_ points: [GeoPoint]) {
         project.gpsTrack = points.isEmpty ? nil : points
         project.updatedAt = Date()
-        save()
+        guard save() else { return }
         statusMessage = String(
             format: String(localized: "GPS track · %lld points · %.0f m."), points.count,
             GeoMath.spanMeters(points))
@@ -378,14 +381,14 @@ final class SurveyViewModel: ObservableObject {
     func clearAccessPoints() {
         project.accessPoints.removeAll()
         project.updatedAt = Date()
-        store.save(project, imageData: nil)
+        guard save() else { return }
         statusMessage = String(localized: "Predictive APs cleared.")
     }
 
     func clearObstacles() {
         project.obstacles.removeAll()
         project.updatedAt = Date()
-        store.save(project, imageData: nil)
+        guard save() else { return }
         statusMessage = String(localized: "Rooms cleared.")
     }
 
@@ -393,7 +396,7 @@ final class SurveyViewModel: ObservableObject {
         guard realMeters > 0, normalizedDistance > 0 else { return }
         project.planWidthMeters = realMeters / normalizedDistance
         project.updatedAt = Date()
-        save()
+        guard save() else { return }
         statusMessage = String(
             format: String(localized: "Calibrated: plan width %.1f m."), project.planWidthMeters ?? 0)
     }
@@ -411,28 +414,26 @@ final class SurveyViewModel: ObservableObject {
     /// Per-floor slab loss for the multi-floor predictor. Nil clears the
     /// override so the view's own default applies again.
     func setSlabAttenuation(_ value: Double?, for projectID: UUID) {
-        guard var target = store.projects().first(where: { $0.id == projectID }) else { return }
+        guard flushPendingSave(), var target = projects.first(where: { $0.id == projectID }) else { return }
         guard target.slabAttenuationDb != value else { return }
         target.slabAttenuationDb = value
         // A hand-typed number is not a preset, so the name goes away with it.
         target.slabMaterial = SurveySlabMaterial.matching(value)
         target.updatedAt = Date()
-        store.save(target, imageData: store.imageData(for: target))
-        projects = store.projects()
+        guard persist(target) else { return }
         if project.id == projectID { project = target }
     }
 
     /// Picks a named material and stores both the name and its loss, so the
     /// predictor and the label can never disagree.
     func setSlabMaterial(_ material: SurveySlabMaterial?, for projectID: UUID) {
-        guard var target = store.projects().first(where: { $0.id == projectID }) else { return }
+        guard flushPendingSave(), var target = projects.first(where: { $0.id == projectID }) else { return }
         let value = material?.attenuationDb
         guard target.slabMaterial != material || target.slabAttenuationDb != value else { return }
         target.slabMaterial = material
         target.slabAttenuationDb = value
         target.updatedAt = Date()
-        store.save(target, imageData: store.imageData(for: target))
-        projects = store.projects()
+        guard persist(target) else { return }
         if project.id == projectID { project = target }
     }
 
@@ -449,32 +450,42 @@ final class SurveyViewModel: ObservableObject {
         store.imageData(for: project).flatMap(NSImage.init(data:))
     }
 
+    private func writeExport(_ data: Data, to url: URL, success: String) {
+        do {
+            try data.write(to: url, options: .atomic)
+            statusMessage = String(format: success, url.lastPathComponent)
+        } catch {
+            statusMessage = String(format: String(localized: "Export failed: %@"), error.localizedDescription)
+        }
+    }
+
     func exportAllFloorsPDF(networkName: String) {
         let panel = NSSavePanel()
         panel.title = String(localized: "Export all floors")
         panel.nameFieldStringValue = "LanFi-Survey-All-Floors.pdf"
         panel.allowedContentTypes = [.pdf]
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard flushPendingSave() else { return }
         let all = projects.isEmpty ? [project] : projects
         let images = Dictionary(
             uniqueKeysWithValues: all.map { ($0.id, store.imageData(for: $0).flatMap(NSImage.init(data:))) })
         let data = SurveyReportExporter.makePortfolioPDF(
             projects: all, images: images, networkName: networkName
         )
-        try? data.write(to: url, options: .atomic)
+        writeExport(data, to: url, success: String(localized: "Saved report: %@"))
     }
 
     func clearWalls() {
         project.walls.removeAll()
         project.updatedAt = Date()
-        store.save(project, imageData: nil)
+        guard save() else { return }
         statusMessage = String(localized: "Walls cleared.")
     }
 
     func selectProject(id: UUID) {
         guard id != project.id else { return }
         // Preserve the current floor before switching away from it.
-        save()
+        guard save() else { return }
         guard let selected = projects.first(where: { $0.id == id }) else { return }
         project = selected
         floorPlanData = store.imageData(for: selected)
@@ -492,8 +503,7 @@ final class SurveyViewModel: ObservableObject {
         project.imageFileName = nil
         project.updatedAt = Date()
         floorPlanData = nil
-        save()
-        projects = store.projects()
+        guard save() else { return }
         statusMessage = String(
             format: String(localized: "Blank plan created · %.0f × %.0f m. Draw walls and click to sample."),
             project.planWidthMeters ?? 0, project.planHeightMeters ?? 0)
@@ -513,8 +523,7 @@ final class SurveyViewModel: ObservableObject {
         var newProject = SurveyProject.new(
             name: name.isEmpty ? String(localized: "New floor") : name)
         newProject.floorLevel = (projects.map(\.floorLevel).max() ?? -1) + 1
-        store.save(newProject, imageData: nil)
-        projects = store.projects()
+        guard flushPendingSave(), persist(newProject) else { return }
         project = newProject
         floorPlanData = nil
         statusMessage = String(
@@ -538,7 +547,7 @@ final class SurveyViewModel: ObservableObject {
             radiusMeters: radiusMeters, selectedAccessPointID: selectedAccessPointID,
             scaleOverride: scaleOverride
         )
-        try? data.write(to: url, options: .atomic)
+        writeExport(data, to: url, success: String(localized: "Saved report: %@"))
     }
 
     /// The plan plus the AP-by-AP appendix: one row per placed radio.
@@ -550,7 +559,7 @@ final class SurveyViewModel: ObservableObject {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let data = SurveyReportExporter.makeAPReportPDF(
             project: project, image: floorPlanImage, networkName: networkName)
-        try? data.write(to: url, options: .atomic)
+        writeExport(data, to: url, success: String(localized: "Saved report: %@"))
     }
 
     /// The plan plus the per-channel appendix: one row per channel the walk
@@ -563,7 +572,7 @@ final class SurveyViewModel: ObservableObject {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let data = SurveyReportExporter.makeChannelReportPDF(
             project: project, image: floorPlanImage, networkName: networkName)
-        try? data.write(to: url, options: .atomic)
+        writeExport(data, to: url, success: String(localized: "Saved report: %@"))
     }
 
     /// Exports the heatmap layer that is on screen as a PNG, through the same
@@ -608,13 +617,7 @@ final class SurveyViewModel: ObservableObject {
             statusMessage = String(localized: "Could not render the heatmap.")
             return
         }
-        do {
-            try png.write(to: url, options: .atomic)
-            statusMessage = String(
-                format: String(localized: "Saved heatmap: %@"), url.lastPathComponent)
-        } catch {
-            statusMessage = error.localizedDescription
-        }
+        writeExport(png, to: url, success: String(localized: "Saved heatmap: %@"))
     }
 
     /// Three-page PDF, one page per band, from the same exporter as the floor
@@ -634,13 +637,7 @@ final class SurveyViewModel: ObservableObject {
             project: project, image: floorPlanImage, networkName: networkName,
             layer: layer, predictive: predictive, radiusMeters: radiusMeters,
             scaleOverride: scaleOverride)
-        do {
-            try data.write(to: url, options: .atomic)
-            statusMessage = String(
-                format: String(localized: "Saved report: %@"), url.lastPathComponent)
-        } catch {
-            statusMessage = error.localizedDescription
-        }
+        writeExport(data, to: url, success: String(localized: "Saved report: %@"))
     }
 
     /// Every measured point as CSV, for a spreadsheet or an outside tool.
@@ -652,13 +649,7 @@ final class SurveyViewModel: ObservableObject {
         panel.allowedContentTypes = [.commaSeparatedText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let csv = SurveyCSVExport.csv(samples: samples, requirement: project.requirement)
-        do {
-            try Data(csv.utf8).write(to: url, options: .atomic)
-            statusMessage = String(
-                format: String(localized: "Saved points: %@"), url.lastPathComponent)
-        } catch {
-            statusMessage = error.localizedDescription
-        }
+        writeExport(Data(csv.utf8), to: url, success: String(localized: "Saved points: %@"))
     }
 
     /// Merges points from a CSV (ours, or a hand-edited one) into this floor.
@@ -668,10 +659,9 @@ final class SurveyViewModel: ObservableObject {
         panel.title = String(localized: "Import points CSV")
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url,
-            let text = try? String(contentsOf: url, encoding: .utf8)
-        else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
+            let text = try String(contentsOf: url, encoding: .utf8)
             let imported = try SurveyCSVImport.parse(text)
             guard !imported.isEmpty else {
                 statusMessage = String(localized: "No points found in the CSV")
@@ -679,11 +669,11 @@ final class SurveyViewModel: ObservableObject {
             }
             project.samples.append(contentsOf: imported)
             project.updatedAt = Date()
-            save()
+            guard save() else { return }
             statusMessage = String(
                 format: String(localized: "Imported %lld points"), imported.count)
         } catch {
-            statusMessage = error.localizedDescription
+            statusMessage = String(format: String(localized: "Import failed: %@"), error.localizedDescription)
         }
     }
 
@@ -719,13 +709,7 @@ final class SurveyViewModel: ObservableObject {
                 imageAspectRatio: floorPlanImage.flatMap {
                     $0.size.width > 0 ? Double($0.size.height / $0.size.width) : nil
                 }))
-        do {
-            try Data(svg.utf8).write(to: url, options: .atomic)
-            statusMessage = String(
-                format: String(localized: "Saved plan: %@"), url.lastPathComponent)
-        } catch {
-            statusMessage = error.localizedDescription
-        }
+        writeExport(Data(svg.utf8), to: url, success: String(localized: "Saved plan: %@"))
     }
 
     /// The export canvas keeps the floor plan's aspect ratio, or the plan's
@@ -738,10 +722,11 @@ final class SurveyViewModel: ObservableObject {
     }
 
     private func exportSize() -> CGSize {
-        let width = 1_600.0
+        if let size = floorPlanImage?.size, size.width > 0, size.height > 0 {
+            return SurveyHeatGeometry.exportSize(aspect: size.height / size.width)
+        }
         let meters = exportPlanMeters
-        let aspect = meters.height / max(meters.width, 1)
-        return CGSize(width: width, height: max(200, width * aspect))
+        return SurveyHeatGeometry.exportSize(aspect: meters.height / meters.width)
     }
 
     /// One request for both exports, so PNG and SVG cannot disagree about the
@@ -799,6 +784,9 @@ final class SurveyViewModel: ObservableObject {
         /// predicted APs. Never saved, so the reviewer's survey files stay put.
         func loadDemoProject() {
             pendingSave?.cancel()
+            pendingSave = nil
+            saveFailed = false
+            imageChanged = false
             let demo = DemoData.surveyProject()
             project = demo
             projects = [demo]
@@ -813,21 +801,44 @@ final class SurveyViewModel: ObservableObject {
     func clearSamples() {
         project.samples.removeAll()
         project.updatedAt = Date()
-        store.save(project, imageData: nil)
+        guard save() else { return }
         statusMessage = String(localized: "Survey points cleared.")
     }
 
-    func save() {
-        store.save(project, imageData: floorPlanData)
-        projects = store.projects()
-        if !projects.contains(where: { $0.id == project.id }) {
-            projects.insert(project, at: 0)
+    private func persist(_ floor: SurveyProject, imageData: Data? = nil) -> Bool {
+        do {
+            try store.save(floor, imageData: imageData)
+            projects = store.projects()
+            return true
+        } catch {
+            statusMessage = String(
+                format: String(localized: "Could not save the survey: %@"), error.localizedDescription)
+            return false
         }
+    }
+
+    @discardableResult
+    func save() -> Bool {
+        guard persist(project, imageData: imageChanged ? floorPlanData : nil) else {
+            saveFailed = true
+            return false
+        }
+        imageChanged = false
+        saveFailed = false
+        pendingSave?.cancel()
+        pendingSave = nil
         statusMessage = String(localized: "Survey saved locally.")
+        return true
+    }
+
+    /// A delayed save reads the active floor. Finish it before replacing that floor.
+    @discardableResult
+    func flushPendingSave() -> Bool {
+        (pendingSave == nil && !saveFailed) || save()
     }
 
     func selectLatest() {
-        guard let latest = store.latestProject() else { return }
+        guard flushPendingSave(), let latest = store.latestProject() else { return }
         project = latest
         floorPlanData = store.imageData(for: latest)
         statusMessage = String(format: String(localized: "Loaded %@."), latest.name)
@@ -835,7 +846,7 @@ final class SurveyViewModel: ObservableObject {
 
     private func scheduleSave() {
         pendingSave?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.save() }
+        let work = DispatchWorkItem { [weak self] in _ = self?.save() }
         pendingSave = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
     }

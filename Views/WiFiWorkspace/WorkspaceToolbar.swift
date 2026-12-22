@@ -12,7 +12,7 @@ struct BandFilterChip: View {
         AppChip(title: title, tint: color, isOn: isOn) {
             isOn.toggle()
         }
-        .accessibilityLabel("Filter \(title)")
+        .accessibilityLabel(Text(title))
     }
 }
 
@@ -39,16 +39,12 @@ struct ToolbarView: View {
     @ObservedObject var passiveScan: PassiveScanViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var showInspector: Bool
-    @Binding var customIntervalText: String
-    @Binding var showingCustomIntervalAlert: Bool
-    @Binding var selectedBottomTab: Int
+    @EnvironmentObject private var uiState: AppUIState
     @Binding var showingScanModes: Bool
     @FocusState private var isSearchFocused: Bool
     @AppStorage(AppSettingsKey.toolbarSearch.rawValue) private var showSearch = true
     @AppStorage(AppSettingsKey.toolbarExport.rawValue) private var showExport = true
-    /// True while the interval popover is on screen. The countdown checks it and
-    /// swaps the 0.5 s `TimelineView` for a frozen label, so the open list is not
-    /// relaid out twice a second underneath the pointer.
+    /// Freeze the countdown while the interval popover is open.
     @State private var isRefreshMenuOpen = false
     @State private var menuOpenedAt = Date()
     @State private var isRefreshHovering = false
@@ -58,6 +54,12 @@ struct ToolbarView: View {
     @State private var countdownTick = Date()
     private let countdown = Timer.publish(every: 0.5, on: .main, in: .common)
         .autoconnect()
+
+    private func focusSearchIfRequested() {
+        guard uiState.focusNetworkSearch else { return }
+        isSearchFocused = true
+        uiState.focusNetworkSearch = false
+    }
 
     private var diagnosticsButton: some View {
         ToolbarIconButton(
@@ -84,14 +86,14 @@ struct ToolbarView: View {
                 }
             }
         } label: {
-            AppMenuLabel(
-                title: preferredInterface.map { String(localized: "Scanning with \($0)") }
-                    ?? String(localized: "System default interface"),
-                systemImage: "antenna.radiowaves.left.and.right",
-                isActive: preferredInterface != nil)
+            AppIconMenuLabel(systemImage: "antenna.radiowaves.left.and.right", isActive: preferredInterface != nil)
         }
         .appMenuStyle()
-        .help("Scan interface. Pick any Wi-Fi adapter macOS exposes.")
+        .appToolbarChrome(isActive: preferredInterface != nil)
+        .help(
+            preferredInterface.map { String(localized: "Scanning with \($0)") }
+                ?? String(localized: "System default interface")
+        )
         .accessibilityLabel("Scan interface")
         .accessibilityValue(preferredInterface ?? String(localized: "System default"))
     }
@@ -107,9 +109,7 @@ struct ToolbarView: View {
             set: { viewModel.selectScanInterface($0.isEmpty ? nil : $0) })
     }
 
-    /// Preset cadences offered by the countdown menu; the current value is
-    /// checked, and anything else is shown as "Custom".
-    private static let presetIntervals: [Double] = [1, 3, 5, 10, 30, 60]
+    private var intervals: [Double] { ScanCadence.choices(including: viewModel.refreshInterval) }
 
     /// The countdown pill is the interval menu: clicking it sets the scan
     /// cadence, opens the custom-interval sheet, or pauses auto-scan.
@@ -131,11 +131,12 @@ struct ToolbarView: View {
         .help(
             viewModel.isAutoScanPaused
                 ? "Auto-scan is paused. Click to choose the refresh interval."
-                : "Refresh every \(Int(viewModel.refreshInterval)) s. Click to change the frequency."
+                : "Refresh interval"
         )
         .accessibilityLabel("Refresh interval")
         .accessibilityValue(
-            viewModel.isAutoScanPaused ? "Paused" : "\(Int(viewModel.refreshInterval)) seconds")
+            viewModel.isAutoScanPaused
+                ? String(localized: "Paused") : AppUIState.intervalLabel(viewModel.refreshInterval))
     }
 
     /// Contents of the interval popover. Every row closes the popover, so a
@@ -146,10 +147,10 @@ struct ToolbarView: View {
                 .appSectionLabel()
                 .padding(.horizontal, DesignToken.Spacing.compact)
                 .padding(.bottom, DesignToken.Spacing.hairline)
-            ForEach(Self.presetIntervals, id: \.self) { value in
+            ForEach(intervals, id: \.self) { value in
                 AppListRow(
-                    title: intervalLabel(value),
-                    isSelected: abs(viewModel.refreshInterval - value) < 0.01
+                    title: AppUIState.intervalLabel(value),
+                    isSelected: viewModel.refreshInterval == value
                 ) {
                     viewModel.updateRefreshInterval(to: value)
                     isRefreshMenuOpen = false
@@ -158,8 +159,7 @@ struct ToolbarView: View {
             Divider().padding(.vertical, DesignToken.Spacing.tight)
             AppListRow(icon: "slider.horizontal.3", title: String(localized: "Custom Interval...")) {
                 isRefreshMenuOpen = false
-                customIntervalText = String(Int(viewModel.refreshInterval))
-                showingCustomIntervalAlert = true
+                uiState.editInterval(viewModel.refreshInterval)
             }
             AppListRow(
                 icon: viewModel.isAutoScanPaused ? "play.fill" : "pause.fill",
@@ -174,21 +174,6 @@ struct ToolbarView: View {
         .frame(width: 220)
     }
 
-    private func intervalLabel(_ value: Double) -> String {
-        let seconds = Int(value)
-        if abs(viewModel.refreshInterval - value) < 0.01 {
-            return "\(seconds) s (current)"
-        }
-        return "\(seconds) s"
-    }
-
-    /// Time until the next automatic scan, right next to Refresh/Pause so the
-    /// analyzer shows how long the current list is good for.
-    ///
-    /// The timeline only runs while the popover is closed. The figure is whole
-    /// seconds in a fixed-width, monospaced slot and is followed by a chevron,
-    /// so the control keeps one size on every tick and reads as clickable even
-    /// though the native menu indicator is gone.
     private var refreshCountdown: some View {
         countdownLabel(at: isRefreshMenuOpen ? menuOpenedAt : countdownTick)
     }
@@ -199,9 +184,10 @@ struct ToolbarView: View {
         return HStack(spacing: DesignToken.Spacing.tight) {
             Image(systemName: paused ? "pause.fill" : "clock")
                 .font(DesignToken.Typography.sectionLabel)
-            Text(paused ? String(localized: "Paused") : String(format: "%.0f s", remaining))
+            Text(paused ? String(localized: "Paused") : AppUIState.intervalLabel(remaining.rounded(.up)))
                 .font(.caption2.monospacedDigit())
-                .frame(width: 34, alignment: .trailing)
+                .lineLimit(1)
+                .fixedSize()
             Image(systemName: "chevron.down")
                 .font(DesignToken.Typography.badge)
                 .foregroundColor(.secondary)
@@ -213,7 +199,7 @@ struct ToolbarView: View {
         .frame(height: DesignToken.Toolbar.height)
         .background(
             isRefreshHovering
-                ? DesignToken.Surface.accentFill : Color(nsColor: .controlBackgroundColor)
+                ? DesignToken.Surface.accentFill : Theme.Surface.panel
         )
         .cornerRadius(DesignToken.Radius.control)
         .overlay(
@@ -229,16 +215,16 @@ struct ToolbarView: View {
         .accessibilityHidden(true)
     }
 
-    /// P0.2 mode picker. Passive and directed open the plan sheet because they
-    /// are on-demand runs rather than the background scan.
-    /// Modal picker replaced by a menu so it matches every other dropdown; the
-    /// current mode is the label and a checkmark marks it in the list.
+    private func chooseMode(_ mode: ScanMode) {
+        viewModel.selectScanMode(mode)
+        if mode != .active { showingScanModes = true }
+    }
+
     private var scanModePicker: some View {
         HStack(spacing: DesignToken.Spacing.tight) {
             ForEach(ScanMode.allCases) { mode in
                 ScanModeChip(mode: mode, isOn: passiveScan.mode == mode) {
-                    viewModel.selectScanMode(mode)
-                    if mode != .active { showingScanModes = true }
+                    chooseMode(mode)
                 }
             }
         }
@@ -248,9 +234,8 @@ struct ToolbarView: View {
     }
 
     private func remainingUntilRefresh(at date: Date) -> Double {
-        let interval = max(0.5, viewModel.refreshInterval)
-        guard let last = viewModel.lastScanDate else { return interval }
-        return max(0, last.addingTimeInterval(interval).timeIntervalSince(date))
+        guard let timer = viewModel.timer, timer.isValid else { return viewModel.currentScanInterval }
+        return max(0, timer.fireDate.timeIntervalSince(date))
     }
 
     /// Hardware-only screens that need analyzer context or a full-size window:
@@ -263,9 +248,11 @@ struct ToolbarView: View {
             Button("Analyze Capture…") { postWiFiTool("analyze") }
             Button("Remote Sensors…") { postWiFiTool("sensors") }
         } label: {
-            AppMenuLabel(title: "Wi-Fi Tools", systemImage: "wrench.and.screwdriver")
+            AppIconMenuLabel(systemImage: "wrench.and.screwdriver")
         }
         .appMenuStyle()
+        .appToolbarChrome()
+        .accessibilityLabel("Wi-Fi Tools")
         .help("Spectrum, capture analysis and remote sensors")
     }
 
@@ -286,6 +273,7 @@ struct ToolbarView: View {
                 ) {
                     viewModel.refresh()
                 }
+                .disabled(viewModel.loadedSession != nil || viewModel.isScanning)
 
                 ToolbarIconButton(
                     systemImage: viewModel.isAutoScanPaused ? "play.fill" : "pause.fill",
@@ -295,13 +283,30 @@ struct ToolbarView: View {
                 ) {
                     viewModel.isAutoScanPaused.toggle()
                 }
+                .disabled(viewModel.loadedSession != nil || passiveScan.mode != .active)
 
-                // A3. Отсчёт до следующего автосканирования + меню частоты
                 refreshMenu
+                    .disabled(viewModel.loadedSession != nil || passiveScan.mode != .active)
 
                 scanInterfaceMenu
 
-                scanModePicker
+                ViewThatFits(in: .horizontal) {
+                    scanModePicker.fixedSize()
+                    Menu {
+                        ForEach(ScanMode.allCases) { mode in
+                            Button {
+                                chooseMode(mode)
+                            } label: {
+                                Label(mode.title, systemImage: mode.systemImage)
+                            }
+                        }
+                    } label: {
+                        AppMenuLabel(title: passiveScan.mode.title, systemImage: passiveScan.mode.systemImage)
+                    }
+                    .appMenuStyle()
+                    .accessibilityLabel("Scan mode")
+                }
+                .disabled(viewModel.loadedSession != nil)
 
                 // B. Меню Настроек (Шестеренка) - унифицированный стиль
                 Menu {
@@ -314,15 +319,12 @@ struct ToolbarView: View {
                                 set: { viewModel.updateRefreshInterval(to: $0) }
                             )
                         ) {
-                            Text("1s").tag(1.0)
-                            Text("3s").tag(3.0)
-                            Text("5s").tag(5.0)
-                            Text("10s").tag(10.0)
-                            Text("30s").tag(30.0)
+                            ForEach(intervals, id: \.self) { interval in
+                                Text(AppUIState.intervalLabel(interval)).tag(interval)
+                            }
                         }
                         Button("Custom Interval...") {
-                            customIntervalText = String(Int(viewModel.refreshInterval))
-                            showingCustomIntervalAlert = true
+                            uiState.editInterval(viewModel.refreshInterval)
                         }
                     } header: {
                         Text("Monitoring")
@@ -365,31 +367,37 @@ struct ToolbarView: View {
             }
 
             // 3. Search
-            if showSearch {
+            if showSearch || uiState.focusNetworkSearch || isSearchFocused || !viewModel.searchText.isEmpty {
                 AppSearchField(
                     placeholder: "Search...",
                     text: $viewModel.searchText,
                     focus: $isSearchFocused,
                     isCompact: true
                 )
-                .frame(minWidth: 80, maxWidth: 120)
+                .onAppear { focusSearchIfRequested() }
+                .onChange(of: uiState.focusNetworkSearch) { _ in focusSearchIfRequested() }
+                .frame(minWidth: 80, maxWidth: Theme.Layout.controlWidthWide)
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignToken.Radius.control).stroke(
                         Color.secondary.opacity(DesignToken.Toolbar.strokeOpacity),
                         lineWidth: DesignToken.Stroke.hairline))
             }
 
-            Spacer()
+            Spacer(minLength: 0)
             if let connected = viewModel.connectedNetwork {
-                HStack(spacing: DesignToken.Spacing.tight) {
-                    Image(systemName: "wifi").font(.caption2).foregroundColor(AppPalette.ok).accessibilityHidden(true)
-                    Text(connected.displayName).font(.caption2).lineLimit(1)
-                    Text("\(connected.signal) dBm").font(.caption2).foregroundColor(.secondary)
+                ViewThatFits(in: .horizontal) {
+                    Label("\(connected.displayName) · \(connected.signal) dBm", systemImage: "wifi")
+                        .fixedSize()
+                    Label("\(connected.signal) dBm", systemImage: "wifi").fixedSize()
+                    Image(systemName: "wifi")
                 }
-                .padding(.horizontal, DesignToken.Spacing.small)
-                .padding(.vertical, DesignToken.Spacing.tight)
-                .background(DesignToken.Surface.tintFill(AppPalette.ok))
-                .clipShape(Capsule())
+                .font(.caption.monospacedDigit())
+                .foregroundColor(AppPalette.ok)
+                .lineLimit(1)
+                .padding(.horizontal, Theme.Spacing.small)
+                .frame(height: Theme.Toolbar.height)
+                .background(Theme.Surface.tintFill(AppPalette.ok), in: Capsule())
+                .help("\(connected.displayName) · \(connected.signal) dBm")
             }
 
             // 4. Right Controls
@@ -456,9 +464,6 @@ struct ToolbarView: View {
             Rectangle().frame(height: Theme.Stroke.hairline).foregroundColor(Color(nsColor: .separatorColor)),
             alignment: .bottom
         )
-        .onReceive(NotificationCenter.default.publisher(for: .lanfiFocusSearch)) { _ in
-            isSearchFocused = true
-        }
         .onReceive(countdown) { date in
             if !isRefreshMenuOpen { countdownTick = date }
         }

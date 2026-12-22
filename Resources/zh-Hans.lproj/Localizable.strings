@@ -225,7 +225,7 @@
 "Wi-Fi 7" = "Wi-Fi 7";
 "6 GHz" = "6 GHz";
 "PMF" = "PMF";
-"Open" = "开放";
+"Open" = "打开";
 "WPS" = "WPS";
 "Channel quality" = "信道质量";
 "Best 5 GHz: channel" = "最佳 5 GHz：信道";
@@ -1199,7 +1199,7 @@
 "Loaded %@ · %lld points" = "已加载：%@ · %lld 个点";
 "Choose a floor plan" = "选择平面图";
 "Floor plan loaded. Click on the plan to record signal." = "平面图已加载。点击平面图以记录信号。";
-"Recorded %lld dBm for %@." = "已为 %@ 记录 %lld dBm。";
+"Recorded %lld dBm for %@." = "已为 %2$@ 记录 %1$lld dBm。";
 "Point removed · %lld left." = "点位已删除 · 剩余 %lld 个。";
 "Renamed to %@." = "已重命名为 %@。";
 "Wall added · %lld dB attenuation." = "已添加墙壁 · 衰减 %lld dB。";
@@ -2600,7 +2600,7 @@
 "Only a query with one connective can be saved as rows." = "只有使用一种连接词的查询才能保存为规则。";
 "Unknown filter field “%@” at character %ld" = "未知的筛选字段“%@”，第 %ld 个字符";
 "Missing value for “%@” at character %ld" = "“%@”缺少值，第 %ld 个字符";
-"Unexpected “%@” at character %ld" = "第 %ld 个字符处出现意外的“%@”";
+"Unexpected “%@” at character %ld" = "第 %2$ld 个字符处出现意外的“%1$@”";
 "Expected a condition at character %ld" = "第 %ld 个字符处应有条件";
 "Unbalanced parenthesis at character %ld" = "第 %ld 个字符处的括号未闭合";
 "Visible networks / networks in the scan" = "可见网络 / 扫描中的网络";
@@ -3190,7 +3190,7 @@
 "One name, two questions: what does it resolve to now, and does every resolver agree?" = "一个域名，两个问题：现在解析到什么，所有解析器是否一致？";
 "Open README" = "打开 README";
 "Open in table" = "在表格中打开";
-"Open network" = "打开网络";
+"Open network" = "开放";
 "Open packet capture" = "打开数据包捕获";
 "Open spectrum in a window" = "在窗口中打开频谱";
 "PASS · %@ (%lld points)" = "通过 · %@（%lld 个点）";
@@ -3861,7 +3861,7 @@
 "Restricted TWT %lld" = "受限 TWT %lld";
 
 "Unknown link" = "未知链路";
-"Link %lld of AP MLD %@ is advertised with two BSSIDs: %@. One beacon may be stale, or two access points share one AP MLD address." = "AP MLD %@ 的链路 %lld 公布为两个 BSSID：%@。一个信标可能已过期，或两个接入点共用同一个 AP MLD 地址。";
+"Link %lld of AP MLD %@ is advertised with two BSSIDs: %@. One beacon may be stale, or two access points share one AP MLD address." = "AP MLD %2$@ 的链路 %1$lld 公布为两个 BSSID：%3$@。一个信标可能已过期，或两个接入点共用同一个 AP MLD 地址。";
 "Multi-link APs" = "多链路 AP";
 "Read from the Multi-Link element. A scan sees beacons, not the link your Mac uses." = "来自多链路元素。扫描只能看到信标，看不到你的 Mac 正在使用的链路。";
 "AP MLD %@" = "AP MLD %@";
@@ -3869,7 +3869,7 @@
 "Not in this scan" = "本次扫描未看到";
 "6 GHz neighbours from RNR" = "来自 RNR 的 6 GHz 邻居";
 "Advertised by 2.4 and 5 GHz beacons. A neighbour report is not a coverage measurement, and a short SSID is a hash, not the SSID." = "由 2.4 和 5 GHz 信标公布。邻居报告不是覆盖测量，短 SSID 是哈希值，不是 SSID。";
-"%@ advertises %@ on channel %lld" = "%@ 在信道 %lld 上公布 %@";
+"%@ advertises %@ on channel %lld" = "%1$@ 在信道 %3$lld 上公布 %2$@";
 "Configuration drift" = "配置漂移";
 "Compared with a saved scan. Signal strength is not a configuration change." = "与已保存的扫描比较。信号强度不是配置更改。";
 "Baseline: %@ · %@" = "基准：%@ · %@";
@@ -3991,7 +3991,7 @@
 
 "Wi-Fi 7 readiness" = "Wi-Fi 7 就绪情况";
 
-"%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault." = "%@ 上有 %lld 个全局 IPv6 前缀，但只有一条默认路由。在多宿主网络中这可能存在歧义；这并不能证明存在故障。";
+"%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault." = "%2$@ 上有 %1$lld 个全局 IPv6 前缀，但只有一条默认路由。在多宿主网络中这可能存在歧义；这并不能证明存在故障。";
 
 "%lld seconds supplied" = "已提供 %lld 秒";
 
@@ -4603,3 +4603,39 @@
 "Network checks" = "网络检查";
 "System exposure" = "系统暴露";
 "Wi-Fi beacons" = "Wi-Fi 信标";
+"Throughput %@" = "吞吐量 %@";
+"Signal %@" = "信号 %@";
+"Quality %@" = "质量 %@";
+"Latency %@" = "延迟 %@";
+"Route latency %@" = "路由延迟 %@";
+"Sparkline shown" = "已显示迷你图";
+"Reset the traffic ledger?" = "重置流量记录？";
+"All traffic totals recorded on this Mac are cleared." = "将清除此 Mac 上记录的所有流量总计。";
+"Removed drawing elements cannot be restored." = "已移除的绘图元素无法恢复。";
+"Could not load routes: %@" = "无法加载路由：%@";
+"Failed: %@" = "失败：%@";
+"Could not refresh connections: %@" = "无法刷新连接：%@";
+"Could not refresh processes: %@" = "无法刷新进程：%@";
+"Clear speed-test history?" = "清除测速历史记录？";
+"Every saved speed test is deleted, including the per-network averages and deltas." = "所有已保存的测速都会删除，包括每个网络的平均值和差值。";
+"Clear iperf3 history?" = "清除 iperf3 历史记录？";
+"Every saved iperf3 run is deleted from this Mac." = "所有已保存的 iperf3 运行都会从此 Mac 中删除。";
+"Could not save the survey: %@" = "无法保存勘测：%@";
+"Tabs" = "标签页";
+"%@ s" = "%@ 秒";
+"Any signal" = "所有信号";
+"No grouping" = "不分组";
+"%lld networks" = "%lld 个网络";
+"%lld overlapping" = "%lld 个重叠";
+"%lld stream (capability)" = "最多 %lld 条流";
+"%lld streams (capability)" = "最多 %lld 条流";
+"%lld samples · %.0f–%.0f Mbps · average %.0f" = "%lld 个样本 · %.0f–%.0f Mbps · 平均 %.0f";
+"In range" = "在范围内";
+"No open connections" = "没有打开的连接";
+"No process traffic" = "暂无进程流量";
+"Enter a valid IPv4 CIDR or address + netmask, for example 192.168.1.10/24." = "请输入 IPv4 地址及前缀或子网掩码，例如 192.168.1.10/24。";
+"Could not determine this Mac's IPv4 network." = "无法确定这台 Mac 的 IPv4 网络。";
+"Enter a domain or IP address to check registration and location. Choose My IP to check your public address." = "输入域名或 IP 地址以查看注册信息和位置。选择“我的 IP”可查看公网地址。";
+"Back" = "后退";
+"Forward" = "前进";
+"Networks by channel" = "各信道的网络";

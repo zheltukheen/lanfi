@@ -122,7 +122,11 @@ struct ProcessTrafficToolView: View {
                         domainAttributionCard
                     }
                     domainHistoryCard
-                    table
+                    if !filtered.isEmpty {
+                        table
+                    } else if errorMessage == nil {
+                        ToolkitTableEmptyState(search: $search, isLoading: isLoading, title: "No process traffic")
+                    }
                 } else {
                     consentCard
                 }
@@ -707,7 +711,8 @@ struct ProcessTrafficToolView: View {
             rows = try await ProcessTrafficService.sample()
             lastSampleAt = Date()
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = String(
+                format: String(localized: "Could not refresh processes: %@"), error.localizedDescription)
         }
         isLoading = false
     }

@@ -23,7 +23,7 @@ struct DNSPropagationToolView: View {
             if !model.results.isEmpty {
                 summary
                 resultsTable
-            } else if !model.isRunning {
+            } else if !model.isRunning, model.errorMessage == nil {
                 ToolkitEmptyState(
                     icon: "globe",
                     title: "Check DNS propagation",
@@ -60,7 +60,7 @@ struct DNSPropagationToolView: View {
                     AppButton("Copy", tone: .secondary) { copy() }
                         .disabled(model.results.isEmpty)
                     AppButton("Clear", tone: .quiet) { model.clear() }
-                        .disabled(model.results.isEmpty)
+                        .disabled(model.results.isEmpty && model.errorMessage == nil)
                     StatusPill(text: statusText, tone: statusTone)
                 }
                 Text("Six public resolvers · each answer comes from the resolver's nearest location.")

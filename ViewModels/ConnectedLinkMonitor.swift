@@ -23,11 +23,11 @@ final class ConnectedLinkMonitor: ObservableObject {
         LinkTelemetrySummary.make(samples: rateHistory)
     }
 
-    func start() {
+    func start(bssid: String) {
         guard timer == nil else { return }
-        sample()
+        sample(bssid: bssid)
         let timer = Timer(timeInterval: Self.interval, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in self?.sample() }
+            Task { @MainActor [weak self] in self?.sample(bssid: bssid) }
         }
         timer.tolerance = 1
         RunLoop.main.add(timer, forMode: .common)
@@ -43,8 +43,18 @@ final class ConnectedLinkMonitor: ObservableObject {
         timer?.invalidate()
     }
 
-    private func sample() {
-        guard let interface = client.interface() else { return }
+    private func sample(bssid: String) {
+        guard let interface = client.interface(),
+            LinkTelemetryPresentation.matches(bssid, connectedTo: interface.bssid())
+        else {
+            rssi = nil
+            noise = nil
+            rateMbps = nil
+            channel = nil
+            widthMHz = nil
+            rateHistory.removeAll()
+            return
+        }
         rssi = Int(interface.rssiValue())
         let noiseValue = Int(interface.noiseMeasurement())
         noise = noiseValue == 0 ? nil : noiseValue
@@ -58,10 +68,9 @@ final class ConnectedLinkMonitor: ObservableObject {
             }
         }
 
-        if let wlanChannel = interface.wlanChannel() {
-            channel = wlanChannel.channelNumber
-            widthMHz = Self.widthMHz(for: wlanChannel.channelWidth)
-        }
+        let wlanChannel = interface.wlanChannel()
+        channel = wlanChannel?.channelNumber
+        widthMHz = wlanChannel.flatMap { Self.widthMHz(for: $0.channelWidth) }
     }
 
     static func widthMHz(for width: CWChannelWidth) -> Int? {

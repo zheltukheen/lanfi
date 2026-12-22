@@ -27,7 +27,7 @@ struct SubnetToolView: View {
             .appContentPadding()
         }
         .onAppear {
-            if model.result == nil { model.calculate() }
+            if model.result == nil && model.errorMessage == nil && !model.input.isEmpty { model.calculate() }
         }
     }
 
@@ -61,9 +61,15 @@ struct SubnetToolView: View {
                     Text(subnet.cidr)
                         .font(Theme.Typography.cidrValue)
                     Spacer()
-                    Text("/\(subnet.prefixLength)")
-                        .font(.caption.monospaced())
-                        .foregroundColor(.secondary)
+                    Text("Usable range").font(.caption).foregroundColor(.secondary)
+                    Text(
+                        subnet.firstUsable == subnet.lastUsable
+                            ? subnet.firstUsable?.description ?? "—"
+                            : "\(subnet.firstUsable?.description ?? "—") – \(subnet.lastUsable?.description ?? "—")"
+                    )
+                    .font(.body.monospacedDigit())
+                    .textSelection(.enabled)
+
                 }
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 130), spacing: DesignToken.Spacing.card)],
@@ -74,12 +80,6 @@ struct SubnetToolView: View {
                     ToolkitMetric(title: "Broadcast", value: subnet.broadcast.description)
                     ToolkitMetric(title: "Netmask", value: subnet.netmask.description)
                     ToolkitMetric(title: "Wildcard", value: subnet.wildcard.description)
-                    ToolkitMetric(
-                        title: "Usable range",
-                        value:
-                            "\(subnet.firstUsable?.description ?? "—") – \(subnet.lastUsable?.description ?? "—")"
-                    )
-                    ToolkitMetric(title: "Usable hosts", value: "\(subnet.usableHosts)")
                 }
             }
         }
@@ -90,7 +90,6 @@ struct SubnetToolView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Details")
                 InspectorRow("Total addresses", "\(subnet.totalAddresses)")
-                InspectorRow("Usable hosts", "\(subnet.usableHosts)")
                 InspectorRow("Prefix length", "/\(subnet.prefixLength)")
                 InspectorRow("Network class", classLabel(subnet))
                 Divider()

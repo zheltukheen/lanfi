@@ -134,6 +134,7 @@ targets:
     templates: [shared]
     sources:
       - Tests
+      - ViewModels/Toolkit/SubnetToolModel.swift
       - CLI
     dependencies:
       - package: LanFiCore

@@ -1201,7 +1201,7 @@
 "Loaded %@ · %lld points" = "%@ · %lld ポイントをロードしました";
 "Choose a floor plan" = "フロアプランを選択してください";
 "Floor plan loaded. Click on the plan to record signal." = "フロアプランが読み込まれました。信号を記録するプランをクリックします。";
-"Recorded %lld dBm for %@." = "%@ に対して %lld dBm を記録しました。";
+"Recorded %lld dBm for %@." = "%2$@ に対して %1$lld dBm を記録しました。";
 "Point removed · %lld left." = "ポイントが削除されました · %lld が残りました。";
 "Renamed to %@." = "%@ に名前が変更されました。";
 "Wall added · %lld dB attenuation." = "壁追加・%lld dB減衰。";
@@ -2013,10 +2013,10 @@
 "Poor" = "不良";
 "Not enough data" = "データが不十分です";
 "Not enough data yet" = "まだ十分なデータがありません";
-"A verdict needs at least %lld samples over %@; this window has %lld." = "判定には、%@ を超える少なくとも %lld サンプルが必要です。このウィンドウには %lld があります。";
+"A verdict needs at least %lld samples over %@; this window has %lld." = "判定には、%2$@ を超える少なくとも %1$lld サンプルが必要です。このウィンドウには %3$lld があります。";
 "Weak signal for %lld%% of samples" = "%lld%% サンプルの弱い信号";
 "No disconnects, failed roams or weak stretches in this window." = "このウィンドウでは、切断、ローミングの失敗、または弱いストレッチはありません。";
-"%lld samples over %@" = "%@ 上の %lld サンプル";
+"%lld samples over %@" = "%2$@ 上の %1$lld サンプル";
 "Disconnections" = "断線";
 "Roaming failures" = "ローミングの失敗";
 "Weak-signal transitions" = "弱い信号の遷移";
@@ -2027,8 +2027,8 @@
 "DNS mismatches" = "DNS の不一致";
 "VPN drops" = "VPN のドロップ";
 "Possible VPN leaks" = "VPN 漏洩の可能性";
-"%lld of 100 · %lld samples over %@ · average %lld dBm" = "100 件中 %lld · %@ にわたる %lld サンプル · 平均 %lld dBm";
-"Not enough data: %lld samples over %@." = "データが不十分です: %@ を超える %lld サンプル。";
+"%lld of 100 · %lld samples over %@ · average %lld dBm" = "100 件中 %1$lld · %3$@ にわたる %2$lld サンプル · 平均 %4$lld dBm";
+"Not enough data: %lld samples over %@." = "データが不十分です: %2$@ を超える %1$lld サンプル。";
 
 "Location access is off" = "位置情報へのアクセスがオフになっています";
 "macOS only reveals Wi-Fi network names (SSIDs) and access point identifiers (BSSIDs) to apps with Location Services. LanFi uses it for scanning and for GPS-tagged survey points, and nothing leaves this Mac." = "macOS は、位置情報サービスを使用するアプリに Wi-Fi ネットワーク名 (SSID) とアクセス ポイント識別子 (BSSID) のみを公開します。 LanFi はスキャンと GPS タグ付き調査ポイントに使用し、この Mac からは何も残りません。";
@@ -2600,9 +2600,9 @@
 "Type field:value conditions joined with AND/OR; parentheses group them. Example: band:5G AND rssi:>-60" = "型フィールド:AND/OR で結合された値の条件。括弧でグループ化します。例: バンド:5G および RSSI:>-60";
 "Save query as a filter" = "クエリをフィルターとして保存する";
 "Only a query with one connective can be saved as rows." = "行として保存できるのは、接続詞が 1 つあるクエリのみです。";
-"Unknown filter field “%@” at character %ld" = "文字 %ld の不明なフィルター フィールド「%@」";
-"Missing value for “%@” at character %ld" = "文字 %ld に「%@」の値がありません";
-"Unexpected “%@” at character %ld" = "文字 %ld で予期しない「%@」";
+"Unknown filter field “%@” at character %ld" = "文字 %2$ld の不明なフィルター フィールド「%1$@」";
+"Missing value for “%@” at character %ld" = "文字 %2$ld に「%1$@」の値がありません";
+"Unexpected “%@” at character %ld" = "文字 %2$ld で予期しない「%1$@」";
 "Expected a condition at character %ld" = "文字 %ld に条件が必要です";
 "Unbalanced parenthesis at character %ld" = "文字 %ld のアンバランスな括弧";
 "Visible networks / networks in the scan" = "可視ネットワーク / スキャン内のネットワーク";
@@ -2887,7 +2887,7 @@
 
 "Coverage is below 90%; add an AP or lower the target." = "カバレッジは 90% 未満です。 AP を追加するか、ターゲットを下げます。";
 
-"Free-space radius %.1f m at %d dBm target." = "%d dBm ターゲットの自由空間半径 %.1f m。";
+"Free-space radius %.1f m at %d dBm target." = "%2$d dBm ターゲットの自由空間半径 %1$.1f m。";
 
 "Walls, floors and furniture reduce coverage; add walls to refine." = "壁、床、家具によってカバー範囲が狭まります。壁を追加して洗練させます。";
 
@@ -3377,7 +3377,7 @@
 "No channel overlap" = "チャンネルオーバーラップなし";
 "No other AP in this scan overlaps the %lld MHz on channel %lld." = "このスキャン内の他の AP は、チャネル %lld 上の %lld MHz と重複しません。";
 "Channel overlap" = "チャネル重複";
-"%lld APs overlap channel %lld; %lld share the same primary channel. Strongest: %@ at %lld dBm." = "%lld AP はチャネル %lld と重複します。 %lld は同じプライマリ チャネルを共有します。最強: %lld dBm で %@。";
+"%lld APs overlap channel %lld; %lld share the same primary channel. Strongest: %@ at %lld dBm." = "%1$lld AP はチャネル %2$lld と重複します。 %3$lld は同じプライマリ チャネルを共有します。最強: %5$lld dBm で %4$@。";
 "an unnamed BSSID" = "名前のない BSSID";
 "Busy primary channel" = "ビジー状態のプライマリ チャネル";
 "This BSSID does not advertise channel utilization (BSS Load), so the primary channel's busy share cannot be judged." = "この BSSID はチャネル使用率 (BSS Load) をアドバタイズしないため、プライマリ チャネルのビジー シェアを判断できません。";
@@ -3863,7 +3863,7 @@
 "Restricted TWT %lld" = "制限付き TWT %lld";
 
 "Unknown link" = "不明なリンク";
-"Link %lld of AP MLD %@ is advertised with two BSSIDs: %@. One beacon may be stale, or two access points share one AP MLD address." = "AP MLD %@ のリンク %lld が 2 つの BSSID で告知されています：%@。ビーコンが古いか、2 台のアクセスポイントが同じ AP MLD アドレスを共有しています。";
+"Link %lld of AP MLD %@ is advertised with two BSSIDs: %@. One beacon may be stale, or two access points share one AP MLD address." = "AP MLD %2$@ のリンク %1$lld が 2 つの BSSID で告知されています：%3$@。ビーコンが古いか、2 台のアクセスポイントが同じ AP MLD アドレスを共有しています。";
 "Multi-link APs" = "マルチリンク AP";
 "Read from the Multi-Link element. A scan sees beacons, not the link your Mac uses." = "マルチリンク要素から読み取ります。スキャンで見えるのはビーコンであり、お使いの Mac が使うリンクではありません。";
 "AP MLD %@" = "AP MLD %@";
@@ -3871,7 +3871,7 @@
 "Not in this scan" = "このスキャンに無い";
 "6 GHz neighbours from RNR" = "RNR による 6 GHz の近隣";
 "Advertised by 2.4 and 5 GHz beacons. A neighbour report is not a coverage measurement, and a short SSID is a hash, not the SSID." = "2.4 GHz と 5 GHz のビーコンが告知しています。近隣報告はカバレッジ測定ではなく、ショート SSID はハッシュであり SSID ではありません。";
-"%@ advertises %@ on channel %lld" = "%@ がチャネル %lld で %@ を告知";
+"%@ advertises %@ on channel %lld" = "%1$@ がチャネル %3$lld で %2$@ を告知";
 "Configuration drift" = "設定のドリフト";
 "Compared with a saved scan. Signal strength is not a configuration change." = "保存済みスキャンとの比較です。電波強度は設定変更ではありません。";
 "Baseline: %@ · %@" = "基準：%@ · %@";
@@ -3993,7 +3993,7 @@
 
 "Wi-Fi 7 readiness" = "Wi-Fi 7 対応状況";
 
-"%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault." = "%@ にグローバル IPv6 プレフィックスが %lld 個あり、デフォルトルートは 1 本です。マルチホームネットワークでは曖昧になることがありますが、障害の証拠ではありません。";
+"%lld global IPv6 prefixes exist on %@ with one default route. On a multi-homed network this can be ambiguous; it is not proof of a fault." = "%2$@ にグローバル IPv6 プレフィックスが %1$lld 個あり、デフォルトルートは 1 本です。マルチホームネットワークでは曖昧になることがありますが、障害の証拠ではありません。";
 
 "%lld seconds supplied" = "%lld 秒が指定されています";
 
@@ -4344,7 +4344,7 @@
 "UDP in / out" = "UDP 受信 / 送信";
 "No stack sample has run yet. The sample takes 5 seconds and changes nothing on this Mac." = "スタックのサンプルはまだ実行されていません。所要時間は 5 秒で、この Mac の設定は変更しません。";
 "Findings describe one scan only and are not proof of an attacker. CoreWLAN gives no per-BSSID timestamp, so stale cache entries are possible; grouping uses the decoded SSID because raw SSID bytes are not kept." = "この検出結果は 1 回のスキャンのみを表し、攻撃者の存在を証明しません。CoreWLAN は BSSID ごとのタイムスタンプを返さないため、古いキャッシュ項目が含まれる可能性があります。生の SSID バイトは保持しないため、グループ化にはデコード済み SSID を使います。";
-"SSID %@ is advertised by %lld BSSIDs across %@. This is normal for multi-AP, multi-band and mesh networks." = "SSID %@ は %@ 上の %lld 個の BSSID から通知されています。マルチ AP、マルチバンド、メッシュネットワークでは正常です。";
+"SSID %@ is advertised by %lld BSSIDs across %@. This is normal for multi-AP, multi-band and mesh networks." = "SSID %1$@ は %3$@ 上の %2$lld 個の BSSID から通知されています。マルチ AP、マルチバンド、メッシュネットワークでは正常です。";
 "Security for SSID %@ differs across BSSIDs: %@. Mixed WPA2/WPA3 or OWE/Open can be legitimate; verify if unexpected." = "SSID %@ のセキュリティは BSSID ごとに異なります：%@。WPA2/WPA3 や OWE/Open の混在は正当な場合があります。想定外なら確認してください。";
 "BSSID %@ appears on channels %@ in this scan — inconsistency to verify. Some vendors reuse one virtual MAC on two radios, and the scan cache may be stale." = "BSSID %@ はこのスキャンでチャネル %@ に現れています — 確認すべき不整合です。2 つの無線で同じ仮想 MAC を再利用するベンダーもあり、スキャンキャッシュが古い可能性があります。";
 "BSSID %@ reports different security settings (%@) in this scan — inconsistency to verify." = "BSSID %@ はこのスキャンで異なるセキュリティ設定（%@）を報告しています — 確認すべき不整合です。";
@@ -4605,3 +4605,39 @@
 "Network checks" = "ネットワークチェック";
 "System exposure" = "システムの公開状況";
 "Wi-Fi beacons" = "Wi-Fi ビーコン";
+"Throughput %@" = "スループット %@";
+"Signal %@" = "信号 %@";
+"Quality %@" = "品質 %@";
+"Latency %@" = "レイテンシ %@";
+"Route latency %@" = "ルート遅延 %@";
+"Sparkline shown" = "スパークラインを表示中";
+"Reset the traffic ledger?" = "トラフィック記録をリセットしますか？";
+"All traffic totals recorded on this Mac are cleared." = "このMacに記録されたすべてのトラフィック合計が消去されます。";
+"Removed drawing elements cannot be restored." = "削除した描画要素は元に戻せません。";
+"Could not load routes: %@" = "ルートを読み込めませんでした：%@";
+"Failed: %@" = "失敗しました：%@";
+"Could not refresh connections: %@" = "接続を更新できませんでした：%@";
+"Could not refresh processes: %@" = "プロセスを更新できませんでした：%@";
+"Clear speed-test history?" = "速度テストの履歴を消去しますか？";
+"Every saved speed test is deleted, including the per-network averages and deltas." = "保存されたすべての速度テスト（ネットワークごとの平均と差分を含む）が削除されます。";
+"Clear iperf3 history?" = "iperf3 の履歴を消去しますか？";
+"Every saved iperf3 run is deleted from this Mac." = "保存されたすべての iperf3 実行がこの Mac から削除されます。";
+"Could not save the survey: %@" = "調査を保存できませんでした：%@";
+"Tabs" = "タブ";
+"%@ s" = "%@ 秒";
+"Any signal" = "すべての信号";
+"No grouping" = "グループなし";
+"%lld networks" = "%lld ネットワーク";
+"%lld overlapping" = "重複 %lld 件";
+"%lld stream (capability)" = "最大 %lld ストリーム";
+"%lld streams (capability)" = "最大 %lld ストリーム";
+"%lld samples · %.0f–%.0f Mbps · average %.0f" = "%lld 回の測定 · %.0f–%.0f Mbps · 平均 %.0f";
+"In range" = "圏内";
+"No open connections" = "開いている接続はありません";
+"No process traffic" = "プロセスの通信はありません";
+"Enter a valid IPv4 CIDR or address + netmask, for example 192.168.1.10/24." = "IPv4 アドレスとプレフィックスまたはネットマスクを入力してください（例 192.168.1.10/24）。";
+"Could not determine this Mac's IPv4 network." = "この Mac の IPv4 ネットワークを特定できませんでした。";
+"Enter a domain or IP address to check registration and location. Choose My IP to check your public address." = "ドメインまたは IP アドレスを入力して登録情報と位置を確認します。「自分の IP」で公開アドレスを確認できます。";
+"Back" = "戻る";
+"Forward" = "進む";
+"Networks by channel" = "チャンネル別のネットワーク";

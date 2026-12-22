@@ -98,6 +98,26 @@ final class AppSettingsMigrationTests: XCTestCase {
         XCTAssertEqual(settings.layout.toolkitSelection, "lanScanner")
     }
 
+    func testExplicitEditWinsOverItsMirrorAndKeepsOtherDirectWrites() {
+        let store = AppSettingsStore(defaults: defaults)
+        store.save(AppSettings())
+        defaults.set("en2", forKey: AppSettingsKey.wifiInterface.rawValue)
+        store.set(\.appearance, to: .dark)
+        store.set(\.menuBar.metric, to: .signal)
+        store.set(\.toolbarSearch, to: false)
+        store.set(\.rowDensity, to: 38)
+        store.set(\.refreshInterval, to: 2.5)
+
+        let reloaded = AppSettingsStore(defaults: defaults).settings
+        XCTAssertEqual(reloaded.appearance, .dark)
+        XCTAssertEqual(reloaded.menuBar.metric, .signal)
+        XCTAssertFalse(reloaded.toolbarSearch)
+        XCTAssertEqual(reloaded.rowDensity, 38)
+        XCTAssertEqual(reloaded.refreshInterval, 2.5)
+        XCTAssertEqual(reloaded.networkInterface.preferred, "en2")
+        XCTAssertEqual(defaults.double(forKey: AppSettingsKey.refreshInterval.rawValue), 2.5)
+    }
+
     func testSaveKeepsDirectlyWrittenLegacyValues() {
         let store = AppSettingsStore(defaults: defaults)
         // Another screen writes its key directly, then General Settings saves.

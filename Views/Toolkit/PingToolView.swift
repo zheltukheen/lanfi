@@ -20,7 +20,7 @@ struct PingToolView: View {
                         chart(stats)
                         samplesTable(stats)
                     }
-                } else if !model.isRunning {
+                } else if !model.isRunning, model.errorMessage == nil {
                     ToolkitEmptyState(
                         icon: "dot.radiowaves.left.and.right",
                         title: "Ping a host",
@@ -72,7 +72,7 @@ struct PingToolView: View {
                     AppButton("Copy", tone: .secondary) { copy() }
                         .disabled(model.statistics == nil)
                     AppButton("Clear", tone: .quiet) { model.clear() }
-                        .disabled(model.samples.isEmpty)
+                        .disabled(model.samples.isEmpty && model.errorMessage == nil)
                 }
                 HStack(spacing: DesignToken.Layout.contentPadding) {
                     Stepper(value: $model.count, in: 1...10_000) {
