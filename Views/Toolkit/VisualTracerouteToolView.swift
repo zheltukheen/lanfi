@@ -200,7 +200,7 @@ struct VisualTracerouteToolView: View {
                         .controlSize(.small)
                 }
                 Text(headline)
-                    .font(.caption.weight(.semibold))
+                    .font(Theme.Typography.captionEmphasis)
                     .lineLimit(1)
                 Spacer(minLength: 6)
                 Text(model.probe.rawValue.uppercased())

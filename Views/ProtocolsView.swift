@@ -22,7 +22,7 @@ struct ProtocolsView: View {
                 overviewContent
             }
         }
-        .background(Color(nsColor: .controlBackgroundColor))
+        .background(Theme.Surface.panel)
     }
 
     // MARK: - Selected network
@@ -177,7 +177,7 @@ struct ProtocolsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DesignToken.Spacing.small)
-        .background(Color(nsColor: .controlBackgroundColor))
+        .background(Theme.Surface.panel)
         .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
         .overlay(
             RoundedRectangle(cornerRadius: DesignToken.Radius.control).stroke(
@@ -209,7 +209,7 @@ struct ProtocolsView: View {
         }
         .padding(DesignToken.Spacing.compact)
         .frame(maxWidth: .infinity, minHeight: 318, maxHeight: 318, alignment: .topLeading)
-        .background(Color(nsColor: .controlBackgroundColor))
+        .background(Theme.Surface.panel)
         .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
         .overlay(
             RoundedRectangle(cornerRadius: DesignToken.Radius.control).stroke(

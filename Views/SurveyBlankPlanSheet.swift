@@ -39,7 +39,9 @@ struct BlankPlanSheet: View {
                     Text("Name").font(.caption).foregroundColor(.secondary)
                     TextField(survey.project.name, text: $name)
                         .textFieldStyle(.roundedBorder)
-                        .frame(width: 260)
+                        .frame(
+                            minWidth: DesignToken.Layout.controlWidth,
+                            maxWidth: DesignToken.Layout.controlWidthLarge)
                 }
                 GridRow {
                     Text("Width (m)").font(.caption).foregroundColor(.secondary)
@@ -60,18 +62,16 @@ struct BlankPlanSheet: View {
                 .foregroundColor(.secondary)
 
             HStack {
-                Button("Cancel") { dismiss() }
+                AppButton("Cancel", tone: .secondary) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Create Plan") {
+                AppButton("Create Plan", tone: .primary, isEnabled: isValid) {
                     guard let widthValue, let heightValue else { return }
                     survey.createBlankPlan(
                         name: name, widthMeters: widthValue, heightMeters: heightValue)
                     dismiss()
                 }
-                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
-                .disabled(!isValid)
             }
         }
         .appSheet(width: DesignToken.Layout.sheetWidthCompact)

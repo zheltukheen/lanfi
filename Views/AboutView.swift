@@ -60,7 +60,7 @@ struct AboutView: View {
         }
         .padding(DesignToken.Spacing.section)
         .frame(width: 430, height: 520)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
     }
 
     private func aboutRow(_ icon: String, _ text: String) -> some View {

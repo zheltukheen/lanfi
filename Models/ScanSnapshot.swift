@@ -73,8 +73,8 @@ enum ScanSnapshotActions {
         field.stringValue = defaultLabel()
         let alert = NSAlert()
         alert.messageText = String(localized: "Save scan snapshot")
-        alert.informativeText =
-            "Snapshots are local; compare two of them later to see what changed."
+        alert.informativeText = String(
+            localized: "Snapshots are local; compare two of them later to see what changed.")
         alert.accessoryView = field
         alert.addButton(withTitle: String(localized: "Save"))
         alert.addButton(withTitle: String(localized: "Cancel"))

@@ -112,7 +112,7 @@ struct GPSMapToolView: View {
             StatTile(
                 value: "\(recorder.displayedTrip?.pins.count ?? 0)", label: "Networks")
             StatTile(
-                value: "\(recorder.displayedTrip?.openCount ?? 0)", label: "Open")
+                value: "\(recorder.displayedTrip?.openCount ?? 0)", label: "Open network")
             StatTile(
                 value: "\(recorder.displayedTrip?.securedCount ?? 0)", label: "Secured")
             StatTile(
@@ -172,7 +172,7 @@ struct GPSMapToolView: View {
                 .text($0.isOpen ? "open" : "secured")
             } cell: {
                 StatusPill(
-                    text: $0.isOpen ? "Open" : "Secured",
+                    text: $0.isOpen ? "Open network" : "Secured",
                     tone: $0.isOpen ? .good : .bad)
             },
             AppTableColumn(id: "band", title: "Band", minWidth: 70) {
@@ -218,7 +218,7 @@ struct GPSMapToolView: View {
                             )
                             .foregroundColor(.accentColor)
                             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                                Text(trip.name).font(.callout)
+                                Text(trip.name).font(Theme.Typography.bodyText)
                                 Text(
                                     "\(trip.pins.count) networks · \(String(format: "%.0f m", GeoMath.spanMeters(trip.track))) · \(trip.startedAt.formatted(date: .abbreviated, time: .shortened))"
                                 )
@@ -263,7 +263,7 @@ struct GPSMapToolView: View {
             try text.write(to: url, atomically: true, encoding: .utf8)
             message = String(localized: "Exported \(trip.pins.count) networks.")
         } catch {
-            exportError = error.localizedDescription
+            exportError = String(format: String(localized: "Export failed: %@"), error.localizedDescription)
         }
     }
 }

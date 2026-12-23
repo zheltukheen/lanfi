@@ -37,15 +37,14 @@ struct RemoteCaptureSheet: View {
                 Label("Saved \(savedURL.lastPathComponent)", systemImage: "checkmark.circle.fill")
                     .font(.caption)
                     .foregroundColor(AppPalette.ok)
-                Button("Reveal") { NSWorkspace.shared.activateFileViewerSelecting([savedURL]) }
+                AppButton("Reveal", tone: .secondary) {
+                    NSWorkspace.shared.activateFileViewerSelecting([savedURL])
+                }
             }
             HStack {
-                if isCapturing { ProgressView().controlSize(.small) }
                 Spacer()
-                Button("Cancel") { dismiss() }
-                Button("Start Capture") { start() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(isCapturing)
+                AppButton("Cancel", tone: .secondary) { dismiss() }
+                AppButton("Start Capture", tone: .primary, isBusy: isCapturing) { start() }
             }
         }
         .appSheet(width: DesignToken.Layout.sheetWidthCompact)
@@ -75,7 +74,9 @@ struct RemoteCaptureSheet: View {
             } catch {
                 await MainActor.run {
                     isCapturing = false
-                    errorMessage = error.localizedDescription
+                    errorMessage = String(
+                        format: String(localized: "Remote capture failed: %@"),
+                        error.localizedDescription)
                 }
             }
         }

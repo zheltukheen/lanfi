@@ -52,7 +52,7 @@ struct FirstRunView: View {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("Welcome to LanFi").font(Theme.Typography.pageTitle)
                     Text("A native Wi-Fi analyzer for this Mac")
-                        .font(.callout)
+                        .font(Theme.Typography.bodyText)
                         .foregroundColor(.secondary)
                 }
             }
@@ -96,6 +96,6 @@ struct FirstRunView: View {
         }
         .padding(DesignToken.Spacing.section)
         .frame(width: 560)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
     }
 }

@@ -407,7 +407,7 @@ struct ClientAnalyticsToolView: View {
             } catch {
                 await MainActor.run {
                     isCapturing = false
-                    captureError = error.localizedDescription
+                    captureError = String(format: String(localized: "Capture failed: %@"), error.localizedDescription)
                 }
             }
         }

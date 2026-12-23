@@ -20,32 +20,38 @@ struct SurveyLegendBar: View {
     @State private var showsRangeEditor = false
 
     var body: some View {
-        HStack(spacing: DesignToken.Spacing.micro) {
-            Button {
-                showsHeatmap.toggle()
-            } label: {
-                Image(systemName: showsHeatmap ? "eye" : "eye.slash")
-            }
-            .buttonStyle(.borderless)
-            .help(
-                showsHeatmap
-                    ? LocalizedStringKey("Hide heatmap") : LocalizedStringKey("Show heatmap"))
-
-            Picker("Layer", selection: $heatLayer) {
-                ForEach(SurveyHeatLayer.allCases) { layer in
-                    Text(layer.title).tag(layer)
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+            HStack(spacing: DesignToken.Spacing.micro) {
+                Button {
+                    showsHeatmap.toggle()
+                } label: {
+                    Image(systemName: showsHeatmap ? "eye" : "eye.slash")
                 }
-            }
-            .labelsHidden()
-            .controlSize(.small)
-            .frame(width: 124)
+                .buttonStyle(.borderless)
+                .help(
+                    showsHeatmap
+                        ? LocalizedStringKey("Hide heatmap") : LocalizedStringKey("Show heatmap"))
 
-            Slider(value: $heatOpacity, in: 0.1...1)
-                .frame(width: 70)
-                .help("Heatmap opacity")
+                Picker("Layer", selection: $heatLayer) {
+                    ForEach(SurveyHeatLayer.allCases) { layer in
+                        Text(layer.title).tag(layer)
+                    }
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                .frame(minWidth: 100, idealWidth: 124, maxWidth: 160)
+
+                Slider(value: $heatOpacity, in: 0.1...1)
+                    .frame(width: 70)
+                    .help("Heatmap opacity")
+
+                Spacer(minLength: 0)
+            }
 
             if showsHeatmap {
-                scaleLegend
+                HStack(spacing: DesignToken.Spacing.micro) {
+                    scaleLegend
+                }
             }
             notes
         }

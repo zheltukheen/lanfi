@@ -133,7 +133,7 @@ struct SurveyToolCard: View {
             .padding(.horizontal, DesignToken.Spacing.small)
             .padding(.vertical, DesignToken.Spacing.tight)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundColor(selected ? .white : .primary)
+            .foregroundColor(selected ? Theme.Surface.onAccent : .primary)
             .background(
                 RoundedRectangle(cornerRadius: Theme.Radius.control)
                     .fill(selected ? Self.tint(for: tool) : Theme.Surface.controlFill)

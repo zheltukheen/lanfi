@@ -8,7 +8,7 @@ struct RawDataView: View {
 
     var body: some View {
         ZStack {
-            Color(nsColor: .controlBackgroundColor)
+            Theme.Surface.panel
                 .edgesIgnoringSafeArea(.all)
 
             if viewModel.selectedNetworkIds.count > 1 {
@@ -70,21 +70,21 @@ struct RawDataTableView: NSViewRepresentable {
         tableView.action = #selector(Coordinator.rowClicked)
 
         let idColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("id"))
-        idColumn.title = "ID"
+        idColumn.title = String(localized: "ID")
         idColumn.width = 60
-        idColumn.headerCell = PaddedHeaderCell(textCell: "ID")
+        idColumn.headerCell = PaddedHeaderCell(textCell: String(localized: "ID"))
         idColumn.headerCell.alignment = .left
 
         let lengthColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("length"))
-        lengthColumn.title = "Length"
+        lengthColumn.title = String(localized: "Length")
         lengthColumn.width = 70
-        lengthColumn.headerCell = PaddedHeaderCell(textCell: "Length")
+        lengthColumn.headerCell = PaddedHeaderCell(textCell: String(localized: "Length"))
         lengthColumn.headerCell.alignment = .right
 
         let elementColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("element"))
-        elementColumn.title = "Information Element"
+        elementColumn.title = String(localized: "Information Element")
         elementColumn.width = 260
-        elementColumn.headerCell = PaddedHeaderCell(textCell: "Information Element")
+        elementColumn.headerCell = PaddedHeaderCell(textCell: String(localized: "Information Element"))
         elementColumn.headerCell.alignment = .left
 
         let detailsColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("details"))

@@ -175,7 +175,7 @@ struct HardwareSettingsView: View {
                 }
             } catch {
                 await MainActor.run {
-                    snmpError = error.localizedDescription
+                    snmpError = String(format: String(localized: "SNMP request failed: %@"), error.localizedDescription)
                     snmpBusy = false
                 }
             }

@@ -2,6 +2,21 @@ import XCTest
 import LanFiCore
 
 final class NetworkAnalyzerTests: XCTestCase {
+    override func setUpWithError() throws {
+        RegulatoryDatabase.database = RegulatoryDatabase.load(from: try Self.regulatoryDatabaseURL())
+    }
+
+    private static func regulatoryDatabaseURL() throws -> URL {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources/regulatory-db.txt")
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw XCTSkip("regulatory-db.txt is not in the source tree")
+        }
+        return url
+    }
+
     func testChannelChartSeparatesBandsAndSkipsMissingChannels() {
         let groups = SupportedChannel.groups(in: [
             makeNetwork(band: .band24, channel: 1), makeNetwork(band: .band6, channel: 1),
@@ -189,6 +204,80 @@ final class NetworkAnalyzerTests: XCTestCase {
         )
         XCTAssertTrue(recommendations.contains { $0.isDFS && $0.channel >= 52 && $0.channel <= 144 })
     }
+
+    func testRussiaExcludesProhibitedUNII2ExtendedChannels() {
+        let networks = [makeNetwork(band: .band5, channel: 36, countryCode: "RU")]
+        let recommendations = NetworkAnalyzer.recommendations(
+            for: .band5, among: networks, countryCode: "RU", limit: 100
+        )
+        XCTAssertFalse(recommendations.isEmpty)
+        XCTAssertFalse(recommendations.contains { (100...128).contains($0.channel) })
+        XCTAssertTrue(recommendations.contains { $0.channel == 36 })
+    }
+
+    func testAnalysisUsesTheScanCountryForRecommendations() {
+        let networks = [
+            makeNetwork(id: "ru", band: .band5, channel: 36, countryCode: "RU"),
+            makeNetwork(id: "ru-2", band: .band24, channel: 6, countryCode: "RU"),
+        ]
+        let report = NetworkAnalyzer.analyze(networks: networks)
+        let channels = report.recommendations(for: .band5).map(\.channel)
+        XCTAssertFalse(channels.isEmpty)
+        XCTAssertFalse(channels.contains { (100...128).contains($0) })
+    }
+
+    func testRegulatoryFilterChecksTheWholeChannelWidth() throws {
+        // 80 MHz at channel 100 spans 5490-5570 MHz, outside the RU ranges.
+        XCTAssertFalse(
+            try XCTUnwrap(
+                RegulatoryDatabase.allows(countryCode: "RU", band: .band5, channel: 100, widthMHz: 80)))
+        // 80 MHz at channel 132 spans 5650-5730 MHz, inside 5650-5850 MHz.
+        XCTAssertTrue(
+            try XCTUnwrap(
+                RegulatoryDatabase.allows(countryCode: "RU", band: .band5, channel: 132, widthMHz: 80)))
+        // 20 MHz at channel 36 spans 5170-5190 MHz, inside 5150-5350 MHz.
+        XCTAssertTrue(
+            try XCTUnwrap(
+                RegulatoryDatabase.allows(countryCode: "RU", band: .band5, channel: 36, widthMHz: 20)))
+    }
+
+    func testRegulatoryDatabaseParsesFractionalBounds() throws {
+        let url = try Self.regulatoryDatabaseURL()
+        let database = RegulatoryDatabase.load(from: url)
+        let rules = try XCTUnwrap(database["RU"])
+        XCTAssertTrue(rules.contains { $0.low == 2400 && $0.high == 2483.5 })
+    }
+
+    func testDFSRanksAfterNonDFSChannels() {
+        let networks = [
+            makeNetwork(id: "ap", band: .band5, channel: 36, width: 20, signal: -70, countryCode: "US")
+        ]
+        let recommendations = NetworkAnalyzer.recommendations(
+            for: .band5, among: networks, countryCode: "US", limit: 100
+        )
+        let firstNonDFS = recommendations.firstIndex { !$0.isDFS }
+        let firstDFS = recommendations.firstIndex { $0.isDFS }
+        XCTAssertNotNil(firstNonDFS)
+        XCTAssertNotNil(firstDFS)
+        if let firstNonDFS, let firstDFS {
+            XCTAssertLessThan(firstNonDFS, firstDFS)
+        }
+    }
+
+    func testDFSLeadsOnlyWhenNonDFSIsUnusable() {
+        let busy = [36, 40, 44, 48, 149, 153, 157, 161, 165].map { channel in
+            makeNetwork(
+                id: "busy-\(channel)", band: .band5, channel: channel, width: 20,
+                generation: .mode11ac, signal: -30, countryCode: "US")
+        }
+        let quietDFS = makeNetwork(
+            id: "dfs", band: .band5, channel: 100, width: 20,
+            generation: .mode11ac, signal: -90, countryCode: "US")
+        let recommendations = NetworkAnalyzer.recommendations(
+            for: .band5, among: busy + [quietDFS], countryCode: "US", limit: 100
+        )
+        XCTAssertEqual(recommendations.first?.isDFS, true)
+    }
     // MARK: - Spectrum accessibility points
 
     func testChannelStrongestPointsKeepTheStrongestPerChannel() {
@@ -253,6 +342,7 @@ func makeNetwork(
     fastTransition: Bool? = false,
     wpsEnabled: Bool? = false,
     pmfRequired: Bool? = true,
+    countryCode: String? = "US",
     informationElements: [InformationElement] = [],
     basicRates: [Double]? = [6, 12, 24]
 ) -> NetworkModel {
@@ -282,7 +372,7 @@ func makeNetwork(
         beaconRate: 24,
         beaconAirtime: 1,
         beaconMode: "Infrastructure",
-        countryCode: "US",
+        countryCode: countryCode,
         fastTransition: fastTransition,
         protectionMode: "No protection mode",
         stations: stations,

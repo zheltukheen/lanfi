@@ -48,6 +48,36 @@ with `CODESIGN_IDENTITY`, runs the headless smoke test, notarizes the app before
 packaging, notarizes the DMG after packaging, then writes checksums. If any of
 the required secrets are missing the release remains ad-hoc but still ships.
 
+## Homebrew tap
+
+The cask lives in this repository at `Casks/lanfi.rb` and the release workflow
+updates it on every tag. The tap must be added with an explicit URL:
+
+```bash
+brew tap zheltukheen/lanfi https://github.com/zheltukheen/lanfi
+brew trust zheltukheen/lanfi
+brew install --cask lanfi
+```
+
+Do not use the short form `brew tap zheltukheen/lanfi`. Homebrew resolves it to
+`github.com/zheltukheen/homebrew-lanfi`, the retired October 2026 tap whose
+`Casks/lanfi.rb` is pinned to 1.6.0 with the old `wifa` download URL. The cask
+in that repository now carries `disable!`, so `brew install --cask lanfi` from
+it stops with a message that gives the commands above, and its README says the
+tap is retired and links to <https://github.com/zheltukheen/lanfi#install>.
+Only `Casks/lanfi.rb` in this repository is updated on each release; do not
+archive the old repository, because `brew tap` still clones an archived
+repository and would keep serving the stale cask.
+
+Users who tapped the old repository once must untap it:
+
+```bash
+brew untap zheltukheen/lanfi
+brew tap zheltukheen/lanfi https://github.com/zheltukheen/lanfi
+brew trust zheltukheen/lanfi
+brew reinstall --cask lanfi
+```
+
 ## Verification
 
 ```bash

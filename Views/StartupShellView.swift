@@ -18,7 +18,7 @@ struct StartupShellView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
         .accessibilityElement(children: .combine)
     }
 }

@@ -55,7 +55,7 @@ struct DeviceShelfView: View {
                     HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
                         table
                         inspector
-                            .frame(width: 290)
+                            .frame(minWidth: 240, idealWidth: 290, maxWidth: 360)
                     }
                 }
             }
@@ -361,6 +361,7 @@ struct DeviceShelfView: View {
                     ],
                     rows: model.filteredDevices, initialKey: "ip",
                     selection: $model.selectedID,
+                    copyText: { deviceDetails($0) },
                     rowMenu: { shelfMenu($0) }
                 )
                 .frame(
@@ -512,40 +513,12 @@ struct DeviceShelfView: View {
                     InspectorRow("Asset tag", device.assetTag ?? "—")
                     assetField("Serial number", text: $serialDraft)
                     assetField("Location", text: $locationDraft)
-                    HStack(spacing: DesignToken.Spacing.micro) {
-                        Text("Purchased").font(.caption2).foregroundColor(.secondary)
-                        Spacer()
-                        DatePicker(
-                            "",
-                            selection: Binding(
-                                get: { device.purchaseDate ?? Date() },
-                                set: { model.setPurchaseDate($0, for: device.id) }),
-                            displayedComponents: .date
-                        )
-                        .labelsHidden()
-                        .controlSize(.mini)
-                        if device.purchaseDate != nil {
-                            AppButton("Clear", tone: .quiet) { model.setPurchaseDate(nil, for: device.id) }
-                                .font(.caption2)
-                        }
-                    }
-                    HStack(spacing: DesignToken.Spacing.micro) {
-                        Text("Warranty ends").font(.caption2).foregroundColor(.secondary)
-                        Spacer()
-                        DatePicker(
-                            "",
-                            selection: Binding(
-                                get: { device.warrantyEnd ?? Date() },
-                                set: { model.setWarrantyEnd($0, for: device.id) }),
-                            displayedComponents: .date
-                        )
-                        .labelsHidden()
-                        .controlSize(.mini)
-                        if device.warrantyEnd != nil {
-                            AppButton("Clear", tone: .quiet) { model.setWarrantyEnd(nil, for: device.id) }
-                                .font(.caption2)
-                        }
-                    }
+                    assetDateRow(
+                        "Purchased", date: device.purchaseDate,
+                        set: { model.setPurchaseDate($0, for: device.id) })
+                    assetDateRow(
+                        "Warranty ends", date: device.warrantyEnd,
+                        set: { model.setWarrantyEnd($0, for: device.id) })
                     if device.warranty.isKnown {
                         Text(device.warranty.title)
                             .font(.caption2)
@@ -675,7 +648,7 @@ struct DeviceShelfView: View {
 
                     Divider()
                     Button(String(localized: "Forget this device"), role: .destructive) {
-                        model.forget(device.id)
+                        forgetTarget = device
                     }
                     .buttonStyle(.borderless)
                     .font(.caption)
@@ -741,6 +714,32 @@ struct DeviceShelfView: View {
         }
     }
 
+    /// A date that is really unset reads "Not set" and only takes a value when
+    /// the reader asks for one, never today's date by accident.
+    private func assetDateRow(
+        _ title: LocalizedStringKey, date: Date?, set: @escaping (Date?) -> Void
+    ) -> some View {
+        HStack(spacing: DesignToken.Spacing.micro) {
+            Text(title).font(.caption2).foregroundColor(.secondary)
+            Spacer()
+            if let date {
+                DatePicker(
+                    "",
+                    selection: Binding(get: { date }, set: { set($0) }),
+                    displayedComponents: .date
+                )
+                .labelsHidden()
+                .controlSize(.mini)
+                AppButton("Clear", tone: .quiet) { set(nil) }
+                    .font(.caption2)
+            } else {
+                Text("Not set").font(.caption2).foregroundColor(.secondary)
+                AppButton("Set date", tone: .quiet) { set(Date()) }
+                    .font(.caption2)
+            }
+        }
+    }
+
     private func commitAssetFields() {
         guard let id = model.selectedID else { return }
         model.setSerial(serialDraft, for: id)
@@ -752,7 +751,9 @@ struct DeviceShelfView: View {
             try WakeOnLAN.send(mac: mac)
             wakeStatus = String(format: String(localized: "Magic packet sent to %@"), mac)
         } catch {
-            wakeStatus = error.localizedDescription
+            wakeStatus = String(
+                format: String(localized: "Could not send the wake packet: %@"),
+                error.localizedDescription)
         }
     }
 

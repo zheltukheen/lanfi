@@ -22,6 +22,7 @@ struct SecurityWatchToolView: View {
     @StateObject private var linkMediaAudit = LinkMediaAuditModel()
     @StateObject private var encryptedDNSAudit = EncryptedDNSAuditModel()
     @StateObject private var resolverAudit = ResolverHealthAuditModel()
+    @State private var confirmResetBaseline = false
 
     private var isAnyAuditRunning: Bool {
         gatewayGuard.isSampling || vpnGuard.isSampling || tlsAudit.isRunning
@@ -72,7 +73,6 @@ struct SecurityWatchToolView: View {
         let cutoff = Date().addingTimeInterval(-SecurityWatchEvaluator.deauthWindow)
         return monitor.events
             .filter { $0.kind == .deauthBurst && $0.at >= cutoff }
-            .suffix(20)
     }
 
     var body: some View {
@@ -99,7 +99,9 @@ struct SecurityWatchToolView: View {
                 privateWiFiCard
                 sectionTitle("Wi-Fi beacons")
                 baselineCard
-                if report.alerts.isEmpty {
+                if report.networkCount == 0 {
+                    noScanState
+                } else if report.alerts.isEmpty {
                     cleanState
                 } else {
                     alertList
@@ -110,6 +112,16 @@ struct SecurityWatchToolView: View {
                 methodology
             }
             .appContentPadding()
+            .confirmationDialog(
+                "Reset the baseline?",
+                isPresented: $confirmResetBaseline,
+                titleVisibility: .visible
+            ) {
+                Button("Reset baseline", role: .destructive) { baseline.reset() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The next scan of this site becomes the new baseline.")
+            }
         }
     }
 
@@ -130,8 +142,11 @@ struct SecurityWatchToolView: View {
                         runAllAudits()
                     }
                     StatusPill(
-                        text: report.alerts.isEmpty ? "No alerts" : "\(report.alerts.count) alerts",
-                        tone: report.alerts.isEmpty ? .good : .bad)
+                        text: report.networkCount == 0
+                            ? "No scan yet"
+                            : report.alerts.isEmpty ? "No alerts" : "\(report.alerts.count) alerts",
+                        tone: report.networkCount == 0
+                            ? .neutral : report.alerts.isEmpty ? .good : .bad)
                 }
                 HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(
@@ -215,7 +230,7 @@ struct SecurityWatchToolView: View {
                     }
                     HStack(spacing: DesignToken.Spacing.small) {
                         AppButton("Accept all as known") { baseline.acceptPending() }
-                        AppButton("Reset baseline") { baseline.reset() }
+                        AppButton("Reset baseline") { confirmResetBaseline = true }
                     }
                 }
             }
@@ -1493,6 +1508,15 @@ struct SecurityWatchToolView: View {
         }
     }
 
+    private var noScanState: some View {
+        ToolkitEmptyState(
+            icon: "wifi.slash",
+            title: "No scan yet",
+            message:
+                "Run a Wi-Fi scan so Security Watch can compare the security levels of the SSIDs in range."
+        )
+    }
+
     private var cleanState: some View {
         ToolkitCard {
             HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
@@ -1589,7 +1613,7 @@ struct SecurityWatchToolView: View {
                     .padding(.horizontal, DesignToken.Spacing.card)
                     .padding(.bottom, DesignToken.Spacing.card)
                 } else {
-                    ForEach(Array(deauthEvents.reversed())) { event in
+                    ForEach(Array(deauthEvents.reversed().prefix(20))) { event in
                         HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(systemName: "bolt.trianglebadge.exclamationmark")
                                 .foregroundColor(AppPalette.danger)

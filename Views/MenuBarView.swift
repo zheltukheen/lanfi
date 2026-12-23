@@ -108,7 +108,7 @@ struct MenuBarView: View {
             .keyboardShortcut("q")
         }
         .padding(DesignToken.Spacing.medium)
-        .frame(width: 320)
+        .frame(width: Theme.Layout.menuBarWidth)
         .onAppear {
             meter.start()
             connectivity.start()
@@ -152,7 +152,7 @@ struct MenuBarView: View {
                     }
                 }
                 MenuBarSparkline(values: meter.samples, tint: AppPalette.info)
-                    .frame(height: DesignToken.Control.height)
+                    .frame(height: Theme.Layout.sparklineHeight)
                 HStack(spacing: DesignToken.Spacing.medium) {
                     StatTile(
                         value: ThroughputFormatter.rate(
@@ -325,7 +325,7 @@ struct MenuBarView: View {
                         values: route.samples.compactMap(\.destinationLatencyMilliseconds),
                         tint: AppPalette.ok
                     )
-                    .frame(height: 24)
+                    .frame(height: Theme.Layout.sparklineHeight)
                     HStack(spacing: DesignToken.Spacing.medium) {
                         StatTile(
                             value: ToolkitFormat.milliseconds(

@@ -26,7 +26,7 @@ struct SurveyPlanRenderer {
         // The sheet is drawn before the grid: on the dark window a bare grid
         // read as empty space, and it was impossible to tell where the plan
         // ended and where a click would land.
-        context.fill(Path(rect), with: .color(Color(nsColor: .controlBackgroundColor)))
+        context.fill(Path(rect), with: .color(Theme.Surface.panel))
         var grid = Path()
         let columns = Int(planWidthMeters.rounded())
         let rows = Int(planHeightMeters.rounded())

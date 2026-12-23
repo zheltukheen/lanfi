@@ -33,7 +33,7 @@ struct SpectrumHubView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                     Text("Sources")
-                        .font(.caption.weight(.semibold))
+                        .font(Theme.Typography.captionEmphasis)
                         .foregroundColor(.secondary)
                     ForEach(sources) { source in
                         card(for: source)

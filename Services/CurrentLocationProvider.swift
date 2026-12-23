@@ -87,7 +87,7 @@ final class CurrentLocationProvider: NSObject, ObservableObject, CLLocationManag
                 statusDescription = String(localized: "Location is temporarily unavailable")
                 return
             }
-            errorMessage = error.localizedDescription
+            errorMessage = String(format: String(localized: "Location unavailable: %@"), error.localizedDescription)
             statusDescription = String(localized: "Location failed")
         }
     }

@@ -170,7 +170,7 @@ are covered by tests in [`Tests/NetworkAnalyzerTests.swift`](Tests/NetworkAnalyz
 
 ## Comparison
 
-Updated 21 November 2026 (LanFi 5.6.16), against common macOS tools:
+Updated 23 December 2026 (LanFi 5.18.0), against common macOS tools:
 
 | | LanFi | WiFi Explorer | NetSpot | Apple Wireless Diagnostics |
 | --- | --- | --- | --- | --- |
@@ -178,7 +178,8 @@ Updated 21 November 2026 (LanFi 5.6.16), against common macOS tools:
 | Native CoreWLAN scanning | ✅ | ✅ | ✅ | ✅ |
 | Active, passive (monitor mode) and directed scans | ✅ | ✅ (Pro) | ✅ | Directed only |
 | Quality + congestion scores | ✅ | Partial | Partial | — |
-| Ranked channel recommendations | ✅ | Partial | Partial | — |
+| Reliability per network, saved problem records and gateway-latency baseline | ✅ | — | Partial | — |
+| Ranked 2.4/5/6 GHz channel recommendations with local regulatory rules and DFS as last resort | ✅ | Partial | Partial | — |
 | All-band RF overview with channel overlap | ✅ | ✅ | ✅ | Partial |
 | WPA3/OWE/PMF/WPS audit with remediation | ✅ | Partial | — | — |
 | Evil twin, security downgrade and deauth-burst detection | ✅ | — | — | Partial |
@@ -196,10 +197,10 @@ Updated 21 November 2026 (LanFi 5.6.16), against common macOS tools:
 | Per-process traffic, open connections and per-app history | ✅ | — | Partial | — |
 | Remote sensors over SSH, multi-sensor capture merged into one pcapng, and controller inventory (UniFi, Meraki, SNMP) | ✅ | ✅ (Pro) | — | — |
 | CSV + JSON export | ✅ | CSV/PCAP | CSV/PDF | — |
-| Raw information elements, EHT/MLO decoding | ✅ | ✅ (Pro) | — | Partial |
+| Wi-Fi 6E/7: 6 GHz, 320 MHz, EHT and MLO decoding, raw information elements | ✅ | ✅ (Pro) | Partial | Partial |
 | Offline pcap/pcapng capture analysis | ✅ | ✅ | — | ✅ |
 | Menu bar: live meter, alerts and connectivity state | ✅ | — | — | — |
-| Site survey / heatmap | IDW + walls, predictive coverage, multi-floor, PDF, GPX | — | ✅ | — |
+| Site survey / heatmap | IDW + walls with materials, antenna patterns, calibration, cutouts, multi-floor, PDF/PNG/SVG, GPX | — | ✅ | — |
 | Protocol blocks + diagnostics | ✅ | Partial | Partial | Partial |
 | Grouping, saved sessions, annotations and column profiles | ✅ | ✅ (Pro) | Partial | — |
 | Known-network inventory with Wi-Fi QR | ✅ | — | — | Partial |

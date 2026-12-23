@@ -35,14 +35,14 @@ struct MultiSelectionInspector: View {
             }
             .padding(DesignToken.Spacing.small)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor))
+            .background(Theme.Surface.panel)
             .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
 
             VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 Text("Comparison").font(.caption.bold())
                 NetworkComparisonTable(viewModel: viewModel, networks: selected)
                     .frame(maxHeight: 220)
-                    .background(Color(nsColor: .controlBackgroundColor))
+                    .background(Theme.Surface.panel)
                     .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
             }
 

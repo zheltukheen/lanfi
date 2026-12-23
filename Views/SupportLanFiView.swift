@@ -33,7 +33,7 @@ struct SupportLanFiView: View {
             Image(systemName: "heart.fill")
                 .font(Theme.Typography.leadingGlyphLarge)
                 .foregroundColor(AppPalette.info)
-                .frame(width: 26)
+                .frame(width: Theme.Layout.sheetHeaderIconWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text("Support LanFi")
@@ -53,7 +53,7 @@ struct SupportLanFiView: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             Text("No support links are available in this build.")
-                .font(.callout)
+                .font(Theme.Typography.bodyText)
             Text("Add one under `custom:` in `.github/FUNDING.yml` and rebuild.")
                 .font(.caption)
                 .foregroundColor(.secondary)

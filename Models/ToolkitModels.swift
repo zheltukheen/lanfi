@@ -30,7 +30,7 @@ extension DNSRecordType {
 extension PortState {
     var label: String {
         switch self {
-        case .open: return String(localized: "Open")
+        case .open: return String(localized: "Open port")
         case .closed: return String(localized: "Closed")
         case .filtered: return String(localized: "Filtered")
         }

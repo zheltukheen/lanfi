@@ -8,6 +8,7 @@ struct SurveySnapshotsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var pendingRestore: SurveySnapshot?
+    @State private var pendingDelete: SurveySnapshot?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,6 +27,7 @@ struct SurveySnapshotsView: View {
                     survey.saveSnapshot(named: name)
                     name = ""
                 }
+                .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .padding(DesignToken.Spacing.medium)
             Divider()
@@ -51,7 +53,7 @@ struct SurveySnapshotsView: View {
             }
         }
         .frame(minWidth: 640, minHeight: 500)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
         .confirmationDialog(
             "Restore this variation?",
             isPresented: Binding(
@@ -68,6 +70,21 @@ struct SurveySnapshotsView: View {
             Text(
                 "The current measurements and structure on this floor are replaced by “\(snapshot.name)”."
             )
+        }
+        .confirmationDialog(
+            "Delete variation?",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }),
+            presenting: pendingDelete
+        ) { snapshot in
+            Button("Delete", role: .destructive) {
+                survey.deleteSnapshot(id: snapshot.id)
+                pendingDelete = nil
+            }
+            Button("Cancel", role: .cancel) { pendingDelete = nil }
+        } message: { snapshot in
+            Text("“\(snapshot.name)” will be removed.")
         }
     }
 
@@ -98,12 +115,13 @@ struct SurveySnapshotsView: View {
             Spacer()
             Button("Restore") { pendingRestore = snapshot }
             Button(role: .destructive) {
-                survey.deleteSnapshot(id: snapshot.id)
+                pendingDelete = snapshot
             } label: {
                 Image(systemName: "trash")
             }
             .buttonStyle(.borderless)
             .help("Delete variation")
+            .accessibilityLabel("Delete variation")
         }
         .padding(DesignToken.Spacing.small)
         .appCardSurface()

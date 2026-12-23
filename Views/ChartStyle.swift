@@ -34,7 +34,7 @@ extension View {
     func chartTooltipSurface(tint: Color = .primary) -> some View {
         padding(ChartStyle.tooltipPadding)
             .background(
-                Color(nsColor: .controlBackgroundColor),
+                Theme.Surface.panel,
                 in: RoundedRectangle(cornerRadius: ChartStyle.tooltipRadius)
             )
             .overlay(

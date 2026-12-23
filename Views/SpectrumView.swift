@@ -22,7 +22,7 @@ struct SpectrumView: View {
     }
 
     private var spectrumBackground: Color {
-        colorScheme == .dark ? Color.black.opacity(0.9) : Color(nsColor: .controlBackgroundColor)
+        colorScheme == .dark ? Color.black.opacity(0.9) : Theme.Surface.panel
     }
 
     private var networks: [NetworkModel] { viewModel.chartNetworks }

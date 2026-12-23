@@ -413,7 +413,7 @@ struct SnapshotComparisonView: View {
             reload()
             afterID = snapshot.id
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = String(format: String(localized: "Comparison failed: %@"), error.localizedDescription)
         }
     }
 
@@ -425,7 +425,7 @@ struct SnapshotComparisonView: View {
             afterID = nil
             reload()
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = String(format: String(localized: "Comparison failed: %@"), error.localizedDescription)
         }
     }
 
@@ -440,7 +440,7 @@ struct SnapshotComparisonView: View {
             try diff.csv.write(to: url, atomically: true, encoding: .utf8)
             errorMessage = nil
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = String(format: String(localized: "Comparison failed: %@"), error.localizedDescription)
         }
     }
 }

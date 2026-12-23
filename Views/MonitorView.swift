@@ -123,8 +123,9 @@ struct MonitorView: View {
             }
             .appMenuStyle()
             .disabled(monitor.samples.isEmpty && monitor.peers.isEmpty)
-            Button("Clear") { showingClear = true }
-                .disabled(monitor.samples.isEmpty)
+            AppButton(
+                "Clear", tone: .secondary, isEnabled: !monitor.samples.isEmpty
+            ) { showingClear = true }
         }
         .padding(.horizontal, DesignToken.Spacing.medium)
         .padding(.vertical, DesignToken.Spacing.small)
@@ -172,7 +173,7 @@ struct MonitorView: View {
                 Spacer()
             }
             .padding(DesignToken.Spacing.compact)
-            .background(Color(nsColor: .controlBackgroundColor))
+            .background(Theme.Surface.panel)
             .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
         }
     }
@@ -267,7 +268,7 @@ struct MonitorView: View {
                 }
             } else {
                 Text("Not enough data yet")
-                    .font(.caption.weight(.semibold))
+                    .font(Theme.Typography.captionEmphasis)
                 Text(
                     String(
                         format: String(
@@ -297,7 +298,7 @@ struct MonitorView: View {
         }
         .padding(DesignToken.Spacing.compact)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor))
+        .background(Theme.Surface.panel)
         .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
         .onChange(of: monitor.samples.count) { _ in
             if case .network(let ssid) = reliabilityScope,
@@ -337,7 +338,7 @@ struct MonitorView: View {
         }
         .padding(DesignToken.Spacing.compact)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor))
+        .background(Theme.Surface.panel)
         .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
     }
 
@@ -345,7 +346,7 @@ struct MonitorView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
             HStack(spacing: DesignToken.Spacing.small) {
                 Text(record.signal.title)
-                    .font(.caption.weight(.semibold))
+                    .font(Theme.Typography.captionEmphasis)
                 Text(record.ssid)
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -353,13 +354,12 @@ struct MonitorView: View {
                 Text("×\(record.count)")
                     .font(.caption2.monospacedDigit())
                     .foregroundColor(.secondary)
-                Button("Check next") {
+                AppButton("Check next", tone: .quiet) {
                     switch record.suggestedCheck {
                     case .diagnostics: toolkit.select(.internetCheck)
                     case .toolkit: toolkit.select(.wifiAnalyzer)
                     }
                 }
-                .controlSize(.small)
             }
             Text(
                 String(
@@ -462,7 +462,7 @@ struct MonitorView: View {
         }
         .padding(DesignToken.Spacing.compact)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor))
+        .background(Theme.Surface.panel)
         .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
     }
 
@@ -650,7 +650,7 @@ struct MonitorView: View {
             let csv = peers ? monitor.peersCSV : monitor.csv
             try csv.write(to: url, atomically: true, encoding: .utf8)
         } catch {
-            exportError = error.localizedDescription
+            exportError = String(format: String(localized: "Export failed: %@"), error.localizedDescription)
         }
     }
 }

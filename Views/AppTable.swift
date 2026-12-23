@@ -98,12 +98,13 @@ struct AppTable<Row: Identifiable>: View {
     init<Menu: View>(
         columns: [AppTableColumn<Row>], rows: [Row], initialKey: String, ascending: Bool = true,
         selection: Binding<Row.ID?>? = nil,
+        copyText: ((Row) -> String)? = nil,
         @ViewBuilder rowMenu: @escaping (Row) -> Menu
     ) {
         self.init(
             columns: columns, rows: rows, initialKey: initialKey, ascending: ascending,
             resolvedSelection: selection, resolvedRowMenu: { AnyView(rowMenu($0)) },
-            copyText: nil, grouping: nil, onActivate: nil)
+            copyText: copyText, grouping: nil, onActivate: nil)
     }
 
     /// A hierarchical table: a click can expand a group, a right-click opens

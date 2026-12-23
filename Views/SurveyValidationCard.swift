@@ -90,7 +90,7 @@ struct SurveyValidationCard: View {
                     Divider()
                     if let report {
                         Text(report.verdict)
-                            .font(.caption.weight(.semibold))
+                            .font(Theme.Typography.captionEmphasis)
                             .foregroundColor(report.isPassing ? AppPalette.ok : AppPalette.warning)
                         if let worst = report.worstRegion {
                             Text("Worst: \(worst)")

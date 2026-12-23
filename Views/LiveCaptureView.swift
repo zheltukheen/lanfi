@@ -16,6 +16,7 @@ struct LiveCaptureView: View {
     @State private var completedURL: URL?
     @State private var showingAnalysis = false
     @State private var customOutput = false
+    @State private var activeCaptureURL: URL?
     @State private var filter = ""
     @State private var profiles: [CaptureProfile] = []
     @State private var channelText = ""
@@ -40,12 +41,12 @@ struct LiveCaptureView: View {
                 // The bottom panel is shorter than the form: scroll the fields
                 // and keep Start Capture pinned so it is always reachable.
                 VStack(spacing: 0) {
-                    ScrollView { content }
+                    ScrollView { content.disabled(isCapturing || waitingForTrigger) }
                     footer
                 }
             } else {
                 VStack(spacing: 0) {
-                    content
+                    content.disabled(isCapturing || waitingForTrigger)
                     footer
                 }
             }
@@ -116,22 +117,22 @@ struct LiveCaptureView: View {
                     VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                         HStack(spacing: DesignToken.Spacing.micro) {
                             ForEach([WiFiBand.band24, WiFiBand.band5, WiFiBand.band6], id: \.self) { band in
-                                Button(band.label) { toggle(band) }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-                                    .tint(selectedBands.contains(band) ? Color.accentColor : Color.secondary)
-                                    .help("Add this band's channels to the list")
+                                AppButton(
+                                    localized: band.label,
+                                    tone: selectedBands.contains(band) ? .primary : .secondary
+                                ) { toggle(band) }
+                                .help("Add this band's channels to the list")
                             }
                         }
                         TextField("All channels, or e.g. 1,6,11", text: $channelText)
                             .textFieldStyle(.roundedBorder)
-                            .frame(width: 240)
+                            .frame(minWidth: 180, maxWidth: 280)
                         Text(
                             "Monitor mode hops across channels. One channel pins the interface; a longer list is tuned by LanFi while it captures, staying on each channel for the dwell below."
                         )
                         .font(.caption2)
                         .foregroundColor(.secondary)
-                        .frame(width: 300, alignment: .leading)
+                        .frame(minWidth: 220, maxWidth: 340, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                         Toggle("6 GHz: preferred scanning channels only", isOn: $sixGHzPreferredOnly)
                             .toggleStyle(.checkbox)
@@ -186,7 +187,7 @@ struct LiveCaptureView: View {
                         )
                         .font(.caption2)
                         .foregroundColor(.secondary)
-                        .frame(width: 300, alignment: .leading)
+                        .frame(minWidth: 220, maxWidth: 340, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -211,7 +212,7 @@ struct LiveCaptureView: View {
                         )
                         .font(.caption2)
                         .foregroundColor(.secondary)
-                        .frame(width: 300, alignment: .leading)
+                        .frame(minWidth: 220, maxWidth: 340, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -234,7 +235,7 @@ struct LiveCaptureView: View {
                         )
                         .font(.caption2)
                         .foregroundColor(.secondary)
-                        .frame(width: 300, alignment: .leading)
+                        .frame(minWidth: 220, maxWidth: 340, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -254,7 +255,7 @@ struct LiveCaptureView: View {
                         )
                         .font(.caption2)
                         .foregroundColor(.secondary)
-                        .frame(width: 300, alignment: .leading)
+                        .frame(minWidth: 220, maxWidth: 340, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -291,7 +292,7 @@ struct LiveCaptureView: View {
                     Text("BPF filter").foregroundColor(.secondary)
                     TextField("e.g. type mgt subtype beacon", text: $filter)
                         .textFieldStyle(.roundedBorder)
-                        .frame(width: 300)
+                        .frame(minWidth: 220, maxWidth: 340)
                 }
                 GridRow {
                     Text("Output").foregroundColor(.secondary)
@@ -387,16 +388,18 @@ struct LiveCaptureView: View {
                     Text("Capturing… authorize the macOS prompt.")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Button("Stop") { LiveCaptureService.requestStop(for: outputURL) }
-                        .controlSize(.small)
+                    AppButton("Stop", tone: .secondary) {
+                        LiveCaptureService.requestStop(for: activeCaptureURL ?? outputURL)
+                    }
                 }
                 if waitingForTrigger {
-                    Button("Cancel trigger") { waitingForTrigger = false }
+                    AppButton("Cancel trigger", tone: .secondary) { waitingForTrigger = false }
                     Text("Waiting for \(triggerBSSID)…").font(.caption).foregroundColor(.secondary)
                 } else {
-                    Button("Start Capture") { armOrStart() }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(isCapturing || interfaces.isEmpty)
+                    AppButton(
+                        "Start Capture", tone: .primary, isBusy: isCapturing,
+                        isEnabled: !(isCapturing || interfaces.isEmpty)
+                    ) { armOrStart() }
                 }
             }
             .padding(.horizontal, embedded ? DesignToken.Spacing.compact : DesignToken.Layout.contentPadding)
@@ -503,6 +506,7 @@ struct LiveCaptureView: View {
             streamToWireshark: streamToWireshark && WiresharkLiveStream.isAvailable
         )
         isCapturing = true
+        activeCaptureURL = outputURL
         liveCounter.start(url: outputURL)
         Task {
             do {
@@ -512,6 +516,7 @@ struct LiveCaptureView: View {
                 await MainActor.run {
                     liveCounter.stop()
                     isCapturing = false
+                    activeCaptureURL = nil
                     completedURL = result
                     if autoOpenWireshark { openInWireshark() }
                 }
@@ -519,7 +524,10 @@ struct LiveCaptureView: View {
                 await MainActor.run {
                     liveCounter.stop()
                     isCapturing = false
-                    errorMessage = error.localizedDescription
+                    activeCaptureURL = nil
+                    errorMessage = String(
+                        format: String(localized: "Capture failed: %@"),
+                        error.localizedDescription)
                 }
             }
         }

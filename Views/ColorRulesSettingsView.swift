@@ -3,6 +3,7 @@ import SwiftUI
 struct ColorRulesSettingsView: View {
     @ObservedObject var viewModel: AnalyzerViewModel
     @State private var rules: [ColoringRule] = []
+    @State private var rulePendingDeletion: UUID?
 
     var body: some View {
         Form {
@@ -36,6 +37,32 @@ struct ColorRulesSettingsView: View {
         .formStyle(.grouped)
         .padding(DesignToken.Spacing.large)
         .onAppear { rules = viewModel.coloringRules }
+        .confirmationDialog(
+            "Delete this coloring rule?",
+            isPresented: Binding(
+                get: { rulePendingDeletion != nil },
+                set: { if !$0 { rulePendingDeletion = nil } }),
+            titleVisibility: .visible,
+            presenting: rulePendingDeletion
+        ) { id in
+            Button("Delete", role: .destructive) {
+                if let index = rules.firstIndex(where: { $0.id == id }) {
+                    rules.remove(at: index)
+                    save()
+                }
+                rulePendingDeletion = nil
+            }
+            Button("Cancel", role: .cancel) { rulePendingDeletion = nil }
+        } message: { id in
+            let name = rules.first { $0.id == id }?.name ?? ""
+            Text(
+                String(
+                    format: String(
+                        localized:
+                            "%@ will stop tinting rows. The rule is saved immediately, so it cannot be restored from here."
+                    ),
+                    name))
+        }
     }
 
     private func ruleEditor(index: Int) -> some View {
@@ -62,8 +89,7 @@ struct ColorRulesSettingsView: View {
                 .frame(width: 32)
                 Toggle("", isOn: binding(index, \.isEnabled)).labelsHidden()
                 Button(role: .destructive) {
-                    rules.remove(at: index)
-                    save()
+                    rulePendingDeletion = rules[index].id
                 } label: {
                     Image(systemName: "trash")
                 }

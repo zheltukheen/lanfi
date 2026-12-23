@@ -192,7 +192,7 @@ struct PassiveScanSheet: View {
             .frame(width: 60, height: 34)
             .background(
                 RoundedRectangle(cornerRadius: DesignToken.Radius.control)
-                    .fill(isSelected ? tint.opacity(0.18) : Color(nsColor: .controlBackgroundColor))
+                    .fill(isSelected ? tint.opacity(0.18) : Theme.Surface.panel)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: DesignToken.Radius.control)

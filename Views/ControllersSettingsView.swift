@@ -144,7 +144,8 @@ struct ControllersSettingsView: View {
             } catch {
                 await MainActor.run {
                     loading = false
-                    errorMessage = error.localizedDescription
+                    errorMessage = String(
+                        format: String(localized: "Could not connect: %@"), error.localizedDescription)
                 }
             }
         }

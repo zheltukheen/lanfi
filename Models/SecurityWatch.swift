@@ -53,7 +53,7 @@ enum WSSecurityClass: Comparable {
 
     var label: String {
         switch self {
-        case .open: return String(localized: "Open")
+        case .open: return String(localized: "Open network")
         case .wep: return String(localized: "WEP")
         case .legacyWPA: return String(localized: "Legacy WPA")
         case .wpa2: return String(localized: "WPA2")

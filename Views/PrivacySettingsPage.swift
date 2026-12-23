@@ -26,7 +26,7 @@ struct PrivacySettingsPage: View {
                 Text(
                     "LanFi runs on your Mac. It has no account, no cloud sync and no advertising SDK. Measurement data — networks, devices, captures, survey samples and traffic counters — stays in the app's own container until you delete it."
                 )
-                .font(.callout)
+                .font(Theme.Typography.bodyText)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 Text("Last updated: 19 November 2026")

@@ -5,6 +5,8 @@ struct CustomFiltersView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedId: String?
     @State private var draft: CustomFilter?
+    @State private var showingDeleteConfirm = false
+    @State private var showingClearActiveConfirm = false
 
     private var filters: [CustomFilter] { viewModel.allFilters }
     private var selected: CustomFilter? {
@@ -19,7 +21,7 @@ struct CustomFiltersView: View {
                 title: "Custom filters",
                 subtitle: "Combine field conditions with all/any logic, or apply automatic rules."
             ) {
-                Button("Close") { dismiss() }
+                AppButton("Close", tone: .secondary) { dismiss() }
             }
             .padding(.bottom, DesignToken.Spacing.compact)
             Divider()
@@ -41,6 +43,37 @@ struct CustomFiltersView: View {
                 copy.id = filter.isBuiltIn ? UUID().uuidString : filter.id
                 return copy
             }
+        }
+        .confirmationDialog(
+            "Delete this filter?",
+            isPresented: $showingDeleteConfirm,
+            titleVisibility: .visible,
+            presenting: selected
+        ) { filter in
+            Button("Delete", role: .destructive) {
+                viewModel.deleteCustomFilter(filter)
+                selectedId = nil
+                draft = nil
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { filter in
+            Text(
+                String(
+                    format: String(localized: "%@ and its conditions will be removed."),
+                    filter.name))
+        }
+        .confirmationDialog(
+            "Clear the active rule?",
+            isPresented: $showingClearActiveConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Clear active rule", role: .destructive) {
+                viewModel.setActiveFilter(nil)
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("No automatic filter will run until you apply one again.")
         }
     }
 
@@ -80,9 +113,7 @@ struct CustomFiltersView: View {
                 Spacer()
                 if let selected, !selected.isBuiltIn {
                     Button(role: .destructive) {
-                        viewModel.deleteCustomFilter(selected)
-                        selectedId = nil
-                        draft = nil
+                        showingDeleteConfirm = true
                     } label: {
                         Image(systemName: "trash")
                     }
@@ -135,21 +166,21 @@ struct CustomFiltersView: View {
                     }
 
                     HStack {
-                        Button("Apply") {
+                        AppButton("Apply", tone: .primary) {
                             viewModel.setActiveFilter(filter)
                             dismiss()
                         }
-                        .buttonStyle(.borderedProminent)
                         if filter.isBuiltIn == false {
-                            Button("Save") {
+                            AppButton("Save", tone: .secondary) {
                                 if let draft { viewModel.saveCustomFilter(draft) }
                             }
                         }
-                        Button("Clear active rule") {
-                            viewModel.setActiveFilter(nil)
-                            dismiss()
+                        AppButton(
+                            "Clear active rule", tone: .secondary,
+                            isEnabled: viewModel.activeFilterId != nil
+                        ) {
+                            showingClearActiveConfirm = true
                         }
-                        .disabled(viewModel.activeFilterId == nil)
                         Spacer()
                         if viewModel.activeFilterId == filter.id {
                             Label("Active", systemImage: "checkmark.circle.fill")
@@ -204,7 +235,7 @@ struct CustomFiltersView: View {
                     }
                 }
                 .padding(DesignToken.Spacing.small)
-                .background(Color(nsColor: .controlBackgroundColor))
+                .background(Theme.Surface.panel)
                 .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
             }
         }

@@ -103,7 +103,7 @@ struct InternetCheckToolView: View {
                         .foregroundColor(.secondary)
                 } else if let diagnosis = portalDoctor.diagnosis {
                     Text(diagnosis.summary)
-                        .font(.callout)
+                        .font(Theme.Typography.bodyText)
                         .fixedSize(horizontal: false, vertical: true)
                     if let portalURL = diagnosis.portalURL {
                         Text(portalURL)
@@ -257,7 +257,7 @@ struct InternetCheckToolView: View {
             details: {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text(verbatim: verdict.detail)
-                        .font(.callout)
+                        .font(Theme.Typography.bodyText)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if !report.verdictEvidence.isEmpty {
@@ -311,7 +311,7 @@ struct InternetCheckToolView: View {
                             .font(.caption2)
                             .foregroundColor(check.passed == true ? .green : .orange)
                         Text(check.layer.title)
-                            .font(.caption.weight(.semibold))
+                            .font(Theme.Typography.captionEmphasis)
                         Text(check.detail)
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -560,7 +560,7 @@ struct InternetCheckToolView: View {
                     .foregroundColor(tone(for: node.status).color)
             }
             Text(node.title)
-                .font(.caption.weight(.semibold))
+                .font(Theme.Typography.captionEmphasis)
                 .lineLimit(1)
             Text(node.value)
                 .font(.caption2)

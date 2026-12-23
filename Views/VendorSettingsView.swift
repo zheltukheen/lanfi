@@ -268,7 +268,7 @@ private struct VendorSettingsView: View {
             } catch {
                 await MainActor.run {
                     isUpdating = false
-                    errorMessage = error.localizedDescription
+                    errorMessage = String(format: String(localized: "Lookup failed: %@"), error.localizedDescription)
                 }
             }
         }

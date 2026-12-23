@@ -65,7 +65,7 @@ struct SurveyBandComparisonView: View {
             }
         }
         .frame(minWidth: 900, minHeight: 620)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
     }
 }
 
@@ -102,7 +102,7 @@ private struct SurveyBandPanel: View {
                             .resizable()
                             .scaledToFit()
                     } else {
-                        Color(nsColor: .controlBackgroundColor)
+                        Theme.Surface.panel
                     }
                     Canvas { context, size in
                         let rect = CGRect(origin: .zero, size: size)

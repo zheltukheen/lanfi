@@ -11,6 +11,7 @@ struct OfflineCaptureView: View {
     @State private var fileName = ""
     @State private var errorMessage: String?
     @State private var isParsing = false
+    @State private var exportError: String?
     @State private var clients: [CapturedClient] = []
     @State private var security: CaptureSecurityReport = .empty
     @State private var shelfDevices: [String: ShelfDevice] = [:]
@@ -43,12 +44,19 @@ struct OfflineCaptureView: View {
                 }
                 Spacer()
                 Button("Open Capture…") { open() }
+                    .disabled(isParsing)
                 if !embedded {
-                    Button("Close") { dismiss() }
+                    AppButton("Close", tone: .secondary) { dismiss() }
                 }
             }
             .padding(DesignToken.Spacing.card)
             Divider()
+
+            if let exportError {
+                AppBanner(Text(exportError), tone: .danger)
+                    .padding(.horizontal, DesignToken.Spacing.card)
+                    .padding(.top, DesignToken.Spacing.small)
+            }
 
             if isParsing {
                 ProgressView("Parsing capture…")
@@ -73,6 +81,7 @@ struct OfflineCaptureView: View {
                         "Beacons and probe responses from monitor-mode captures are decoded offline."),
                     actions: {
                         AppButton("Open Capture…", tone: .primary) { open() }
+                            .disabled(isParsing)
                     }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -260,7 +269,7 @@ struct OfflineCaptureView: View {
                 Toggle("Only \(selectedBeacon?.ssid ?? "selected network")", isOn: $clientsOnlySelectedNetwork)
                     .toggleStyle(.checkbox)
                     .disabled(selectedBeacon == nil)
-                Button("Close") { showingClients = false }
+                AppButton("Close", tone: .secondary) { showingClients = false }
             }
             AppTable(
                 columns: [
@@ -343,7 +352,7 @@ struct OfflineCaptureView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
                 Spacer()
-                Button("Close") { showingSecurity = false }
+                AppButton("Close", tone: .secondary) { showingSecurity = false }
             }
             if !security.deauthSensorNames.isEmpty {
                 Text(
@@ -393,7 +402,7 @@ struct OfflineCaptureView: View {
                                 }
                             }
                             .padding(DesignToken.Spacing.small)
-                            .background(Color(nsColor: .controlBackgroundColor))
+                            .background(Theme.Surface.panel)
                             .cornerRadius(DesignToken.Radius.control)
                         }
                     }
@@ -515,7 +524,7 @@ struct OfflineCaptureView: View {
             HStack {
                 Text("MLO groups").font(Theme.Typography.cardTitle)
                 Spacer()
-                Button("Close") { showingMLO = false }
+                AppButton("Close", tone: .secondary) { showingMLO = false }
             }
             if mloGroups.isEmpty {
                 Text("No Multi-Link elements found in this capture.")
@@ -598,6 +607,7 @@ struct OfflineCaptureView: View {
     }
 
     private func load(_ url: URL) {
+        guard !isParsing else { return }
         isParsing = true
         errorMessage = nil
         beacons = []
@@ -622,7 +632,7 @@ struct OfflineCaptureView: View {
             } catch {
                 await MainActor.run {
                     isParsing = false
-                    errorMessage = error.localizedDescription
+                    errorMessage = String(format: String(localized: "Capture failed: %@"), error.localizedDescription)
                 }
             }
         }
@@ -716,7 +726,13 @@ struct OfflineCaptureView: View {
         panel.nameFieldStringValue = "LanFi-Capture.json"
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? data.write(to: url, options: .atomic)
+        do {
+            try data.write(to: url, options: .atomic)
+            exportError = nil
+        } catch {
+            exportError = String(
+                format: String(localized: "Export failed: %@"), error.localizedDescription)
+        }
     }
 
     private func copyIEs(_ beacon: CapturedBeacon) {
@@ -747,7 +763,14 @@ struct OfflineCaptureView: View {
                     + "\"\(item.sensors.joined(separator: "; "))\""
             )
         }
-        try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+        do {
+            try lines.joined(separator: "\n").write(
+                to: url, atomically: true, encoding: .utf8)
+            exportError = nil
+        } catch {
+            exportError = String(
+                format: String(localized: "Export failed: %@"), error.localizedDescription)
+        }
     }
 
     private static func timeLabel(_ date: Date) -> String {

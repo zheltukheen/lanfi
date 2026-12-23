@@ -66,7 +66,7 @@ struct AppSheetHeader<Trailing: View>: View {
             Image(systemName: icon)
                 .font(Theme.Typography.leadingGlyphLarge)
                 .foregroundColor(.accentColor)
-                .frame(width: 26)
+                .frame(width: Theme.Layout.sheetHeaderIconWidth)
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 Text(title).font(Theme.Typography.heading)
                 if let subtitle {
@@ -117,7 +117,7 @@ extension View {
     /// alike; the rows themselves stay square and are never clipped.
     func appTableSurface(radius: CGFloat = Theme.Radius.control) -> some View {
         background(
-            Color(nsColor: .textBackgroundColor),
+            Theme.Surface.card,
             in: RoundedRectangle(cornerRadius: radius)
         )
         .overlay(

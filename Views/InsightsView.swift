@@ -184,6 +184,11 @@ struct InsightsView: View {
     @State private var savedSnapshots: [ScanSnapshot] = []
     /// The chosen baseline's id. Empty means the newest saved scan.
     @AppStorage(AppSettingsKey.driftBaselineSnapshot.rawValue) private var driftBaselineID = ""
+    /// The baseline the picker shows. Kept apart from the stored id so a
+    /// deleted snapshot reads as "no longer available" instead of an empty
+    /// selection.
+    @State private var baselineSelection = ""
+    @State private var baselineChoiceWasDeleted = false
 
     private var report: AnalysisReport { viewModel.analysis }
 
@@ -201,14 +206,34 @@ struct InsightsView: View {
                 content
             }
         }
-        .background(Color(nsColor: .controlBackgroundColor))
+        .background(Theme.Surface.panel)
         .onAppear(perform: loadDriftBaseline)
+        .onChange(of: savedSnapshots.map(\.id)) { _ in reconcileDriftBaseline() }
     }
 
     private func loadDriftBaseline() {
         guard savedSnapshots.isEmpty else { return }
         savedSnapshots = ScanSnapshotStore().load()
             .sorted { $0.createdAt > $1.createdAt }
+        reconcileDriftBaseline()
+    }
+
+    /// Keeps the picker and the stored baseline in step: a chosen snapshot
+    /// that no longer exists is reported instead of silently falling back.
+    private func reconcileDriftBaseline() {
+        let stored = driftBaselineID
+        if stored.isEmpty {
+            baselineSelection = ""
+            baselineChoiceWasDeleted = false
+            return
+        }
+        if savedSnapshots.contains(where: { $0.id.uuidString == stored }) {
+            baselineSelection = stored
+            baselineChoiceWasDeleted = false
+        } else {
+            baselineSelection = ""
+            baselineChoiceWasDeleted = true
+        }
     }
 
     private var emptyState: some View {
@@ -245,7 +270,11 @@ struct InsightsView: View {
                 if showChannelGraphs {
                     channelSection
                 }
-                HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 360), spacing: DesignToken.Spacing.card)],
+                    alignment: .leading,
+                    spacing: DesignToken.Spacing.card
+                ) {
                     if showSecurityGraphs {
                         securitySection
                             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -293,7 +322,10 @@ struct InsightsView: View {
     }
 
     private var summary: some View {
-        HStack(spacing: DesignToken.Spacing.compact) {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 180), spacing: DesignToken.Spacing.compact)],
+            spacing: DesignToken.Spacing.compact
+        ) {
             StatCard(
                 title: "Networks",
                 value: "\(report.analyzedNetworkCount)",
@@ -444,7 +476,10 @@ struct InsightsView: View {
             .font(.caption)
             .foregroundColor(.secondary)
 
-            HStack(spacing: DesignToken.Spacing.compact) {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 150), spacing: DesignToken.Spacing.compact)],
+                spacing: DesignToken.Spacing.compact
+            ) {
                 StatCard(
                     title: "Wi-Fi 7 radios", value: "\(wifi7Audit.wiFi7Radios)",
                     tint: wifi7Audit.wiFi7Radios > 0 ? AppPalette.info : .secondary)
@@ -655,7 +690,16 @@ struct InsightsView: View {
                 .foregroundColor(.secondary)
 
             if savedSnapshots.count > 1 {
-                Picker("Baseline scan", selection: $driftBaselineID) {
+                Picker(
+                    "Baseline scan",
+                    selection: Binding(
+                        get: { baselineSelection },
+                        set: { value in
+                            baselineSelection = value
+                            baselineChoiceWasDeleted = false
+                            driftBaselineID = value
+                        })
+                ) {
                     Text("Newest saved scan").tag("")
                     ForEach(savedSnapshots) { snapshot in
                         Text(
@@ -722,6 +766,16 @@ struct InsightsView: View {
                     .padding(.horizontal, DesignToken.Spacing.compact)
                     .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
                 }
+            } else if baselineChoiceWasDeleted {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Image(systemName: "exclamationmark.triangle").foregroundColor(AppPalette.warning)
+                    Text("The chosen baseline scan is no longer available. Pick another saved scan.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                }
+                .padding(DesignToken.Spacing.compact)
+                .appCardSurface(radius: Theme.Radius.control, tint: AppPalette.warning)
             } else {
                 HStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "camera").foregroundColor(.secondary)
@@ -744,7 +798,11 @@ struct InsightsView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
 
-            HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 220), spacing: DesignToken.Spacing.compact)],
+                alignment: .leading,
+                spacing: DesignToken.Spacing.compact
+            ) {
                 ForEach(availableBands, id: \.self) { band in
                     if let best = report.bestChannel(for: band) {
                         RecommendationCard(recommendation: best)
@@ -759,20 +817,39 @@ struct InsightsView: View {
         }
     }
 
+    /// Networks the audit actually read. A network with a security description
+    /// counts as audited; an empty scan has nothing to audit.
+    private var auditedNetworkCount: Int {
+        viewModel.networks.filter { !$0.security.trimmingCharacters(in: .whitespaces).isEmpty }
+            .count
+    }
+
     private var securitySection: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
             Text("Security Audit")
                 .font(Theme.Typography.cardTitle)
 
             if report.securityFindings.isEmpty {
-                HStack(spacing: DesignToken.Spacing.small) {
-                    Image(systemName: "checkmark.shield.fill").foregroundColor(AppPalette.ok)
-                    Text("No security issues detected in this scan.")
-                        .font(.caption)
+                if auditedNetworkCount == 0 {
+                    HStack(spacing: DesignToken.Spacing.small) {
+                        Image(systemName: "questionmark.circle").foregroundColor(.secondary)
+                        Text("No security data in this scan, so nothing was audited.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(DesignToken.Spacing.compact)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .appCardSurface(radius: Theme.Radius.control, fill: Theme.Surface.panel)
+                } else {
+                    HStack(spacing: DesignToken.Spacing.small) {
+                        Image(systemName: "checkmark.shield.fill").foregroundColor(AppPalette.ok)
+                        Text("No security issues detected in this scan.")
+                            .font(.caption)
+                    }
+                    .padding(DesignToken.Spacing.compact)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .appCardSurface(radius: Theme.Radius.control, tint: AppPalette.ok)
                 }
-                .padding(DesignToken.Spacing.compact)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .appCardSurface(radius: Theme.Radius.control, tint: AppPalette.ok)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(findingGroups.prefix(5).enumerated()), id: \.element.id) { index, group in
@@ -855,7 +932,7 @@ struct InsightsView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 170)
+                .frame(minWidth: 120, idealWidth: 170, maxWidth: 220)
                 .controlSize(.small)
             }
 

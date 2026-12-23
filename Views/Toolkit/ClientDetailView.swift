@@ -108,7 +108,7 @@ struct ClientDetailView: View {
                 if let capabilities = observation.capabilities, capabilities.hasCapabilities {
                     if !capabilities.summaryLine.isEmpty {
                         Text(capabilities.summaryLine)
-                            .font(.callout)
+                            .font(Theme.Typography.bodyText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     LazyVGrid(
@@ -325,7 +325,7 @@ struct ClientDetailView: View {
                 }
             } catch {
                 locator.tick(at: now)
-                statusMessage = error.localizedDescription
+                statusMessage = String(format: String(localized: "Failed: %@"), error.localizedDescription)
             }
             // The sampler targets 4 Hz; a CoreWLAN scan takes what it takes, so
             // the average is fed at whatever cadence macOS returns.

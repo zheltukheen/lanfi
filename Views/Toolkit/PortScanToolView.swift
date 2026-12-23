@@ -177,7 +177,7 @@ struct PortScanToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.sheet) {
-                    ToolkitMetric(title: "Open", value: "\(model.openCount)", tint: AppPalette.ok)
+                    ToolkitMetric(title: "Open port", value: "\(model.openCount)", tint: AppPalette.ok)
                     ToolkitMetric(title: "Closed", value: "\(model.closedCount)", tint: AppPalette.danger)
                     ToolkitMetric(title: "Filtered", value: "\(model.filteredCount)", tint: AppPalette.warning)
                     ToolkitMetric(title: "Scanned", value: "\(model.results.count)")
@@ -225,7 +225,7 @@ struct PortScanToolView: View {
     private var inspector: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                SectionLabel("Open")
+                SectionLabel("Open port")
                 if model.openCount == 0 {
                     Text("No open ports in this scan.")
                         .font(.caption)

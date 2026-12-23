@@ -37,21 +37,21 @@ struct ToolConsoleView: View {
                     Text(executable ?? String(localized: "Not found"))
                         .font(.caption.monospaced()).lineLimit(1)
                     Spacer()
-                    Button("Run") { run() }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(running || executable == nil)
-                    if running { ProgressView().controlSize(.small) }
+                    AppButton(
+                        "Run", tone: .primary, isBusy: running,
+                        isEnabled: !(running || executable == nil)
+                    ) { run() }
                 }
                 TextField("Arguments", text: $arguments)
                     .textFieldStyle(.roundedBorder)
                     .font(.caption.monospaced())
                 HStack {
-                    Button("Copy output") {
+                    AppButton(
+                        "Copy output", tone: .quiet, isEnabled: !output.isEmpty
+                    ) {
                         Clipboard.copy(output)
                     }
-                    .disabled(output.isEmpty)
-                    Button("Save…") { save() }
-                        .disabled(output.isEmpty)
+                    AppButton("Save…", tone: .quiet, isEnabled: !output.isEmpty) { save() }
                     Spacer()
                     if let startedAt {
                         Text(
@@ -71,7 +71,7 @@ struct ToolConsoleView: View {
                         .textSelection(.enabled)
                         .padding(DesignToken.Spacing.small)
                 }
-                .background(Color(nsColor: .textBackgroundColor))
+                .background(Theme.Surface.card)
                 .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
             } else {
                 Text("Unknown tool").foregroundColor(.secondary)
@@ -96,7 +96,7 @@ struct ToolConsoleView: View {
                     .foregroundColor(AppPalette.warning)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text("\(tool.title) is not installed")
-                        .font(.caption.weight(.semibold))
+                        .font(Theme.Typography.captionEmphasis)
                     if let hint = tool.installHint {
                         Text(hint)
                             .font(.caption2)
@@ -106,26 +106,15 @@ struct ToolConsoleView: View {
                 }
                 Spacer()
                 if let package = tool.brewPackage {
-                    if isInstalling {
-                        ProgressView().controlSize(.small)
-                        Text("Installing…")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    } else {
-                        Button {
-                            install(package)
-                        } label: {
-                            Label(
-                                installSucceeded == false ? "Try Again" : "Install",
-                                systemImage: "arrow.down.circle")
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
+                    AppButton(
+                        localized: installSucceeded == false ? "Try Again" : "Install",
+                        systemImage: "arrow.down.circle", tone: .primary, isBusy: isInstalling
+                    ) {
+                        install(package)
                     }
-                    Button("Copy command") {
+                    AppButton("Copy command", tone: .quiet) {
                         Clipboard.copy(ToolInstaller.command(for: package))
                     }
-                    .buttonStyle(.borderless)
                     .font(.caption2)
                 }
             }

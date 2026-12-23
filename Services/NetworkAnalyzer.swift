@@ -193,9 +193,11 @@ enum NetworkAnalyzer {
         }
 
         let bands = reportableBands(in: networks)
+        let country = countryCode(in: networks)
         var recommendations: [WiFiBand: [ChannelRecommendation]] = [:]
         for band in bands {
-            recommendations[band] = self.recommendations(for: band, among: networks)
+            recommendations[band] = self.recommendations(
+                for: band, among: networks, countryCode: country)
         }
 
         let findings = metrics.values
@@ -383,13 +385,45 @@ enum NetworkAnalyzer {
         )
     }
 
+    /// Most common two-letter country code advertised by the scan. Empty and
+    /// world (`00`) codes are skipped so a real code wins.
+    static func countryCode(in networks: [NetworkModel]) -> String? {
+        var counts: [String: Int] = [:]
+        for network in networks {
+            guard
+                let code = network.countryCode?.trimmingCharacters(in: .whitespaces).uppercased(),
+                code.count == 2, code != "00"
+            else { continue }
+            counts[code, default: 0] += 1
+        }
+        return counts.max { lhs, rhs in
+            lhs.value == rhs.value ? lhs.key > rhs.key : lhs.value < rhs.value
+        }?.key
+    }
+
+    /// DFS is a last resort: it ranks first only when every non-DFS channel
+    /// is crowded below this score and DFS is clearly quieter.
+    private static let dfsPromotionCeiling = 50
+    private static let dfsPromotionMargin = 15
+
     static func recommendations(
         for band: WiFiBand,
         among networks: [NetworkModel],
+        countryCode: String? = nil,
         limit: Int = 3
     ) -> [ChannelRecommendation] {
         let bandNetworks = networks.filter { $0.band == band }
-        let candidates = candidateChannels(for: band)
+        let domain = countryCode ?? self.countryCode(in: networks)
+        // A channel must fit the country's rules at its full width. When the
+        // country is unknown, no regulatory filter is applied.
+        let candidates = candidateChannels(for: band).filter { candidate in
+            guard
+                let allowed = RegulatoryDatabase.allows(
+                    countryCode: domain, band: band,
+                    channel: candidate.channel, widthMHz: candidate.widthMHz)
+            else { return true }
+            return allowed
+        }
 
         let scored = candidates.map { candidate -> ChannelRecommendation in
             var load = 0.0
@@ -450,12 +484,29 @@ enum NetworkAnalyzer {
             )
         }
 
-        return Array(
-            scored.sorted { lhs, rhs in
-                if lhs.score != rhs.score { return lhs.score > rhs.score }
-                if lhs.widthMHz != rhs.widthMHz { return lhs.widthMHz > rhs.widthMHz }
-                return lhs.channel < rhs.channel
-            }.prefix(limit))
+        return ranked(scored, limit: limit)
+    }
+
+    /// Non-DFS channels come first, best score first. A DFS channel moves to
+    /// the front only as a last resort: when the best non-DFS candidate is
+    /// too crowded to use and the DFS channel is clearly quieter.
+    private static func ranked(
+        _ scored: [ChannelRecommendation], limit: Int
+    ) -> [ChannelRecommendation] {
+        let byQuality: (ChannelRecommendation, ChannelRecommendation) -> Bool = { lhs, rhs in
+            if lhs.score != rhs.score { return lhs.score > rhs.score }
+            if lhs.widthMHz != rhs.widthMHz { return lhs.widthMHz > rhs.widthMHz }
+            return lhs.channel < rhs.channel
+        }
+        let nonDFS = scored.filter { !$0.isDFS }.sorted(by: byQuality)
+        let dfs = scored.filter { $0.isDFS }.sorted(by: byQuality)
+        if let bestDFS = dfs.first, let bestNonDFS = nonDFS.first,
+            bestNonDFS.score < dfsPromotionCeiling,
+            bestDFS.score >= bestNonDFS.score + dfsPromotionMargin
+        {
+            return Array(([bestDFS, bestNonDFS] + nonDFS.dropFirst() + dfs.dropFirst()).prefix(limit))
+        }
+        return Array((nonDFS + dfs).prefix(limit))
     }
 
     // MARK: Scoring primitives

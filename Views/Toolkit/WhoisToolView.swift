@@ -84,7 +84,7 @@ struct WhoisToolView: View {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                     if let registrar = report.registrar {
                         Label(registrar, systemImage: "building.2")
-                            .font(.callout)
+                            .font(Theme.Typography.bodyText)
                     }
                     if let handle = report.handle {
                         Text("Handle: \(handle)")

@@ -175,7 +175,7 @@ struct UptimeToolView: View {
                 .padding(.bottom, DesignToken.Spacing.medium)
             }
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
     }
 
     private func targetRow(_ target: UptimeTarget) -> some View {
@@ -386,8 +386,7 @@ struct UptimeToolView: View {
                     SectionLabel("Recent checks")
                     Spacer()
                     Button(role: .destructive) {
-                        monitor.remove(state.target)
-                        selectedID = nil
+                        pendingRemoval = [state.target]
                     } label: {
                         Label("Remove target", systemImage: "trash")
                             .font(.caption2)

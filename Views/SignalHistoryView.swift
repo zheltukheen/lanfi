@@ -256,7 +256,7 @@ struct SignalHistoryView: View {
             }
             .padding(DesignToken.Spacing.small)
         }
-        .background(Color(nsColor: .controlBackgroundColor))
+        .background(Theme.Surface.panel)
         .accessibilityElement(children: .ignore)
         .accessibilityChartDescriptor(
             SignalHistoryDescriptor(

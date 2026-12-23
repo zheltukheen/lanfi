@@ -9,7 +9,7 @@ enum AppButtonTone {
 
     var foreground: Color {
         switch self {
-        case .primary: return .white
+        case .primary: return Theme.Surface.onAccent
         case .secondary: return .primary
         case .quiet: return .accentColor
         }
@@ -18,7 +18,7 @@ enum AppButtonTone {
     var background: Color {
         switch self {
         case .primary: return .accentColor
-        case .secondary: return Color(nsColor: .controlBackgroundColor)
+        case .secondary: return Theme.Surface.panel
         case .quiet: return .clear
         }
     }
@@ -91,6 +91,7 @@ struct AppButton: View {
                 Text(title)
                     .font(.caption)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .foregroundColor(tone.foreground)
             .padding(.horizontal, DesignToken.Spacing.small)
@@ -134,7 +135,7 @@ struct AppIconButton: View {
         .appToolbarChrome(isActive: isActive)
         .help(Text(label))
         .accessibilityLabel(Text(label))
-        .accessibilityValue(isActive ? "On" : "")
+        .accessibilityValue(isActive ? String(localized: "On") : "")
     }
 }
 
@@ -168,17 +169,17 @@ struct AppListRow: View {
                 } else if let icon {
                     Image(systemName: icon)
                         .font(Theme.Typography.caption)
-                        .frame(width: 17)
+                        .frame(width: Theme.Layout.rowIconSlot)
                 }
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                     Text(title)
-                        .font(.callout)
-                        .lineLimit(1)
+                        .font(Theme.Typography.bodyText)
+                        .lineLimit(2)
                     if let subtitle {
                         Text(subtitle)
                             .font(.caption2)
                             .foregroundColor(
-                                isSelected ? Color.white.opacity(0.75) : .secondary
+                                isSelected ? Theme.Surface.onAccentMuted : .secondary
                             )
                             .lineLimit(1)
                     }
@@ -187,21 +188,23 @@ struct AppListRow: View {
                 if let isMarked {
                     Image(systemName: isMarked ? "checkmark.circle.fill" : "circle")
                         .font(DesignToken.Typography.tabItem)
-                        .foregroundColor(isSelected ? .white : .secondary)
+                        .foregroundColor(isSelected ? Theme.Surface.onAccent : .secondary)
                         .accessibilityHidden(true)
                 }
                 if let trailingText {
                     AppBadge(
                         text: trailingText,
-                        color: isSelected ? .white : .secondary,
+                        color: isSelected ? Theme.Surface.onAccent : .secondary,
                         style: .pill,
-                        labelColor: isSelected ? .white : .secondary)
+                        labelColor: isSelected ? Theme.Surface.onAccent : .secondary)
                 }
             }
             .padding(.horizontal, DesignToken.Spacing.small)
             .padding(.vertical, DesignToken.Spacing.tight)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundColor(isSelected ? .white : (isEnabled ? .primary : .secondary))
+            .foregroundColor(
+                isSelected ? Theme.Surface.onAccent : (isEnabled ? .primary : .secondary)
+            )
             .background(
                 isSelected ? Color.accentColor : Color.clear,
                 in: RoundedRectangle(cornerRadius: DesignToken.Radius.control)
@@ -248,7 +251,7 @@ struct AppDisclosureGroup<Label: View, Content: View>: View {
                         .font(Theme.Typography.chevron)
                         .foregroundColor(.secondary)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                        .frame(width: 12)
+                        .frame(width: Theme.Layout.chevronSlot)
                         .accessibilityHidden(true)
                     label
                 }
@@ -331,7 +334,7 @@ struct AppSearchField: View {
     private var field: some View {
         TextField(placeholder, text: $text)
             .textFieldStyle(.plain)
-            .font(.callout)
+            .font(Theme.Typography.bodyText)
             .onSubmit { onSubmit?() }
     }
 }
@@ -379,14 +382,15 @@ struct ToolkitHeaderBar<Content: View, Trailing: View>: View {
                 Spacer(minLength: 0)
                 trailing
             }
-            // A fixed row height keeps the strip the same size whether a screen
-            // trails a caption, a button or nothing at all.
-            .frame(height: DesignToken.Toolbar.height)
+            // A minimum row height keeps one-line strips at the toolbar size
+            // while a two-line title block (the toolkit detail header) is not
+            // clipped by the 28 pt frame.
+            .frame(minHeight: DesignToken.Toolbar.height)
             .padding(.horizontal, DesignToken.Layout.contentPadding)
             .padding(.vertical, DesignToken.Spacing.small)
             Divider()
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
     }
 }
 

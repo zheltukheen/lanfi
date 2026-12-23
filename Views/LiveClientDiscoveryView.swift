@@ -143,7 +143,7 @@ struct LiveClientDiscoveryView: View {
             } catch {
                 await MainActor.run {
                     isCapturing = false
-                    errorMessage = error.localizedDescription
+                    errorMessage = String(format: String(localized: "Discovery failed: %@"), error.localizedDescription)
                 }
             }
         }

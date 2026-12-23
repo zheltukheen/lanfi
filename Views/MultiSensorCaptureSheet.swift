@@ -172,7 +172,7 @@ struct MultiSensorCaptureSheet: View {
                     sensors: sensors, settings: settings, mergedURL: url)
                 result = outcome
             } catch {
-                errorMessage = error.localizedDescription
+                errorMessage = String(format: String(localized: "Capture failed: %@"), error.localizedDescription)
             }
             progressText = nil
             isCapturing = false

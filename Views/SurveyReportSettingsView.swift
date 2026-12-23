@@ -22,14 +22,13 @@ struct SurveyReportSettingsView: View {
             .formStyle(.grouped)
             HStack {
                 Spacer()
-                Button("Cancel") { dismiss() }
-                Button("Save") {
+                AppButton("Cancel", tone: .secondary) { dismiss() }
+                AppButton("Save", tone: .primary) {
                     survey.updateReportMetadata(
                         title: title, client: client, planWidth: planWidth, notes: notes
                     )
                     dismiss()
                 }
-                .buttonStyle(.borderedProminent)
             }
         }
         .appSheet(width: DesignToken.Layout.sheetWidthCompact)

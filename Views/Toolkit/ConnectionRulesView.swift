@@ -10,6 +10,8 @@ struct ConnectionRulesView: View {
     @State private var suggestions: [RuleTarget] = []
     @State private var isLoadingSuggestions = false
     @State private var notice: String?
+    @State private var showingRemoveAllConfirm = false
+    @State private var rulePendingDeletion: UUID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
@@ -18,7 +20,7 @@ struct ConnectionRulesView: View {
                     editor = BlockRuleDraft(scope: .application, value: "")
                 }
                 if !rules.rules.isEmpty {
-                    Button("Remove all", role: .destructive) { rules.removeAll() }
+                    Button("Remove all", role: .destructive) { showingRemoveAllConfirm = true }
                         .buttonStyle(.borderless)
                 }
                 Spacer()
@@ -122,7 +124,7 @@ struct ConnectionRulesView: View {
                                 .help("Edit this rule")
                                 .accessibilityLabel("Edit this rule")
                                 Button(role: .destructive) {
-                                    rules.remove(id: rule.id)
+                                    rulePendingDeletion = rule.id
                                 } label: {
                                     Image(systemName: "trash")
                                 }
@@ -137,6 +139,32 @@ struct ConnectionRulesView: View {
         }
         .appContentPadding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .confirmationDialog(
+            "Remove all advisory rules?",
+            isPresented: $showingRemoveAllConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Remove all", role: .destructive) { rules.removeAll() }
+            Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog(
+            "Delete this rule?",
+            isPresented: Binding(
+                get: { rulePendingDeletion != nil },
+                set: { if !$0 { rulePendingDeletion = nil } }),
+            titleVisibility: .visible,
+            presenting: rulePendingDeletion
+        ) { id in
+            Button("Delete", role: .destructive) {
+                rules.remove(id: id)
+                rulePendingDeletion = nil
+            }
+            Button("Cancel", role: .cancel) { rulePendingDeletion = nil }
+        } message: { _ in
+            Text(
+                "The rule will no longer be flagged by LanFi. It can be recreated from the active-connections list."
+            )
+        }
         .sheet(item: $editor) { draft in
             BlockRuleEditorSheet(draft: draft) { rule in
                 if draft.ruleID == nil {

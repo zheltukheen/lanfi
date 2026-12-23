@@ -85,7 +85,7 @@ struct RadarView: View {
                         format: String(localized: "Stale — no reading for %@"),
                         ageText)
                 )
-                .font(.caption.weight(.semibold))
+                .font(Theme.Typography.captionEmphasis)
                 .foregroundColor(AppPalette.warning)
             }
         }

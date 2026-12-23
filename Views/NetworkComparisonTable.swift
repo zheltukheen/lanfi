@@ -6,10 +6,40 @@ import SwiftUI
 struct NetworkComparisonTable: View {
     @ObservedObject var viewModel: AnalyzerViewModel
     let networks: [NetworkModel]
+    @State private var selectedID: String?
 
     var body: some View {
-        AppTable(columns: columns, rows: networks, initialKey: "signal", ascending: false)
-            .accessibilityLabel("Network comparison")
+        AppTable(
+            columns: columns, rows: networks, initialKey: "signal", ascending: false,
+            selection: $selectedID,
+            copyText: { rowText($0) }
+        ) { network in
+            Button("Copy SSID") { Clipboard.copy(network.displaySSID) }
+            Button("Copy BSSID") { Clipboard.copy(network.bssid) }
+            Button("Copy row") { Clipboard.copy(rowText(network)) }
+        }
+        .accessibilityLabel("Network comparison")
+    }
+
+    /// One row as tab-separated text, so a paste into a spreadsheet keeps the
+    /// columns aligned.
+    private func rowText(_ network: NetworkModel) -> String {
+        let metrics = viewModel.metrics(for: network)
+        return [
+            network.displaySSID,
+            network.bssid,
+            network.band.label,
+            String(network.channel),
+            network.channelWidthLabel,
+            network.security,
+            String(network.signal),
+            network.noise.map(String.init) ?? "—",
+            network.snr.map(String.init) ?? "—",
+            network.clients.map(String.init) ?? "—",
+            network.channelUtilization.map { "\($0)%" } ?? "—",
+            metrics.map { String($0.qualityScore) } ?? "—",
+            network.generation.label,
+        ].joined(separator: "\t")
     }
 
     private var columns: [AppTableColumn<NetworkModel>] {

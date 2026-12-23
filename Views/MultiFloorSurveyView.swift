@@ -51,7 +51,7 @@ struct MultiFloorSurveyView: View {
 
             GeometryReader { geo in
                 ZStack {
-                    Color(nsColor: .windowBackgroundColor)
+                    Theme.Surface.window
                     if floors.isEmpty {
                         Text("Add floors in Site Survey first.").foregroundColor(.secondary)
                     } else {
@@ -231,12 +231,19 @@ struct MultiFloorSurveyView: View {
     private func floorCard(_ floor: SurveyProject, index: Int, total: Int, size: CGSize) -> some View {
         let center = CGFloat(total - 1) / 2
         let offset = CGFloat(index) - center
+        // Cards shrink with the window and the stack fans out no wider than
+        // the space it has, so a tall building cannot push a floor off screen.
+        let cardWidth = min(300, max(150, size.width * 0.42))
+        let cardHeight = cardWidth * 0.6
+        let stackHeight = max(size.height - cardHeight - 40, 60)
+        let step = min(max(spacing, 16), stackHeight / CGFloat(max(total, 1)))
+        let stepX = min(32, max(10, (size.width - cardWidth) / CGFloat(max(total, 1)) / 2))
         return VStack(spacing: DesignToken.Spacing.tight) {
             if let image = survey.floorImage(for: floor) {
                 Image(nsImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
-                    .frame(width: 300, height: 180)
+                    .frame(width: cardWidth, height: cardHeight)
                     .clipped()
                     .overlay(alignment: .topLeading) {
                         Text(floor.name)
@@ -255,7 +262,7 @@ struct MultiFloorSurveyView: View {
             } else {
                 RoundedRectangle(cornerRadius: DesignToken.Radius.control)
                     .fill(Color.secondary.opacity(0.12))
-                    .frame(width: 300, height: 180)
+                    .frame(width: cardWidth, height: cardHeight)
                     .overlay(Text(floor.name).font(Theme.Typography.cardTitle))
             }
             HStack(spacing: DesignToken.Spacing.small) {
@@ -272,7 +279,7 @@ struct MultiFloorSurveyView: View {
         .appCardSurface()
         .shadow(color: .black.opacity(0.25), radius: 10, y: 8)
         .rotation3DEffect(.degrees(tilt), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
-        .offset(x: offset * 32, y: offset * -spacing)
+        .offset(x: offset * stepX, y: offset * -step)
         .zIndex(Double(-index))
         .onTapGesture {
             survey.selectProject(id: floor.id)

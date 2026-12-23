@@ -152,7 +152,7 @@ struct InspectorRow: View {
                 .foregroundColor(.secondary)
             Spacer()
             Text(verbatim: value)
-                .font(.caption2.monospaced())
+                .font(Theme.Typography.codeCaptionSmall)
                 .lineLimit(2)
                 .multilineTextAlignment(.trailing)
                 .textSelection(.enabled)
@@ -246,6 +246,7 @@ struct AppBadge: View {
                 .font(Theme.Typography.badge)
                 .foregroundColor(labelColor ?? color)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .textSelection(.enabled)
         }
     }
@@ -273,7 +274,7 @@ struct SettingsPage<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Theme.Surface.window)
     }
 
     private var column: some View {
@@ -358,7 +359,7 @@ struct AppBanner<Actions: View>: View {
                 .foregroundColor(tone.color)
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
                 if let title {
-                    title.font(.caption.weight(.semibold))
+                    title.font(Theme.Typography.captionEmphasis)
                 }
                 message
                     .font(title == nil ? .caption : .caption2)
@@ -669,12 +670,12 @@ struct BandChip: View {
                 .fill(AppPalette.band(band))
                 .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
             Text(verbatim: name)
-                .font(.caption.weight(.semibold))
+                .font(Theme.Typography.captionEmphasis)
         }
         .padding(.horizontal, DesignToken.Spacing.small)
         .padding(.vertical, DesignToken.Spacing.hairlineWide)
         .background(DesignToken.Surface.tintFill(AppPalette.band(band)), in: Capsule())
-        .accessibilityLabel("Band \(name)")
+        .accessibilityLabel(Text(String(format: String(localized: "Band %@"), name)))
     }
 }
 
@@ -711,7 +712,7 @@ struct AppChip: View {
             .padding(.horizontal, DesignToken.Spacing.tight)
             .frame(minWidth: DesignToken.Control.chipMinWidth, minHeight: DesignToken.Toolbar.height)
             .background(
-                isOn ? DesignToken.Surface.tintFill(tint) : Color(nsColor: .controlBackgroundColor),
+                isOn ? DesignToken.Surface.tintFill(tint) : Theme.Surface.panel,
                 in: RoundedRectangle(cornerRadius: DesignToken.Radius.control)
             )
             .overlay(
@@ -723,7 +724,7 @@ struct AppChip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityValue(isOn ? String(localized: "On") : String(localized: "Off"))
     }
 }
 
@@ -736,7 +737,7 @@ extension View {
     func appToolbarChrome(isActive: Bool = false) -> some View {
         frame(height: DesignToken.Toolbar.height)
             .background(
-                Color(nsColor: .controlBackgroundColor),
+                Theme.Surface.panel,
                 in: RoundedRectangle(cornerRadius: DesignToken.Radius.control)
             )
             .overlay(

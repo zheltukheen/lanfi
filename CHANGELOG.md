@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Changed
+- **The retired Homebrew tap says so.** `zheltukheen/homebrew-lanfi` still
+  served the 1.6.0 cask with the old `wifa` download URL when users ran the
+  short `brew tap zheltukheen/lanfi`. That cask now carries `disable!` with the
+  correct tap commands, and the tap README marks it as retired and links to
+  the install steps in the main repository. `docs/DISTRIBUTION.md` describes
+  the current state of the old repository.
 - Overview groups link, internet and throughput together. Selecting a band or
   channel filters the adjacent network list. Open a radio in the analyzer
   and return to the same selection with Back. Channels with the same number
@@ -20,8 +26,41 @@
 - The Wi-Fi toolbar adapts to long labels and shows a single-line signal.
   Survey zoom controls and the legend occupy separate space. Speed test
   results and history use the shared tab strip.
+- **Design tokens now cover the last hand-written surface and type values.**
+  `Theme.Surface` names the window, panel and card fills plus the text drawn
+  on an accent fill (`onAccent`, `onAccentMuted`); `Theme.Typography` gains
+  `bodyText` (callout) and `captionEmphasis` (semibold caption);
+  `Theme.Layout` names the sheet-header glyph slot, the disclosure chevron,
+  the menu-bar popover and sparkline sizes, and the ⌘K palette frame. The
+  views use these roles instead of `Color(nsColor:)` and literal `.white`,
+  and `DesignTokenLintTests` fails on a new literal system fill, callout
+  font or semibold caption.
+- **The toolkit detail header is no longer clipped by a 28 pt frame.**
+  `ToolkitHeaderBar` set a fixed height, but its two-line title block (the
+  tool title and its section) needs about 36 pt, so the heading spilled over
+  the divider. It now sets a minimum height and leaves single-line strips at
+  the toolbar size.
+- **Shared controls stop truncating long localized labels.** `AppButton` and
+  `AppBadge` scale a one-line label slightly instead of cutting it off, and
+  `AppListRow` wraps its title to two lines, so German, French and Russian
+  tool names stay readable in a narrow sidebar.
+- **Shared controls speak the UI language to VoiceOver.** `AppIconButton`,
+  `AppChip` and `BandChip` passed `"On"`, `"Off"` and `"Band …"` as plain
+  English strings, and the menu-bar label announced Throughput, Signal,
+  Quality, Latency and Sparkline shown in English; all of them go through
+  `String(localized:)` now, with the new keys in all seven locales.
 
 ### Fixed
+- **Channel recommendations follow the local regulatory domain.** The channel
+  list ignored `regulatory-db.txt`, so in Russia a clean channel 100 could be
+  suggested even though channels 100–128 (5480–5650 MHz) are prohibited there.
+  Recommendations now take the country code advertised by the scan, check the
+  whole channel width against the allowed ranges (80 MHz at channel 100 does
+  not fit, 80 MHz at channel 132 does) and only fall back to a DFS channel
+  when every non-DFS channel is too crowded. The bundled database parser also
+  reads fractional bounds such as 2483.5 MHz now, so the 2.4 GHz rules for
+  Russia are no longer skipped, and the channel advisor no longer uses a
+  prohibited channel from a Country IE or controller list over local rules.
 - The inspector only samples the connected access point. Selecting a nearby
   radio, loading a session or previewing demo data no longer shows the Mac’s
   live transfer rate as if it belonged to the selected network.
@@ -38,6 +77,113 @@
   no longer rewrites the floor plan image.
 - The live survey, PDF and PNG share one fitted plan rectangle. PNG and SVG
   preserve wide plans and bound the height of tall exports to 3200 pixels.
+
+- **Error banners name the action that failed.** Screens that put
+  `error.localizedDescription` straight into a banner, status line or file
+  alert now wrap it in a localized message (export, capture, remote scan,
+  comparison, route and discovery failures), so a reader sees what failed,
+  not only the system text. The new format keys are in all seven locales.
+- **Sheet and footer buttons use the shared `AppButton`.** The remote capture
+  sheet, sensor discovery, blank plan and report sheets, survey planning,
+  live capture, hardware spectrum, monitor and tool console had their own
+  `.bordered`/`.borderedProminent` buttons with separate busy spinners; they
+  now use `AppButton`, which also keeps the busy state disabled.
+- **Insights no longer claims a clean drift or security result it cannot
+  know.** A baseline scan that was deleted out of the saved list is reported
+  as no longer available instead of showing an empty picker, and an empty
+  security audit reads “No security data in this scan, so nothing was
+  audited.” instead of a green all-clear.
+- **More destructive actions ask first.** Deleting a remote sensor, a custom
+  filter, the active filter, a coloring rule and a connection rule, plus
+  “Clear history” in the speed test and iperf3 screens, now open a confirmation
+  dialog with what will be removed.
+- **Rigid grids and fixed fields adapt to the window.** The overview tiles and
+  actions, the Insights summary, Wi-Fi 7, security and channel rows, and the
+  survey legend bar use adaptive grids instead of fixed columns; the
+  multi-floor cards size themselves to the view and stay on screen; fixed
+  300/260 pt fields in live capture, the blank-plan sheet and the sensor
+  editor use minimum and maximum widths; the device shelf inspector can
+  widen.
+- **The device shelf does not invent asset dates.** “Purchased” and
+  “Warranty ends” show “Not set” with a Set date button instead of a date
+  picker pre-filled with today.
+- **The exported heatmap keeps the plan's proportions.** The PNG export fits
+  the floor plan into the image at its own aspect ratio and draws the heat
+  grid, walls, APs and points in the same fitted rectangle.
+- **Comparison and device tables support ⌘C and a context menu.** The
+  network comparison table, the two-network diff and the device shelf pass a
+  row text to `AppTable` and offer Copy SSID, Copy BSSID, Copy row and
+  Copy details; `AppTable`'s row-menu initializer now accepts `copyText`.
+- **Security Watch no longer reports “all clear” before a scan.** With no
+  networks in the analyzer the screen showed the green “No twin or downgrade
+  signatures” card and a green “No alerts” pill, because both only checked for
+  an empty alert list. An empty scan now shows a neutral “No scan yet” state
+  and pill.
+- **The overview stops claiming a stable signal without a Wi-Fi link.** The
+  “Everything looks fine: online, stable signal and no leaks” line now needs
+  a connected network, so an Ethernet-only or idle Mac no longer reads it as a
+  measured Wi-Fi result. The latency line uses `ToolkitFormat.milliseconds`
+  instead of whole milliseconds.
+- **Survey clears ask first.** “Clear Rooms”, “Clear Zones”, “Clear Cutouts”,
+  “Clear Predictive APs” and “Clear Walls” in the Structure menu wiped the
+  drawing on one click; they now share a confirmation dialog, like “Clear
+  Points” in the file menu.
+- **Saved-networks screen distinguishes empty from error.** An empty preferred
+  network list was assigned to the error banner, so the “No saved networks”
+  empty state could never appear; the banner is gone and a failed CSV/JSON
+  export now shows its own message instead of being dropped by `try?`.
+- **Uptime target removal from the recent-checks header asks first.** The
+  inline trash button deleted the target and its history directly, bypassing
+  the confirmation the list and context menu already use.
+- **Busy buttons use the shared spinner.** DNS lookup, speed test and NAT test
+  buttons now pass `isBusy` to `AppButton` (the speed test no longer draws a
+  separate `ProgressView`, and NAT no longer swaps its title to “Checking…”).
+- **Exported scan file names no longer depend on the user locale.**
+  `fileTimestamp()` now formats with `en_US_POSIX` and a Gregorian calendar,
+  so a non-Latin calendar cannot change the digits in the file name.
+- **Destructive actions ask before they act.** “Remove all” in the connection
+  rules, deleting a survey variation (it sat beside a confirmed Restore with no
+  confirmation at all), resetting the Security Watch baseline, resetting the
+  traffic ledger in Network Monitor and “Forget this device” in the device
+  shelf inspector all went through on one click. The first four now open a
+  confirmation dialog, the inspector forget routes through the same dialog as
+  the shelf context menu, and the survey file menu’s “Clear Points” uses the
+  dialog the inspector already had. A variation can no longer be saved with an
+  empty name, and its delete button has an accessibility label.
+- **Live capture stops the capture it started.** The form stayed editable
+  while a capture was running, so choosing another output file made “Stop”
+  target a path tcpdump never wrote; the form (and the trigger fields while
+  waiting for a BSSID) is now disabled until the capture ends, and Stop uses
+  the URL saved at start.
+- **Offline capture reports export failures and ignores a second parse.** The
+  JSON and CSV exports dropped write errors with `try?`; a failed write now
+  shows a danger banner. “Open Capture…” is disabled and `load` ignores a
+  second request while a capture is parsing.
+- **Security Watch counts every deauth burst in the window.** The list kept
+  only the last 20 events before counting them and then printed that number as
+  the window total; the count now covers the full window and only the list is
+  capped at 20 rows.
+- **“Open” no longer reads as an adjective on action buttons.** The catalogue held
+  `Open` as the security state in de, fr, ru and zh-Hans, so the menu-bar and
+  overview buttons that open a view said “Offen”, “Ouvert”, “Открытая” and
+  “开放” instead of “Öffnen”, “Ouvrir”, “Открыть”, “打开”; Spanish and Japanese
+  had the opposite problem. `Open` is the verb again in every locale,
+  `Open network` is the unencrypted-network label (in the four locales that
+  translated it as a verb), and the port scan uses its own `Open port` key.
+- **Three dialogs and the raw-data table no longer ship English literals.** The
+  snapshot hint, the “Save snapshot” dialog’s description and the ID, Length
+  and Information Element column headers were plain `String` assignments that
+  never reached the catalogue; they go through `String(localized:)` now, with
+  entries in all seven locales. `scripts/localization_audit.py` scans
+  `messageText`, `informativeText`, `addButton(withTitle:)`, `.title`/`.message`
+  and header-cell literals too, so the next one fails the strict audit.
+- **Resolver health strings have translations.** The new Security Watch audit
+  calls `String(localized:)` for twelve messages — the summary line, the
+  reachability, duplicate-server, order-tie, missing-default and
+  interface-without-resolver findings, the section title and its explanatory
+  text — but none of them had a catalogue entry, so they appeared in English in
+  all seven languages. All twelve are in every locale now; the strict audit
+  reports 3995 keys and no gaps.
 
 ## 5.18.0 — 2026-12-20
 

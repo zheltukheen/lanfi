@@ -114,7 +114,7 @@ struct MCPSettingsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(DesignToken.Spacing.small)
                     .background(
-                        Color(nsColor: .textBackgroundColor),
+                        Theme.Surface.card,
                         in: RoundedRectangle(cornerRadius: DesignToken.Radius.control)
                     )
                     .overlay(

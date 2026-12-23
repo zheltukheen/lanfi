@@ -362,7 +362,7 @@ struct HardwareSpectrumView: View {
         return VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             HStack(spacing: DesignToken.Spacing.small) {
                 Text("Interferer classification")
-                    .font(.caption.weight(.semibold))
+                    .font(Theme.Typography.captionEmphasis)
                 Text("\(sweep.source) · \(sweep.pointCount) points")
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -407,13 +407,12 @@ struct HardwareSpectrumView: View {
 
     private var remoteSourceSheet: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-            Text("Remote spectrum source").font(Theme.Typography.cardTitle)
-            Text(
-                "WLAN Pi and NetAlly exports both end in a frequency/dBm table. Enter an http(s) URL that serves CSV or {\"startMHz\",\"stepMHz\",\"amplitudes\"} JSON."
+            AppSheetHeader(
+                icon: "antenna.radiowaves.left.and.right",
+                title: "Remote spectrum source",
+                subtitle:
+                    "WLAN Pi and NetAlly exports both end in a frequency/dBm table. Enter an http(s) URL that serves CSV or {\"startMHz\",\"stepMHz\",\"amplitudes\"} JSON."
             )
-            .font(.caption)
-            .foregroundColor(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
             TextField("http://wlanpi.local:8080/sweep.csv", text: $remoteURL)
                 .textFieldStyle(.roundedBorder)
             if let remoteError {
@@ -421,9 +420,12 @@ struct HardwareSpectrumView: View {
             }
             HStack {
                 Spacer()
-                Button("Cancel") { showingRemoteSource = false }
-                Button(remoteLoading ? "Fetching…" : "Fetch") { fetchRemoteSource() }
-                    .disabled(remoteLoading || remoteURL.isEmpty)
+                AppButton("Cancel", tone: .secondary) { showingRemoteSource = false }
+                AppButton(
+                    localized: remoteLoading ? "Fetching…" : "Fetch",
+                    tone: .primary, isBusy: remoteLoading,
+                    isEnabled: !(remoteLoading || remoteURL.isEmpty)
+                ) { fetchRemoteSource() }
             }
         }
         .appSheet(width: DesignToken.Layout.sheetWidthCompact)
@@ -446,7 +448,8 @@ struct HardwareSpectrumView: View {
                 }
             } catch {
                 await MainActor.run {
-                    remoteError = error.localizedDescription
+                    remoteError = String(
+                        format: String(localized: "Remote fetch failed: %@"), error.localizedDescription)
                     remoteLoading = false
                 }
             }
@@ -525,7 +528,7 @@ struct HardwareSpectrumView: View {
     }
 
     private func drawGrid(context: GraphicsContext, plotRect: CGRect) {
-        let background = colorScheme == .dark ? Color.black.opacity(0.85) : Color(nsColor: .controlBackgroundColor)
+        let background = colorScheme == .dark ? Color.black.opacity(0.85) : Theme.Surface.panel
         context.fill(Path(plotRect), with: .color(background))
         for dbm in stride(from: -100.0, through: -30.0, by: 10.0) {
             let y = yFor(dbm: dbm, plotRect: plotRect)

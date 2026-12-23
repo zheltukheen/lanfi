@@ -98,6 +98,22 @@ final class DesignTokenLintTests: XCTestCase {
     /// their own numbers; a role belongs in `Theme.Typography`.
     private static let literalSystemFont = try! NSRegularExpression(
         pattern: #"\.font\(\.system\(size: "#)
+    /// A callout font written at the call site: `.font(.callout)`. A list row
+    /// title, a search field and a help paragraph all picked the same step;
+    /// the role is `Theme.Typography.bodyText`.
+    private static let literalBodyFont = try! NSRegularExpression(
+        pattern: #"\.font\(\.callout\)"#)
+    /// A semibold caption written at the call site: a banner title, a card
+    /// header. The role is `Theme.Typography.captionEmphasis`.
+    private static let literalCaptionEmphasis = try! NSRegularExpression(
+        pattern: #"\.font\(\.caption\.weight\(\.semibold\)\)"#)
+    /// A system fill colour named directly instead of through `Theme.Surface`:
+    /// `Color(nsColor: .windowBackgroundColor)`, `.controlBackgroundColor`,
+    /// `.textBackgroundColor`. Theme.swift names them once.
+    private static let literalSystemFill = try! NSRegularExpression(
+        pattern:
+            #"Color\(nsColor: \.(windowBackgroundColor|controlBackgroundColor|textBackgroundColor)\)"#
+    )
 
     func testViewsUseRadiusTokens() throws {
         let offenders = try scan(Self.literalRadius)
@@ -184,6 +200,30 @@ final class DesignTokenLintTests: XCTestCase {
         XCTAssertTrue(
             offenders.isEmpty,
             "A literal .font(.system(size:)) in Views/ — use Theme.Typography (metric, badge, code, glyph roles):\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseTheBodyTextRole() throws {
+        let offenders = try scan(Self.literalBodyFont)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A literal .font(.callout) in Views/ — use Theme.Typography.bodyText:\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseTheCaptionEmphasisRole() throws {
+        let offenders = try scan(Self.literalCaptionEmphasis)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A literal .font(.caption.weight(.semibold)) in Views/ — use Theme.Typography.captionEmphasis:\n"
+                + offenders.joined(separator: "\n"))
+    }
+
+    func testViewsUseSurfaceTokensForSystemFills() throws {
+        let offenders = try scan(Self.literalSystemFill)
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "A system fill colour in Views/ — use Theme.Surface.window/panel/card:\n"
                 + offenders.joined(separator: "\n"))
     }
 

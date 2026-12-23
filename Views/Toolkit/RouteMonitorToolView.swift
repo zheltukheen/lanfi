@@ -70,7 +70,7 @@ struct RouteMonitorToolView: View {
                     ProgressView().controlSize(.small)
                     VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                         Text("Measuring the route…")
-                            .font(.caption.weight(.semibold))
+                            .font(Theme.Typography.captionEmphasis)
                         Text("The heatmap appears after the first round.")
                             .font(.caption2)
                             .foregroundColor(.secondary)
@@ -195,7 +195,7 @@ struct RouteMonitorToolView: View {
                     .controlSize(.small)
                 Divider()
                 Text("One destination at a time")
-                    .font(.caption.weight(.semibold))
+                    .font(Theme.Typography.captionEmphasis)
                 Text(
                     "LanFi keeps one route monitor for the whole app. It slows down while this screen is closed and keeps the same rolling window when you come back."
                 )
@@ -241,7 +241,7 @@ struct RouteMonitorToolView: View {
                 .foregroundColor(AppPalette.warning)
                 .frame(width: DesignToken.Layout.rowIconSlot)
             VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                Text(title).font(.caption.weight(.semibold))
+                Text(title).font(Theme.Typography.captionEmphasis)
                 Text(detail)
                     .font(.caption2)
                     .foregroundColor(.secondary)

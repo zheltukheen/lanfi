@@ -259,6 +259,12 @@ enum Theme {
         /// A panel that sits directly on the window background (toolbars,
         /// sidebars, secondary strips).
         static let panel = Color(nsColor: .controlBackgroundColor)
+        /// Text and glyphs drawn on an accent or selection fill: a primary
+        /// button, a selected list row. White in both appearances, named here
+        /// so a call site does not keep its own literal.
+        static let onAccent = Color.white
+        /// A secondary line on the same fill.
+        static let onAccentMuted = Color.white.opacity(0.75)
         /// Hairline around a card.
         static let cardStroke = Color.primary.opacity(0.08)
         /// Hairline around a control or a nested panel.

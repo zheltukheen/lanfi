@@ -5,8 +5,9 @@ enum ChannelAdvisor {
         for network: NetworkModel, report: AnalysisReport, allNetworks: [NetworkModel]
     ) -> ChannelAdvice? {
         guard network.band != .unknown else { return nil }
+        let country = network.countryCode ?? NetworkAnalyzer.countryCode(in: allNetworks)
         let candidates = NetworkAnalyzer.recommendations(
-            for: network.band, among: allNetworks, limit: 100
+            for: network.band, among: allNetworks, countryCode: country, limit: 100
         )
         guard !candidates.isEmpty else { return nil }
 
@@ -16,6 +17,17 @@ enum ChannelAdvisor {
 
         var compatible = candidates.filter { supports($0, generation: network.generation) }
         guard !compatible.isEmpty else { return nil }
+
+        // Local regulation decides first: a channel the country does not allow
+        // is never suggested, even when an AP or controller advertises it.
+        if RegulatoryDatabase.rules(countryCode: country) != nil {
+            compatible = compatible.filter {
+                RegulatoryDatabase.allows(
+                    countryCode: country, band: network.band,
+                    channel: $0.channel, widthMHz: $0.widthMHz) ?? true
+            }
+            guard !compatible.isEmpty else { return nil }
+        }
 
         let controllerChannels = ChannelPlanCache.channels(for: network.bssid)
         if !controllerChannels.isEmpty {
@@ -27,13 +39,6 @@ enum ChannelAdvisor {
             if !countryChannels.isEmpty {
                 let filtered = compatible.filter { countryChannels.contains($0.channel) }
                 if !filtered.isEmpty { compatible = filtered }
-            } else {
-                let regulatory = RegulatoryDatabase.channels(countryCode: network.countryCode, band: network.band)
-                if !regulatory.isEmpty {
-                    let allowed = Set(regulatory.map(\.channel))
-                    let filtered = compatible.filter { allowed.contains($0.channel) }
-                    if !filtered.isEmpty { compatible = filtered }
-                }
             }
         }
 

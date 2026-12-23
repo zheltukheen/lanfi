@@ -74,7 +74,7 @@ struct PermissionDoctorCard: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                 HStack(spacing: DesignToken.Spacing.tight) {
                     Text(verbatim: check.title)
-                        .font(.caption.weight(.semibold))
+                        .font(Theme.Typography.captionEmphasis)
                     Text(verbatim: stateLabel(check.state))
                         .font(.caption2)
                         .foregroundColor(stateColor(check.state))

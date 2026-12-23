@@ -346,7 +346,7 @@ struct SwitchPortLookupView: View {
                 path = updated
                 onResult(updated, read, address)
             } catch {
-                errorMessage = error.localizedDescription
+                errorMessage = String(format: String(localized: "Lookup failed: %@"), error.localizedDescription)
             }
             isReading = false
         }

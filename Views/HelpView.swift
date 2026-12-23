@@ -69,7 +69,7 @@ struct HelpView: View {
                                 Text(section.heading).font(Theme.Typography.cardTitle)
                                 ForEach(section.lines, id: \.self) { line in
                                     Text(line)
-                                        .font(.callout)
+                                        .font(Theme.Typography.bodyText)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }

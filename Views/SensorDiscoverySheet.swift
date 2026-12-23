@@ -19,7 +19,7 @@ struct SensorDiscoverySheet: View {
                 subtitle:
                     "Find SSH-capable hosts and fill the editor; nothing is saved until you confirm."
             ) {
-                Button("Close") { dismiss() }
+                AppButton("Close", tone: .secondary) { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }
 
@@ -29,7 +29,7 @@ struct SensorDiscoverySheet: View {
                 HStack(spacing: DesignToken.Spacing.small) {
                     ProgressView().controlSize(.small)
                     Text("Searching the local network…")
-                        .font(.callout)
+                        .font(Theme.Typography.bodyText)
                         .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -37,7 +37,7 @@ struct SensorDiscoverySheet: View {
                 Text(
                     "No SSH host answered. Check Local Network access, or add the sensor by hand."
                 )
-                .font(.callout)
+                .font(Theme.Typography.bodyText)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -51,12 +51,10 @@ struct SensorDiscoverySheet: View {
                                 .foregroundColor(.secondary)
                         }
                         Spacer()
-                        Button("Use") {
+                        AppButton("Use", tone: .primary) {
                             onPick(sensor)
                             dismiss()
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
                     }
                     .padding(.vertical, DesignToken.Spacing.hairline)
                 }
@@ -64,12 +62,12 @@ struct SensorDiscoverySheet: View {
             }
 
             HStack {
-                Button {
+                AppButton(
+                    "Search again", systemImage: "arrow.clockwise", tone: .secondary,
+                    isBusy: isSearching
+                ) {
                     Task { await search() }
-                } label: {
-                    Label("Search again", systemImage: "arrow.clockwise")
                 }
-                .disabled(isSearching)
                 Spacer()
             }
         }

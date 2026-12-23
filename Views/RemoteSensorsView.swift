@@ -14,6 +14,7 @@ struct RemoteSensorsView: View {
     @State private var showingRemoteCapture = false
     @State private var showingMultiCapture = false
     @State private var showingDiscovery = false
+    @State private var showingDeleteConfirm = false
 
     private let store = RemoteSensorStore()
     private let embedded: Bool
@@ -41,7 +42,7 @@ struct RemoteSensorsView: View {
                 }
                 Spacer()
                 if !embedded {
-                    Button("Close") { dismiss() }
+                    AppButton("Close", tone: .secondary) { dismiss() }
                 }
             }
             .padding(DesignToken.Spacing.card)
@@ -55,6 +56,28 @@ struct RemoteSensorsView: View {
             }
         }
         .frame(width: 860, height: 540)
+        .confirmationDialog(
+            "Delete this sensor?",
+            isPresented: $showingDeleteConfirm,
+            titleVisibility: .visible,
+            presenting: selected
+        ) { sensor in
+            Button("Delete", role: .destructive) {
+                sensors.removeAll { $0.id == sensor.id }
+                store.save(sensors)
+                selectedID = sensors.first?.id
+                results = []
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { sensor in
+            Text(
+                String(
+                    format: String(
+                        localized:
+                            "%@ and its SSH settings will be removed from this Mac. Nothing is changed on the remote Mac."
+                    ),
+                    sensor.name))
+        }
         .task(id: PollKey(id: selectedID, enabled: autoRefresh)) {
             guard autoRefresh, let selected else { return }
             while !Task.isCancelled, autoRefresh {
@@ -154,11 +177,7 @@ struct RemoteSensorsView: View {
                 .accessibilityLabel("Edit sensor")
                 Spacer()
                 Button(role: .destructive) {
-                    guard let selected else { return }
-                    sensors.removeAll { $0.id == selected.id }
-                    store.save(sensors)
-                    selectedID = sensors.first?.id
-                    results = []
+                    showingDeleteConfirm = true
                 } label: {
                     Image(systemName: "trash")
                 }
@@ -189,9 +208,9 @@ struct RemoteSensorsView: View {
                     if isScanning {
                         ProgressView().controlSize(.small)
                     }
-                    Button("Scan Remote") { scan(selected) }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(isScanning)
+                    AppButton(
+                        "Scan Remote", tone: .primary, isBusy: isScanning, isEnabled: !isScanning
+                    ) { scan(selected) }
                     Button("Capture…") { showingRemoteCapture = true }
                         .disabled(isScanning)
                     if sensors.count > 1 {
@@ -278,11 +297,10 @@ struct RemoteSensorsView: View {
                     .foregroundColor(Theme.Surface.emptyStateGlyph)
                 Text("Add a remote sensor")
                     .font(Theme.Typography.cardTitle)
-                Button("Add Sensor") {
+                AppButton("Add Sensor", tone: .primary) {
                     editingSensor = nil
                     showingEditor = true
                 }
-                .buttonStyle(.borderedProminent)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -323,7 +341,9 @@ struct RemoteSensorsView: View {
             } catch {
                 await MainActor.run {
                     isScanning = false
-                    errorMessage = error.localizedDescription
+                    errorMessage = String(
+                        format: String(localized: "Remote scan failed: %@"),
+                        error.localizedDescription)
                 }
             }
         }
@@ -369,26 +389,33 @@ private struct RemoteSensorEditor: View {
                 verticalSpacing: DesignToken.Spacing.small
             ) {
                 GridRow {
-                    Text("Name"); TextField("Office Mac", text: $name).frame(width: 260)
+                    Text("Name")
+                    TextField("Office Mac", text: $name)
+                        .frame(minWidth: 200, maxWidth: 360)
                 }
                 GridRow {
-                    Text("Host"); TextField("192.168.1.20", text: $host).frame(width: 260)
+                    Text("Host")
+                    TextField("192.168.1.20", text: $host)
+                        .frame(minWidth: 200, maxWidth: 360)
                 }
                 GridRow {
-                    Text("User"); TextField("username", text: $username).frame(width: 260)
+                    Text("User")
+                    TextField("username", text: $username)
+                        .frame(minWidth: 200, maxWidth: 360)
                 }
                 GridRow {
                     Text("Port"); TextField("22", text: $port).frame(width: 80)
                 }
                 GridRow {
                     Text("SSH key")
-                    TextField("~/.ssh/id_ed25519 (optional)", text: $identityFile).frame(width: 260)
+                    TextField("~/.ssh/id_ed25519 (optional)", text: $identityFile)
+                        .frame(minWidth: 200, maxWidth: 360)
                 }
             }
             HStack {
                 Spacer()
-                Button("Cancel") { dismiss() }
-                Button("Save") {
+                AppButton("Cancel", tone: .secondary) { dismiss() }
+                AppButton("Save", tone: .primary, isEnabled: !(host.isEmpty || username.isEmpty)) {
                     let sensor = RemoteSensor(
                         id: sensor?.id ?? UUID(),
                         name: name.trimmingCharacters(in: .whitespaces).isEmpty ? "Remote sensor" : name,
@@ -400,8 +427,6 @@ private struct RemoteSensorEditor: View {
                     onSave(sensor)
                     dismiss()
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(host.isEmpty || username.isEmpty)
             }
         }
         .appSheet(width: DesignToken.Layout.sheetWidthCompact)

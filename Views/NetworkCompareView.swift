@@ -10,6 +10,7 @@ struct NetworkCompareView: View {
 
     @State private var leftID: String?
     @State private var rightID: String?
+    @State private var selectedRowID: String?
 
     private var networks: [NetworkModel] { viewModel.networks }
     private var left: NetworkModel? { networks.first { $0.id == leftID } }
@@ -52,8 +53,15 @@ struct NetworkCompareView: View {
                         .font(.caption2.monospacedDigit())
                         .foregroundColor(.secondary)
                 }
-                AppTable(columns: columns, rows: rows, initialKey: "change", ascending: true)
-                    .frame(minHeight: 320)
+                AppTable(
+                    columns: columns, rows: rows, initialKey: "change", ascending: true,
+                    selection: $selectedRowID,
+                    copyText: { rowText($0) }
+                ) { row in
+                    Button("Copy field name") { Clipboard.copy(row.label) }
+                    Button("Copy row") { Clipboard.copy(rowText(row)) }
+                }
+                .frame(minHeight: 320)
             }
         }
         .appContentPadding()
@@ -127,6 +135,11 @@ struct NetworkCompareView: View {
                     style: .pill)
             },
         ]
+    }
+
+    private func rowText(_ row: DecodedFieldDiff.Row) -> String {
+        [row.label, row.left ?? "—", row.right ?? "—", changeTitle(row.change)]
+            .joined(separator: "\t")
     }
 
     private func changeTitle(_ change: DecodedFieldDiff.Change) -> String {
