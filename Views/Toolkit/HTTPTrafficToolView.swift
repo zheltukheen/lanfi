@@ -70,10 +70,18 @@ struct HTTPTrafficToolView: View {
                             .truncationMode(.middle)
                     }
                     Spacer()
-                    AppButton("Markdown Report…", isEnabled: model.traffic != nil) {
+                    AppButton(
+                        model.isFiltered ? "Markdown Report (filtered)…" : "Markdown Report…",
+                        isEnabled: model.traffic != nil && !model.isLoading
+                            && !model.entries.isEmpty
+                    ) {
                         exportMarkdown()
                     }
-                    AppButton("CSV…", isEnabled: model.traffic != nil) { exportCSV() }
+                    AppButton(
+                        model.isFiltered ? "CSV (filtered)…" : "CSV…",
+                        isEnabled: model.traffic != nil && !model.isLoading
+                            && !model.entries.isEmpty
+                    ) { exportCSV() }
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.traffic == nil)
                 }
@@ -438,7 +446,11 @@ struct HTTPTrafficToolView: View {
         panel.nameFieldStringValue = "LanFi-HTTP-Report.md"
         panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? model.markdownReport().write(to: url, atomically: true, encoding: .utf8)
+        do {
+            try model.markdownReport().write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            model.errorMessage = error.localizedDescription
+        }
     }
 
     private func exportCSV() {
@@ -446,7 +458,11 @@ struct HTTPTrafficToolView: View {
         panel.nameFieldStringValue = "LanFi-HTTP-Traffic.csv"
         panel.allowedContentTypes = [.commaSeparatedText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? model.csv().write(to: url, atomically: true, encoding: .utf8)
+        do {
+            try model.csv().write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            model.errorMessage = error.localizedDescription
+        }
     }
 
     private func copyCurl(_ entry: HAREntry) {

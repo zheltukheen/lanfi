@@ -10,6 +10,7 @@ struct EmptyScanView: View {
     var onAllowLocation: () -> Void = {}
     var onOpenSettings: () -> Void = {}
     var onClearFilters: () -> Void = {}
+    var onResume: () -> Void = {}
 
     var body: some View {
         AppEmptyState(
@@ -40,9 +41,16 @@ struct EmptyScanView: View {
         case .noWiFiHardware: return "wifi.slash"
         case .scanFailed: return "exclamationmark.triangle"
         case .staleData: return "clock.badge.exclamationmark"
+        case .scanning: return "arrow.triangle.2.circlepath"
+        case .paused: return "pause.circle"
+        case .archive: return "clock.arrow.circlepath"
         case .noScan, .noNetworks: return "wifi.router"
         case .none: return "wifi.router"
         }
+    }
+
+    private func formatted(_ date: Date?) -> String? {
+        date?.formatted(date: .abbreviated, time: .shortened)
     }
 
     private var title: String {
@@ -52,6 +60,9 @@ struct EmptyScanView: View {
         case .noWiFiHardware: return String(localized: "No Wi-Fi hardware")
         case .scanFailed: return String(localized: "Scan failed")
         case .staleData: return String(localized: "The scan stopped updating")
+        case .scanning: return String(localized: "Scanning…")
+        case .paused: return String(localized: "Scanning paused")
+        case .archive: return String(localized: "Empty archive session")
         case .noScan: return String(localized: "No scan yet")
         case .noNetworks: return String(localized: "No networks found")
         case .none: return ""
@@ -79,6 +90,21 @@ struct EmptyScanView: View {
                 localized:
                     "The newest scan is older than expected, so the table may not match what is in the air right now."
             )
+        case .scanning:
+            return String(localized: "Waiting for the first scan to finish.")
+        case .paused(let date):
+            if let text = formatted(date) {
+                return String(
+                    format: String(localized: "Paused. Newest scan: %@."), text)
+            }
+            return String(localized: "Paused.")
+        case .archive(let date):
+            if let text = formatted(date) {
+                return String(
+                    format: String(localized: "This archive has no networks saved. Captured %@."),
+                    text)
+            }
+            return String(localized: "This archive has no networks saved.")
         case .noScan:
             return String(
                 localized:
@@ -108,6 +134,17 @@ struct EmptyScanView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
             }
+        case .paused, .archive:
+            HStack(spacing: DesignToken.Spacing.small) {
+                Button("Continue Scanning", action: onResume)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                Button("Refresh Now", action: onRefresh)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+        case .scanning:
+            EmptyView()
         case .noScan, .noNetworks, .scanFailed, .noWiFiHardware, .staleData:
             HStack(spacing: DesignToken.Spacing.small) {
                 Button("Refresh Now", action: onRefresh)
@@ -132,11 +169,7 @@ struct StaleDataBanner: View {
 
     var body: some View {
         AppBanner(
-            Text(
-                lastScan.map {
-                    "Showing data from \($0.formatted(date: .omitted, time: .shortened)); the scan may have stalled."
-                } ?? "The scan may have stalled."
-            ),
+            Text(staleMessage),
             tone: .warning,
             icon: "clock.badge.exclamationmark",
             style: .strip,
@@ -145,6 +178,46 @@ struct StaleDataBanner: View {
                     .controlSize(.small)
             }
         )
+    }
+
+    private var staleMessage: String {
+        guard let lastScan else { return String(localized: "The scan may have stalled.") }
+        return String(
+            format: String(localized: "Showing data from %@; the scan may have stalled."),
+            lastScan.formatted(date: .omitted, time: .shortened))
+    }
+}
+
+/// Shown above a populated table while auto-refresh is paused or a passive
+/// mode is selected.
+struct PausedDataBanner: View {
+    let lastScan: Date?
+    var onResume: () -> Void
+    var onRefresh: () -> Void
+
+    var body: some View {
+        AppBanner(
+            Text(message),
+            tone: .info,
+            icon: "pause.circle",
+            style: .strip,
+            actions: {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Button("Continue Scanning", action: onResume)
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                    Button("Refresh Now", action: onRefresh)
+                        .controlSize(.small)
+                }
+            }
+        )
+    }
+
+    private var message: String {
+        guard let lastScan else { return String(localized: "Paused.") }
+        return String(
+            format: String(localized: "Paused. Newest scan: %@."),
+            lastScan.formatted(date: .abbreviated, time: .shortened))
     }
 }
 

@@ -42,7 +42,9 @@ struct RouteMonitorToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    ToolTargetField(text: $host, maxWidth: 240, onSubmit: { start() })
+                    ToolTargetField(
+                        text: $host, maxWidth: 240, isRunning: monitor.isRunning,
+                        onSubmit: { start() })
                     if monitor.isRunning {
                         AppButton("Stop", tone: .secondary) { monitor.stop() }
                     } else {

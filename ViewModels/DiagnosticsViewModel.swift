@@ -3,8 +3,13 @@ import SwiftUI
 
 @MainActor
 final class DiagnosticsViewModel: ObservableObject {
-    @Published private(set) var report: DiagnosticsReport?
+    /// Newest completed run. Menus and live status read only this value.
+    @Published private(set) var latest: DiagnosticsReport?
+    /// History row chosen in the Internet Check timeline. Nil means follow latest.
+    @Published private(set) var selectedID: String?
     @Published private(set) var history: [DiagnosticsReport] = []
+    @Published private(set) var unreadHistoryCount = 0
+    @Published var historyMessage: String?
     @Published private(set) var isRunning = false
     @Published var autoMonitor = false {
         didSet {
@@ -17,28 +22,60 @@ final class DiagnosticsViewModel: ObservableObject {
     }
     @Published var errorMessage: String?
 
-    private let engine = NetworkDiagnosticsEngine()
-    private let historyStore = DiagnosticsHistoryStore()
+    private let engine: NetworkDiagnosticsEngine
+    private let historyStore: DiagnosticsHistoryStore
+    private let attachEvidence: (DiagnosticsReport) async -> Void
     private var monitorTask: Task<Void, Never>?
+    private var activeRunTask: Task<DiagnosticsReport, Never>?
+    private var generation: UInt64 = 0
 
-    init() {
-        history = historyStore.load()
-        report = history.last
+    init(
+        engine: NetworkDiagnosticsEngine = NetworkDiagnosticsEngine(),
+        historyStore: DiagnosticsHistoryStore = DiagnosticsHistoryStore(),
+        attachEvidence: @escaping (DiagnosticsReport) async -> Void = { report in
+            ProblemRecordService.shared.attach(report)
+        }
+    ) {
+        self.engine = engine
+        self.historyStore = historyStore
+        self.attachEvidence = attachEvidence
+        let loaded = historyStore.loadResult()
+        history = loaded.reports
+        latest = loaded.reports.last
+        unreadHistoryCount = loaded.unreadCount
+        if let error = loaded.error {
+            historyMessage = String(
+                format: String(localized: "%lld history entries could not be read: %@"),
+                loaded.unreadCount, error.localizedDescription)
+        }
+    }
+
+    /// What Internet Check shows: selected history row or the latest run.
+    var report: DiagnosticsReport? {
+        if let selectedID, let selected = history.first(where: { $0.id == selectedID }) {
+            return selected
+        }
+        return latest
+    }
+
+    var isViewingHistory: Bool {
+        guard let selectedID else { return false }
+        return selectedID != latest?.id
     }
 
     var overall: DiagnosticStatus {
-        report?.overall ?? .pending
+        latest?.overall ?? .pending
     }
 
     var lastRunText: String {
-        guard let report else { return "Not run yet" }
-        return "\(report.summary) · \(Int(report.duration * 1000)) ms"
+        guard let latest else { return "Not run yet" }
+        return "\(latest.summary) · \(Int(latest.duration * 1000)) ms"
     }
 
-    /// Public round-trip latency from the last run, for the menu-bar meter.
+    /// Public round-trip latency from the latest run, for the menu-bar meter.
     var publicLatencyMilliseconds: Int? {
         guard
-            let check = report?.checks.first(where: {
+            let check = latest?.checks.first(where: {
                 $0.id == "latency" || $0.title == "Public latency"
             })
         else { return nil }
@@ -46,10 +83,10 @@ final class DiagnosticsViewModel: ObservableObject {
         return Double(value).map { Int($0.rounded()) }
     }
 
-    /// Round-trip checks shown as a compact latency strip in the popover.
+    /// Round-trip checks from the latest run shown in the popover.
     var latencyChecks: [DiagnosticCheck] {
-        guard let report else { return [] }
-        return report.checks.filter {
+        guard let latest else { return [] }
+        return latest.checks.filter {
             $0.category == .performance || ($0.category == .dns && $0.value.contains("ms"))
         }
     }
@@ -58,25 +95,54 @@ final class DiagnosticsViewModel: ObservableObject {
         /// Snapshot harness only: show the synthetic report without touching the
         /// reviewer's stored history.
         func loadDemoReport() {
-            report = DemoData.diagnosticsReport()
+            latest = DemoData.diagnosticsReport()
+            selectedID = nil
             errorMessage = nil
         }
     #endif
 
     func run() async {
         guard !isRunning else { return }
+        generation &+= 1
+        let token = generation
         isRunning = true
-        defer { isRunning = false }
+        let task = Task { await engine.run() }
+        activeRunTask = task
+        defer {
+            if token == generation {
+                isRunning = false
+                activeRunTask = nil
+            }
+        }
 
-        let result = await engine.run()
-        report = result
+        let result = await task.value
+        guard token == generation, !Task.isCancelled else { return }
+        latest = result
         history.append(result)
         if history.count > 12 { history.removeFirst(history.count - 12) }
-        historyStore.save(history)
+        if let selectedID, !history.contains(where: { $0.id == selectedID }) {
+            self.selectedID = nil
+        }
+        if !historyStore.save(history) {
+            historyMessage = String(
+                format: String(localized: "Could not save the diagnostics history: %@"),
+                historyStore.lastError?.localizedDescription ?? "")
+        } else {
+            historyMessage = nil
+            unreadHistoryCount = 0
+        }
         // G22: a report that ran after a finding becomes that finding's
         // diagnostics evidence.
-        ProblemRecordService.shared.attach(result)
+        await attachEvidence(result)
         errorMessage = nil
+    }
+
+    /// Invalidates and stops the current run without touching the saved latest report.
+    func cancelRun() {
+        generation &+= 1
+        activeRunTask?.cancel()
+        activeRunTask = nil
+        isRunning = false
     }
 
     func toggleMonitoring() {
@@ -84,13 +150,30 @@ final class DiagnosticsViewModel: ObservableObject {
     }
 
     func selectHistory(_ item: DiagnosticsReport) {
-        report = item
+        guard history.contains(where: { $0.id == item.id }) else { return }
+        selectedID = item.id
+    }
+
+    func followLatest() {
+        selectedID = nil
     }
 
     func clearHistory() {
+        generation &+= 1
+        activeRunTask?.cancel()
+        activeRunTask = nil
+        isRunning = false
+        guard historyStore.clear() else {
+            historyMessage = String(
+                format: String(localized: "Could not clear the diagnostics history: %@"),
+                historyStore.lastError?.localizedDescription ?? "")
+            return
+        }
         history.removeAll()
-        historyStore.clear()
-        report = nil
+        latest = nil
+        selectedID = nil
+        unreadHistoryCount = 0
+        historyMessage = nil
     }
 
     func copyReport() {
@@ -122,5 +205,6 @@ final class DiagnosticsViewModel: ObservableObject {
     private func stopMonitoring() {
         monitorTask?.cancel()
         monitorTask = nil
+        cancelRun()
     }
 }

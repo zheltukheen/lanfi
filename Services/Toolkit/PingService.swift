@@ -42,6 +42,7 @@ struct PingService: Sendable {
                     if Task.isCancelled { break }
                     let sample = await probe.probe(
                         host: host, sequence: sequence, timeout: timeout)
+                    guard !Task.isCancelled else { break }
                     continuation.yield(sample)
                     if sequence < total, interval > 0 {
                         do {

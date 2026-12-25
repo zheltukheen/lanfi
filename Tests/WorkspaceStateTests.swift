@@ -75,9 +75,15 @@ final class WorkspaceStateTests: XCTestCase {
     func testNoScanBeforeTheFirstResult() {
         XCTAssertEqual(
             WorkspacePlaceholderEvaluator.evaluate(
-                scanHealth: .noNetworks, visibleCount: 0, totalCount: 0, hasActiveFilters: false,
+                scanHealth: .healthy, visibleCount: 0, totalCount: 0, hasActiveFilters: false,
                 lastScan: nil, isSessionLoaded: false, scanInterval: 3, now: now),
             .noScan)
+        // A completed scan with zero networks is an empty result, not "no scan yet".
+        XCTAssertEqual(
+            WorkspacePlaceholderEvaluator.evaluate(
+                scanHealth: .noNetworks, visibleCount: 0, totalCount: 0, hasActiveFilters: false,
+                lastScan: nil, isSessionLoaded: false, scanInterval: 3, now: now),
+            .noNetworks)
     }
 
     func testStaleDataAfterTheThreshold() {
@@ -106,6 +112,98 @@ final class WorkspaceStateTests: XCTestCase {
     }
 
     func testStaleThresholdFollowsTheScanInterval() {
+        XCTAssertEqual(WorkspacePlaceholderEvaluator.staleAfter(3), 45)
+        XCTAssertEqual(WorkspacePlaceholderEvaluator.staleAfter(30), 300)
+    }
+}
+
+// MARK: - B02 workspace state matrix
+
+final class WorkspaceStateMatrixTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_700_000_000)
+
+    private func evaluate(
+        health: ScanHealth = .healthy,
+        visible: Int = 0,
+        total: Int = 0,
+        filters: Bool = false,
+        lastScan: Date? = nil,
+        session: Bool = false,
+        sessionDate: Date? = nil,
+        interval: TimeInterval = 3,
+        effective: TimeInterval? = nil,
+        scanning: Bool = false,
+        paused: Bool = false,
+        mode: ScanMode = .active
+    ) -> WorkspacePlaceholder {
+        WorkspacePlaceholderEvaluator.evaluate(
+            scanHealth: health, visibleCount: visible, totalCount: total,
+            hasActiveFilters: filters, lastScan: lastScan, isSessionLoaded: session,
+            scanInterval: interval, effectiveScanInterval: effective, isScanning: scanning,
+            isAutoScanPaused: paused, scanMode: mode, sessionDate: sessionDate, now: now)
+    }
+
+    func testSuccessfulEmptyScanIsNotNoScan() {
+        XCTAssertEqual(evaluate(health: .noNetworks), .noNetworks)
+        XCTAssertEqual(evaluate(health: .noNetworks, lastScan: now), .noNetworks)
+    }
+
+    func testFirstScanShowsScanningInsteadOfNoScan() {
+        XCTAssertEqual(evaluate(scanning: true), .scanning)
+        // Rows already on screen stay visible while a scan runs.
+        XCTAssertEqual(evaluate(visible: 4, total: 4, scanning: true), .none)
+    }
+
+    func testPausedIsSeparateFromStaleAndKeepsDate() {
+        let old = now.addingTimeInterval(-3600)
+        XCTAssertEqual(
+            evaluate(visible: 4, total: 4, lastScan: old, paused: true),
+            .paused(old))
+        XCTAssertEqual(
+            evaluate(lastScan: old, mode: .passive),
+            .paused(old))
+        XCTAssertEqual(
+            evaluate(visible: 4, total: 4, lastScan: now, paused: true),
+            .paused(now))
+    }
+
+    func testArchiveDoesNotReportStale() {
+        let old = now.addingTimeInterval(-3600)
+        XCTAssertEqual(
+            evaluate(visible: 4, total: 4, lastScan: old, session: true, sessionDate: old),
+            .none)
+        XCTAssertEqual(
+            evaluate(lastScan: old, session: true, sessionDate: old),
+            .archive(old))
+        XCTAssertEqual(
+            evaluate(lastScan: old, session: true, sessionDate: old, paused: true),
+            .archive(old))
+    }
+
+    func testEffectiveIntervalControlsStaleThreshold() {
+        let recent = now.addingTimeInterval(-120)
+        // Effective low-power/background interval stretches the stale window.
+        XCTAssertEqual(
+            evaluate(visible: 4, total: 4, lastScan: recent, interval: 3, effective: 30),
+            .none)
+        XCTAssertEqual(
+            evaluate(visible: 4, total: 4, lastScan: recent, interval: 3, effective: 3),
+            .staleData(recent))
+    }
+
+    func testFiltersStillWinWhenRowsAreHidden() {
+        XCTAssertEqual(
+            evaluate(visible: 0, total: 5, filters: true, scanning: true, paused: true),
+            .filtered)
+    }
+
+    func testPermissionHardwareAndFailureStates() {
+        XCTAssertEqual(evaluate(health: .permissionDenied, scanning: true), .noPermission)
+        XCTAssertEqual(evaluate(health: .noWiFiHardware), .noWiFiHardware)
+        XCTAssertEqual(evaluate(health: .scanFailed("boom")), .scanFailed("boom"))
+    }
+
+    func testStaleThresholdUsesInterval() {
         XCTAssertEqual(WorkspacePlaceholderEvaluator.staleAfter(3), 45)
         XCTAssertEqual(WorkspacePlaceholderEvaluator.staleAfter(30), 300)
     }

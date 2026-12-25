@@ -30,9 +30,22 @@ struct SpeedTestToolView: View {
                     if let error = model.errorMessage {
                         ToolkitErrorBanner(message: error)
                     }
+                    if let historyMessage = model.historyMessage {
+                        ToolkitErrorBanner(message: historyMessage)
+                    }
                     switch tab {
                     case .result:
                         if let report = model.report {
+                            if model.isRunning {
+                                Text(
+                                    String(
+                                        format: String(localized: "Previous result · %@"),
+                                        report.testedAt.formatted(
+                                            date: .abbreviated, time: .shortened))
+                                )
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            }
                             metrics(report)
                             if let group = historyGroups.first(where: { $0.latest?.report == report }) {
                                 networkSummary(group, showsLatest: false)
@@ -96,6 +109,9 @@ struct SpeedTestToolView: View {
                 AppButton("Run Test", tone: .primary, isBusy: model.isRunning) {
                     tab = .result
                     model.run()
+                }
+                if model.isRunning {
+                    AppButton("Cancel", tone: .secondary) { model.cancel() }
                 }
                 if tab == .result {
                     AppButton("Clear", tone: .quiet) { model.clear() }
@@ -181,6 +197,15 @@ struct SpeedTestToolView: View {
 
     private var historySection: some View {
         VStack(spacing: DesignToken.Spacing.medium) {
+            if model.unreadHistoryCount > 0 {
+                Text(
+                    String(
+                        format: String(localized: "%lld saved history entries could not be read."),
+                        model.unreadHistoryCount)
+                )
+                .font(.caption)
+                .foregroundColor(.secondary)
+            }
             if !historyGroups.isEmpty {
                 networkPicker
             }

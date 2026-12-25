@@ -62,9 +62,18 @@ class AnalyzerViewModel: ObservableObject {
 
     // MARK: - Internal State
     var persistentNetworks: [String: NetworkModel] = [:]
+
+    /// Full source-of-measurement set for the current workspace mode. Filters
+    /// only change `networks`, never this list.
+    var allNetworks: [NetworkModel] { Array(persistentNetworks.values) }
     var timer: Timer?
     var cancellables = Set<AnyCancellable>()
     @Published var isScanning = false
+    /// Generation of the current live scan. Any session load, demo seed,
+    /// mode or interface change advances it so stale results are discarded.
+    var scanGeneration: UInt64 = 0
+    var activeScanTask: Task<Void, Never>?
+    var pendingInterfaceRefresh = false
     #if DEBUG
         /// Snapshot harness only: blocks live scans and Location updates so the
         /// seeded fixtures stay exactly as captured.
@@ -113,6 +122,10 @@ class AnalyzerViewModel: ObservableObject {
     @Published var networks: [NetworkModel] = []
     @Published var baseFilteredNetworks: [NetworkModel] = []
     @Published var currentConnectedBSSID: String? = nil
+    /// Live link fact from the last successful measurement; independent of
+    /// table filters. In an archive this stays nil because the archive is not
+    /// the current system link.
+    @Published var connectedNetwork: NetworkModel? = nil
     @Published var history = NetworkHistory()
 
     var signalHistory: [String: [Int]] { history.signal }
@@ -124,7 +137,7 @@ class AnalyzerViewModel: ObservableObject {
     /// Other radios of the same physical access point, inferred when the AP does
     /// not advertise an AP name.
     func coLocatedSiblings(for network: NetworkModel) -> [NetworkModel] {
-        CoLocatedAPDetector.coLocatedSiblings(of: network, in: networks)
+        CoLocatedAPDetector.coLocatedSiblings(of: network, in: allNetworks)
     }
 
     var snrHistory: [String: [Int?]] { history.snr }
@@ -132,6 +145,7 @@ class AnalyzerViewModel: ObservableObject {
     @Published var analysis: AnalysisReport = .empty
     @Published var annotations: [String: NetworkAnnotation] = [:]
     @Published var sessions: [ScanSession] = []
+    @Published var unreadSessionCount = 0
     @Published var columnProfiles: [ColumnProfile] = []
     @Published var menuBarAlerts: [MenuBarAlert] = []
     @Published var customFilters: [CustomFilter] = []
@@ -141,6 +155,14 @@ class AnalyzerViewModel: ObservableObject {
     @Published var activeFilterId: String?
     @Published var loadedSession: ScanSession?
     @Published var sessionMessage: String?
+    /// An archive session edits its own annotation copy. The permanent
+    /// `annotationStore` is never written while an archive is open.
+    @Published var archiveAnnotations: [String: NetworkAnnotation] = [:]
+    var savedArchiveAnnotations: [String: NetworkAnnotation] = [:]
+
+    var hasUnsavedAnnotationEdits: Bool {
+        isSessionMode && archiveAnnotations != savedArchiveAnnotations
+    }
     @Published var selectedNetworkIdStorage: String? = nil
     @Published var selectedNetworkIds: Set<String> = []
 
@@ -200,11 +222,11 @@ class AnalyzerViewModel: ObservableObject {
     init(scanner: any WiFiScanning = WiFiScanner()) {
         self.scanner = scanner
         setupBindings()
-        passiveScan.onNetworks = { [weak self] networks in
-            self?.ingestPassiveNetworks(networks)
+        passiveScan.onNetworks = { [weak self] outcome in
+            self?.ingestPassiveNetworks(outcome)
         }
         annotations = annotationStore.annotations
-        sessions = sessionStore.sessions()
+        reloadSessions()
         columnProfiles = columnProfileStore.profiles()
         customFilters = customFilterStore.load()
         coloringRules = coloringRuleStore.load()

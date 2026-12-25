@@ -21,11 +21,16 @@ enum WiFiError: LocalizedError {
 
 actor WiFiScanner {
     func scan() async throws -> [NetworkModel] {
+        let outcome = try await scan(context: ScanContext())
+        return outcome.networks
+    }
+
+    func scan(context: ScanContext) async throws -> ScanOutcome {
         try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 do {
-                    let networks = try Self.performScan()
-                    continuation.resume(returning: networks)
+                    let outcome = try Self.performScan(context: context)
+                    continuation.resume(returning: outcome)
                 } catch {
                     continuation.resume(throwing: error)
                 }
@@ -33,9 +38,11 @@ actor WiFiScanner {
         }
     }
 
-    private static func performScan() throws -> [NetworkModel] {
+    private static func performScan(context: ScanContext) throws -> ScanOutcome {
         let client = CWWiFiClient.shared()
-        let preferred = UserDefaults.standard.string(forKey: AppSettingsKey.wifiInterface.rawValue)
+        let preferred =
+            context.interfaceName
+            ?? UserDefaults.standard.string(forKey: AppSettingsKey.wifiInterface.rawValue)
         let interface = preferred.flatMap { client.interface(withName: $0) } ?? client.interface()
         guard let interface else {
             throw WiFiError.interfaceNotFound
@@ -51,7 +58,16 @@ actor WiFiScanner {
             throw WiFiError.scanFailed(error.localizedDescription)
         }
 
-        return results.map { makeModel(from: $0) }
+        // Read interface identity and the connected BSSID from the same chosen
+        // interface and time window as the scan result.
+        let interfaceName = interface.interfaceName
+        let connectedBSSID = interface.bssid()?.uppercased()
+        let networks = results.map { makeModel(from: $0) }
+        return ScanOutcome(
+            networks: networks,
+            interfaceName: interfaceName,
+            connectedBSSID: connectedBSSID,
+            finishedAt: Date())
     }
 
     private static func makeModel(from network: CWNetwork) -> NetworkModel {

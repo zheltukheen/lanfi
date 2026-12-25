@@ -91,7 +91,9 @@ struct WhoisClient {
         request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, response) = try await URLSession.shared.data(for: request)
+        try Task.checkCancellation()
         if let http = response as? HTTPURLResponse, !(200..<400).contains(http.statusCode) {
+            if http.statusCode == 404 { throw WhoisError.notFound }
             throw WhoisError.httpStatus(http.statusCode)
         }
         return try WhoisParser.parse(data, query: trimmed)

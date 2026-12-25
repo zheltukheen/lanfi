@@ -26,10 +26,12 @@ struct OverviewDashboardView: View {
     @Binding var selectedBand: WiFiBand?
     @Binding var selectedChannel: SupportedChannel?
 
-    private var latestSpeed: ThroughputReport? {
+    private var latestSpeedMatch: SpeedTestMatch? {
         guard let network = connected, analyzer.loadedSession == nil else { return nil }
-        return SpeedTestHistoryIndex.latest(on: network, in: speedTest.history)
+        return SpeedTestHistoryIndex.latestMatch(on: network, in: speedTest.history)
     }
+
+    private var latestSpeed: ThroughputReport? { latestSpeedMatch?.report }
 
     var body: some View {
         ScrollView {
@@ -411,12 +413,15 @@ struct OverviewDashboardView: View {
     // MARK: - Workload suitability
 
     private var workloadInput: WorkloadInput {
-        WorkloadInput(
-            latencyMilliseconds: connectivity.latencyMilliseconds.map(Double.init)
-                ?? latestSpeed?.latencyMilliseconds,
+        // A week-old or other-AP measurement must not produce a confident
+        // verdict for the live link. Refresh is the only honest advice.
+        guard let match = latestSpeedMatch, !match.isStale else { return .empty }
+        return WorkloadInput(
+            latencyMilliseconds: match.report.latencyMilliseconds
+                ?? connectivity.latencyMilliseconds.map(Double.init),
             jitterMilliseconds: nil,
             lossPercent: nil,
-            downloadMbps: latestSpeed?.downloadMbps)
+            downloadMbps: match.report.downloadMbps)
     }
 
     /// G37: whether the measured latency and downlink rate suit calls, gaming
@@ -428,16 +433,24 @@ struct OverviewDashboardView: View {
                 HStack {
                     SectionLabel("Workload")
                     Spacer()
-                    if let speed = latestSpeed, let download = speed.downloadMbps {
+                    if let match = latestSpeedMatch, let download = match.report.downloadMbps {
                         Text(
-                            verbatim: speed.testedAt.formatted(date: .abbreviated, time: .shortened) + " · "
-                                + String(format: String(localized: "%.0f Mbps down"), download)
+                            verbatim: String(
+                                format: String(localized: "Speed test · %@"),
+                                match.report.testedAt.formatted(date: .abbreviated, time: .shortened)
+                                    + " · "
+                                    + String(format: String(localized: "%.0f Mbps down"), download))
                         )
                         .font(.caption2.monospacedDigit())
                         .foregroundColor(.secondary)
                     }
                 }
-                if results.allSatisfy({ $0.verdict == .insufficient }) {
+                if let match = latestSpeedMatch, match.isStale {
+                    Text("Stale measurement — run a speed test again")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if results.allSatisfy({ $0.verdict == .insufficient }) {
                     Text(
                         "Not enough data yet: enable the connectivity check or run a speed test."
                     )

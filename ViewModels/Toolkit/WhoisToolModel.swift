@@ -11,38 +11,57 @@ final class WhoisToolModel: ObservableObject {
     @Published private(set) var isRunning = false
     @Published var errorMessage: String?
 
+    private let lookup: (String) async throws -> WhoisReport
     private var task: Task<Void, Never>?
+    /// Bumped on start and stop so a cancelled run cannot clear the state of
+    /// the run that replaced it.
+    private var runID = 0
+
+    init(lookup: @escaping (String) async throws -> WhoisReport = { try await WhoisClient().lookup($0) }) {
+        self.lookup = lookup
+    }
 
     func run() {
         guard !isRunning else { return }
-        AnalysisTarget.shared.remember(query)
-        let target = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !target.isEmpty else {
+        guard let parsed = ToolTarget.parse(query) else {
             errorMessage = "Enter a domain or IP address."
             return
         }
+        let target = parsed.host
         errorMessage = nil
         report = nil
         isRunning = true
+        runID += 1
+        let current = runID
+        AnalysisTarget.shared.remember(parsed.display)
+        let lookup = self.lookup
         task = Task { [weak self] in
-            guard let self else { return }
             do {
-                let result = try await WhoisClient().lookup(target)
-                if Task.isCancelled { return }
+                let result = try await lookup(target)
+                guard let self, !Task.isCancelled, self.runID == current else { return }
                 self.report = result
+            } catch is CancellationError {
+            } catch let error as URLError where error.code == .cancelled {
             } catch {
+                guard let self, !Task.isCancelled, self.runID == current else { return }
                 self.errorMessage = error.localizedDescription
             }
+            guard let self, self.runID == current else { return }
             self.isRunning = false
             self.task = nil
         }
     }
 
-    func clear() {
+    func stop() {
+        runID += 1
         task?.cancel()
         task = nil
+        isRunning = false
+    }
+
+    func clear() {
+        stop()
         report = nil
         errorMessage = nil
-        isRunning = false
     }
 }

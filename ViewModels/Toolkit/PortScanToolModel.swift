@@ -31,7 +31,6 @@ final class PortScanToolModel: ObservableObject {
 
     func run() {
         guard !isRunning else { return }
-        AnalysisTarget.shared.remember(host)
         guard let target = ToolTarget.parse(host) else {
             errorMessage = "Enter a host name or address."
             return
@@ -43,6 +42,7 @@ final class PortScanToolModel: ObservableObject {
             errorMessage = Self.message(for: error)
             return
         }
+        AnalysisTarget.shared.remember(target.display)
         errorMessage = nil
         results = []
         udpResults = []

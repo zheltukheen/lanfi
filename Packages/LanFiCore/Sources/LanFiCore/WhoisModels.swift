@@ -47,6 +47,7 @@ public struct WhoisReport: Equatable, Sendable {
 
 public enum WhoisError: Error, Equatable, LocalizedError {
     case invalidTarget
+    case notFound
     case httpStatus(Int)
     case invalidResponse
     case server(String)
@@ -55,6 +56,8 @@ public enum WhoisError: Error, Equatable, LocalizedError {
         switch self {
         case .invalidTarget:
             return "Enter a domain or IP address."
+        case .notFound:
+            return "No registration record was found for this domain or IP address."
         case .httpStatus(let status):
             return "RDAP returned HTTP \(status)."
         case .invalidResponse:

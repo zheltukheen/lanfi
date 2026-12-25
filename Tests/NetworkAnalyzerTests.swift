@@ -317,6 +317,21 @@ final class NetworkAnalyzerTests: XCTestCase {
         XCTAssertEqual(rows.accessibilityPoints().map(\.channel), [1, 6, 11])
         XCTAssertEqual(rows.accessibilityPoints().map(\.networkCount), [1, 3, 2])
     }
+    func testScoringSpanMatchesRegulatoryGeometry() throws {
+        for (band, channel, width) in [
+            (WiFiBand.band5, 36, 80), (WiFiBand.band5, 36, 20),
+            (WiFiBand.band5, 149, 40), (WiFiBand.band6, 37, 80),
+            (WiFiBand.band24, 1, 40),
+        ] {
+            let scoring = try XCTUnwrap(
+                NetworkAnalyzer.spanMHz(band: band, channel: channel, widthMHz: width))
+            let regulatory = try XCTUnwrap(
+                RegulatoryDatabase.channelSpanMHz(
+                    band: band, channel: channel, widthMHz: width))
+            XCTAssertEqual(scoring, regulatory)
+        }
+    }
+
 }
 
 // MARK: - Fixtures

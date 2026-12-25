@@ -18,11 +18,24 @@ final class HTTPTrafficToolModel: ObservableObject {
 
     private var task: Task<Void, Never>?
 
+    /// The loaded capture narrowed to the visible table rows. Metrics and both
+    /// exports read this same scope so they cannot disagree.
+    private var scopedTraffic: HARTraffic? {
+        guard let traffic else { return nil }
+        return HARTraffic(
+            version: traffic.version, creator: traffic.creator, entries: entries)
+    }
+
     var insights: HARInsights? {
-        traffic.map { HARTrafficAnalyzer.insights(for: $0) }
+        scopedTraffic.map { HARTrafficAnalyzer.insights(for: $0) }
     }
 
     var hosts: [String] { traffic?.hosts ?? [] }
+
+    var isFiltered: Bool {
+        !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !hostFilter.isEmpty || statusFilter != .all
+    }
 
     var entries: [HAREntry] {
         guard let traffic else { return [] }
@@ -39,14 +52,29 @@ final class HTTPTrafficToolModel: ObservableObject {
 
     var selectedEntry: HAREntry? {
         guard let selectedEntryID else { return nil }
-        return traffic?.entries.first { $0.id == selectedEntryID }
+        return entries.first { $0.id == selectedEntryID }
     }
 
-    func load(_ url: URL) {
+    private func resetLoadedCapture() {
+        traffic = nil
+        fileName = ""
+        selectedEntryID = nil
+    }
+
+    private func resetFilters() {
+        search = ""
+        hostFilter = ""
+        statusFilter = .all
+    }
+
+    @discardableResult
+    func load(_ url: URL) -> Task<Void, Never>? {
         task?.cancel()
+        resetLoadedCapture()
+        resetFilters()
         isLoading = true
         errorMessage = nil
-        task = Task { [weak self] in
+        let task = Task { [weak self] in
             guard let self else { return }
             do {
                 let data = try Data(contentsOf: url)
@@ -63,7 +91,6 @@ final class HTTPTrafficToolModel: ObservableObject {
                 // sizes; still only host names and byte counts are kept.
                 DomainTrafficHistoryModel.shared.recordHTTPCapture(parsed)
                 self.fileName = url.lastPathComponent
-                self.hostFilter = ""
                 self.selectedEntryID = parsed.entries.first?.id
                 if parsed.entries.isEmpty {
                     self.errorMessage = String(localized: "This HAR archive contains no requests.")
@@ -74,27 +101,27 @@ final class HTTPTrafficToolModel: ObservableObject {
             self.isLoading = false
             self.task = nil
         }
+        self.task = task
+        return task
     }
 
     func clear() {
         task?.cancel()
         task = nil
-        traffic = nil
-        fileName = ""
-        selectedEntryID = nil
-        hostFilter = ""
-        search = ""
+        resetLoadedCapture()
+        resetFilters()
         errorMessage = nil
         isLoading = false
     }
 
     func markdownReport() -> String {
-        guard let traffic else { return "" }
-        return HARTrafficAnalyzer.markdownReport(for: traffic, redacted: redactExports)
+        guard let scopedTraffic else { return "" }
+        return HARTrafficAnalyzer.markdownReport(for: scopedTraffic, redacted: redactExports)
     }
 
     func csv() -> String {
-        HARExport.csv(for: entries, redacted: redactExports)
+        guard !entries.isEmpty else { return "" }
+        return HARExport.csv(for: entries, redacted: redactExports)
     }
 
     func curl(for entry: HAREntry) -> String {

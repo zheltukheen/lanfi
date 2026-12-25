@@ -94,9 +94,9 @@ private struct RFOverviewHelp: View {
                 .region(AppPalette.warning), title: "Overlapping airtime",
                 detail: "Darker regions hold more networks at once — that is where contention builds up.")
             row(
-                .dashed(AppPalette.ok), title: "Recommended channel",
+                .dashed(AppPalette.ok), title: "Quietest channel in band",
                 detail:
-                    "The quietest usable channel the analyzer found for this band. DFS channels are avoided unless the AP already uses one."
+                    "A band-wide spectrum estimate from overlapping airtime. DFS moves first only when every non-DFS channel is crowded; open a network for advice about that access point."
             )
 
             Divider()
@@ -180,7 +180,7 @@ private struct RFBandPanel: View {
             Spacer(minLength: DesignToken.Spacing.tight)
             if let marker = layout.marker {
                 StatusPill(
-                    text: "\(String(localized: "Best channel")) \(marker.channel)",
+                    text: "\(String(localized: "Quietest in band")) \(marker.channel)",
                     tone: .good,
                     icon: marker.isDFS ? "wave.3.right" : "checkmark.seal"
                 )
@@ -414,7 +414,7 @@ private struct RFOverviewLegend: View {
             item(text: String(localized: "Connected"), color: .accentColor, dashed: false)
             item(text: String(localized: "Network width"), color: .secondary, dashed: false)
             item(text: String(localized: "Overlapping airtime"), color: AppPalette.warning, dashed: false, fading: true)
-            item(text: String(localized: "Recommended channel"), color: AppPalette.ok, dashed: true)
+            item(text: String(localized: "Quietest channel in band"), color: AppPalette.ok, dashed: true)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, DesignToken.Spacing.small)

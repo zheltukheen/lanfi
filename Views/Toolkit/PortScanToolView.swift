@@ -86,7 +86,8 @@ struct PortScanToolView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
-                        text: $model.host, maxWidth: 190, onSubmit: { model.run() })
+                        text: $model.host, maxWidth: 190, isRunning: model.isRunning,
+                        onSubmit: { model.run() })
                     TextField("21-23,80,443", text: $model.portSpec)
                         .textFieldStyle(.roundedBorder)
                         .frame(minWidth: 220, maxWidth: 380)

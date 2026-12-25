@@ -581,21 +581,10 @@ enum NetworkAnalyzer {
         return min(1, overlap / smaller)
     }
 
+    /// Single geometry for scoring, overlap, regulation and the RF chart.
     static func spanMHz(band: WiFiBand, channel: Int, widthMHz: Int) -> ClosedRange<Double>? {
-        guard channel > 0 else { return nil }
-        let center: Double
-        switch band {
-        case .band24:
-            center = channel == 14 ? 2484 : 2407 + Double(channel) * 5
-        case .band5:
-            center = 5000 + Double(channel) * 5
-        case .band6:
-            center = 5950 + Double(channel) * 5
-        case .unknown:
-            return nil
-        }
-        let width = Double(max(20, widthMHz))
-        return (center - width / 2)...(center + width / 2)
+        RegulatoryDatabase.channelSpanMHz(
+            band: band, channel: channel, widthMHz: widthMHz)
     }
 
     static func candidateChannels(for band: WiFiBand) -> [Candidate] {

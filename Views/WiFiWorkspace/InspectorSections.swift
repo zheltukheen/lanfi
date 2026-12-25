@@ -116,7 +116,7 @@ struct QualityInspectorSection: View {
                     HStack(alignment: .firstTextBaseline) {
                         Image(systemName: "wand.and.stars").foregroundColor(.accentColor)
                         Text(
-                            "Best \(recommendation.band.label): channel \(recommendation.channel) · \(recommendation.widthMHz) MHz"
+                            "Band-wide spectrum estimate: channel \(recommendation.channel) · \(recommendation.widthMHz) MHz"
                         )
                         .font(.caption)
                         Spacer()
@@ -124,6 +124,11 @@ struct QualityInspectorSection: View {
                             .font(.caption.bold())
                             .foregroundColor(AppPalette.ok)
                     }
+                    Text(
+                        "Band-wide ranking; it ignores this router's generation, region and channel plan."
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
                     if recommendation.isPreferredScanningChannel {
                         Label(
                             "PSC channel — active scans probe it, so 6 GHz clients find it",
@@ -168,7 +173,16 @@ struct ChannelAdviceSection: View {
                         Text("\(score)/100").font(.caption2).foregroundColor(.secondary)
                     }
                 }
-                if advice.shouldChange, let target = advice.recommendation {
+                if advice.recommendation == nil {
+                    Label("No reliable channel advice", systemImage: "questionmark.circle")
+                        .font(.caption.bold()).foregroundColor(AppPalette.warning)
+                } else if advice.currentScore == nil, let target = advice.recommendation {
+                    Label(
+                        "Preliminary candidate: channel \(target.channel) · \(target.widthMHz) MHz",
+                        systemImage: "questionmark.circle"
+                    )
+                    .font(.caption.bold()).foregroundColor(AppPalette.warning)
+                } else if advice.shouldChange, let target = advice.recommendation {
                     HStack(spacing: DesignToken.Spacing.micro) {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundColor(AppPalette.warning)
@@ -186,13 +200,30 @@ struct ChannelAdviceSection: View {
                         .font(.caption.bold()).foregroundColor(AppPalette.ok)
                 }
                 Text(LocalizedStringKey(advice.reason)).font(.caption2).foregroundColor(.secondary)
+                if advice.isPreliminary {
+                    Label(
+                        "Preliminary: region rules or current channel scoring are unknown.",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(.caption2)
+                    .foregroundColor(AppPalette.warning)
+                }
+                Text(
+                    String(
+                        format: String(localized: "Generation: %@ · Region: %@ · %@"),
+                        advice.generation.label,
+                        advice.regionCode ?? String(localized: "unknown"),
+                        advice.basis)
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
                 if let model = advice.routerModel {
                     Text("Router model: \(model)").font(.caption2).monospaced().textSelection(.enabled)
                 }
             }
             .padding(DesignToken.Spacing.tight)
         } label: {
-            Label("Channel recommendation", systemImage: "wand.and.stars")
+            Label("Advice for this access point", systemImage: "wand.and.stars")
         }
     }
 }

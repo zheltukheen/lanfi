@@ -70,7 +70,7 @@ struct CombinedReportBuilderView: View {
 
     private var report: CombinedReport {
         CombinedReportBuilder.make(
-            networks: viewModel.networks,
+            networks: viewModel.allNetworks,
             analysis: viewModel.analysis,
             survey: survey.project,
             diagnostics: diagnostics.report,
@@ -81,7 +81,7 @@ struct CombinedReportBuilderView: View {
             handoffLog: CorridorHandoffLog.build(samples: viewModel.monitor.samples),
             driftReport:
                 ConfigDriftReport.baseline(in: savedSnapshots, id: driftBaselineID).map {
-                    ConfigDriftReport.build(baseline: $0, current: viewModel.networks)
+                    ConfigDriftReport.build(baseline: $0, current: viewModel.allNetworks)
                 }
         )
     }

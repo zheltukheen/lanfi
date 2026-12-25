@@ -28,8 +28,7 @@ struct MenuBarView: View {
     }
 
     private var connected: NetworkModel? {
-        guard let bssid = viewModel.currentConnectedBSSID else { return nil }
-        return viewModel.networks.first { $0.bssid == bssid }
+        viewModel.connectedNetwork
     }
 
     var body: some View {
@@ -39,7 +38,7 @@ struct MenuBarView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("LanFi").font(Theme.Typography.cardTitle)
                 Spacer()
-                Text("\(viewModel.networks.count) networks")
+                Text("\(viewModel.allNetworks.count) networks")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

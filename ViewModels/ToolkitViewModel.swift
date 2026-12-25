@@ -33,6 +33,7 @@ final class ToolkitViewModel: ObservableObject {
     let subnet = SubnetToolModel()
     let lanScanner = LANScannerToolModel()
     let iperf3 = Iperf3ToolModel()
+    let wifiCalling = WiFiCallingToolModel()
     let speedTest = SpeedTestToolModel()
     let httpTraffic = HTTPTrafficToolModel()
     let nat = NATToolModel()

@@ -20,7 +20,7 @@ struct KnownNetworksToolView: View {
     @State private var sort: KnownNetworkSort = .name
 
     private var rows: [KnownNetworkRow] {
-        KnownNetworksAnalysis.rows(saved: networks, visible: analyzer.networks)
+        KnownNetworksAnalysis.rows(saved: networks, visible: analyzer.allNetworks)
     }
 
     private var visibleRows: [KnownNetworkRow] {
@@ -28,7 +28,7 @@ struct KnownNetworksToolView: View {
     }
 
     private var summary: KnownNetworksSummary {
-        KnownNetworksAnalysis.summary(rows: rows, visible: analyzer.networks)
+        KnownNetworksAnalysis.summary(rows: rows, visible: analyzer.allNetworks)
     }
 
     private var selectedRow: KnownNetworkRow? {
@@ -328,7 +328,7 @@ struct KnownNetworksToolView: View {
     @ViewBuilder
     private var unsavedCard: some View {
         let unsaved = KnownNetworksAnalysis.unsavedVisible(
-            saved: networks, visible: analyzer.networks)
+            saved: networks, visible: analyzer.allNetworks)
         if !unsaved.isEmpty {
             ToolkitCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {

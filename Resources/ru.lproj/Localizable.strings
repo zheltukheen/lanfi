@@ -4727,3 +4727,98 @@
 "Back" = "Назад";
 "Forward" = "Вперёд";
 "Networks by channel" = "Сети по каналам";
+"Save to Session" = "Сохранить в сессию";
+"Discard" = "Не сохранять";
+"Unsaved changes in this session snapshot" = "Есть несохранённые изменения в снимке сессии";
+"Saved in session snapshot" = "Сохранено в снимке сессии";
+"Your edits to this session snapshot are not saved yet." = "Ваши изменения в снимке сессии ещё не сохранены.";
+"Replace floor plan?" = "Заменить план этажа?";
+"Replace" = "Заменить";
+"Survey save failed" = "Не удалось сохранить обследование";
+"Retry" = "Повторить";
+"The floor plan image has no file name." = "У изображения плана этажа нет имени файла.";
+"Points, walls, rooms and APs keep their normalized coordinates (0–1) and are not rescaled. The stored plan width stays unchanged and the survey offset is recalculated from the points and APs; re-calibrate the plan width if the new plan has a different scale." = "Точки, стены, комнаты и AP сохраняют нормализованные координаты (0–1) и не пересчитываются. Сохранённая ширина плана остаётся без изменений, а поправка обследования пересчитывается по точкам и AP; откалибруйте ширину плана заново, если у нового плана другой масштаб.";
+"The file is missing." = "Файл отсутствует.";
+"Could not read the file: %@" = "Не удалось прочитать файл: %@";
+"The file does not contain valid JSON: %@" = "Файл не содержит корректный JSON: %@";
+"The file uses unsupported format version %lld (supported: %lld)." = "Файл использует неподдерживаемую версию формата %lld (поддерживается: %lld).";
+"Could not write the file: %@" = "Не удалось записать файл: %@";
+"Could not delete the file: %@" = "Не удалось удалить файл: %@";
+"The saved file could not be read and was not overwritten." = "Сохранённый файл не удалось прочитать, поэтому он не перезаписан.";
+"%lld history entries could not be read: %@" = "Не удалось прочитать записи истории: %lld. Причина: %@";
+"%lld saved history entries could not be read." = "Не удалось прочитать сохранённые записи истории: %lld.";
+"Could not save the diagnostics history: %@" = "Не удалось сохранить историю диагностики: %@";
+"Could not clear the diagnostics history: %@" = "Не удалось очистить историю диагностики: %@";
+"Could not save the speed-test history: %@" = "Не удалось сохранить историю тестов скорости: %@";
+"Could not clear the speed-test history: %@" = "Не удалось очистить историю тестов скорости: %@";
+"%lld session files could not be read." = "Не удалось прочитать файлы сессий: %lld.";
+"Could not read saved sessions" = "Не удалось прочитать сохранённые сессии";
+"Could not delete the session: %@" = "Не удалось удалить сессию: %@";
+"Could not delete the session" = "Не удалось удалить сессию";
+
+// B01/B02 scanning and workspace states
+"Session: %@ · captured %@" = "Сессия: %@ · снята %@";
+"Paused. Newest scan: %@." = "Пауза. Последний скан: %@.";
+"Paused." = "Пауза.";
+"Waiting for the first scan to finish." = "Ожидание завершения первого сканирования.";
+"Scanning paused" = "Сканирование на паузе";
+"Continue Scanning" = "Продолжить сканирование";
+"Empty archive session" = "Пустая архивная сессия";
+"This archive has no networks saved." = "В этом архиве нет сохранённых сетей.";
+"This archive has no networks saved. Captured %@." = "В этом архиве нет сохранённых сетей. Снят %@.";
+"Showing data from %@; the scan may have stalled." = "Показаны данные от %@; сканирование могло остановиться.";
+"The scan may have stalled." = "Сканирование могло остановиться.";
+"Wi-Fi is off" = "Wi-Fi выключен";
+
+// B04 channel advice scope and labels
+"AP Country IE channels applied" = "Применены каналы из Country IE точки доступа";
+"Advice for this access point" = "Совет для этой точки доступа";
+"Another channel scores %lld points higher, below the %lld-point change threshold." = "Другой канал выше на %lld баллов, но это ниже порога смены в %lld баллов.";
+"Band-wide" = "По диапазону";
+"Band-wide ranking; it ignores this router's generation, region and channel plan." = "Рейтинг по диапазону; он не учитывает поколение, регион и план каналов этого роутера.";
+"Band-wide spectrum estimate, weighted by overlapping airtime, signal strength and channel utilization. It is not advice for one router; open a network to see advice for that access point." = "Оценка свободного спектра по диапазону с учётом пересекающегося эфирного времени, силы сигнала и загрузки канала. Это не совет для одного роутера; откройте сеть, чтобы увидеть совет для этой точки доступа.";
+"Controller channel plan applied" = "Применён план каналов контроллера";
+"Generation: %@ · Region: %@ · %@" = "Поколение: %@ · Регион: %@ · %@";
+"No regional restriction applied" = "Региональные ограничения не применены";
+"Quiet channels by band" = "Свободные каналы по диапазонам";
+"Quietest channel in band" = "Самый свободный канал в диапазоне";
+"Quietest in band" = "Самый свободный в диапазоне";
+"Regional rules applied" = "Применены региональные правила";
+"Regional rules unknown" = "Региональные правила неизвестны";
+"unknown" = "неизвестно";
+"A band-wide spectrum estimate from overlapping airtime. DFS moves first only when every non-DFS channel is crowded; open a network for advice about that access point." = "Оценка свободного спектра по диапазону на основе пересекающегося эфирного времени. DFS выходит вперёд, только когда все не-DFS каналы перегружены; откройте сеть, чтобы увидеть совет для этой точки доступа.";
+"Quietest 5 GHz" = "Свободный 5 ГГц";
+"Band-wide estimate" = "Оценка по диапазону";
+
+// B05 strict channel advice constraints
+"This router generation supports no candidate channel for its band." = "Поколение этого роутера не поддерживает ни один кандидатный канал его диапазона.";
+"Regional rules allow no candidate channel for this router." = "Региональные правила не разрешают ни один кандидатный канал для этого роутера.";
+"The controller channel plan has no channel allowed for this router." = "В плане каналов контроллера нет канала, разрешённого для этого роутера.";
+"The access point country IE lists no channel allowed for this router." = "Country IE точки доступа не содержит канала, разрешённого для этого роутера.";
+"No supported channel is available for this router." = "Для этого роутера нет доступного поддерживаемого канала.";
+"Current channel width could not be scored; the recommendation is preliminary." = "Текущую ширину канала не удалось оценить; рекомендация предварительная.";
+"No reliable channel advice" = "Нет надёжного совета по каналу";
+"Preliminary: region rules or current channel scoring are unknown." = "Предварительно: региональные правила или оценка текущего канала неизвестны.";
+
+// B07 diagnostics history scope
+"Follow latest" = "Следовать последнему";
+
+// B06 measurement context
+"Speed test · %@" = "Тест скорости · %@";
+
+// B06 measurement context
+"Stale measurement — run a speed test again" = "Устаревшее измерение — запустите тест скорости снова";
+
+// B06 measurement context
+"Network changed during measurement — point not updated." = "Сеть изменилась во время измерения — точка не обновлена.";
+
+// C07 filtered export labels
+"Markdown Report (filtered)…" = "Отчёт Markdown (с фильтром)…";
+
+// C07 filtered export labels
+"CSV (filtered)…" = "CSV (с фильтром)…";
+"The address contains a different port. The Port field was updated; check it and run again." = "В адресе указан другой порт. Поле «Порт» обновлено; проверьте его и запустите снова.";
+"No registration record was found for this domain or IP address." = "Запись о регистрации для этого домена или IP-адреса не найдена.";
+"Resolving locations…" = "Определение местоположений…";
+"Locations are approximate." = "Местоположения приблизительные.";
+"Previous result · %@" = "Предыдущий результат · %@";

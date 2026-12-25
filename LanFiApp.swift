@@ -29,7 +29,19 @@ enum LanFiMain {
     }
 }
 
+final class LanFiAppDelegate: NSObject, NSApplicationDelegate {
+    weak var survey: SurveyViewModel?
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let survey else { return .terminateNow }
+        let allowed = MainActor.assumeIsolated { survey.prepareForExit() }
+        return allowed ? .terminateNow : .terminateCancel
+    }
+}
+
 struct LanFiApp: App {
+    @NSApplicationDelegateAdaptor(LanFiAppDelegate.self) private var appDelegate
+
     init() {
         Task.detached(priority: .utility) {
             OUIParser.preload()
@@ -97,7 +109,9 @@ struct LanFiApp: App {
                         .environment(\.lanFiHighContrast, highContrast)
                         .preferredColorScheme(preferredAppearance)
                         .background(WindowFitter())
+                        .background(WindowCloseGuard { survey.prepareForExit() })
                         .onAppear {
+                            appDelegate.survey = survey
                             access.start()
                             meter.start()
                             connectivity.start()

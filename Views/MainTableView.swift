@@ -45,8 +45,31 @@ struct MainTableView: View {
             hasActiveFilters: viewModel.hasActiveFilters,
             lastScan: viewModel.lastScanDate,
             isSessionLoaded: viewModel.loadedSession != nil,
-            scanInterval: viewModel.refreshInterval
+            scanInterval: viewModel.refreshInterval,
+            effectiveScanInterval: viewModel.currentScanInterval,
+            isScanning: viewModel.isScanning,
+            isAutoScanPaused: viewModel.isAutoScanPaused,
+            scanMode: viewModel.passiveScan.mode,
+            sessionDate: viewModel.loadedSession?.createdAt
         )
+    }
+
+    /// Failure details already fill the empty state; do not draw a second banner.
+    private var showsErrorBanner: Bool {
+        guard viewModel.errorMessage != nil else { return false }
+        if case .scanFailed = placeholder, viewModel.networks.isEmpty { return false }
+        return true
+    }
+
+    private var showsScanHealthBanner: Bool {
+        guard viewModel.scanHealth.requiresBanner else { return false }
+        if viewModel.networks.isEmpty {
+            switch placeholder {
+            case .noPermission, .noWiFiHardware, .scanFailed: return false
+            default: break
+            }
+        }
+        return true
     }
 
     var body: some View {
@@ -70,22 +93,29 @@ struct MainTableView: View {
                     HStack(spacing: 0) {
                         // Table Area
                         VStack(spacing: 0) {
-                            if let err = viewModel.errorMessage {
+                            if let err = viewModel.errorMessage, showsErrorBanner {
                                 ErrorBanner(message: err, onClose: { viewModel.errorMessage = nil })
                             }
 
-                            if viewModel.scanHealth.requiresBanner {
+                            if showsScanHealthBanner {
                                 ScanHealthBanner(viewModel: viewModel, health: viewModel.scanHealth)
                             }
 
                             if let session = viewModel.loadedSession {
                                 AppBanner(
-                                    Text("Session: \(session.displayName)"),
+                                    Text(
+                                        String(
+                                            format: String(localized: "Session: %@ · captured %@"),
+                                            session.displayName,
+                                            session.createdAt.formatted(
+                                                date: .abbreviated, time: .shortened)
+                                        )
+                                    ),
                                     tone: .warning,
                                     icon: "clock.arrow.circlepath",
                                     style: .strip,
                                     actions: {
-                                        Button("Resume Live") { viewModel.resumeLiveScan() }
+                                        Button("Resume Live") { viewModel.requestResumeLiveScan() }
                                             .buttonStyle(.link)
                                     }
                                 )
@@ -95,6 +125,18 @@ struct MainTableView: View {
                                 if case .staleData = placeholder, !viewModel.networks.isEmpty {
                                     StaleDataBanner(
                                         lastScan: viewModel.lastScanDate,
+                                        onRefresh: { viewModel.refresh() })
+                                }
+                                if case .paused = placeholder, !viewModel.networks.isEmpty {
+                                    PausedDataBanner(
+                                        lastScan: viewModel.lastScanDate,
+                                        onResume: {
+                                            if viewModel.loadedSession != nil {
+                                                viewModel.requestResumeLiveScan()
+                                            } else {
+                                                viewModel.resumeAutoScan()
+                                            }
+                                        },
                                         onRefresh: { viewModel.refresh() })
                                 }
                                 ZStack {
@@ -111,7 +153,14 @@ struct MainTableView: View {
                                             onOpenSettings: {
                                                 viewModel.openSystemLocationSettings()
                                             },
-                                            onClearFilters: { viewModel.clearAllFilters() }
+                                            onClearFilters: { viewModel.clearAllFilters() },
+                                            onResume: {
+                                                if viewModel.loadedSession != nil {
+                                                    viewModel.requestResumeLiveScan()
+                                                } else {
+                                                    viewModel.resumeAutoScan()
+                                                }
+                                            }
                                         )
                                     }
                                 }

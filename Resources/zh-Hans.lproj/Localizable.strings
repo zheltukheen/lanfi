@@ -4690,3 +4690,98 @@
 "Back" = "后退";
 "Forward" = "前进";
 "Networks by channel" = "各信道的网络";
+"Save to Session" = "保存到会话";
+"Discard" = "放弃";
+"Unsaved changes in this session snapshot" = "此会话快照中有未保存的更改";
+"Saved in session snapshot" = "已保存在会话快照中";
+"Your edits to this session snapshot are not saved yet." = "您对此会话快照的更改尚未保存。";
+"Replace floor plan?" = "替换平面图？";
+"Replace" = "替换";
+"Survey save failed" = "保存勘测失败";
+"Retry" = "重试";
+"The floor plan image has no file name." = "平面图图像没有文件名。";
+"Points, walls, rooms and APs keep their normalized coordinates (0–1) and are not rescaled. The stored plan width stays unchanged and the survey offset is recalculated from the points and APs; re-calibrate the plan width if the new plan has a different scale." = "点、墙、房间和 AP 保留归一化坐标（0–1），不会重新缩放。已保存的平面宽度保持不变，勘测偏移会根据点和 AP 重新计算；如果新平面比例不同，请重新校准平面宽度。";
+"The file is missing." = "文件不存在。";
+"Could not read the file: %@" = "无法读取文件：%@";
+"The file does not contain valid JSON: %@" = "文件不含有效的 JSON：%@";
+"The file uses unsupported format version %lld (supported: %lld)." = "文件使用不受支持的格式版本 %lld（支持：%lld）。";
+"Could not write the file: %@" = "无法写入文件：%@";
+"Could not delete the file: %@" = "无法删除文件：%@";
+"The saved file could not be read and was not overwritten." = "无法读取已保存的文件，因此未覆盖该文件。";
+"%lld history entries could not be read: %@" = "有 %lld 条历史记录无法读取：%@";
+"%lld saved history entries could not be read." = "有 %lld 条已保存的历史记录无法读取。";
+"Could not save the diagnostics history: %@" = "无法保存诊断历史：%@";
+"Could not clear the diagnostics history: %@" = "无法清除诊断历史：%@";
+"Could not save the speed-test history: %@" = "无法保存速度测试历史：%@";
+"Could not clear the speed-test history: %@" = "无法清除速度测试历史：%@";
+"%lld session files could not be read." = "有 %lld 个会话文件无法读取。";
+"Could not read saved sessions" = "无法读取已保存的会话";
+"Could not delete the session: %@" = "无法删除会话：%@";
+"Could not delete the session" = "无法删除会话";
+
+// B01/B02 scanning and workspace states
+"Session: %@ · captured %@" = "会话：%@ · 采集于 %@";
+"Paused. Newest scan: %@." = "已暂停。最新扫描：%@。";
+"Paused." = "已暂停。";
+"Waiting for the first scan to finish." = "正在等待首次扫描完成。";
+"Scanning paused" = "扫描已暂停";
+"Continue Scanning" = "继续扫描";
+"Empty archive session" = "空归档会话";
+"This archive has no networks saved." = "此归档没有保存任何网络。";
+"This archive has no networks saved. Captured %@." = "此归档没有保存任何网络。采集于 %@。";
+"Showing data from %@; the scan may have stalled." = "正在显示 %@ 的数据；扫描可能已停滞。";
+"The scan may have stalled." = "扫描可能已停滞。";
+"Wi-Fi is off" = "Wi-Fi 已关闭";
+
+// B04 channel advice scope and labels
+"AP Country IE channels applied" = "已应用 AP 的 Country IE 信道";
+"Advice for this access point" = "针对此接入点的建议";
+"Another channel scores %lld points higher, below the %lld-point change threshold." = "另一信道高 %lld 分，但低于 %lld 分的切换阈值。";
+"Band-wide" = "整个频段";
+"Band-wide ranking; it ignores this router's generation, region and channel plan." = "整个频段的排名；不考虑此路由器的代际、地区和信道计划。";
+"Band-wide spectrum estimate, weighted by overlapping airtime, signal strength and channel utilization. It is not advice for one router; open a network to see advice for that access point." = "按重叠占用时间、信号强度和信道使用率加权的整个频段频谱估计。这不是针对单个路由器的建议；打开网络可查看该接入点的建议。";
+"Controller channel plan applied" = "已应用控制器信道计划";
+"Generation: %@ · Region: %@ · %@" = "代际：%@ · 地区：%@ · %@";
+"No regional restriction applied" = "未应用地区限制";
+"Quiet channels by band" = "各频段的空闲信道";
+"Quietest channel in band" = "频段内最空闲信道";
+"Quietest in band" = "频段内最空闲";
+"Regional rules applied" = "已应用地区规则";
+"Regional rules unknown" = "地区规则未知";
+"unknown" = "未知";
+"A band-wide spectrum estimate from overlapping airtime. DFS moves first only when every non-DFS channel is crowded; open a network for advice about that access point." = "基于重叠占用时间的整个频段频谱估计。只有所有非 DFS 信道都拥挤时 DFS 才会排在前面；打开网络可查看该接入点的建议。";
+"Quietest 5 GHz" = "5 GHz 最空闲";
+"Band-wide estimate" = "整个频段估计";
+
+// B05 strict channel advice constraints
+"This router generation supports no candidate channel for its band." = "此路由器代际不支持其频段的任何候选信道。";
+"Regional rules allow no candidate channel for this router." = "地区规则不允许此路由器使用任何候选信道。";
+"The controller channel plan has no channel allowed for this router." = "控制器信道计划中没有此路由器允许的信道。";
+"The access point country IE lists no channel allowed for this router." = "接入点的 Country IE 未列出此路由器允许的信道。";
+"No supported channel is available for this router." = "此路由器没有可用的受支持信道。";
+"Current channel width could not be scored; the recommendation is preliminary." = "无法评估当前信道宽度；建议为初步结果。";
+"No reliable channel advice" = "没有可靠的信道建议";
+"Preliminary: region rules or current channel scoring are unknown." = "初步：地区规则或当前信道评分未知。";
+
+// B07 diagnostics history scope
+"Follow latest" = "跟随最新";
+
+// B06 measurement context
+"Speed test · %@" = "速度测试 · %@";
+
+// B06 measurement context
+"Stale measurement — run a speed test again" = "测量已过期——请重新运行速度测试";
+
+// B06 measurement context
+"Network changed during measurement — point not updated." = "测量期间网络已更改——点位未更新。";
+
+// C07 filtered export labels
+"Markdown Report (filtered)…" = "Markdown 报告（已筛选）…";
+
+// C07 filtered export labels
+"CSV (filtered)…" = "CSV（已筛选）…";
+"The address contains a different port. The Port field was updated; check it and run again." = "地址中包含其他端口。已更新端口字段；请检查后重新运行。";
+"No registration record was found for this domain or IP address." = "未找到此域名或 IP 地址的注册记录。";
+"Resolving locations…" = "正在解析位置…";
+"Locations are approximate." = "位置为近似值。";
+"Previous result · %@" = "上一次结果 · %@";

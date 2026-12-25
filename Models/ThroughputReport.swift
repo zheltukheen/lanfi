@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 struct ThroughputReport: Codable, Equatable {
@@ -24,14 +25,54 @@ struct ThroughputReport: Codable, Equatable {
 }
 
 enum ThroughputTester {
+    /// Runs `networkQuality` in a cancellable child process. Cancelling the
+    /// surrounding task stops the child instead of leaving it saturating the
+    /// line after the user pressed Cancel or Clear.
     static func run(timeout: Int = 20) async throws -> ThroughputReport {
-        let result = try ChildProcessIO.runCapturingError(
-            "/usr/bin/networkQuality", ["-c", "-s", "-M", String(max(5, min(timeout, 60)))])
-        let data = result.stdout
-        guard result.status == 0 else {
-            let errorText = result.errorText
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/networkQuality")
+        process.arguments = ["-c", "-s", "-M", String(max(5, min(timeout, 60)))]
+        let stdout = Pipe()
+        let stderr = Pipe()
+        process.standardOutput = stdout
+        process.standardError = stderr
+        do {
+            try process.run()
+        } catch {
             throw NSError(
-                domain: "LanFi.Throughput", code: Int(result.status),
+                domain: "LanFi.Throughput", code: 1,
+                userInfo: [NSLocalizedDescriptionKey: error.localizedDescription])
+        }
+
+        let stdoutHandle = stdout.fileHandleForReading
+        let stderrHandle = stderr.fileHandleForReading
+        let outTask = Task.detached { stdoutHandle.readDataToEndOfFile() }
+        let errTask = Task.detached { stderrHandle.readDataToEndOfFile() }
+        let terminator = ThroughputProcessTerminator(process: process)
+        do {
+            try await withTaskCancellationHandler {
+                while process.isRunning {
+                    try await Task.sleep(nanoseconds: 100_000_000)
+                    try Task.checkCancellation()
+                }
+            } onCancel: {
+                terminator.terminate()
+            }
+        } catch {
+            terminator.terminateAndWait()
+            _ = await outTask.value
+            _ = await errTask.value
+            throw error
+        }
+
+        let data = await outTask.value
+        let errorData = await errTask.value
+        try Task.checkCancellation()
+        let errorText = String(decoding: errorData, as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard process.terminationStatus == 0 else {
+            throw NSError(
+                domain: "LanFi.Throughput", code: Int(process.terminationStatus),
                 userInfo: [
                     NSLocalizedDescriptionKey: errorText.isEmpty
                         ? "networkQuality failed." : errorText
@@ -63,6 +104,46 @@ enum ThroughputTester {
             responsiveness: number(["responsiveness"]),
             testedAt: Date()
         )
+    }
+}
+
+/// Stops `networkQuality` with SIGTERM, waits briefly, then escalates to
+/// SIGKILL so a cancelled test cannot leave a live child behind.
+private final class ThroughputProcessTerminator: @unchecked Sendable {
+    private let process: Process
+    private let lock = NSLock()
+    private var terminated = false
+
+    init(process: Process) {
+        self.process = process
+    }
+
+    func terminate() {
+        lock.lock()
+        if terminated {
+            lock.unlock()
+            return
+        }
+        terminated = true
+        lock.unlock()
+        guard process.isRunning else { return }
+        process.terminate()
+        let pid = process.processIdentifier
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [process] in
+            if process.isRunning { kill(pid, SIGKILL) }
+        }
+    }
+
+    func terminateAndWait() {
+        terminate()
+        let deadline = Date().addingTimeInterval(3)
+        while process.isRunning && Date() < deadline {
+            usleep(50_000)
+        }
+        if process.isRunning {
+            kill(process.processIdentifier, SIGKILL)
+        }
+        process.waitUntilExit()
     }
 }
 

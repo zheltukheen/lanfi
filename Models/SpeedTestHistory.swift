@@ -5,12 +5,42 @@ import Foundation
 struct SpeedTestNetwork: Codable, Equatable, Sendable {
     let ssid: String
     let bssid: String?
+    /// The interface and radio context of the measurement. Optional so old
+    /// history files keep decoding as legacy network-level records.
+    let interface: String?
+    let band: WiFiBand?
+    let channel: Int?
 
-    /// Groups all radios of one SSID together; hidden networks fall back to the
-    /// BSSID, and a fully unknown test gets its own bucket.
-    var key: String {
+    init(
+        ssid: String, bssid: String?, interface: String? = nil, band: WiFiBand? = nil,
+        channel: Int? = nil
+    ) {
+        self.ssid = ssid
+        self.bssid = bssid
+        self.interface = interface
+        self.band = band
+        self.channel = channel
+    }
+
+    /// Network-level key: one SSID, or the BSSID for a hidden network.
+    var networkKey: String {
         ssid.isEmpty ? (bssid?.uppercased() ?? "unknown") : ssid.lowercased()
     }
+
+    /// Access-point-level key. Two radios with the same SSID and different
+    /// BSSIDs, bands or interfaces stay separate. A legacy record without any
+    /// AP context falls back to the network key.
+    var apKey: String {
+        var parts = [networkKey]
+        if let bssid, !bssid.isEmpty { parts.append(bssid.uppercased()) }
+        if let interface, !interface.isEmpty { parts.append(interface.lowercased()) }
+        if let band, band != .unknown { parts.append("band\(band.rawValue)") }
+        if let channel, channel > 0 { parts.append("ch\(channel)") }
+        return parts.joined(separator: "|")
+    }
+
+    /// Kept for the history picker and existing callers: one bucket per AP.
+    var key: String { apKey }
 
     var displayName: String {
         if !ssid.isEmpty { return ssid }
@@ -71,14 +101,65 @@ struct SpeedTestNetworkHistory: Identifiable, Equatable {
     }
 }
 
+/// A history row chosen for the live link, with the age the dashboard needs
+/// before it presents a workload verdict.
+struct SpeedTestMatch: Equatable {
+    let measurement: ThroughputMeasurement
+    let age: TimeInterval
+    let isStale: Bool
+
+    var report: ThroughputReport { measurement.report }
+    var network: SpeedTestNetwork? { measurement.network }
+}
+
 enum SpeedTestHistoryIndex {
-    /// Don't grade the active link with a measurement from a different network.
-    static func latest(on network: NetworkModel, in history: [ThroughputMeasurement]) -> ThroughputReport? {
-        history.filter { sample in
-            guard let source = sample.network else { return false }
-            if !network.ssid.isEmpty { return source.ssid == network.ssid }
-            return !network.bssid.isEmpty && source.bssid?.uppercased() == network.bssid.uppercased()
-        }.max { $0.testedAt < $1.testedAt }?.report
+    /// Measurements older than a day are shown as stale and do not produce a
+    /// confident workload verdict.
+    static let freshWindow: TimeInterval = 24 * 60 * 60
+
+    /// Don't grade the active link with a measurement from a different network
+    /// or a different AP of the same SSID.
+    static func latestMatch(
+        on network: NetworkModel, in history: [ThroughputMeasurement], now: Date = Date()
+    ) -> SpeedTestMatch? {
+        guard
+            let sample = history.filter({ matches($0.network, network: network) })
+                .max(by: { $0.testedAt < $1.testedAt })
+        else { return nil }
+        let age = max(0, now.timeIntervalSince(sample.testedAt))
+        return SpeedTestMatch(measurement: sample, age: age, isStale: age > freshWindow)
+    }
+
+    static func latest(
+        on network: NetworkModel, in history: [ThroughputMeasurement], now: Date = Date()
+    ) -> ThroughputReport? {
+        latestMatch(on: network, in: history, now: now)?.report
+    }
+
+    private static func matches(_ source: SpeedTestNetwork?, network: NetworkModel) -> Bool {
+        guard let source else { return false }
+        if !network.ssid.isEmpty {
+            guard source.ssid.caseInsensitiveCompare(network.ssid) == .orderedSame else {
+                return false
+            }
+        } else {
+            guard
+                !network.bssid.isEmpty,
+                source.bssid?.caseInsensitiveCompare(network.bssid) == .orderedSame
+            else { return false }
+        }
+        if !network.bssid.isEmpty, let recorded = source.bssid, !recorded.isEmpty {
+            guard recorded.caseInsensitiveCompare(network.bssid) == .orderedSame else {
+                return false
+            }
+        }
+        if network.band != .unknown, let band = source.band, band != .unknown {
+            guard band == network.band else { return false }
+        }
+        if network.channel > 0, let channel = source.channel, channel > 0 {
+            guard channel == network.channel else { return false }
+        }
+        return true
     }
 
     /// Tests grouped by network, most recently tested first. Tests without a
@@ -86,7 +167,7 @@ enum SpeedTestHistoryIndex {
     /// shows them.
     static func groups(_ measurements: [ThroughputMeasurement]) -> [SpeedTestNetworkHistory] {
         let attributed = measurements.filter { $0.network != nil }
-        let grouped = Dictionary(grouping: attributed) { $0.network!.key }
+        let grouped = Dictionary(grouping: attributed) { $0.network!.apKey }
         return
             grouped
             .compactMap { _, items -> SpeedTestNetworkHistory? in
@@ -151,26 +232,72 @@ enum SpeedTestSchedule: String, Codable, CaseIterable, Identifiable, Sendable {
 }
 
 final class ThroughputHistoryStore {
+    struct LoadResult {
+        let items: [ThroughputMeasurement]
+        let error: LocalJSONFileError?
+        let unreadCount: Int
+    }
+
     private let file: LocalJSONFile<[ThroughputMeasurement]>
     private let limit: Int
+    private var readError: LocalJSONFileError?
+    private(set) var lastError: LocalJSONFileError?
 
-    init(directory: URL? = nil, limit: Int = 50) {
+    init(directory: URL? = nil, limit: Int = 50, io: LocalJSONFileIO = .live) {
         let base = directory ?? LanFiPaths.support()
-        file = LocalJSONFile(url: base.appendingPathComponent("speed-tests.json"))
+        file = LocalJSONFile(
+            url: base.appendingPathComponent("speed-tests.json"), version: 1, io: io)
         self.limit = max(1, limit)
     }
 
+    func loadResult() -> LoadResult {
+        do {
+            let records = try file.read() ?? []
+            readError = nil
+            lastError = nil
+            let items = records.sorted { $0.testedAt < $1.testedAt }.suffix(limit).map { $0 }
+            return LoadResult(items: items, error: nil, unreadCount: 0)
+        } catch {
+            let typed = (error as? LocalJSONFileError) ?? .readFailed(error.localizedDescription)
+            readError = typed
+            lastError = typed
+            return LoadResult(items: [], error: typed, unreadCount: 1)
+        }
+    }
+
     func load() -> [ThroughputMeasurement] {
-        guard let records = file.load() else { return [] }
-        return records.sorted { $0.testedAt < $1.testedAt }.suffix(limit).map { $0 }
+        loadResult().items
     }
 
-    func save(_ records: [ThroughputMeasurement]) {
+    /// Refuses to replace a file that failed to load, so a damaged history is
+    /// never erased by the next autosave. An explicit `clear()` resets this.
+    @discardableResult
+    func save(_ records: [ThroughputMeasurement]) -> Bool {
+        guard readError == nil else {
+            lastError = .unreadableFileNotOverwritten
+            return false
+        }
         let trimmed = records.sorted { $0.testedAt < $1.testedAt }.suffix(limit)
-        file.save(Array(trimmed))
+        do {
+            try file.write(Array(trimmed))
+            lastError = nil
+            return true
+        } catch {
+            lastError = (error as? LocalJSONFileError) ?? .writeFailed(error.localizedDescription)
+            return false
+        }
     }
 
-    func clear() {
-        file.clear()
+    @discardableResult
+    func clear() -> Bool {
+        do {
+            try file.remove()
+            readError = nil
+            lastError = nil
+            return true
+        } catch {
+            lastError = (error as? LocalJSONFileError) ?? .deleteFailed(error.localizedDescription)
+            return false
+        }
     }
 }

@@ -37,7 +37,9 @@ struct PingToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 HStack(spacing: DesignToken.Spacing.compact) {
-                    ToolTargetField(text: $model.host, onSubmit: { model.run() })
+                    ToolTargetField(
+                        text: $model.host, isRunning: model.isRunning,
+                        onSubmit: { model.run() })
                     Picker("Transport", selection: $model.transport) {
                         ForEach(PingTransport.allCases) { transport in
                             Text(transport.title).tag(transport)
@@ -67,7 +69,9 @@ struct PingToolView: View {
                     if model.isRunning {
                         AppButton("Stop", tone: .secondary) { model.stop() }
                     } else {
-                        AppButton("Run", tone: .primary) { model.run() }
+                        AppButton("Run", tone: .primary) {
+                            model.run()
+                        }
                     }
                     AppButton("Copy", tone: .secondary) { copy() }
                         .disabled(model.statistics == nil)

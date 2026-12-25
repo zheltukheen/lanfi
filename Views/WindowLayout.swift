@@ -33,6 +33,78 @@ enum WindowLayout {
 ///
 /// An `onAppear` call was too early: at that point the window did not exist yet,
 /// so the correction silently did nothing and the off-screen window stayed.
+/// Asks before SwiftUI closes a window. The main window uses it to stop a close
+/// when a pending survey write failed and the user chooses Cancel.
+struct WindowCloseGuard: NSViewRepresentable {
+    let shouldClose: () -> Bool
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(shouldClose: shouldClose)
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = GuardView(coordinator: context.coordinator)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.shouldClose = shouldClose
+    }
+
+    final class Coordinator: NSObject, NSWindowDelegate {
+        var shouldClose: () -> Bool
+        private weak var previousDelegate: NSWindowDelegate?
+
+        init(shouldClose: @escaping () -> Bool) {
+            self.shouldClose = shouldClose
+        }
+
+        func install(on window: NSWindow) {
+            guard window.delegate !== self else { return }
+            previousDelegate = window.delegate
+            window.delegate = self
+        }
+
+        func windowShouldClose(_ sender: NSWindow) -> Bool {
+            if let previousDelegate,
+                previousDelegate.responds(to: #selector(NSWindowDelegate.windowShouldClose(_:))),
+                previousDelegate.windowShouldClose?(sender) == false
+            {
+                return false
+            }
+            return shouldClose()
+        }
+
+        func windowWillClose(_ notification: Notification) {
+            previousDelegate?.windowWillClose?(notification)
+        }
+    }
+
+    private final class GuardView: NSView {
+        weak var coordinator: Coordinator?
+
+        init(coordinator: Coordinator) {
+            self.coordinator = coordinator
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            coordinator?.install(on: window)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let window = self.window else { return }
+                self.coordinator?.install(on: window)
+            }
+        }
+    }
+}
+
 struct WindowFitter: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let view = FitterView()

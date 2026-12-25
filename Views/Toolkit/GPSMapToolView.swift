@@ -39,7 +39,7 @@ struct GPSMapToolView: View {
             // they capture the objects weakly instead of holding them alive.
             let analyzerRef: AnalyzerViewModel? = analyzer
             let locationRef: CurrentLocationProvider? = location
-            recorder.networks = { [weak analyzerRef] in analyzerRef?.networks ?? [] }
+            recorder.networks = { [weak analyzerRef] in analyzerRef?.allNetworks ?? [] }
             recorder.location = { [weak locationRef] in locationRef?.coordinate }
             // Do not ask for Location on appear: the user starts a trip or
             // presses Locate, so the system prompt has a visible reason.

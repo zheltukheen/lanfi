@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.19.0 — 2026-12-25
+
 ### Changed
 - **The retired Homebrew tap says so.** `zheltukheen/homebrew-lanfi` still
   served the 1.6.0 cask with the old `wifa` download URL when users ran the
@@ -51,6 +53,92 @@
   `String(localized:)` now, with the new keys in all seven locales.
 
 ### Fixed
+- **Recent targets contain only normalized addresses that were actually run.** Typing updates a draft without touching history; a submitted target is recorded after validation as a lowercased `host[:port]`, invalid input is ignored, and “My IP” is never stored. The shared target field no longer overwrites a running tool's host or records values on Enter before validation.
+- **Visual Traceroute keeps each route's hops, locations and copy text tied to that route.** A new run, Stop or Clear invalidates old geo lookups and stream events; locations are applied by hop address and generation, deduplicated and cached by address. Tracing and location lookup are separate phases, progress follows streamed hops, partial hops survive a timeout, UDP fallback runs when ICMP is silent, and the map labels locations as approximate. `isPublic` now handles IPv6, and copy text uses the traced host and TTL order.
+- **Speed Test has one owner for manual, scheduled and Internet Check runs.** A second caller gets an explicit busy result instead of starting another `networkQuality`; Cancel stops the active process and keeps the previous report, Clear drops late results, and history is cleared only after the run finishes. Results are timestamped at start, attributed only when the Wi-Fi AP did not change, and a failed scheduled attempt waits for the next interval instead of retrying every minute.
+- **TLS, Whois, GeoIP and iperf3 run against the endpoint they display, and Stop cancels the real work.** A port embedded in the address is used for the probe; a conflicting Port field is corrected in place and the run waits for confirmation. The recent list records only the normalized target that was accepted, GeoIP keeps “My IP” as a separate mode, and a late success or failure from a stopped or cleared run cannot overwrite a newer run. The TLS inspector stops its URLSession task on cancellation, and iperf3 terminates and reaps its child process.
+- **Wi-Fi Calling results stay tied to the carrier that was checked, and iperf3 records history only for completed runs.** A check captures the selected carrier and labels its result with that carrier, so changing the picker cannot present the old carrier's answer as the new one. The iperf3 Run snapshots the server, port, direction and duration for the worker, locks the controls while measuring, and appends to history only from the active completed run; installation keeps its own lifecycle.
+- **Network comparison rows no longer stress type inference.** `NetworkComparisonTable.rowText` computes each optional column as a `String` first, then joins an explicit `[String]` array, so the Release build compiles it reliably.
+- **HTTP Traffic drops old data and uses one filter scope.**
+  Loading a new file clears the previous capture and all filters before parsing,
+  so a failed load cannot leave old exports active. Insights, the Markdown
+  report and CSV now read the same filtered rows as the table, and export write
+  errors are shown instead of silently keeping the old file.
+- **DNS Lookup keeps results and comparison tied to the current question.**
+  A new lookup clears the previous resolver comparison. Editing the name or
+  record type hides an old answer or comparison instead of letting Copy use it,
+  and a late answer after Clear cannot overwrite a new lookup.
+- **Ping keeps samples and statistics tied to the host that was pinged.**
+  Stopping or starting a new ping invalidates the old run, so a late reply cannot
+  appear in the new series or finish its state. Statistics keep the submitted
+  host when the field is edited, and `PingService` drops a sample that arrives
+  after cancellation.
+- **Speed history, workload verdicts and survey points keep the measurement context.**
+  History now separates the network key from the access-point key (BSSID,
+  interface, band, channel), so two radios with the same SSID no longer share
+  one latest result. The dashboard labels the test time and shows a stale
+  measurement instead of a confident workload verdict. A survey point is
+  updated only when its network, interface and gateway are the same before and
+  after the run.
+- **Internet Check separates viewing history from the live menu status.**
+  Opening the screen no longer starts a check or a captive-portal probe. A
+  selected history report is shown only on that screen; the menu bar and live
+  status always read the latest completed run, and a “Follow latest” action
+  returns to it. Running a check uses a generation token and can be cancelled.
+- **Channel advice respects router limits or says why it cannot.** The advisor
+  now scores all candidates before applying generation, regional, controller
+  and Country IE limits, returns an explicit no-advice state on an empty
+  intersection instead of silently ignoring a plan, and marks unknown region
+  or current-width scores as preliminary. Scoring, regulation, overlap and the
+  RF overview now share one channel span geometry.
+- **Table filters no longer hide the live link or shrink the environment.** The
+  analyzer keeps a full measurement set apart from the filtered table and
+  stores the connected network from the last successful scan. Menu bar facts,
+  alerts, GPS pins, security/mesh/6 GHz audits, Known in-range, protocol
+  coverage and default exports use the full set; an archive keeps its own data
+  and does not replace the system link.
+- **Channel rankings and per-AP advice now name their scope.** Band-wide quiet
+  channels in Insights and RF Overview are labelled separately from advice for
+  one access point. The advice shows generation, region and which restriction
+  shaped it, and a small score gain below the 10-point threshold is no longer
+  described as “already the best”.
+- **A stale scan can no longer change another workspace mode.** Each scan is
+  tied to a generation, interface and mode token, and every publication
+  (rows, errors, BSSID, timestamp, health and `isScanning`) checks it. Loading
+  an archive, returning to live, switching radio/mode or seeding demo data
+  invalidates in-flight work; a radio change during a scan waits for the old
+  scan to finish before starting the next one. Interface, BSSID and time come
+  from the same measurement.
+- **Paused or archived Wi-Fi data no longer looks stalled.** The workspace
+  distinguishes the first running scan, a successful empty result, pause,
+  passive/directed mode, archive, stale active data, permission, hardware,
+  filters and failure. Pause and archive show the saved time and a Continue
+  or Refresh action instead of the stalled warning, duplicate banners are
+  suppressed, and the stale banner text is localized in all seven languages.
+- **Archive sessions no longer overwrite live annotations.** Opening a saved
+  session kept a working copy in the live `AnnotationStore`, and the next
+  debounced save wrote it to `annotations.json`. Sessions now edit their own
+  copy, save to the session file explicitly, and ask Save / Discard / Cancel
+  when an archive with unsaved edits is left. `AnnotationStore` has one queue
+  owner, single-writer revisions and a throwing `flush()`.
+- **A floor plan image and its survey JSON are published together.** A new
+  floor plan is written under a fresh name first, and `survey.json` points at
+  it only after that write succeeds; a failure keeps the previous pair and a
+  retry commits the new one. Point edits no longer touch the PNG, missing and
+  absent images are distinct, and replacing a plan with existing points warns
+  that normalized coordinates and the stored plan width stay, while the survey
+  offset is recalculated and the width may need a new calibration.
+- **Survey saves stop re-reading every floor.** The catalog updates only the
+  saved floor by id, keeps the newest-first order, and the initial load reads
+  the directory once. A failed save stays dirty, and the app delegate and main
+  window close guard call the exit gate: a pending failed write offers Retry or
+  Cancel, and Cancel stops the close or quit.
+- **Local data errors are no longer swallowed.** User JSON stores distinguish a
+  missing file, a refused read, malformed JSON, an unsupported version, a
+  refused write and a refused delete, keep old flat files readable, and refuse
+  to overwrite a damaged history with the next autosave. History lists and the
+  session picker show valid entries next to the count of unread files and
+  explain failed saves, clears and deletes.
 - **Channel recommendations follow the local regulatory domain.** The channel
   list ignored `regulatory-db.txt`, so in Russia a clean channel 100 could be
   suggested even though channels 100–128 (5480–5650 MHz) are prohibited there.

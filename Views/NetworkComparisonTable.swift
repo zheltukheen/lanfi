@@ -25,7 +25,12 @@ struct NetworkComparisonTable: View {
     /// columns aligned.
     private func rowText(_ network: NetworkModel) -> String {
         let metrics = viewModel.metrics(for: network)
-        return [
+        let noise = network.noise.map(String.init) ?? "—"
+        let snr = network.snr.map(String.init) ?? "—"
+        let clients = network.clients.map(String.init) ?? "—"
+        let utilization = network.channelUtilization.map { "\($0)%" } ?? "—"
+        let quality = metrics.map { String($0.qualityScore) } ?? "—"
+        let columns: [String] = [
             network.displaySSID,
             network.bssid,
             network.band.label,
@@ -33,13 +38,14 @@ struct NetworkComparisonTable: View {
             network.channelWidthLabel,
             network.security,
             String(network.signal),
-            network.noise.map(String.init) ?? "—",
-            network.snr.map(String.init) ?? "—",
-            network.clients.map(String.init) ?? "—",
-            network.channelUtilization.map { "\($0)%" } ?? "—",
-            metrics.map { String($0.qualityScore) } ?? "—",
+            noise,
+            snr,
+            clients,
+            utilization,
+            quality,
             network.generation.label,
-        ].joined(separator: "\t")
+        ]
+        return columns.joined(separator: "\t")
     }
 
     private var columns: [AppTableColumn<NetworkModel>] {

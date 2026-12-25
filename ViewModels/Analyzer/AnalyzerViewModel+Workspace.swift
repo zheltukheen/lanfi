@@ -65,7 +65,7 @@ extension AnalyzerViewModel {
     }
 
     func channelAdvice(for network: NetworkModel) -> ChannelAdvice? {
-        ChannelAdvisor.advice(for: network, report: analysis, allNetworks: networks)
+        ChannelAdvisor.advice(for: network, report: analysis, allNetworks: allNetworks)
     }
 
     func metrics(for network: NetworkModel) -> NetworkMetrics? {
@@ -73,17 +73,29 @@ extension AnalyzerViewModel {
     }
 
     func annotation(for network: NetworkModel) -> NetworkAnnotation {
-        annotationStore.annotation(for: network.id)
+        annotations[network.id] ?? NetworkAnnotation()
     }
 
     func applyBulkAnnotation(alias: String, notes: String, to ids: Set<String>) {
-        for id in ids {
-            var annotation = annotationStore.annotation(for: id)
-            annotation.alias = alias
-            annotation.notes = notes
-            annotationStore.update(annotation, for: id)
+        if isSessionMode {
+            var overlay = AnnotationOverlay(archiveAnnotations)
+            for id in ids {
+                var annotation = overlay.annotation(for: id)
+                annotation.alias = alias
+                annotation.notes = notes
+                overlay.update(annotation, for: id)
+            }
+            archiveAnnotations = overlay.values
+            annotations = archiveAnnotations
+        } else {
+            for id in ids {
+                var annotation = annotationStore.annotation(for: id)
+                annotation.alias = alias
+                annotation.notes = notes
+                annotationStore.update(annotation, for: id)
+            }
+            annotations = annotationStore.annotations
         }
-        annotations = annotationStore.annotations
     }
 
     func rowColor(for network: NetworkModel) -> NSColor? {
@@ -218,14 +230,16 @@ extension AnalyzerViewModel {
     }
 
     func updateAnnotation(_ annotation: NetworkAnnotation, for network: NetworkModel) {
-        annotationStore.update(annotation, for: network.id)
-        annotations = annotationStore.annotations
+        if isSessionMode {
+            var overlay = AnnotationOverlay(archiveAnnotations)
+            overlay.update(annotation, for: network.id)
+            archiveAnnotations = overlay.values
+            annotations = archiveAnnotations
+        } else {
+            annotationStore.update(annotation, for: network.id)
+            annotations = annotationStore.annotations
+        }
         applyFilters()
-    }
-
-    var connectedNetwork: NetworkModel? {
-        guard let bssid = currentConnectedBSSID else { return nil }
-        return networks.first { $0.bssid == bssid }
     }
 
     func displayName(for network: NetworkModel) -> String {

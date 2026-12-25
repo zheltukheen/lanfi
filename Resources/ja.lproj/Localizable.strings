@@ -4692,3 +4692,98 @@
 "Back" = "戻る";
 "Forward" = "進む";
 "Networks by channel" = "チャンネル別のネットワーク";
+"Save to Session" = "セッションに保存";
+"Discard" = "破棄";
+"Unsaved changes in this session snapshot" = "このセッションスナップショットに未保存の変更があります";
+"Saved in session snapshot" = "セッションスナップショットに保存済み";
+"Your edits to this session snapshot are not saved yet." = "このセッションスナップショットへの変更はまだ保存されていません。";
+"Replace floor plan?" = "間取り図を置き換えますか？";
+"Replace" = "置き換える";
+"Survey save failed" = "調査の保存に失敗しました";
+"Retry" = "再試行";
+"The floor plan image has no file name." = "間取り図の画像にファイル名がありません。";
+"Points, walls, rooms and APs keep their normalized coordinates (0–1) and are not rescaled. The stored plan width stays unchanged and the survey offset is recalculated from the points and APs; re-calibrate the plan width if the new plan has a different scale." = "ポイント、壁、部屋、AP は正規化座標（0–1）を保持し、再スケールされません。保存済みの平面幅は変更されず、調査オフセットはポイントと AP から再計算されます。新しい平面の縮尺が異なる場合は平面幅を再校正してください。";
+"The file is missing." = "ファイルがありません。";
+"Could not read the file: %@" = "ファイルを読み取れませんでした: %@";
+"The file does not contain valid JSON: %@" = "ファイルに有効な JSON が含まれていません: %@";
+"The file uses unsupported format version %lld (supported: %lld)." = "ファイルは未対応の形式バージョン %lld を使用しています（対応: %lld）。";
+"Could not write the file: %@" = "ファイルを書き込めませんでした: %@";
+"Could not delete the file: %@" = "ファイルを削除できませんでした: %@";
+"The saved file could not be read and was not overwritten." = "保存済みファイルを読み取れなかったため、上書きしていません。";
+"%lld history entries could not be read: %@" = "履歴 %lld 件を読み取れませんでした: %@";
+"%lld saved history entries could not be read." = "保存済みの履歴 %lld 件を読み取れませんでした。";
+"Could not save the diagnostics history: %@" = "診断履歴を保存できませんでした: %@";
+"Could not clear the diagnostics history: %@" = "診断履歴を消去できませんでした: %@";
+"Could not save the speed-test history: %@" = "速度テスト履歴を保存できませんでした: %@";
+"Could not clear the speed-test history: %@" = "速度テスト履歴を消去できませんでした: %@";
+"%lld session files could not be read." = "セッションファイル %lld 件を読み取れませんでした。";
+"Could not read saved sessions" = "保存済みセッションを読み取れませんでした";
+"Could not delete the session: %@" = "セッションを削除できませんでした: %@";
+"Could not delete the session" = "セッションを削除できませんでした";
+
+// B01/B02 scanning and workspace states
+"Session: %@ · captured %@" = "セッション: %@ · 取得 %@";
+"Paused. Newest scan: %@." = "一時停止中。最新スキャン: %@。";
+"Paused." = "一時停止中。";
+"Waiting for the first scan to finish." = "最初のスキャンの完了を待っています。";
+"Scanning paused" = "スキャン一時停止中";
+"Continue Scanning" = "スキャンを再開";
+"Empty archive session" = "空のアーカイブセッション";
+"This archive has no networks saved." = "このアーカイブには保存されたネットワークがありません。";
+"This archive has no networks saved. Captured %@." = "このアーカイブには保存されたネットワークがありません。取得 %@。";
+"Showing data from %@; the scan may have stalled." = "%@ のデータを表示中です。スキャンが停止した可能性があります。";
+"The scan may have stalled." = "スキャンが停止した可能性があります。";
+"Wi-Fi is off" = "Wi-Fi がオフです";
+
+// B04 channel advice scope and labels
+"AP Country IE channels applied" = "AP の Country IE のチャネルを適用";
+"Advice for this access point" = "このアクセスポイントへの提案";
+"Another channel scores %lld points higher, below the %lld-point change threshold." = "別のチャネルは %lld ポイント高いが、変更のしきい値 %lld ポイント未満です。";
+"Band-wide" = "バンド全体";
+"Band-wide ranking; it ignores this router's generation, region and channel plan." = "バンド全体の順位です。このルーターの世代、地域、チャネルプランは考慮しません。";
+"Band-wide spectrum estimate, weighted by overlapping airtime, signal strength and channel utilization. It is not advice for one router; open a network to see advice for that access point." = "重なり合う電波時間、信号強度、チャネル使用率で重み付けしたバンド全体のスペクトル推定です。1 台のルーターへの提案ではありません。ネットワークを開くと、そのアクセスポイントへの提案を表示します。";
+"Controller channel plan applied" = "コントローラーのチャネルプランを適用";
+"Generation: %@ · Region: %@ · %@" = "世代: %@ · 地域: %@ · %@";
+"No regional restriction applied" = "地域制限は適用されていません";
+"Quiet channels by band" = "バンド別の空きチャネル";
+"Quietest channel in band" = "バンド内で最も空いているチャネル";
+"Quietest in band" = "バンド内で最も空き";
+"Regional rules applied" = "地域ルールを適用";
+"Regional rules unknown" = "地域ルールは不明";
+"unknown" = "不明";
+"A band-wide spectrum estimate from overlapping airtime. DFS moves first only when every non-DFS channel is crowded; open a network for advice about that access point." = "重なり合う電波時間からのバンド全体のスペクトル推定です。DFS はすべての非 DFS チャネルが混雑している場合にだけ先頭に上がります。ネットワークを開くと、そのアクセスポイントへの提案を表示します。";
+"Quietest 5 GHz" = "5 GHz の空きチャネル";
+"Band-wide estimate" = "バンド全体の推定";
+
+// B05 strict channel advice constraints
+"This router generation supports no candidate channel for its band." = "このルーターの世代は、そのバンドの候補チャネルに対応していません。";
+"Regional rules allow no candidate channel for this router." = "地域ルールではこのルーターの候補チャネルが許可されていません。";
+"The controller channel plan has no channel allowed for this router." = "コントローラーのチャネルプランに、このルーターで許可されたチャネルがありません。";
+"The access point country IE lists no channel allowed for this router." = "アクセスポイントの Country IE に、このルーターで許可されたチャネルがありません。";
+"No supported channel is available for this router." = "このルーターで利用できる対応チャネルがありません。";
+"Current channel width could not be scored; the recommendation is preliminary." = "現在のチャネル幅を評価できませんでした。提案は暫定です。";
+"No reliable channel advice" = "信頼できるチャネル提案がありません";
+"Preliminary: region rules or current channel scoring are unknown." = "暫定: 地域ルールまたは現在のチャネル評価が不明です。";
+
+// B07 diagnostics history scope
+"Follow latest" = "最新に追従";
+
+// B06 measurement context
+"Speed test · %@" = "速度テスト · %@";
+
+// B06 measurement context
+"Stale measurement — run a speed test again" = "古い測定です — 速度テストを再実行してください";
+
+// B06 measurement context
+"Network changed during measurement — point not updated." = "測定中にネットワークが変わりました — ポイントは更新されていません。";
+
+// C07 filtered export labels
+"Markdown Report (filtered)…" = "Markdown レポート（フィルター済み）…";
+
+// C07 filtered export labels
+"CSV (filtered)…" = "CSV（フィルター済み）…";
+"The address contains a different port. The Port field was updated; check it and run again." = "アドレスに別のポートが含まれています。ポート欄を更新しました。確認してもう一度実行してください。";
+"No registration record was found for this domain or IP address." = "このドメインまたは IP アドレスの登録情報は見つかりませんでした。";
+"Resolving locations…" = "位置情報を解決中…";
+"Locations are approximate." = "位置情報はおおよそのものです。";
+"Previous result · %@" = "前回の結果 · %@";

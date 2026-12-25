@@ -42,7 +42,7 @@ extension AnalyzerViewModel {
         do {
             if format == "Combined HTML" {
                 let report = CombinedReportBuilder.make(
-                    networks: networks,
+                    networks: allNetworks,
                     analysis: analysis,
                     survey: SurveyStore().latestProject(),
                     diagnostics: nil,
@@ -54,7 +54,7 @@ extension AnalyzerViewModel {
                 try html.write(to: url, atomically: true, encoding: .utf8)
             } else if format == "PDF" {
                 let data = ScanReportExporter.makePDF(
-                    title: "LanFi scan report", networks: networks, columns: columnDefinitions
+                    title: "LanFi scan report", networks: allNetworks, columns: columnDefinitions
                 ) { [weak self] id, network in
                     self?.textForColumn(id: id, net: network) ?? ""
                 }
@@ -63,7 +63,7 @@ extension AnalyzerViewModel {
                 let exporter = ScanCSVExporter(
                     columns: columnDefinitions, formatter: columnFormatter,
                     expressions: expressionColumns, metrics: analysis.metricsByNetworkId)
-                let csv = exporter.make(networks: networks)
+                let csv = exporter.make(networks: allNetworks)
                 try csv.write(to: url, atomically: true, encoding: .utf8)
             }
             sessionMessage = String(

@@ -34,7 +34,7 @@ struct VisualTracerouteToolView: View {
                 HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
                         text: $model.host, placeholder: "Host or IP address",
-                        onSubmit: { model.run() })
+                        isRunning: model.isRunning, onSubmit: { model.run() })
                     Stepper("Max hops: \(model.maxHops)", value: $model.maxHops, in: 1...40)
                         .font(.caption)
                     if model.isRunning {
@@ -77,7 +77,7 @@ struct VisualTracerouteToolView: View {
                 HStack(spacing: DesignToken.Spacing.small) {
                     SectionLabel("Hops")
                     Spacer()
-                    Text(model.host)
+                    Text(model.routeHost)
                         .font(.caption2.monospaced())
                         .foregroundColor(.secondary)
                         .lineLimit(1)
@@ -137,18 +137,13 @@ struct VisualTracerouteToolView: View {
                 }),
             AppTableColumn(
                 id: "location", title: "Location", minWidth: 160,
-                value: { .text([$0.geo?.city, $0.geo?.country].compactMap { $0 }.joined(separator: ", ")) },
+                value: { .text(locationTitle($0)) },
                 cell: { hop in
                     AnyView(
-                        Text(
-                            [hop.geo?.city, hop.geo?.country]
-                                .compactMap { $0 }
-                                .filter { !$0.isEmpty }
-                                .joined(separator: ", ")
-                        )
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                        .lineLimit(1))
+                        Text(locationTitle(hop))
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1))
                 }),
         ]
     }
@@ -163,13 +158,15 @@ struct VisualTracerouteToolView: View {
             return String(localized: "Tracing…")
         case .retrying:
             return String(localized: "Retrying…")
+        case .enriching:
+            return String(localized: "Resolving locations…")
         }
     }
 
     private var statusTone: StatusTone {
         switch model.phase {
         case .idle: return model.hops.isEmpty ? .neutral : .good
-        case .tracing, .retrying: return .running
+        case .tracing, .retrying, .enriching: return .running
         }
     }
 
@@ -182,6 +179,12 @@ struct VisualTracerouteToolView: View {
                 progressCard
                 Spacer(minLength: 0)
                 legend
+                Text("Locations are approximate.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, DesignToken.Spacing.compact)
+                    .padding(.vertical, DesignToken.Spacing.tight)
+                    .background(.regularMaterial, in: Capsule())
             }
             .padding(DesignToken.Spacing.medium)
             if model.hops.isEmpty && !model.isRunning {
@@ -227,9 +230,11 @@ struct VisualTracerouteToolView: View {
             return String(
                 format: String(localized: "Trace finished · %lld hops"), model.hops.count)
         case .tracing:
-            return String(format: String(localized: "Tracing %@"), model.host)
+            return String(format: String(localized: "Tracing %@"), model.routeHost)
         case .retrying:
             return String(localized: "Retrying with UDP probes")
+        case .enriching:
+            return String(localized: "Resolving locations…")
         }
     }
 
@@ -325,7 +330,7 @@ struct VisualTracerouteToolView: View {
                     id: "destination",
                     coordinate: CLLocationCoordinate2D(
                         latitude: destination.latitude, longitude: destination.longitude),
-                    title: model.host,
+                    title: model.routeHost,
                     subtitle: destination.locationLine,
                     kind: .destination,
                     band: .unknown,
@@ -355,7 +360,7 @@ struct VisualTracerouteToolView: View {
                         .foregroundColor(.secondary)
                         .textCase(.uppercase)
                     Spacer()
-                    Text(model.host)
+                    Text(model.routeHost)
                         .font(.caption2.monospaced())
                         .foregroundColor(.secondary)
                         .lineLimit(1)
@@ -387,15 +392,22 @@ struct VisualTracerouteToolView: View {
             ProgressView()
                 .controlSize(.small)
                 .frame(width: 20)
-            Text(
-                model.phase == .retrying
-                    ? String(localized: "Retrying with UDP probes…")
-                    : String(localized: "Waiting for hop \(model.hops.count + 1)…")
-            )
-            .font(.caption)
-            .foregroundColor(.secondary)
+            Text(waitingText)
+                .font(.caption)
+                .foregroundColor(.secondary)
         }
         .padding(.vertical, DesignToken.Spacing.tight)
+    }
+
+    private var waitingText: String {
+        switch model.phase {
+        case .retrying:
+            return String(localized: "Retrying with UDP probes…")
+        case .enriching:
+            return String(localized: "Resolving locations…")
+        case .idle, .tracing:
+            return String(localized: "Waiting for hop \(model.hops.count + 1)…")
+        }
     }
 
     private func hopRow(_ hop: VisualTracerouteHop) -> some View {

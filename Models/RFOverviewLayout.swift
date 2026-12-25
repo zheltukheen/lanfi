@@ -135,16 +135,16 @@ struct RFOverviewLayout: Equatable {
         var spans: [Span] = []
 
         for network in networks where network.band == band {
-            guard
-                let center = RFBandGeometry.centerFrequencyMHz(
-                    channel: network.channel, band: band)
-            else { continue }
             let width =
                 network.channelWidthMHz > 0
-                ? Double(network.channelWidthMHz)
-                : RFBandGeometry.defaultBandwidthMHz
-            let start = max(center - width / 2, domain.lowerBound)
-            let end = min(center + width / 2, domain.upperBound)
+                ? network.channelWidthMHz
+                : Int(RFBandGeometry.defaultBandwidthMHz)
+            guard
+                let span = RegulatoryDatabase.channelSpanMHz(
+                    band: band, channel: network.channel, widthMHz: width)
+            else { continue }
+            let start = max(span.lowerBound, domain.lowerBound)
+            let end = min(span.upperBound, domain.upperBound)
             guard end > start else { continue }
             spans.append(
                 Span(
@@ -246,16 +246,16 @@ struct RFOverviewLayout: Equatable {
         band: WiFiBand,
         domain: ClosedRange<Double>
     ) -> Marker? {
-        guard
-            let center = RFBandGeometry.centerFrequencyMHz(
-                channel: recommendation.channel, band: band)
-        else { return nil }
         let width =
             recommendation.widthMHz > 0
-            ? Double(recommendation.widthMHz)
-            : RFBandGeometry.defaultBandwidthMHz
-        let start = max(center - width / 2, domain.lowerBound)
-        let end = min(center + width / 2, domain.upperBound)
+            ? recommendation.widthMHz
+            : Int(RFBandGeometry.defaultBandwidthMHz)
+        guard
+            let span = RegulatoryDatabase.channelSpanMHz(
+                band: band, channel: recommendation.channel, widthMHz: width)
+        else { return nil }
+        let start = max(span.lowerBound, domain.lowerBound)
+        let end = min(span.upperBound, domain.upperBound)
         guard end > start else { return nil }
         return Marker(
             channel: recommendation.channel,

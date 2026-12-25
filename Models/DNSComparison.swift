@@ -57,6 +57,10 @@ struct DNSComparison: Equatable, Sendable {
     let type: DNSRecordType
     let entries: [DNSComparisonEntry]
 
+    func matches(host: String, type: DNSRecordType) -> Bool {
+        self.type == type && self.host.caseInsensitiveCompare(host) == .orderedSame
+    }
+
     var answeredEntries: [DNSComparisonEntry] {
         entries.filter { $0.failure == nil }
     }

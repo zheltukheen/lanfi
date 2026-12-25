@@ -33,29 +33,41 @@ struct URLSessionTLSCertificateInspector: TLSCertificateInspecting {
         components.port = Int(port)
         guard let url = components.url else { throw TLSCertificateError.noCertificates }
 
-        return try await withCheckedThrowingContinuation {
-            (continuation: CheckedContinuation<TLSCertificateReport, Error>) in
-            let delegate = TLSSessionDelegate(
-                host: host, port: port, continuation: continuation)
-            let configuration = URLSessionConfiguration.ephemeral
-            configuration.timeoutIntervalForRequest = timeout
-            configuration.timeoutIntervalForResource = timeout
-            let session = URLSession(
-                configuration: configuration, delegate: delegate, delegateQueue: nil)
-            delegate.session = session
+        let cancellation = CancellationBox()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation {
+                (continuation: CheckedContinuation<TLSCertificateReport, Error>) in
+                let delegate = TLSSessionDelegate(
+                    host: host, port: port, continuation: continuation)
+                let configuration = URLSessionConfiguration.ephemeral
+                configuration.timeoutIntervalForRequest = timeout
+                configuration.timeoutIntervalForResource = timeout
+                let session = URLSession(
+                    configuration: configuration, delegate: delegate, delegateQueue: nil)
+                delegate.session = session
 
-            let task = session.dataTask(with: url) { [weak delegate] _, _, error in
-                if let error {
-                    delegate?.finish(.failure(error))
+                let task = session.dataTask(with: url) { [weak delegate] _, _, error in
+                    if let error {
+                        delegate?.finish(.failure(error))
+                    }
+                }
+                delegate.task = task
+                let timer = DispatchWorkItem { [weak delegate] in
+                    delegate?.finish(.failure(TLSCertificateError.timedOut))
+                }
+                delegate.timer = timer
+                DispatchQueue.global().asyncAfter(
+                    deadline: .now() + timeout + 1, execute: timer)
+                cancellation.set { [weak delegate] in
+                    delegate?.finish(.failure(CancellationError()))
+                }
+                task.resume()
+                if Task.isCancelled {
+                    cancellation.cancel()
                 }
             }
-            delegate.task = task
-            task.resume()
-
-            DispatchQueue.global().asyncAfter(deadline: .now() + timeout + 1) {
-                [weak delegate] in
-                delegate?.finish(.failure(TLSCertificateError.timedOut))
-            }
+        } onCancel: {
+            cancellation.cancel()
         }
     }
 }
@@ -67,6 +79,7 @@ private final class TLSSessionDelegate: NSObject, URLSessionDelegate, @unchecked
     private let once = OnceFlag()
     weak var session: URLSession?
     var task: URLSessionDataTask?
+    var timer: DispatchWorkItem?
 
     init(
         host: String,
@@ -80,6 +93,7 @@ private final class TLSSessionDelegate: NSObject, URLSessionDelegate, @unchecked
 
     func finish(_ result: Result<TLSCertificateReport, Error>) {
         guard once.claim() else { return }
+        timer?.cancel()
         task?.cancel()
         session?.invalidateAndCancel()
         continuation.resume(with: result)
@@ -167,6 +181,34 @@ private final class TLSSessionDelegate: NSObject, URLSessionDelegate, @unchecked
             return Date(timeIntervalSinceReferenceDate: number.doubleValue)
         }
         return nil
+    }
+}
+
+/// Holds the cancellation closure created inside the continuation block and
+/// runs it at most once when the surrounding task is cancelled.
+private final class CancellationBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var handler: (() -> Void)?
+    private var cancelled = false
+
+    func set(_ handler: @escaping () -> Void) {
+        lock.lock()
+        if cancelled {
+            lock.unlock()
+            handler()
+            return
+        }
+        self.handler = handler
+        lock.unlock()
+    }
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        let handler = self.handler
+        self.handler = nil
+        lock.unlock()
+        handler?()
     }
 }
 

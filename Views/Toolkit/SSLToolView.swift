@@ -31,17 +31,24 @@ struct SSLToolView: View {
     private var controls: some View {
         ToolkitCard {
             HStack(spacing: DesignToken.Spacing.compact) {
-                ToolTargetField(text: $model.host, onSubmit: { model.run() })
+                ToolTargetField(
+                    text: $model.host, isRunning: model.isRunning, onSubmit: { model.run() }
+                )
+                .disabled(model.isRunning)
                 TextField("Port", text: $model.portText)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 70)
-                Spacer()
-                AppButton("Inspect", tone: .primary) { model.run() }
                     .disabled(model.isRunning)
+                Spacer()
+                if model.isRunning {
+                    AppButton("Stop", tone: .secondary) { model.stop() }
+                } else {
+                    AppButton("Inspect", tone: .primary) { model.run() }
+                }
                 AppButton("Copy", tone: .secondary) { copy() }
                     .disabled(model.report == nil)
                 AppButton("Clear", tone: .quiet) { model.clear() }
-                    .disabled(model.report == nil && model.errorMessage == nil)
+                    .disabled(!model.isRunning && model.report == nil && model.errorMessage == nil)
                 StatusPill(text: statusText, tone: statusTone)
             }
         }

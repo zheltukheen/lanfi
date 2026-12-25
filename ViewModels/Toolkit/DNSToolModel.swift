@@ -26,6 +26,36 @@ final class DNSToolModel: ObservableObject {
     private var task: Task<Void, Never>?
     private var enrichTask: Task<Void, Never>?
     private var comparisonTask: Task<Void, Never>?
+    private var generation = 0
+    private var resultHost: String?
+    private var resultType: DNSRecordType?
+
+    /// Test seams: real network clients by default.
+    var lookupRunner:
+        @Sendable (String, DNSRecordType, DNSResolver) async throws ->
+            DNSLookupResult = { host, type, resolver in
+                try await UDPDNSClient().lookup(host: host, type: type, resolver: resolver)
+            }
+    var comparisonRunner: @Sendable (String, DNSRecordType) async -> DNSComparison = {
+        host, type in
+        await DNSComparisonService().compare(host: host, type: type)
+    }
+
+    /// The comparison only belongs to the question currently in the fields.
+    var activeComparison: DNSComparison? {
+        guard let comparison, let target = ToolTarget.parse(host),
+            comparison.matches(host: target.host, type: type)
+        else { return nil }
+        return comparison
+    }
+
+    /// The lookup only belongs to the question currently in the fields.
+    var activeResult: DNSLookupResult? {
+        guard let result, let target = ToolTarget.parse(host), tab == .records,
+            resultType == type, resultHost?.caseInsensitiveCompare(target.host) == .orderedSame
+        else { return nil }
+        return result
+    }
 
     var resolver: DNSResolver {
         switch resolverChoice {
@@ -38,7 +68,6 @@ final class DNSToolModel: ObservableObject {
     }
 
     func run() {
-        AnalysisTarget.shared.remember(host)
         switch tab {
         case .records: runRecords()
         case .mail, .reports: runMail()
@@ -57,20 +86,33 @@ final class DNSToolModel: ObservableObject {
         }
         errorMessage = nil
         result = nil
+        comparison = nil
+        resultHost = target.host
+        resultType = type
         annotations = [:]
         notes = []
         enrichTask?.cancel()
+        generation &+= 1
+        let token = generation
         isRunning = true
         let selectedType = type
         let selectedResolver = resolver
+        let lookupRunner = self.lookupRunner
         task = Task { [weak self] in
             guard let self else { return }
+            let outcome: Result<DNSLookupResult, Error>
             do {
-                let lookup = try await UDPDNSClient().lookup(
-                    host: target.host, type: selectedType, resolver: selectedResolver)
+                outcome = .success(
+                    try await lookupRunner(target.host, selectedType, selectedResolver))
+            } catch {
+                outcome = .failure(error)
+            }
+            guard !Task.isCancelled, token == self.generation else { return }
+            switch outcome {
+            case .success(let lookup):
                 self.result = lookup
                 self.annotate(lookup, type: selectedType, resolver: selectedResolver)
-            } catch {
+            case .failure(let error):
                 self.errorMessage = error.localizedDescription
             }
             self.isRunning = false
@@ -141,6 +183,7 @@ final class DNSToolModel: ObservableObject {
     }
 
     func clear() {
+        generation &+= 1
         task?.cancel()
         task = nil
         enrichTask?.cancel()
@@ -155,6 +198,8 @@ final class DNSToolModel: ObservableObject {
         errorMessage = nil
         isRunning = false
         isComparing = false
+        resultHost = nil
+        resultType = nil
     }
 
     /// Sends the current name and type to every built-in resolver over UDP and
@@ -167,13 +212,18 @@ final class DNSToolModel: ObservableObject {
         }
         errorMessage = nil
         comparison = nil
+        result = nil
+        resultHost = nil
+        resultType = nil
+        generation &+= 1
+        let token = generation
         isComparing = true
         let selectedType = type
+        let comparisonRunner = self.comparisonRunner
         comparisonTask = Task { [weak self] in
-            let report = await DNSComparisonService().compare(
-                host: target.host, type: selectedType)
+            let report = await comparisonRunner(target.host, selectedType)
             guard let self else { return }
-            if Task.isCancelled { return }
+            guard !Task.isCancelled, token == self.generation else { return }
             self.comparison = report
             self.isComparing = false
             self.comparisonTask = nil

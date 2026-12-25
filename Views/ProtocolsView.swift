@@ -4,7 +4,7 @@ struct ProtocolsView: View {
     @ObservedObject var viewModel: AnalyzerViewModel
 
     private var coverage: ProtocolCoverage {
-        ProtocolAnalyzer.coverage(for: viewModel.networks)
+        ProtocolAnalyzer.coverage(for: viewModel.allNetworks)
     }
 
     private var selectedProfile: ProtocolProfile? {

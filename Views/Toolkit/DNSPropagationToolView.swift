@@ -40,7 +40,7 @@ struct DNSPropagationToolView: View {
                 HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
                         text: $model.host, placeholder: "Domain", maxWidth: 220,
-                        onSubmit: { model.run() })
+                        isRunning: model.isRunning, onSubmit: { model.run() })
                     Picker("Type", selection: $model.type) {
                         ForEach(DNSRecordType.allCases) { type in
                             Text(type.label).tag(type)

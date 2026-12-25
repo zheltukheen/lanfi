@@ -36,7 +36,9 @@ struct MTRToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack(spacing: DesignToken.Spacing.compact) {
-                    ToolTargetField(text: $model.host, maxWidth: 230, onSubmit: { model.run() })
+                    ToolTargetField(
+                        text: $model.host, maxWidth: 230, isRunning: model.isRunning,
+                        onSubmit: { model.run() })
                     Stepper(value: $model.rounds, in: 1...100) {
                         Text("Rounds: \(model.rounds)")
                             .font(.caption)

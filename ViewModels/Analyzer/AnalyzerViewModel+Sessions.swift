@@ -24,7 +24,7 @@ extension AnalyzerViewModel {
                 networks: persistentNetworks.values.sorted { $0.displaySSID < $1.displaySSID },
                 annotations: annotations
             )
-            sessions = sessionStore.sessions()
+            reloadSessions()
             sessionMessage = "Saved session “\(session.displayName)”"
             return true
         } catch {
@@ -37,36 +37,146 @@ extension AnalyzerViewModel {
         }
     }
 
+    /// Loads an archive without touching the live annotation store. The
+    /// session keeps a separate working copy; edits stay in memory until the
+    /// user saves them explicitly.
     func loadSession(_ session: ScanSession) {
         timer?.invalidate()
         timer = nil
+        invalidateInFlightScan()
+        pendingInterfaceRefresh = false
+        passiveScan.cancel()
+        errorMessage = nil
+        scanHealth = .healthy
+        currentConnectedBSSID = nil
+        connectedNetwork = nil
         loadedSession = session
         persistentNetworks = Dictionary(uniqueKeysWithValues: session.networks.map { ($0.id, $0) })
-        annotations = session.annotations
-        annotationStore.replaceAll(session.annotations)
+        archiveAnnotations = session.annotations
+        savedArchiveAnnotations = session.annotations
+        annotations = archiveAnnotations
         history = NetworkHistory()
         selectedNetworkId = nil
+        lastScanDate = session.createdAt
         analysis = NetworkAnalyzer.analyze(networks: session.networks)
         sessionMessage = "Session “\(session.displayName)” · \(session.networkCount) networks"
         applyFilters()
         refreshMenuBarAlerts()
     }
 
+    /// Opens a session only when the current archive has no unsaved edits, or
+    /// after the user chooses to save or discard them.
+    func requestLoadSession(_ session: ScanSession) {
+        guard isSessionMode, hasUnsavedAnnotationEdits else {
+            loadSession(session)
+            return
+        }
+        switch archiveLeaveChoice() {
+        case .cancel:
+            return
+        case .save:
+            guard saveSessionAnnotations() else { return }
+            loadSession(session)
+        case .discard:
+            loadSession(session)
+        }
+    }
+
+    @discardableResult
+    func saveSessionAnnotations() -> Bool {
+        guard let session = loadedSession else { return false }
+        do {
+            let updated = try sessionStore.update(session, annotations: archiveAnnotations)
+            loadedSession = updated
+            savedArchiveAnnotations = archiveAnnotations
+            reloadSessions()
+            sessionMessage = "Saved session “\(updated.displayName)”"
+            return true
+        } catch {
+            presentError(
+                String(
+                    format: String(localized: "Could not save the session: %@"),
+                    error.localizedDescription),
+                title: String(localized: "Could not save the session"))
+            return false
+        }
+    }
+
+    /// Prompts when the archive has unsaved annotation edits, then returns to
+    /// live scanning. The live annotations are restored from their own store.
+    func requestResumeLiveScan() {
+        guard isSessionMode else { return }
+        if hasUnsavedAnnotationEdits {
+            switch archiveLeaveChoice() {
+            case .cancel:
+                return
+            case .save:
+                guard saveSessionAnnotations() else { return }
+                resumeLiveScan()
+            case .discard:
+                resumeLiveScan()
+            }
+        } else {
+            resumeLiveScan()
+        }
+    }
+
     func resumeLiveScan() {
         guard loadedSession != nil else { return }
+        let deferredRefresh = pendingInterfaceRefresh
+        invalidateInFlightScan()
+        pendingInterfaceRefresh = false
+        passiveScan.cancel()
         loadedSession = nil
         sessionMessage = nil
+        errorMessage = nil
+        scanHealth = .healthy
+        currentConnectedBSSID = nil
+        connectedNetwork = nil
+        lastScanDate = nil
+        archiveAnnotations = [:]
+        savedArchiveAnnotations = [:]
+        annotations = annotationStore.annotations
         persistentNetworks.removeAll()
         history = NetworkHistory()
         analysis = .empty
         applyFilters()
         startScanningLoop()
-        refresh()
+        refresh(origin: deferredRefresh ? .deferred : .manual)
+    }
+
+    private func archiveLeaveChoice() -> SessionExitChoice {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Save scan session")
+        alert.informativeText = String(
+            localized: "Your edits to this session snapshot are not saved yet.")
+        alert.addButton(withTitle: String(localized: "Save to Session"))
+        alert.addButton(withTitle: String(localized: "Discard"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: return .save
+        case .alertSecondButtonReturn: return .discard
+        default: return .cancel
+        }
+    }
+
+    func reloadSessions() {
+        let listed = sessionStore.list()
+        sessions = listed.sessions
+        unreadSessionCount = listed.unreadCount
     }
 
     func deleteSession(_ session: ScanSession) {
-        sessionStore.delete(session)
-        sessions = sessionStore.sessions()
+        do {
+            try sessionStore.delete(session)
+            reloadSessions()
+        } catch {
+            presentError(
+                String(
+                    format: String(localized: "Could not delete the session: %@"),
+                    error.localizedDescription),
+                title: String(localized: "Could not delete the session"))
+        }
     }
 
     func promptSaveSession() {
@@ -85,9 +195,17 @@ extension AnalyzerViewModel {
     }
 
     func promptOpenSession() {
-        sessions = sessionStore.sessions()
+        reloadSessions()
         guard !sessions.isEmpty else {
-            presentError("No saved sessions yet. Use Data → Save Session first.")
+            if unreadSessionCount > 0 {
+                presentError(
+                    String(
+                        format: String(localized: "%lld session files could not be read."),
+                        unreadSessionCount),
+                    title: String(localized: "Could not read saved sessions"))
+            } else {
+                presentError("No saved sessions yet. Use Data → Save Session first.")
+            }
             return
         }
 
@@ -97,15 +215,22 @@ extension AnalyzerViewModel {
         }
         let alert = NSAlert()
         alert.messageText = String(localized: "Open scan session")
-        alert.informativeText = String(
-            localized: "Live scanning pauses while a saved session is open.")
+        var info = String(localized: "Live scanning pauses while a saved session is open.")
+        if unreadSessionCount > 0 {
+            info +=
+                "\n"
+                + String(
+                    format: String(localized: "%lld session files could not be read."),
+                    unreadSessionCount)
+        }
+        alert.informativeText = info
         alert.accessoryView = popup
         alert.addButton(withTitle: String(localized: "Open"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         if alert.runModal() == .alertFirstButtonReturn {
             let index = popup.indexOfSelectedItem
             guard sessions.indices.contains(index) else { return }
-            loadSession(sessions[index])
+            requestLoadSession(sessions[index])
         }
     }
 

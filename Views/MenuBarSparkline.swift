@@ -89,8 +89,7 @@ struct MenuBarLabel: View {
     }
 
     private var connected: NetworkModel? {
-        guard let bssid = viewModel.currentConnectedBSSID else { return nil }
-        return viewModel.networks.first { $0.bssid == bssid }
+        viewModel.connectedNetwork
     }
 
     private var metricText: String {

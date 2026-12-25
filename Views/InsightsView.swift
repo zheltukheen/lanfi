@@ -156,6 +156,7 @@ struct RecommendationCard: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: DesignToken.Spacing.compact) {
+                Label("Band-wide", systemImage: "chart.bar")
                 Label("\(recommendation.overlappingCount) overlap", systemImage: "dot.radiowaves.left.and.right")
                 if recommendation.isDFS {
                     Label("DFS", systemImage: "antenna.radiowaves.left.and.right")
@@ -344,19 +345,19 @@ struct InsightsView: View {
                 tint: report.criticalFindingCount > 0 ? AppPalette.danger : AppPalette.ok
             )
             StatCard(
-                title: "Best 5 GHz",
+                title: "Quietest 5 GHz",
                 value: bestLabel(for: .band5),
-                subtitle: "Recommended channel"
+                subtitle: "Band-wide estimate"
             )
         }
     }
 
     private var meshFindings: [MeshFinding] {
-        MeshScanner.findings(in: viewModel.networks)
+        MeshScanner.findings(in: viewModel.allNetworks)
     }
 
     private var colorFindings: [BssColorFinding] {
-        BssColorAudit.findings(in: viewModel.networks)
+        BssColorAudit.findings(in: viewModel.allNetworks)
     }
 
     /// Colours are identities, not measurements. The card repeats that limit so
@@ -453,15 +454,15 @@ struct InsightsView: View {
     // MARK: - Multi-link and 6 GHz topology
 
     private var mldReport: APMLDGraphReport {
-        APMLDGraph.report(networks: viewModel.networks)
+        APMLDGraph.report(networks: viewModel.allNetworks)
     }
 
     private var rnrEntries: [RNRMapEntry] {
-        RNRMap.sixGHzEntries(in: viewModel.networks)
+        RNRMap.sixGHzEntries(in: viewModel.allNetworks)
     }
 
     private var wifi7Audit: WiFi7ReadinessReport {
-        WiFi7ReadinessAudit.report(networks: viewModel.networks)
+        WiFi7ReadinessAudit.report(networks: viewModel.allNetworks)
     }
 
     /// What the beacons advertise and what this scan can actually see. The
@@ -542,7 +543,7 @@ struct InsightsView: View {
             let baseline = ConfigDriftReport.baseline(
                 in: savedSnapshots, id: driftBaselineID)
         else { return nil }
-        return ConfigDriftReport.build(baseline: baseline, current: viewModel.networks)
+        return ConfigDriftReport.build(baseline: baseline, current: viewModel.allNetworks)
     }
 
     /// The links of one AP MLD. A beacon lists only the other links, so the row
@@ -792,11 +793,13 @@ struct InsightsView: View {
 
     private var channelSection: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-            Text("Channel Recommendations")
+            Text("Quiet channels by band")
                 .font(Theme.Typography.cardTitle)
-            Text("Weighted by overlapping airtime, signal strength and reported channel utilization.")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            Text(
+                "Band-wide spectrum estimate, weighted by overlapping airtime, signal strength and channel utilization. It is not advice for one router; open a network to see advice for that access point."
+            )
+            .font(.caption)
+            .foregroundColor(.secondary)
 
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: 220), spacing: DesignToken.Spacing.compact)],
@@ -820,7 +823,7 @@ struct InsightsView: View {
     /// Networks the audit actually read. A network with a security description
     /// counts as audited; an empty scan has nothing to audit.
     private var auditedNetworkCount: Int {
-        viewModel.networks.filter { !$0.security.trimmingCharacters(in: .whitespaces).isEmpty }
+        viewModel.allNetworks.filter { !$0.security.trimmingCharacters(in: .whitespaces).isEmpty }
             .count
     }
 

@@ -308,7 +308,7 @@ struct NetworkToolkitView: View {
         case .sslCertificate:
             SSLToolView(model: toolkit.ssl)
         case .wifiCalling:
-            WiFiCallingToolView()
+            WiFiCallingToolView(model: toolkit.wifiCalling)
         case .portScan:
             PortScanToolView(model: toolkit.portScan)
         case .natTest:

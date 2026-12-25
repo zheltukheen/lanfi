@@ -13,6 +13,9 @@ struct InternetCheckToolView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
+                if let historyMessage = diagnostics.historyMessage {
+                    ToolkitErrorBanner(message: historyMessage)
+                }
                 if let report = diagnostics.report {
                     verdictCard(report)
                     if let diagnosis = report.pathDiagnosis {
@@ -51,19 +54,23 @@ struct InternetCheckToolView: View {
             #if DEBUG
                 if DemoData.isEnabled {
                     diagnostics.loadDemoReport()
-                    return
                 }
             #endif
-            if diagnostics.report == nil {
-                await diagnostics.run()
-            }
-            await diagnosePortalIfNeeded()
+        }
+        .onChange(of: diagnostics.selectedID) { _ in
+            // Looking at history never starts a network probe. A new explicit
+            // Check is the only way to refresh the portal diagnosis.
+            portalDoctor.reset()
         }
     }
 
     private func runCheck() async {
         await diagnostics.run()
-        await diagnosePortalIfNeeded()
+        if let report = diagnostics.latest, isPortal(report) {
+            await portalDoctor.run(dnsServers: report.snapshot.dnsServers)
+        } else {
+            portalDoctor.reset()
+        }
         if mode == .full {
             await speedTest.measure()
         }
@@ -71,14 +78,6 @@ struct InternetCheckToolView: View {
 
     private func isPortal(_ report: DiagnosticsReport) -> Bool {
         report.checks.first { $0.id == "internet" }?.value == "Captive portal"
-    }
-
-    private func diagnosePortalIfNeeded() async {
-        guard let report = diagnostics.report, isPortal(report) else {
-            portalDoctor.reset()
-            return
-        }
-        await portalDoctor.run(dnsServers: report.snapshot.dnsServers)
     }
 
     /// The sign-in page URL, its redirect chain and the local blockers that can
@@ -232,6 +231,12 @@ struct InternetCheckToolView: View {
                     Text(lastRunText)
                         .font(.caption)
                         .foregroundColor(.secondary)
+                    if diagnostics.isViewingHistory {
+                        AppButton("Follow latest", tone: .quiet) {
+                            diagnostics.followLatest()
+                        }
+                        .controlSize(.small)
+                    }
                     Spacer()
                     AppButton("Export PDF…", tone: .secondary) {
                         if let report = diagnostics.report {
@@ -403,6 +408,17 @@ struct InternetCheckToolView: View {
                     .padding(.horizontal, DesignToken.Spacing.card)
                     .padding(.top, DesignToken.Spacing.medium)
                     .padding(.bottom, DesignToken.Spacing.tight)
+                if diagnostics.unreadHistoryCount > 0 {
+                    Text(
+                        String(
+                            format: String(localized: "%lld saved history entries could not be read."),
+                            diagnostics.unreadHistoryCount)
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, DesignToken.Spacing.card)
+                    .padding(.bottom, DesignToken.Spacing.tight)
+                }
                 AppTable(
                     columns: [
                         AppTableColumn(

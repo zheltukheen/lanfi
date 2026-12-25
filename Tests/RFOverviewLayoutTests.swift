@@ -108,8 +108,8 @@ final class RFOverviewLayoutTests: XCTestCase {
         )
 
         XCTAssertEqual(layout.marker?.channel, 44)
-        XCTAssertEqual(layout.marker?.startMHz, 5180)
-        XCTAssertEqual(layout.marker?.endMHz, 5260)
+        XCTAssertEqual(layout.marker?.startMHz, 5210)
+        XCTAssertEqual(layout.marker?.endMHz, 5290)
         XCTAssertEqual(layout.marker?.score, 92)
         XCTAssertEqual(layout.marker?.isDFS, false)
     }

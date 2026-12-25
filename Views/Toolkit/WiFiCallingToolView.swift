@@ -6,34 +6,14 @@ import LanFiCore
 /// lot of “calls won't start on this Wi-Fi” cases, but IKEv2 on UDP 500/4500 can
 /// still be blocked, so the copy never claims the call would work.
 struct WiFiCallingToolView: View {
-    @State private var presetID = WiFiCallingCarrier.presets.first?.id ?? ""
-    @State private var useCustom = false
-    @State private var customMCC = ""
-    @State private var customMNC = ""
-    @State private var results: [WiFiCallingDNSResult] = []
-    @State private var isChecking = false
-    @State private var errorMessage: String?
-
-    private var preset: WiFiCallingCarrier? {
-        WiFiCallingCarrier.presets.first { $0.id == presetID }
-    }
-
-    private var customCarrier: WiFiCallingCarrier? {
-        let mcc = customMCC.trimmingCharacters(in: .whitespaces)
-        let mnc = customMNC.trimmingCharacters(in: .whitespaces)
-        guard WiFiCallingCarrier.isValid(mcc: mcc, mnc: mnc) else { return nil }
-        return WiFiCallingCarrier(
-            name: String(localized: "Custom carrier"), country: "—", mcc: mcc, mnc: mnc)
-    }
-
-    private var carrier: WiFiCallingCarrier? { useCustom ? customCarrier : preset }
+    @ObservedObject var model: WiFiCallingToolModel
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.section) {
                 pageHeader
                 form
-                if !results.isEmpty { resultCard }
+                if !model.results.isEmpty { resultCard }
                 footer
             }
             .padding(DesignToken.Spacing.section)
@@ -56,32 +36,36 @@ struct WiFiCallingToolView: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-            Toggle("Custom MCC / MNC", isOn: $useCustom)
+            Toggle("Custom MCC / MNC", isOn: $model.useCustom)
                 .toggleStyle(.switch)
                 .controlSize(.small)
-            if useCustom {
+                .disabled(model.isChecking)
+            if model.useCustom {
                 HStack(spacing: DesignToken.Spacing.small) {
-                    TextField("MCC", text: $customMCC)
+                    TextField("MCC", text: $model.customMCC)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 90)
-                    TextField("MNC", text: $customMNC)
+                        .disabled(model.isChecking)
+                    TextField("MNC", text: $model.customMNC)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 90)
-                    if customCarrier == nil, !customMCC.isEmpty || !customMNC.isEmpty {
+                        .disabled(model.isChecking)
+                    if model.customCarrier == nil, !model.customMCC.isEmpty || !model.customMNC.isEmpty {
                         Text("MCC is three digits, MNC two or three.")
                             .font(.caption2)
                             .foregroundColor(AppPalette.warning)
                     }
                 }
             } else {
-                Picker("Carrier", selection: $presetID) {
+                Picker("Carrier", selection: $model.presetID) {
                     ForEach(WiFiCallingCarrier.presets) { item in
                         Text(item.label).tag(item.id)
                     }
                 }
                 .frame(maxWidth: 380)
+                .disabled(model.isChecking)
             }
-            if let carrier {
+            if let carrier = model.carrier {
                 Text(carrier.hosts.joined(separator: "\n"))
                     .font(.caption2.monospaced())
                     .foregroundColor(.secondary)
@@ -89,12 +73,12 @@ struct WiFiCallingToolView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: DesignToken.Spacing.small) {
-                Button(isChecking ? "Checking…" : "Check ePDG") { check() }
+                Button(model.isChecking ? "Checking…" : "Check ePDG") { model.check() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(isChecking || carrier == nil)
-                if isChecking { ProgressView().controlSize(.small) }
+                    .disabled(model.isChecking || model.carrier == nil)
+                if model.isChecking { ProgressView().controlSize(.small) }
             }
-            if let errorMessage {
+            if let errorMessage = model.errorMessage {
                 Text(errorMessage).font(.caption).foregroundColor(AppPalette.danger)
             }
         }
@@ -104,7 +88,19 @@ struct WiFiCallingToolView: View {
 
     private var resultCard: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-            ForEach(results) { result in
+            if let carrier = model.resultCarrier {
+                HStack(spacing: DesignToken.Spacing.tight) {
+                    Text(carrier.label)
+                        .font(.caption.monospaced())
+                    Spacer()
+                    if let checkedAt = model.checkedAt {
+                        Text(checkedAt.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+            ForEach(model.results) { result in
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     HStack(spacing: DesignToken.Spacing.micro) {
                         Image(
@@ -132,7 +128,7 @@ struct WiFiCallingToolView: View {
                 }
                 .padding(.vertical, DesignToken.Spacing.hairline)
             }
-            if let first = results.first, first.resolved {
+            if let first = model.results.first, first.resolved {
                 Text(
                     "The name resolves, so the DNS half of Wi-Fi Calling is in place. The carrier can still block IKEv2 on UDP 500/4500."
                 )
@@ -153,23 +149,5 @@ struct WiFiCallingToolView: View {
         .font(.caption2)
         .foregroundColor(.secondary)
         .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func check() {
-        guard let carrier, !isChecking else { return }
-        isChecking = true
-        errorMessage = nil
-        results = []
-        let hosts = carrier.hosts
-        Task {
-            let found = await WiFiCallingProbe.resolve(hosts: hosts)
-            await MainActor.run {
-                results = found
-                isChecking = false
-                if found.allSatisfy({ !$0.resolved }) {
-                    errorMessage = String(localized: "No ePDG name resolved on this network.")
-                }
-            }
-        }
     }
 }

@@ -14,25 +14,40 @@ final class SurveyViewModel: ObservableObject {
     @Published var selectedNetworkId: String?
     @Published var statusMessage: String = String(localized: "Import a floor plan, then click to record signal.")
 
-    private let store = SurveyStore()
-    private let snapshotStore = SurveySnapshotStore()
+    private let store: SurveyStore
+    private let snapshotStore: SurveySnapshotStore
     private var pendingSave: DispatchWorkItem?
     private var saveFailed = false
     private var imageChanged = false
+    /// Test seam for the Retry/Cancel prompt shown when leaving with a failed
+    /// write. Production uses the modal alert below.
+    var retryPrompt: ((String) -> Bool)?
+    /// Test seams for the point measurement: real Wi-Fi/gateway context,
+    /// networkQuality and the gateway ping.
+    var measurementContextProvider: () async -> SurveyMeasurementContext = {
+        await SurveyViewModel.currentMeasurementContext()
+    }
+    var throughputRunner: (Int) async throws -> ThroughputReport = { timeout in
+        try await ThroughputTester.run(timeout: timeout)
+    }
+    var gatewayPingRunner: () async -> PingStatistics? = {
+        await SurveyViewModel.gatewayPing()
+    }
 
-    init() {
-        if let latest = store.latestProject() {
+    init(store: SurveyStore = SurveyStore(), snapshotStore: SurveySnapshotStore = SurveySnapshotStore()) {
+        self.store = store
+        self.snapshotStore = snapshotStore
+        let loaded = store.projects()
+        projects = loaded
+        snapshots = snapshotStore.load()
+        if let latest = loaded.first {
             project = latest
             floorPlanData = store.imageData(for: latest)
             statusMessage = String(
                 format: String(localized: "Loaded %@ · %lld points"), latest.name, latest.samples.count)
         } else {
             project = .new()
-        }
-        projects = store.projects()
-        snapshots = snapshotStore.load()
-        if !projects.contains(where: { $0.id == project.id }) {
-            projects.insert(project, at: 0)
+            projects = [project]
         }
     }
 
@@ -98,7 +113,22 @@ final class SurveyViewModel: ObservableObject {
             let data = pngData(for: image)
         else { return }
 
-        let name = "floorplan-\(project.id.uuidString).png"
+        if !project.samples.isEmpty || !project.walls.isEmpty || !project.obstacles.isEmpty
+            || !project.accessPoints.isEmpty || project.planWidthMeters != nil
+            || project.planHeightMeters != nil
+        {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Replace floor plan?")
+            alert.informativeText = String(
+                localized:
+                    "Points, walls, rooms and APs keep their normalized coordinates (0–1) and are not rescaled. The stored plan width stays unchanged and the survey offset is recalculated from the points and APs; re-calibrate the plan width if the new plan has a different scale."
+            )
+            alert.addButton(withTitle: String(localized: "Replace"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+
+        let name = store.newImageFileName(for: project.id)
         project.imageFileName = name
         project.updatedAt = Date()
         floorPlanData = data
@@ -155,16 +185,34 @@ final class SurveyViewModel: ObservableObject {
     }
 
     /// Runs networkQuality once and stores its result on the newest point, so a
-    /// walk can pair RSSI with the throughput actually available there.
+    /// walk can pair RSSI with the throughput actually available there. The
+    /// network, interface and gateway are checked before and after the run; a
+    /// changed link leaves the point without metrics.
     func measureLastSample() {
         guard !isMeasuringPoint, let sample = project.samples.last else { return }
         isMeasuringPoint = true
         Task {
             defer { isMeasuringPoint = false }
             do {
-                let report = try await ThroughputTester.run(timeout: 10)
-                let ping = await Self.gatewayPing()
+                let before = await measurementContextProvider()
+                let report = try await throughputRunner(10)
+                let ping = await gatewayPingRunner()
+                let after = await measurementContextProvider()
                 guard let index = project.samples.firstIndex(where: { $0.id == sample.id }) else {
+                    return
+                }
+                let networkStillMatches =
+                    !before.hasNetworkIdentity
+                    || (Self.sampleMatches(sample, before) && before.matchesNetwork(after))
+                let gatewayStillMatches = before.matchesGateway(after)
+                let pingMatchesGateway: Bool = {
+                    guard let ping else { return true }
+                    guard let gateway = before.gateway, !gateway.isEmpty else { return false }
+                    return ping.host.caseInsensitiveCompare(gateway) == .orderedSame
+                }()
+                guard networkStillMatches, gatewayStillMatches, pingMatchesGateway else {
+                    statusMessage = String(
+                        localized: "Network changed during measurement — point not updated.")
                     return
                 }
                 project.samples[index].downloadMbps = report.downloadMbps
@@ -174,6 +222,8 @@ final class SurveyViewModel: ObservableObject {
                 project.samples[index].jitterMilliseconds = ping?.jitterMilliseconds
                 project.samples[index].lossPercent = ping?.packetLossPercent
                 project.samples[index].measuredAt = report.testedAt
+                project.samples[index].measurementContext =
+                    before.hasNetworkIdentity ? before : nil
                 project.updatedAt = Date()
                 guard save() else { return }
                 statusMessage = String(
@@ -188,6 +238,41 @@ final class SurveyViewModel: ObservableObject {
                     error.localizedDescription)
             }
         }
+    }
+
+    private static func sampleMatches(
+        _ sample: SurveySample, _ context: SurveyMeasurementContext
+    ) -> Bool {
+        if let bssid = context.bssid, !bssid.isEmpty, !sample.bssid.isEmpty {
+            return sample.bssid.caseInsensitiveCompare(bssid) == .orderedSame
+        }
+        if !context.ssid.isEmpty, !sample.ssid.isEmpty {
+            return sample.ssid.caseInsensitiveCompare(context.ssid) == .orderedSame
+        }
+        return false
+    }
+
+    @MainActor
+    private static func currentMeasurementContext() async -> SurveyMeasurementContext {
+        let interface = CWWiFiClient.shared().interface()
+        let channel = interface?.wlanChannel()
+        let band: WiFiBand? =
+            switch channel?.channelBand {
+            case .band2GHz: .band24
+            case .band5GHz: .band5
+            case .band6GHz: .band6
+            default: nil
+            }
+        let gateway = (try? await RouteTableReader().read())?
+            .first(where: \.isDefault)?.gateway
+        return SurveyMeasurementContext(
+            interfaceName: interface?.interfaceName,
+            ssid: interface?.ssid() ?? "",
+            bssid: interface?.bssid()?.uppercased(),
+            band: band,
+            channel: channel?.channelNumber,
+            gateway: gateway,
+            capturedAt: Date())
     }
 
     /// Five pings to the default gateway: local jitter and loss, the parts of
@@ -450,7 +535,7 @@ final class SurveyViewModel: ObservableObject {
         store.imageData(for: project).flatMap(NSImage.init(data:))
     }
 
-    private func writeExport(_ data: Data, to url: URL, success: String) {
+    func writeExport(_ data: Data, to url: URL, success: String) {
         do {
             try data.write(to: url, options: .atomic)
             statusMessage = String(format: success, url.lastPathComponent)
@@ -575,52 +660,6 @@ final class SurveyViewModel: ObservableObject {
         writeExport(data, to: url, success: String(localized: "Saved report: %@"))
     }
 
-    /// Exports the heatmap layer that is on screen as a PNG, through the same
-    /// renderer and scale rule as the live plan.
-    @MainActor
-    func exportHeatmapPNG(
-        samples: [SurveySample], layer: SurveyHeatLayer, predictive: Bool,
-        opacity: Double, radiusMeters: Double = SurveyHeatConfidence.radiusMeters,
-        selectedAccessPointID: UUID? = nil, scaleOverride: HeatPalette.Scale? = nil
-    ) {
-        let panel = NSSavePanel()
-        panel.title = String(localized: "Export heatmap")
-        panel.nameFieldStringValue = "LanFi-Heatmap-\(project.name)-\(layer.rawValue).png"
-        panel.allowedContentTypes = [.png]
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-
-        let size = exportSize()
-        let layers = heatmapLayers(
-            samples: samples, layer: layer, predictive: predictive, size: size,
-            selectedAccessPointID: selectedAccessPointID)
-        let content = SurveyHeatmapExportView(
-            floorPlan: floorPlanImage,
-            project: project,
-            samples: samples,
-            layer: layer,
-            predictive: predictive,
-            requirement: project.requirement,
-            opacity: opacity,
-            scale: scaleOverride ?? layers.scale,
-            grid: layers.grid,
-            planWidthMeters: layers.planWidth,
-            planHeightMeters: layers.planHeight,
-            size: size,
-            radiusMeters: radiusMeters)
-        let renderer = ImageRenderer(content: content)
-        renderer.scale = 1
-        guard let image = renderer.nsImage,
-            let tiff = image.tiffRepresentation,
-            let bitmap = NSBitmapImageRep(data: tiff),
-            let png = bitmap.representation(using: .png, properties: [:])
-        else {
-            statusMessage = String(localized: "Could not render the heatmap.")
-            return
-        }
-        writeExport(png, to: url, success: String(localized: "Saved heatmap: %@"))
-    }
-
-    /// Three-page PDF, one page per band, from the same exporter as the floor
     /// report.
     @MainActor
     func exportBandReportPDF(
@@ -714,14 +753,14 @@ final class SurveyViewModel: ObservableObject {
 
     /// The export canvas keeps the floor plan's aspect ratio, or the plan's
     /// metre ratio when there is no image.
-    private var exportPlanMeters: (width: Double, height: Double) {
+    var exportPlanMeters: (width: Double, height: Double) {
         project.planMeters(
             imageAspectRatio: floorPlanImage.flatMap {
                 $0.size.width > 0 ? Double($0.size.height / $0.size.width) : nil
             })
     }
 
-    private func exportSize() -> CGSize {
+    func exportSize() -> CGSize {
         if let size = floorPlanImage?.size, size.width > 0, size.height > 0 {
             return SurveyHeatGeometry.exportSize(aspect: size.height / size.width)
         }
@@ -731,7 +770,7 @@ final class SurveyViewModel: ObservableObject {
 
     /// One request for both exports, so PNG and SVG cannot disagree about the
     /// grid or the scale.
-    private func heatmapLayers(
+    func heatmapLayers(
         samples: [SurveySample], layer: SurveyHeatLayer, predictive: Bool, size: CGSize,
         selectedAccessPointID: UUID?
     ) -> (
@@ -805,10 +844,17 @@ final class SurveyViewModel: ObservableObject {
         statusMessage = String(localized: "Survey points cleared.")
     }
 
+    private var protectedImageNames: Set<String> {
+        Set(snapshots.compactMap { $0.project.imageFileName })
+    }
+
     private func persist(_ floor: SurveyProject, imageData: Data? = nil) -> Bool {
         do {
-            try store.save(floor, imageData: imageData)
-            projects = store.projects()
+            let saved = try store.save(
+                floor, imageData: imageData, preservingImageNames: protectedImageNames)
+            var catalog = SurveyCatalog(projects: projects)
+            catalog.upsert(saved)
+            projects = catalog.projects
             return true
         } catch {
             statusMessage = String(
@@ -838,10 +884,37 @@ final class SurveyViewModel: ObservableObject {
     }
 
     func selectLatest() {
-        guard flushPendingSave(), let latest = store.latestProject() else { return }
+        guard flushPendingSave() else { return }
+        let loaded = store.projects()
+        guard let latest = loaded.first else { return }
+        projects = loaded
         project = latest
         floorPlanData = store.imageData(for: latest)
         statusMessage = String(format: String(localized: "Loaded %@."), latest.name)
+    }
+
+    /// True while a debounced write is scheduled or the last write failed.
+    var hasPendingWrite: Bool { pendingSave != nil || saveFailed }
+
+    /// Real exit gate for window close and app quit. A failed pending write
+    /// shows Retry/Cancel; Cancel stops the close or quit. Retry can fail
+    /// again and ask again, so a single failed retry cannot lose the edit.
+    func prepareForExit() -> Bool {
+        while !flushPendingSave() {
+            let message = statusMessage
+            let shouldRetry = retryPrompt?(message) ?? Self.showExitPrompt(message: message)
+            if !shouldRetry { return false }
+        }
+        return true
+    }
+
+    private static func showExitPrompt(message: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Survey save failed")
+        alert.informativeText = message
+        alert.addButton(withTitle: String(localized: "Retry"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     private func scheduleSave() {

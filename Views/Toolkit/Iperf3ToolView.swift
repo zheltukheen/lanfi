@@ -53,10 +53,13 @@ struct Iperf3ToolView: View {
                 HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
                         text: $model.host, placeholder: "Server", maxWidth: 240,
-                        onSubmit: { model.run() })
+                        isRunning: model.isRunning, onSubmit: { model.run() }
+                    )
+                    .disabled(model.isRunning)
                     TextField("5201", text: $model.portText)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 70)
+                        .disabled(model.isRunning)
                     Menu {
                         if model.savedServers.isEmpty {
                             Text("No saved servers")
@@ -75,6 +78,7 @@ struct Iperf3ToolView: View {
                         Label("Saved servers", systemImage: "bookmark")
                     }
                     .appMenuStyle()
+                    .disabled(model.isRunning)
                     Spacer()
                     if model.isRunning {
                         AppButton("Stop", tone: .secondary) { model.stop() }
@@ -96,11 +100,13 @@ struct Iperf3ToolView: View {
                     .pickerStyle(.menu)
                     .labelsHidden()
                     .frame(width: 230)
+                    .disabled(model.isRunning)
                     Stepper(value: $model.duration, in: 1...120) {
                         Text("\(model.duration) s")
                             .font(.caption)
                     }
                     .fixedSize()
+                    .disabled(model.isRunning)
                     Spacer()
                 }
                 Text(

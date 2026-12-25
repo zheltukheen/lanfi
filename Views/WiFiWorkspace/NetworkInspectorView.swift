@@ -100,7 +100,7 @@ struct NetworkInspectorView: View {
                                     metrics: metrics,
                                     utilizationSamples: (viewModel.utilizationHistory[
                                         network.id] ?? []).compactMap { $0 },
-                                    peers: viewModel.networks))
+                                    peers: viewModel.allNetworks))
                             QualityInspectorSection(
                                 metrics: metrics,
                                 recommendation: viewModel.analysis.bestChannel(for: network.band)
@@ -112,7 +112,7 @@ struct NetworkInspectorView: View {
                             UtilizationInspectorSection(network: network, viewModel: viewModel)
                             ProximityBeaconInspectorSection(network: network)
                             ClientsInspectorSection(network: network)
-                            MLOInspectorSection(network: network, peers: viewModel.networks)
+                            MLOInspectorSection(network: network, peers: viewModel.allNetworks)
                             RegulatoryInspectorSection(network: network)
                             VisibilityInspectorSection(network: network)
                             CoLocatedRadiosInspectorSection(
@@ -201,9 +201,27 @@ struct NetworkInspectorView: View {
                                     .controlSize(.mini)
                                 }
 
-                                Text("Saved locally on this Mac")
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
+                                if viewModel.isSessionMode {
+                                    HStack(spacing: DesignToken.Spacing.small) {
+                                        Text(
+                                            viewModel.hasUnsavedAnnotationEdits
+                                                ? "Unsaved changes in this session snapshot"
+                                                : "Saved in session snapshot"
+                                        )
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                        if viewModel.hasUnsavedAnnotationEdits {
+                                            Button("Save to Session") {
+                                                _ = viewModel.saveSessionAnnotations()
+                                            }
+                                            .controlSize(.mini)
+                                        }
+                                    }
+                                } else {
+                                    Text("Saved locally on this Mac")
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                }
                             }
                             .padding(.vertical, DesignToken.Spacing.tight)
                             .padding(.horizontal, DesignToken.Spacing.small)

@@ -4,7 +4,7 @@ import SwiftUI
 struct WhoisGeoIPToolView: View {
     @ObservedObject var whois: WhoisToolModel
     @ObservedObject var geo: GeoIPToolModel
-    private var showsMyIP: Bool { hasGeoContent && geo.query.isEmpty }
+    private var showsMyIP: Bool { hasGeoContent && geo.lastWasMyIP }
     private var isRunning: Bool { whois.isRunning || geo.isRunning }
 
     private var hasGeoContent: Bool {
@@ -46,7 +46,7 @@ struct WhoisGeoIPToolView: View {
             HStack(spacing: DesignToken.Spacing.small) {
                 ToolTargetField(
                     text: $whois.query, placeholder: "Domain, host or IP address",
-                    onSubmit: runBoth
+                    isRunning: whois.isRunning || geo.isRunning, onSubmit: runBoth
                 )
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: DesignToken.Layout.controlWidthLarge)

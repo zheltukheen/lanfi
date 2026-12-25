@@ -4690,3 +4690,98 @@
 "Back" = "Zurück";
 "Forward" = "Vorwärts";
 "Networks by channel" = "Netzwerke pro Kanal";
+"Save to Session" = "In Sitzung speichern";
+"Discard" = "Verwerfen";
+"Unsaved changes in this session snapshot" = "Ungespeicherte Änderungen in diesem Sitzungs-Schnappschuss";
+"Saved in session snapshot" = "Im Sitzungs-Schnappschuss gespeichert";
+"Your edits to this session snapshot are not saved yet." = "Deine Änderungen an diesem Sitzungs-Schnappschuss sind noch nicht gespeichert.";
+"Replace floor plan?" = "Grundriss ersetzen?";
+"Replace" = "Ersetzen";
+"Survey save failed" = "Speichern des Surveys fehlgeschlagen";
+"Retry" = "Erneut versuchen";
+"The floor plan image has no file name." = "Das Grundrissbild hat keinen Dateinamen.";
+"Points, walls, rooms and APs keep their normalized coordinates (0–1) and are not rescaled. The stored plan width stays unchanged and the survey offset is recalculated from the points and APs; re-calibrate the plan width if the new plan has a different scale." = "Punkte, Wände, Räume und APs behalten ihre normalisierten Koordinaten (0–1) und werden nicht neu skaliert. Die gespeicherte Planbreite bleibt unverändert, und der Survey-Versatz wird aus den Punkten und APs neu berechnet; kalibriere die Planbreite neu, wenn der neue Plan einen anderen Maßstab hat.";
+"The file is missing." = "Die Datei fehlt.";
+"Could not read the file: %@" = "Die Datei konnte nicht gelesen werden: %@";
+"The file does not contain valid JSON: %@" = "Die Datei enthält kein gültiges JSON: %@";
+"The file uses unsupported format version %lld (supported: %lld)." = "Die Datei nutzt die nicht unterstützte Formatversion %lld (unterstützt: %lld).";
+"Could not write the file: %@" = "Die Datei konnte nicht geschrieben werden: %@";
+"Could not delete the file: %@" = "Die Datei konnte nicht gelöscht werden: %@";
+"The saved file could not be read and was not overwritten." = "Die gespeicherte Datei konnte nicht gelesen werden und wurde nicht überschrieben.";
+"%lld history entries could not be read: %@" = "%lld Historieneinträge konnten nicht gelesen werden: %@";
+"%lld saved history entries could not be read." = "%lld gespeicherte Historieneinträge konnten nicht gelesen werden.";
+"Could not save the diagnostics history: %@" = "Der Diagnoseverlauf konnte nicht gespeichert werden: %@";
+"Could not clear the diagnostics history: %@" = "Der Diagnoseverlauf konnte nicht gelöscht werden: %@";
+"Could not save the speed-test history: %@" = "Der Geschwindigkeitstest-Verlauf konnte nicht gespeichert werden: %@";
+"Could not clear the speed-test history: %@" = "Der Geschwindigkeitstest-Verlauf konnte nicht gelöscht werden: %@";
+"%lld session files could not be read." = "%lld Sitzungsdateien konnten nicht gelesen werden.";
+"Could not read saved sessions" = "Gespeicherte Sitzungen konnten nicht gelesen werden";
+"Could not delete the session: %@" = "Die Sitzung konnte nicht gelöscht werden: %@";
+"Could not delete the session" = "Sitzung konnte nicht gelöscht werden";
+
+// B01/B02 scanning and workspace states
+"Session: %@ · captured %@" = "Sitzung: %@ · erfasst %@";
+"Paused. Newest scan: %@." = "Pausiert. Letzter Scan: %@.";
+"Paused." = "Pausiert.";
+"Waiting for the first scan to finish." = "Warten auf den Abschluss des ersten Scans.";
+"Scanning paused" = "Scan pausiert";
+"Continue Scanning" = "Scan fortsetzen";
+"Empty archive session" = "Leere Archivsitzung";
+"This archive has no networks saved." = "In diesem Archiv sind keine Netzwerke gespeichert.";
+"This archive has no networks saved. Captured %@." = "In diesem Archiv sind keine Netzwerke gespeichert. Erfasst %@.";
+"Showing data from %@; the scan may have stalled." = "Daten von %@ werden angezeigt; der Scan wurde möglicherweise angehalten.";
+"The scan may have stalled." = "Der Scan wurde möglicherweise angehalten.";
+"Wi-Fi is off" = "Wi-Fi ist ausgeschaltet";
+
+// B04 channel advice scope and labels
+"AP Country IE channels applied" = "Kanäle aus dem Country IE des AP angewendet";
+"Advice for this access point" = "Empfehlung für diesen Access Point";
+"Another channel scores %lld points higher, below the %lld-point change threshold." = "Ein anderer Kanal liegt %lld Punkte höher, unter der Wechselschwelle von %lld Punkten.";
+"Band-wide" = "Bandweit";
+"Band-wide ranking; it ignores this router's generation, region and channel plan." = "Bandweite Rangfolge; sie ignoriert Generation, Region und Kanalplan dieses Routers.";
+"Band-wide spectrum estimate, weighted by overlapping airtime, signal strength and channel utilization. It is not advice for one router; open a network to see advice for that access point." = "Bandweite Spektrumschätzung nach überlappender Sendezeit, Signalstärke und Kanalauslastung. Sie ist keine Empfehlung für einen Router; öffnen Sie ein Netzwerk, um eine Empfehlung für diesen Access Point zu sehen.";
+"Controller channel plan applied" = "Kanalplan des Controllers angewendet";
+"Generation: %@ · Region: %@ · %@" = "Generation: %@ · Region: %@ · %@";
+"No regional restriction applied" = "Keine regionalen Einschränkungen angewendet";
+"Quiet channels by band" = "Freie Kanäle je Band";
+"Quietest channel in band" = "Ruhigster Kanal im Band";
+"Quietest in band" = "Ruhigster im Band";
+"Regional rules applied" = "Regionale Regeln angewendet";
+"Regional rules unknown" = "Regionale Regeln unbekannt";
+"unknown" = "unbekannt";
+"A band-wide spectrum estimate from overlapping airtime. DFS moves first only when every non-DFS channel is crowded; open a network for advice about that access point." = "Eine bandweite Spektrumschätzung aus überlappender Sendezeit. DFS rückt nur nach vorn, wenn alle Nicht-DFS-Kanäle überfüllt sind; öffnen Sie ein Netzwerk für eine Empfehlung zu diesem Access Point.";
+"Quietest 5 GHz" = "Ruhigstes 5 GHz";
+"Band-wide estimate" = "Bandweite Schätzung";
+
+// B05 strict channel advice constraints
+"This router generation supports no candidate channel for its band." = "Diese Router-Generation unterstützt keinen Kandidatenkanal ihres Bands.";
+"Regional rules allow no candidate channel for this router." = "Regionale Regeln erlauben keinen Kandidatenkanal für diesen Router.";
+"The controller channel plan has no channel allowed for this router." = "Der Kanalplan des Controllers enthält keinen erlaubten Kanal für diesen Router.";
+"The access point country IE lists no channel allowed for this router." = "Das Country IE des Access Points nennt keinen erlaubten Kanal für diesen Router.";
+"No supported channel is available for this router." = "Für diesen Router ist kein unterstützter Kanal verfügbar.";
+"Current channel width could not be scored; the recommendation is preliminary." = "Die aktuelle Kanalbreite konnte nicht bewertet werden; die Empfehlung ist vorläufig.";
+"No reliable channel advice" = "Keine zuverlässige Kanalempfehlung";
+"Preliminary: region rules or current channel scoring are unknown." = "Vorläufig: Regionale Regeln oder die Bewertung des aktuellen Kanals sind unbekannt.";
+
+// B07 diagnostics history scope
+"Follow latest" = "Neuestem folgen";
+
+// B06 measurement context
+"Speed test · %@" = "Geschwindigkeitstest · %@";
+
+// B06 measurement context
+"Stale measurement — run a speed test again" = "Veraltete Messung — führen Sie den Geschwindigkeitstest erneut aus";
+
+// B06 measurement context
+"Network changed during measurement — point not updated." = "Netzwerk während der Messung geändert — Punkt nicht aktualisiert.";
+
+// C07 filtered export labels
+"Markdown Report (filtered)…" = "Markdown-Bericht (gefiltert)…";
+
+// C07 filtered export labels
+"CSV (filtered)…" = "CSV (gefiltert)…";
+"The address contains a different port. The Port field was updated; check it and run again." = "Die Adresse enthält einen anderen Port. Das Feld „Port“ wurde aktualisiert; prüfen Sie es und starten Sie erneut.";
+"No registration record was found for this domain or IP address." = "Für diese Domain oder IP-Adresse wurde kein Registrierungseintrag gefunden.";
+"Resolving locations…" = "Standorte werden aufgelöst…";
+"Locations are approximate." = "Standorte sind ungefähr.";
+"Previous result · %@" = "Vorheriges Ergebnis · %@";

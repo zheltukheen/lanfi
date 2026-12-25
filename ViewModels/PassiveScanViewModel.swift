@@ -29,7 +29,14 @@ final class PassiveScanViewModel: ObservableObject {
     @Published private(set) var lastNotes: [String] = []
     @Published var errorMessage: String?
 
-    var onNetworks: (([NetworkModel]) -> Void)?
+    struct RunOutcome: Sendable {
+        let networks: [NetworkModel]
+        let mode: ScanMode
+        let token: UUID
+    }
+
+    var onNetworks: ((RunOutcome) -> Void)?
+    private(set) var runToken: UUID?
 
     private let engine = PassiveScanEngine()
     private let dwellKey = AppSettingsKey.scanDwellMilliseconds.rawValue
@@ -121,6 +128,9 @@ final class PassiveScanViewModel: ObservableObject {
             phase: .preparing, completed: 0, total: plan.items.count,
             channel: plan.items.first)
 
+        let token = UUID()
+        let requestedMode = mode
+        runToken = token
         task = Task { [weak self] in
             guard let self else { return }
             do {
@@ -132,7 +142,8 @@ final class PassiveScanViewModel: ObservableObject {
                 if Task.isCancelled {
                     self.lastSummary = String(localized: "Passive scan cancelled.")
                 } else {
-                    self.onNetworks?(result.networks)
+                    self.onNetworks?(
+                        RunOutcome(networks: result.networks, mode: requestedMode, token: token))
                     self.lastSummary = result.summary
                     self.lastNotes = result.notes
                 }
@@ -141,6 +152,7 @@ final class PassiveScanViewModel: ObservableObject {
                     self.errorMessage = error.localizedDescription
                 }
             }
+            if self.runToken == token { self.runToken = nil }
             self.isRunning = false
             self.isCancelling = false
             self.task = nil
@@ -150,6 +162,7 @@ final class PassiveScanViewModel: ObservableObject {
     func cancel() {
         guard isRunning else { return }
         isCancelling = true
+        runToken = nil
         task?.cancel()
     }
 

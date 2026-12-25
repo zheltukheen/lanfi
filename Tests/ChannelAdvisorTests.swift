@@ -60,4 +60,58 @@ final class ChannelAdvisorTests: XCTestCase {
             XCTAssertFalse(advice.shouldChange)
         }
     }
+    func testAdviceNamesItsGenerationRegionAndBasis() throws {
+        let connected = makeNetwork(
+            id: "connected", band: .band5, channel: 36, generation: .mode11ac,
+            signal: -50, countryCode: "RU")
+        let report = NetworkAnalyzer.analyze(networks: [connected])
+        let advice = try XCTUnwrap(
+            ChannelAdvisor.advice(for: connected, report: report, allNetworks: [connected]))
+        XCTAssertEqual(advice.generation, .mode11ac)
+        XCTAssertEqual(advice.regionCode, "RU")
+        XCTAssertFalse(advice.basis.isEmpty)
+        XCTAssertEqual(advice.targetChannel == nil, !advice.shouldChange)
+    }
+
+    func testMissingCurrentWidthIsPreliminaryNotAnImprovement() throws {
+        let connected = makeNetwork(
+            id: "connected", bssid: "AA:BB:CC:DD:EE:01", band: .band5,
+            channel: 36, width: 40, generation: .mode11ac, signal: -50, countryCode: "US")
+        let report = NetworkAnalyzer.analyze(networks: [connected])
+        let advice = try XCTUnwrap(
+            ChannelAdvisor.advice(for: connected, report: report, allNetworks: [connected]))
+        XCTAssertNil(advice.currentScore)
+        XCTAssertFalse(advice.shouldChange)
+        XCTAssertNil(advice.targetChannel)
+        XCTAssertTrue(advice.isPreliminary)
+        XCTAssertNotNil(advice.recommendation)
+        XCTAssertTrue(advice.reason.contains("preliminary"))
+    }
+
+    func testUnknownRegionIsMarkedPreliminary() throws {
+        let connected = makeNetwork(
+            id: "connected", bssid: "AA:BB:CC:DD:EE:02", band: .band5,
+            channel: 36, generation: .mode11ac, signal: -50, countryCode: nil)
+        let report = NetworkAnalyzer.analyze(networks: [connected])
+        let advice = try XCTUnwrap(
+            ChannelAdvisor.advice(for: connected, report: report, allNetworks: [connected]))
+        XCTAssertTrue(advice.isPreliminary)
+        XCTAssertNil(advice.regionCode)
+    }
+
+    func testControllerPlanConflictReturnsExplainableNoAdvice() throws {
+        let connected = makeNetwork(
+            id: "connected", bssid: "AA:BB:CC:DD:EE:03", band: .band5,
+            channel: 36, generation: .mode11ac, signal: -50, countryCode: "US")
+        let report = NetworkAnalyzer.analyze(networks: [connected])
+        ChannelPlanCache.update(mac: connected.bssid, channels: [999])
+        defer { ChannelPlanCache.update(mac: connected.bssid, channels: []) }
+        let advice = try XCTUnwrap(
+            ChannelAdvisor.advice(for: connected, report: report, allNetworks: [connected]))
+        XCTAssertNil(advice.recommendation)
+        XCTAssertFalse(advice.shouldChange)
+        XCTAssertNil(advice.targetChannel)
+        XCTAssertTrue(advice.reason.contains("controller"))
+    }
+
 }

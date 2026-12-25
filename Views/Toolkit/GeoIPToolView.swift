@@ -53,11 +53,10 @@ struct GeoIPToolView: View {
             HStack(spacing: DesignToken.Spacing.compact) {
                 ToolTargetField(
                     text: $model.query, placeholder: "IP address or hostname",
-                    onSubmit: { model.run() }
+                    isRunning: model.isRunning, onSubmit: { model.run() }
                 )
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 280)
-                .onSubmit { model.run() }
                 AppButton("Look Up", tone: .primary) { model.run() }
                     .disabled(model.isRunning)
                 AppButton("My IP", systemImage: "location", isEnabled: !model.isRunning) {
@@ -90,7 +89,7 @@ struct GeoIPToolView: View {
             subtitle: Text(verbatim: "\(report.ip) · \(report.type)"),
             glyph: .emoji(report.flagEmoji),
             trailing: {
-                if report.query == "My IP" {
+                if model.lastWasMyIP {
                     StatusPill(text: "This Mac", tone: .good)
                 }
             }

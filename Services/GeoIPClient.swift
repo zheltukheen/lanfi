@@ -48,6 +48,7 @@ struct GeoIPClient {
             address = trimmed
         } else {
             address = try await resolve(trimmed)
+            try Task.checkCancellation()
         }
 
         let urlString =
@@ -59,6 +60,7 @@ struct GeoIPClient {
         request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, response) = try await URLSession.shared.data(for: request)
+        try Task.checkCancellation()
         if let http = response as? HTTPURLResponse, !(200..<400).contains(http.statusCode) {
             throw GeoIPError.httpStatus(http.statusCode)
         }

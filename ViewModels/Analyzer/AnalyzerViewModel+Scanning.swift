@@ -10,13 +10,19 @@ import UniformTypeIdentifiers
 extension AnalyzerViewModel {
     // MARK: - Scanning Loop
 
+    enum ScanRefreshOrigin {
+        case manual
+        case automatic
+        case deferred
+    }
+
     func startScanningLoop() {
         timer?.invalidate()
         let interval = currentScanInterval
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, !self.isAutoScanPaused else { return }
-                self.refresh()
+                guard let self, !self.isAutoScanPaused, self.passiveScan.mode == .active else { return }
+                self.refresh(origin: .automatic)
             }
         }
         timer?.tolerance = max(0.2, interval * 0.1)
@@ -36,15 +42,49 @@ extension AnalyzerViewModel {
         ).interval(isForeground: isAppActive)
     }
 
+    var preferredScanInterfaceName: String? {
+        let value = UserDefaults.standard.string(forKey: AppSettingsKey.wifiInterface.rawValue)
+        return (value?.isEmpty ?? true) ? nil : value
+    }
+
+    /// Invalidates any in-flight scan; completion of the old task will no
+    /// longer publish rows, errors, timestamps or the scanning flag.
+    func invalidateInFlightScan() {
+        scanGeneration &+= 1
+        activeScanTask?.cancel()
+        activeScanTask = nil
+        isScanning = false
+    }
+
     /// Switches the CoreWLAN interface the scanner uses. `nil` means "system
-    /// default"; the choice is persisted where every scanner reads it and the
-    /// loop restarts so the next scan uses the new radio.
+    /// default"; the choice is persisted where every scanner reads it. A scan
+    /// already in flight is discarded and the new request starts only after it
+    /// actually finishes.
     func selectScanInterface(_ name: String?) {
         let value = (name?.isEmpty ?? true) ? nil : name
         AppSettingsStore.shared.set(\.networkInterface.preferred, to: value ?? "")
-        guard loadedSession == nil else { return }
+        if loadedSession != nil {
+            pendingInterfaceRefresh = true
+            invalidateInFlightScan()
+            passiveScan.cancel()
+            return
+        }
+        if passiveScan.mode != .active {
+            invalidateInFlightScan()
+            pendingInterfaceRefresh = false
+            passiveScan.refreshHardware()
+            return
+        }
+        if activeScanTask != nil {
+            scanGeneration &+= 1
+            pendingInterfaceRefresh = true
+            activeScanTask?.cancel()
+            return
+        }
+        invalidateInFlightScan()
+        pendingInterfaceRefresh = false
         startScanningLoop()
-        refresh()
+        refresh(origin: .manual)
     }
 
     func updateRefreshInterval(to newValue: Double) {
@@ -60,6 +100,9 @@ extension AnalyzerViewModel {
         /// Snapshot harness only: fills the table with deterministic fixtures so
         /// screenshots do not depend on Location access or the current radio.
         func seedDemoData(seed: UInt64 = DemoData.defaultSeed) {
+            invalidateInFlightScan()
+            pendingInterfaceRefresh = false
+            passiveScan.cancel()
             isDemoSeeded = true
             DemoData.isEnabled = true
             monitor.isDemoMasked = true
@@ -75,6 +118,7 @@ extension AnalyzerViewModel {
             persistentNetworks = Dictionary(uniqueKeysWithValues: demo.map { ($0.id, $0) })
             let connected = DemoData.connectedNetwork(in: demo)
             currentConnectedBSSID = connected?.bssid
+            connectedNetwork = connected
             selectedNetworkId = connected?.id
             lastScanDate = Date()
             scanHealth = .healthy
@@ -91,83 +135,148 @@ extension AnalyzerViewModel {
     /// resumes with active mode.
     func selectScanMode(_ mode: ScanMode) {
         guard loadedSession == nil else { return }
-        passiveScan.selectMode(mode)
+        if passiveScan.mode != mode {
+            if passiveScan.isRunning { passiveScan.cancel() }
+            passiveScan.mode = mode
+        }
+        invalidateInFlightScan()
+        pendingInterfaceRefresh = false
         isAutoScanPaused = mode != .active
         if mode == .active {
             startScanningLoop()
-            refresh()
+            refresh(origin: .manual)
         }
     }
 
+    /// Resumes live scanning after a manual pause or a passive/directed mode.
+    func resumeAutoScan() {
+        guard loadedSession == nil else { return }
+        if passiveScan.mode != .active {
+            selectScanMode(.active)
+            return
+        }
+        isAutoScanPaused = false
+        startScanningLoop()
+        refresh(origin: .manual)
+    }
+
     /// Merges a passive/directed capture into the same persistent list, so
-    /// history, annotations and analysis keep working.
-    func ingestPassiveNetworks(_ networks: [NetworkModel]) {
-        guard !networks.isEmpty else { return }
+    /// history, annotations and analysis keep working. The run token and mode
+    /// must still match; a cancelled or superseded run is ignored.
+    func ingestPassiveNetworks(_ outcome: PassiveScanViewModel.RunOutcome) {
+        guard loadedSession == nil else { return }
+        #if DEBUG
+            guard !isDemoSeeded else { return }
+        #endif
+        guard outcome.mode != .active,
+            outcome.mode == passiveScan.mode,
+            let currentToken = passiveScan.runToken,
+            outcome.token == currentToken
+        else { return }
+        guard !outcome.networks.isEmpty else { return }
         errorMessage = nil
-        lastScanDate = Date()
+        let now = Date()
+        lastScanDate = now
         scanHealth = ScanHealthEvaluator.evaluate(
-            networks: networks, errorMessage: nil,
+            networks: outcome.networks, errorMessage: nil,
             isLocationAuthorized: isLocationAuthorized)
-        mergeNetworks(networks)
+        mergeNetworks(outcome.networks, at: now)
     }
 
     // MARK: - Refresh Logic (Async/Await)
 
-    func refresh() {
+    func refresh(origin: ScanRefreshOrigin = .manual) {
         #if DEBUG
             guard !isDemoSeeded else { return }
         #endif
-        guard !isScanning, loadedSession == nil else { return }
+        guard loadedSession == nil, passiveScan.mode == .active else { return }
+        if origin == .automatic && isAutoScanPaused { return }
+        guard activeScanTask == nil, !isScanning else { return }
         supportedChannels = SpectrumCapabilities.current()
+        let generation = scanGeneration
+        let context = ScanContext(interfaceName: preferredScanInterfaceName)
         isScanning = true
 
-        let currentBSSID = CWWiFiClient.shared().interface()?.bssid()?.uppercased()
-
-        // Используем Task для вызова метода Actor-а
-        Task {
-            defer { isScanning = false }
-
+        activeScanTask = Task { [weak self] in
+            guard let self else { return }
             do {
-                // Асинхронный вызов к WiFiScanner (не блокирует Main Thread)
-                let scannedList = try await scanner.scan()
-
-                // Следующий код выполняется автоматически на MainActor, т.к. класс помечен им
-                self.errorMessage = nil
-                self.currentConnectedBSSID = currentBSSID
-                self.lastScanDate = Date()
-                self.scanHealth = ScanHealthEvaluator.evaluate(
-                    networks: scannedList, errorMessage: nil,
-                    isLocationAuthorized: self.isLocationAuthorized)
-                self.mergeNetworks(scannedList)
-
-            } catch let error as WiFiError {
-                // Обработка типизированных ошибок
-                if case .interfaceNotFound = error {
-                    self.errorMessage = nil
-                    self.scanHealth = .noWiFiHardware
-                } else if case .wifiPoweredOff = error {
-                    self.errorMessage = "Wi-Fi is off"
-                    self.scanHealth = .scanFailed("Wi-Fi is off")
-                } else {
-                    self.errorMessage = error.localizedDescription
-                    self.scanHealth = .scanFailed(error.localizedDescription)
+                let outcome = try await self.scanner.scan(context: context)
+                if !Task.isCancelled {
+                    self.publishActiveOutcome(outcome, generation: generation)
                 }
+            } catch is CancellationError {
+                // Invalidated by session, mode or interface change.
             } catch {
-                self.errorMessage = error.localizedDescription
-                self.scanHealth = .scanFailed(error.localizedDescription)
+                if !Task.isCancelled {
+                    self.publishActiveFailure(error, generation: generation)
+                }
             }
+            self.finishScan(generation: generation)
         }
+    }
+
+    private func publishActiveOutcome(_ outcome: ScanOutcome, generation: UInt64) {
+        guard scanGeneration == generation, loadedSession == nil else { return }
+        #if DEBUG
+            guard !isDemoSeeded else { return }
+        #endif
+        guard passiveScan.mode == .active else { return }
+        errorMessage = nil
+        currentConnectedBSSID = outcome.connectedBSSID
+        lastScanDate = outcome.finishedAt
+        scanHealth = ScanHealthEvaluator.evaluate(
+            networks: outcome.networks, errorMessage: nil,
+            isLocationAuthorized: isLocationAuthorized)
+        mergeNetworks(outcome.networks, at: outcome.finishedAt)
+    }
+
+    private func publishActiveFailure(_ error: Error, generation: UInt64) {
+        guard scanGeneration == generation, loadedSession == nil else { return }
+        if let wifiError = error as? WiFiError {
+            switch wifiError {
+            case .interfaceNotFound:
+                errorMessage = nil
+                currentConnectedBSSID = nil
+                scanHealth = .noWiFiHardware
+            case .wifiPoweredOff:
+                let message = String(localized: "Wi-Fi is off")
+                errorMessage = message
+                currentConnectedBSSID = nil
+                scanHealth = .scanFailed(message)
+            case .scanFailed:
+                errorMessage = error.localizedDescription
+                scanHealth = .scanFailed(error.localizedDescription)
+            }
+        } else {
+            errorMessage = error.localizedDescription
+            scanHealth = .scanFailed(error.localizedDescription)
+        }
+    }
+
+    private func finishScan(generation: UInt64) {
+        guard scanGeneration == generation else {
+            // A deferred interface refresh waits for the previous scan to end.
+            if pendingInterfaceRefresh, loadedSession == nil, passiveScan.mode == .active {
+                pendingInterfaceRefresh = false
+                isScanning = false
+                activeScanTask = nil
+                startScanningLoop()
+                refresh(origin: .deferred)
+            }
+            return
+        }
+        isScanning = false
+        activeScanTask = nil
     }
 
     // MARK: - Data Processing
 
-    func mergeNetworks(_ newScan: [NetworkModel]) {
+    func mergeNetworks(_ newScan: [NetworkModel], at now: Date = Date()) {
         #if DEBUG
             // A scan that started before `--demo` must not merge the reviewer's
             // real networks into the seeded neighbourhood.
             guard !isDemoSeeded else { return }
         #endif
-        let now = Date()
         let maxPoints = maxHistoryPoints()
         var updatedHistory = history
 
@@ -198,9 +307,11 @@ extension AnalyzerViewModel {
             // A scan can occasionally omit the connected BSSID. Keep the last
             // monitor state instead of recording a false disconnect.
             if let connected = visible.first(where: { $0.bssid == bssid }) {
+                connectedNetwork = connected
                 monitor.ingest(connected: connected, visible: visible)
             }
         } else {
+            connectedNetwork = nil
             monitor.ingest(connected: nil, visible: visible)
         }
         // G6: the environment baseline learns this scan and reports BSSIDs it

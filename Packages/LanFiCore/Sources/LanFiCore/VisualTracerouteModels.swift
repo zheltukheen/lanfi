@@ -91,7 +91,26 @@ public enum VisualTraceroutePath {
 
 public enum VisualTracerouteFilter {
     public static func isPublic(_ address: String) -> Bool {
-        guard let ip = IPv4Address(address) else { return false }
+        if let ip = IPv4Address(address) { return isPublic(ip) }
+        let value = address.lowercased()
+        guard value.contains(":") else { return false }
+        if value == "::" || value == "::1" { return false }
+        if value.hasPrefix("::ffff:") {
+            let mapped = String(value.dropFirst("::ffff:".count))
+            guard let ip = IPv4Address(mapped) else { return false }
+            return isPublic(ip)
+        }
+        let firstText =
+            value.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first
+            .map(String.init) ?? ""
+        guard let first = UInt16(firstText, radix: 16) else { return false }
+        if (first & 0xFFC0) == 0xFE80 { return false }  // link-local fe80::/10
+        if (first & 0xFE00) == 0xFC00 { return false }  // unique local fc00::/7
+        if (first & 0xFF00) == 0xFF00 { return false }  // multicast ff00::/8
+        return true
+    }
+
+    private static func isPublic(_ ip: IPv4Address) -> Bool {
         let parts = "\(ip)".split(separator: ".").compactMap { Int($0) }
         guard parts.count == 4 else { return false }
         let first = parts[0]

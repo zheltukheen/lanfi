@@ -299,7 +299,12 @@ private struct DiagnosticsSettingsView: View {
                 Button("Clear Diagnostics History") {
                     diagnostics.clearHistory()
                 }
-                .disabled(diagnostics.history.isEmpty)
+                .disabled(diagnostics.history.isEmpty && diagnostics.historyMessage == nil)
+                if let historyMessage = diagnostics.historyMessage {
+                    Text(historyMessage)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
             }
 
             Section("Crash logs") {

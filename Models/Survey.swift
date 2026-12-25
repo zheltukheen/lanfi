@@ -58,6 +58,63 @@ struct SurveySample: Codable, Identifiable, Equatable {
     /// from the neighbours the scan heard there. Nil for walks recorded before
     /// it was stored, and when the channel was unknown.
     var channelUtilization: Int? = nil
+    /// Network, radio and gateway context captured before the point was
+    /// measured. Optional so older surveys decode without it.
+    var measurementContext: SurveyMeasurementContext? = nil
+}
+
+/// The link a point measurement was taken on. A result is attached only when
+/// the same AP, interface and gateway are present before and after the run.
+struct SurveyMeasurementContext: Codable, Equatable, Sendable {
+    var interfaceName: String?
+    var ssid: String
+    var bssid: String?
+    var band: WiFiBand?
+    var channel: Int?
+    var gateway: String?
+    var capturedAt: Date
+
+    var hasNetworkIdentity: Bool {
+        !ssid.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !(bssid ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    func matchesNetwork(_ other: SurveyMeasurementContext) -> Bool {
+        if let a = nonEmpty(bssid), let b = nonEmpty(other.bssid) {
+            guard a.caseInsensitiveCompare(b) == .orderedSame else { return false }
+        } else if let a = nonEmpty(ssid), let b = nonEmpty(other.ssid) {
+            guard a.caseInsensitiveCompare(b) == .orderedSame else { return false }
+        } else {
+            return false
+        }
+        if let a = normalisedInterface(interfaceName), let b = normalisedInterface(other.interfaceName),
+            a != b
+        {
+            return false
+        }
+        if let a = band, a != .unknown, let b = other.band, b != .unknown, a != b { return false }
+        if let a = channel, a > 0, let b = other.channel, b > 0, a != b { return false }
+        return true
+    }
+
+    func matchesGateway(_ other: SurveyMeasurementContext) -> Bool {
+        normalisedGateway(gateway) == normalisedGateway(other.gateway)
+    }
+
+    private func nonEmpty(_ value: String?) -> String? {
+        guard let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        return value
+    }
+
+    private func normalisedInterface(_ value: String?) -> String? {
+        nonEmpty(value)?.lowercased()
+    }
+
+    private func normalisedGateway(_ value: String?) -> String {
+        nonEmpty(value)?.lowercased() ?? ""
+    }
 }
 
 struct SurveyPoint: Codable, Equatable {
@@ -297,11 +354,58 @@ struct SurveyProject: Codable, Identifiable, Equatable {
     }
 }
 
-final class SurveyStore {
-    private let directory: URL
+enum SurveyImageState: Equatable {
+    case none
+    case missing(String)
+    case present(Data)
+}
 
-    init(directory: URL? = nil) {
+enum SurveyStoreError: LocalizedError, Equatable {
+    case invalidImageName(String)
+    case missingImageName
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidImageName(let name):
+            return String(localized: "Invalid floor plan file name: \(name)")
+        case .missingImageName:
+            return String(localized: "The floor plan image has no file name.")
+        }
+    }
+}
+
+/// Keeps the in-memory floor list in step with one saved floor without a full
+/// directory scan after every point edit.
+struct SurveyCatalog: Equatable {
+    private(set) var projects: [SurveyProject]
+
+    init(projects: [SurveyProject] = []) {
+        self.projects = projects.sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    mutating func upsert(_ project: SurveyProject) {
+        if let index = projects.firstIndex(where: { $0.id == project.id }) {
+            projects[index] = project
+        } else {
+            projects.append(project)
+        }
+        projects.sort { $0.updatedAt > $1.updatedAt }
+    }
+}
+
+final class SurveyStore {
+    struct Hooks {
+        var beforeImageWrite: (() throws -> Void)?
+        var beforeJSONCommit: (() throws -> Void)?
+        var onProjectsRead: (() -> Void)?
+    }
+
+    private let directory: URL
+    private let hooks: Hooks
+
+    init(directory: URL? = nil, hooks: Hooks = Hooks()) {
         self.directory = LanFiPaths.support(subdirectory: "Surveys", override: directory)
+        self.hooks = hooks
     }
 
     func latestProject() -> SurveyProject? {
@@ -309,6 +413,7 @@ final class SurveyStore {
     }
 
     func projects() -> [SurveyProject] {
+        hooks.onProjectsRead?()
         let enumerator = FileManager.default.enumerator(
             at: directory,
             includingPropertiesForKeys: [.isRegularFileKey],
@@ -317,25 +422,75 @@ final class SurveyStore {
         var projects: [SurveyProject] = []
         while let url = enumerator?.nextObject() as? URL {
             guard url.lastPathComponent == "survey.json",
-                let project = file(at: url).decode(SurveyProject.self)
+                let project = (try? file(at: url).read()) ?? nil
             else { continue }
             projects.append(project)
         }
         return projects.sorted { $0.updatedAt > $1.updatedAt }
     }
 
-    func save(_ project: SurveyProject, imageData: Data?) throws {
+    /// Stores a fresh image under its own name first, then atomically publishes
+    /// `survey.json` that points at it. On any failure the previous image and
+    /// JSON remain the readable pair; a staged image is removed.
+    @discardableResult
+    func save(
+        _ project: SurveyProject, imageData: Data?,
+        preservingImageNames: Set<String> = []
+    ) throws -> SurveyProject {
         let folder = projectDirectory(project)
-        if let imageData, let name = project.imageFileName {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try imageData.write(to: folder.appendingPathComponent(name), options: .atomic)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+        if let name = project.imageFileName {
+            guard isSingleFileName(name) else { throw SurveyStoreError.invalidImageName(name) }
         }
-        try file(at: folder.appendingPathComponent("survey.json")).write(project)
+
+        let candidate = project
+        let jsonFile = file(at: folder.appendingPathComponent("survey.json"))
+        let jsonData = try jsonFile.encodedData(for: candidate)
+
+        var stagedImageName: String?
+        var stagedImageWasNew = false
+        if let imageData {
+            guard let name = project.imageFileName else { throw SurveyStoreError.missingImageName }
+            try hooks.beforeImageWrite?()
+            let target = folder.appendingPathComponent(name)
+            stagedImageWasNew = !FileManager.default.fileExists(atPath: target.path)
+            try imageData.write(to: target, options: .atomic)
+            stagedImageName = name
+        }
+        do {
+            try hooks.beforeJSONCommit?()
+            try jsonData.write(to: folder.appendingPathComponent("survey.json"), options: .atomic)
+        } catch {
+            if let stagedImageName, stagedImageWasNew {
+                try? FileManager.default.removeItem(
+                    at: folder.appendingPathComponent(stagedImageName))
+            }
+            throw error
+        }
+        cleanupUnreferencedImages(
+            in: folder, projectID: project.id,
+            keeping: Set([project.imageFileName].compactMap { $0 }).union(preservingImageNames))
+        return candidate
+    }
+
+    /// A fresh, owned name for every new floor plan image. The project id keeps
+    /// the ownership check local to one folder.
+    func newImageFileName(for projectID: UUID) -> String {
+        "floorplan-\(projectID.uuidString)-\(UUID().uuidString).png"
     }
 
     func imageData(for project: SurveyProject) -> Data? {
-        guard let name = project.imageFileName else { return nil }
-        return try? Data(contentsOf: projectDirectory(project).appendingPathComponent(name))
+        guard case .present(let data) = imageState(for: project) else { return nil }
+        return data
+    }
+
+    func imageState(for project: SurveyProject) -> SurveyImageState {
+        guard let name = project.imageFileName else { return .none }
+        guard isSingleFileName(name),
+            let data = try? Data(contentsOf: projectDirectory(project).appendingPathComponent(name))
+        else { return .missing(name) }
+        return .present(data)
     }
 
     private func projectDirectory(_ project: SurveyProject) -> URL {
@@ -343,6 +498,29 @@ final class SurveyStore {
     }
 
     private func file(at url: URL) -> LocalJSONFile<SurveyProject> {
-        LocalJSONFile(url: url, dates: .millisecondsSince1970, pretty: true)
+        LocalJSONFile(url: url, dates: .millisecondsSince1970, pretty: true, version: 1)
+    }
+
+    private func isSingleFileName(_ name: String) -> Bool {
+        !name.isEmpty && !name.contains("/") && !name.contains(":")
+            && name != "." && name != ".."
+    }
+
+    private func cleanupUnreferencedImages(
+        in folder: URL, projectID: UUID, keeping: Set<String>
+    ) {
+        guard
+            let files = try? FileManager.default.contentsOfDirectory(
+                at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+        else { return }
+        let ownedPrefix = "floorplan-\(projectID.uuidString)-"
+        let legacyOwned = "floorplan-\(projectID.uuidString).png"
+        for url in files {
+            let name = url.lastPathComponent
+            guard name != "survey.json", !keeping.contains(name) else { continue }
+            let owned = (name.hasPrefix(ownedPrefix) && name.hasSuffix(".png")) || name == legacyOwned
+            guard owned else { continue }
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 }

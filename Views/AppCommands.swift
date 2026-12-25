@@ -178,7 +178,7 @@ struct LanFiCommands: Commands {
             }
             if viewModel.isSessionMode {
                 Button("Resume Live Scan") {
-                    viewModel.resumeLiveScan()
+                    viewModel.requestResumeLiveScan()
                 }
             }
 

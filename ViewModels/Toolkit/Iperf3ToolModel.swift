@@ -20,16 +20,29 @@ final class Iperf3ToolModel: ObservableObject {
     @Published private(set) var installOutput: String?
     @Published var errorMessage: String?
 
-    private let historyStore = Iperf3HistoryStore()
+    private let historyStore: Iperf3HistoryStore
+    private let runner: any Iperf3Running
+    private let defaults: UserDefaults
     private let serversKey = AppSettingsKey.iperf3Servers.rawValue
     private var task: Task<Void, Never>?
+    /// Bumped on start and stop so a cancelled run cannot clear the state of
+    /// the run that replaced it or append to the history.
+    private var runID = 0
+    private var installID = 0
 
     var isInstalled: Bool { executable != nil }
     var newestFirst: [Iperf3Measurement] { Array(history.reversed()) }
 
-    init() {
+    init(
+        runner: any Iperf3Running = Iperf3Runner(),
+        historyStore: Iperf3HistoryStore = Iperf3HistoryStore(),
+        defaults: UserDefaults = .standard
+    ) {
+        self.runner = runner
+        self.historyStore = historyStore
+        self.defaults = defaults
         history = (try? historyStore.load()) ?? []
-        if let data = UserDefaults.standard.data(forKey: serversKey),
+        if let data = defaults.data(forKey: serversKey),
             let servers = try? JSONDecoder().decode([Iperf3Server].self, from: data)
         {
             savedServers = servers
@@ -37,12 +50,13 @@ final class Iperf3ToolModel: ObservableObject {
     }
 
     func saveCurrentServer() {
-        AnalysisTarget.shared.remember(host)
-        guard let parsed = ToolTarget.parse(host), let port = UInt16(portText), port > 0
-        else { return }
-        savedServers.removeAll { $0.host == parsed.host && $0.port == port }
+        guard let endpoint = resolveEndpoint() else { return }
+        errorMessage = nil
+        AnalysisTarget.shared.remember(
+            ToolTarget(host: endpoint.host, port: endpoint.port).display)
+        savedServers.removeAll { $0.host == endpoint.host && $0.port == endpoint.port }
         savedServers.insert(
-            Iperf3Server(name: parsed.host, host: parsed.host, port: port), at: 0)
+            Iperf3Server(name: endpoint.host, host: endpoint.host, port: endpoint.port), at: 0)
         if savedServers.count > 12 { savedServers.removeLast(savedServers.count - 12) }
         persistServers()
     }
@@ -63,15 +77,20 @@ final class Iperf3ToolModel: ObservableObject {
     }
 
     /// Installs the Homebrew formula and refreshes `isInstalled`, so the Run
-    /// button becomes available without relaunching the app.
+    /// button becomes available without relaunching the app. Installation has
+    /// its own lifecycle: a cancelled or superseded install never changes a
+    /// measurement or clears a newer install result.
     func install() {
         guard !isInstalling else { return }
         isInstalling = true
         installSucceeded = nil
         installOutput = nil
+        installID += 1
+        let current = installID
         Task { [weak self] in
             guard let self else { return }
             let result = await ToolInstaller.install(package: "iperf3")
+            guard self.installID == current else { return }
             self.executable = Iperf3Runner.locate()
             self.isInstalling = false
             self.installSucceeded = result.succeeded && self.executable != nil
@@ -82,7 +101,7 @@ final class Iperf3ToolModel: ObservableObject {
 
     private func persistServers() {
         if let data = try? JSONEncoder().encode(savedServers) {
-            UserDefaults.standard.set(data, forKey: serversKey)
+            defaults.set(data, forKey: serversKey)
         }
     }
 
@@ -92,40 +111,76 @@ final class Iperf3ToolModel: ObservableObject {
         try? historyStore.save(history)
     }
 
+    /// Resolves the draft into the endpoint that a run will actually contact.
+    /// A port embedded in the address wins; a conflicting Port field is
+    /// corrected in place and the user must confirm it with a second Run.
+    private func resolveEndpoint() -> (host: String, port: UInt16)? {
+        guard let parsed = ToolTarget.parse(host) else {
+            errorMessage = "Enter a host and a port between 1 and 65535."
+            return nil
+        }
+        let trimmedPort = portText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let port: UInt16
+        if let embedded = parsed.port {
+            if trimmedPort.isEmpty || trimmedPort == String(embedded) {
+                portText = String(embedded)
+                port = embedded
+            } else {
+                portText = String(embedded)
+                errorMessage = String(
+                    localized:
+                        "The address contains a different port. The Port field was updated; check it and run again."
+                )
+                return nil
+            }
+        } else {
+            guard let field = UInt16(trimmedPort), field > 0 else {
+                errorMessage = "Enter a host and a port between 1 and 65535."
+                return nil
+            }
+            port = field
+        }
+        return (parsed.host, port)
+    }
+
     func run() {
         guard !isRunning else { return }
-        guard let target = ToolTarget.parse(host), let port = UInt16(portText), port > 0 else {
-            errorMessage = "Enter a host and a port between 1 and 65535."
-            return
-        }
+        guard let endpoint = resolveEndpoint() else { return }
         errorMessage = nil
         report = nil
         isRunning = true
+        runID += 1
+        let current = runID
         let duration = duration
         let direction = direction
+        let runner = self.runner
+        AnalysisTarget.shared.remember(
+            ToolTarget(host: endpoint.host, port: endpoint.port).display)
         task = Task { [weak self] in
-            guard let self else { return }
             do {
-                let measured = try await Iperf3Runner().run(
-                    host: target.host,
-                    port: port,
+                let measured = try await runner.run(
+                    host: endpoint.host,
+                    port: endpoint.port,
                     durationSeconds: duration,
                     direction: direction
                 )
-                if Task.isCancelled { return }
+                guard let self, !Task.isCancelled, self.runID == current else { return }
                 self.report = measured
                 self.record(measured)
             } catch is CancellationError {
-                // Keep whatever the user already has.
+            } catch let error as URLError where error.code == .cancelled {
             } catch {
+                guard let self, !Task.isCancelled, self.runID == current else { return }
                 self.errorMessage = error.localizedDescription
             }
+            guard let self, self.runID == current else { return }
             self.isRunning = false
             self.task = nil
         }
     }
 
     func stop() {
+        runID += 1
         task?.cancel()
         task = nil
         isRunning = false

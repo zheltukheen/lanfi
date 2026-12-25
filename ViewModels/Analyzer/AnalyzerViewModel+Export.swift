@@ -11,7 +11,7 @@ extension AnalyzerViewModel {
     // MARK: - Export (Improved CSV)
 
     func exportCSV() {
-        exportCSV(networks: networks, suffix: "scan")
+        exportCSV(networks: allNetworks, suffix: "scan")
     }
 
     func exportCSV(networks: [NetworkModel], suffix: String) {
@@ -28,12 +28,12 @@ extension AnalyzerViewModel {
     /// G4: one column per decoded field, header is the stable key, so nothing
     /// the decoder understood is lost between the table and the file.
     func exportDecodedFieldsCSV() {
-        guard !networks.isEmpty else {
-            presentError("There are no visible networks to export.")
+        guard !allNetworks.isEmpty else {
+            presentError("There are no networks to export.")
             return
         }
         let exporter = DecodedFieldCSVExporter()
-        let rows = networks
+        let rows = allNetworks
         presentSavePanel(
             defaultName: "LanFi-decoded-fields-\(Self.fileTimestamp()).csv",
             contentType: .commaSeparatedText,
@@ -42,7 +42,7 @@ extension AnalyzerViewModel {
     }
 
     func exportJSON() {
-        exportJSON(networks: networks, suffix: "scan")
+        exportJSON(networks: allNetworks, suffix: "scan")
     }
 
     func exportJSON(networks: [NetworkModel], suffix: String) {
@@ -99,14 +99,14 @@ extension AnalyzerViewModel {
         let channel = defaults.object(forKey: AppSettingsKey.alertsChannelChange.rawValue) as? Bool ?? true
         let previous = defaults.object(forKey: AppSettingsKey.alertsLastConnectedChannel.rawValue) as? Int
         menuBarAlerts = MenuBarAlertEngine.compute(
-            networks: networks,
+            networks: allNetworks,
             connectedBSSID: currentConnectedBSSID,
             weakSignalEnabled: weak,
             openNetworkEnabled: open,
             channelChangeEnabled: channel,
             previousChannel: previous
         )
-        if let connected = networks.first(where: { $0.bssid == currentConnectedBSSID }) {
+        if let connected = connectedNetwork {
             defaults.set(connected.channel, forKey: AppSettingsKey.alertsLastConnectedChannel.rawValue)
         }
     }
@@ -244,7 +244,7 @@ extension AnalyzerViewModel {
                 id: UUID(), name: "Imported \(url.lastPathComponent)",
                 createdAt: Date(), networks: networks, annotations: annotations
             )
-            loadSession(session)
+            requestLoadSession(session)
         } catch {
             presentError("Import failed: \(error.localizedDescription)")
         }
@@ -257,7 +257,7 @@ extension AnalyzerViewModel {
             presentError("The snapshot contained no usable networks.")
             return
         }
-        loadSession(
+        requestLoadSession(
             ScanSession(
                 id: UUID(), name: "Snapshot \(snapshot.label)", createdAt: Date(),
                 networks: networks, annotations: annotations)
@@ -301,7 +301,7 @@ extension AnalyzerViewModel {
                     presentError("The import contained no usable networks.")
                     return
                 }
-                loadSession(
+                requestLoadSession(
                     ScanSession(
                         id: UUID(), name: "Imported \(url.host ?? "remote")",
                         createdAt: Date(), networks: networks, annotations: annotations
@@ -333,7 +333,7 @@ extension AnalyzerViewModel {
             presentError("There are no visible networks to export.")
             return
         }
-        let data = PcapExporter.makeCapture(networks: networks)
+        let data = PcapExporter.makeCapture(networks: allNetworks)
         presentSaveData(
             defaultName: "LanFi-Scan-\(Self.fileTimestamp()).pcap",
             contentType: UTType(filenameExtension: "pcap") ?? .data,
@@ -346,7 +346,7 @@ extension AnalyzerViewModel {
             presentError("There are no visible networks to export.")
             return
         }
-        let data = PcapExporter.makePcapngCapture(networks: networks)
+        let data = PcapExporter.makePcapngCapture(networks: allNetworks)
         presentSaveData(
             defaultName: "LanFi-Scan-\(Self.fileTimestamp()).pcapng",
             contentType: UTType(filenameExtension: "pcapng") ?? .data,

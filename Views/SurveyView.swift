@@ -191,10 +191,6 @@ struct SurveyView: View {
         }
         .onDisappear {
             heatBuildTask?.cancel()
-            survey.flushPendingSave()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
-            survey.flushPendingSave()
         }
         .alert("Clear all survey points?", isPresented: $showingClearConfirm) {
             Button("Cancel", role: .cancel) {}

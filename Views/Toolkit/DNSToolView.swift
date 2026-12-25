@@ -92,7 +92,8 @@ struct DNSToolView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
-                        text: $model.host, placeholder: "Domain", onSubmit: { model.run() })
+                        text: $model.host, placeholder: "Domain",
+                        isRunning: model.isRunning, onSubmit: { model.run() })
                     Picker("Mode", selection: $model.tab) {
                         ForEach(DNSLookupTab.allCases) { tab in
                             Text(tab.title).tag(tab)
@@ -383,7 +384,7 @@ struct DNSToolView: View {
 
     private var hasResult: Bool {
         switch model.tab {
-        case .records: return model.result != nil || model.comparison != nil
+        case .records: return model.activeResult != nil || model.activeComparison != nil
         case .mail, .reports: return model.mailReport != nil
         }
     }
@@ -395,7 +396,8 @@ struct DNSToolView: View {
         }
         switch model.tab {
         case .records:
-            guard let result = model.result else { return String(localized: "Ready") }
+            if let comparison = model.activeComparison { return comparison.summary }
+            guard let result = model.activeResult else { return String(localized: "Ready") }
             return String(
                 format: String(localized: "%lld records · %lld ms"), result.records.count,
                 result.milliseconds)
@@ -409,7 +411,10 @@ struct DNSToolView: View {
         if model.isRunning { return .running }
         switch model.tab {
         case .records:
-            guard let result = model.result else { return .neutral }
+            if let comparison = model.activeComparison {
+                return comparison.answersDisagree ? .warning : .good
+            }
+            guard let result = model.activeResult else { return .neutral }
             return result.records.isEmpty ? .warning : .good
         case .mail, .reports:
             guard let report = model.mailReport else { return .neutral }
@@ -421,7 +426,7 @@ struct DNSToolView: View {
 
     @ViewBuilder
     private var recordsContent: some View {
-        if let comparison = model.comparison {
+        if let comparison = model.activeComparison {
             comparisonCard(comparison)
         } else if model.isComparing {
             ToolkitCard {
@@ -432,7 +437,7 @@ struct DNSToolView: View {
                         .foregroundColor(.secondary)
                 }
             }
-        } else if let result = model.result {
+        } else if let result = model.activeResult {
             if result.records.isEmpty {
                 ToolkitEmptyState(
                     icon: "tray",
@@ -877,11 +882,11 @@ struct DNSToolView: View {
     private func copy() {
         switch model.tab {
         case .records:
-            if let comparison = model.comparison {
+            if let comparison = model.activeComparison {
                 copyComparison(comparison)
                 return
             }
-            guard let result = model.result else { return }
+            guard let result = model.activeResult else { return }
             var lines = [
                 "LanFi DNS \(result.host) · \(result.resolver) · \(result.milliseconds) ms", "",
             ]

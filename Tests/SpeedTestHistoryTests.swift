@@ -118,12 +118,51 @@ final class SpeedTestHistoryTests: XCTestCase {
             measurement(down: 999, at: now, network: nil),
         ])
 
-        XCTAssertEqual(groups.count, 2)
+        XCTAssertEqual(groups.count, 3)
         XCTAssertEqual(groups.first?.network.displayName, "Office")
-        XCTAssertEqual(groups.first?.testCount, 2)
+        XCTAssertEqual(groups.first?.testCount, 1)
         XCTAssertEqual(groups.first?.latest?.report.downloadMbps, 200)
-        XCTAssertEqual(groups.first?.averageDownloadMbps, 150)
-        XCTAssertEqual(groups.first?.downloadDeltaMbps, 100)
+        // Two APs with the same SSID stay separate by BSSID and still share
+        // the network-level key.
+        XCTAssertEqual(office.networkKey, officeOtherRadio.networkKey)
+        XCTAssertEqual(groups.map(\.network.apKey).contains(office.apKey), true)
+        XCTAssertEqual(groups.map(\.network.apKey).contains(officeOtherRadio.apKey), true)
+    }
+
+    func testTwoAPsWithSameSSIDAndDifferentBandDoNotShareLatest() {
+        let current = makeNetwork(bssid: "AA:AA:AA:AA:AA:AA", ssid: "Office", band: .band5)
+        let otherBand = measurement(
+            down: 50,
+            network: SpeedTestNetwork(
+                ssid: "Office", bssid: "AA:AA:AA:AA:AA:AA", interface: "en0", band: .band24))
+        let sameBand = measurement(
+            down: 400,
+            network: SpeedTestNetwork(
+                ssid: "Office", bssid: "AA:AA:AA:AA:AA:AA", interface: "en0", band: .band5))
+        XCTAssertNil(SpeedTestHistoryIndex.latest(on: current, in: [otherBand]))
+        XCTAssertEqual(
+            SpeedTestHistoryIndex.latest(on: current, in: [otherBand, sameBand]),
+            sameBand.report)
+    }
+
+    func testLegacyRecordWithoutBSSIDAndStaleAge() {
+        let network = makeNetwork(bssid: "AA:BB:CC:DD:EE:01", ssid: "Home")
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let old = measurement(
+            down: 20, at: now.addingTimeInterval(-7 * 24 * 3600),
+            network: SpeedTestNetwork(ssid: "Home", bssid: nil))
+        let match = SpeedTestHistoryIndex.latestMatch(on: network, in: [old], now: now)
+        XCTAssertNotNil(match)
+        XCTAssertTrue(match?.isStale == true)
+        let fresh = measurement(
+            down: 30, at: now,
+            network: SpeedTestNetwork(ssid: "Home", bssid: "AA:BB:CC:DD:EE:01"))
+        XCTAssertEqual(SpeedTestHistoryIndex.latest(on: network, in: [fresh]), fresh.report)
+        let otherAP = measurement(
+            down: 40, at: now,
+            network: SpeedTestNetwork(ssid: "Home", bssid: "AA:BB:CC:DD:EE:09"))
+        XCTAssertEqual(
+            SpeedTestHistoryIndex.latestMatch(on: network, in: [fresh, otherAP], now: now)?.report, fresh.report)
     }
 
     func testFilteringByNetworkReturnsNewestFirst() {
@@ -140,6 +179,95 @@ final class SpeedTestHistoryTests: XCTestCase {
         XCTAssertEqual(filtered.map { $0.report.downloadMbps }, [20, 10])
         XCTAssertEqual(
             SpeedTestHistoryIndex.measurements(history, for: nil).count, 3)
+    }
+
+    func testMissingAndLegacyEmptyFixturesReadWithoutError() throws {
+        struct InjectedFailure: Error {}
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lanfi-speed-fixture-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("speed-tests.json")
+
+        let missing = ThroughputHistoryStore(directory: directory).loadResult()
+        XCTAssertTrue(missing.items.isEmpty)
+        XCTAssertNil(missing.error)
+        XCTAssertEqual(missing.unreadCount, 0)
+
+        try Data("[]".utf8).write(to: file)
+        let emptyStore = ThroughputHistoryStore(directory: directory)
+        let empty = emptyStore.loadResult()
+        XCTAssertTrue(empty.items.isEmpty)
+        XCTAssertNil(empty.error)
+        XCTAssertEqual(empty.unreadCount, 0)
+        XCTAssertTrue(emptyStore.save([measurement(down: 10, network: nil)]))
+        XCTAssertTrue(
+            try String(contentsOf: file, encoding: .utf8).contains("\"schemaVersion\""))
+    }
+
+    func testTruncatedAndUnsupportedFilesAreNotOverwritten() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lanfi-speed-fixture-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("speed-tests.json")
+
+        let damaged = Data("[{\"id\":".utf8)
+        try damaged.write(to: file)
+        let damagedStore = ThroughputHistoryStore(directory: directory)
+        let damagedResult = damagedStore.loadResult()
+        XCTAssertEqual(damagedResult.unreadCount, 1)
+        guard case .invalidJSON = damagedResult.error else {
+            return XCTFail("Expected invalidJSON, got \(String(describing: damagedResult.error))")
+        }
+        XCTAssertFalse(damagedStore.save([measurement(down: 10, network: nil)]))
+        XCTAssertEqual(damagedStore.lastError, .unreadableFileNotOverwritten)
+        XCTAssertEqual(try Data(contentsOf: file), damaged)
+
+        let future = Data("{\"schemaVersion\":7,\"payload\":[]}".utf8)
+        try future.write(to: file)
+        let futureStore = ThroughputHistoryStore(directory: directory)
+        let futureResult = futureStore.loadResult()
+        XCTAssertEqual(futureResult.error, .unsupportedVersion(found: 7, supported: 1))
+        XCTAssertEqual(futureResult.unreadCount, 1)
+        XCTAssertFalse(futureStore.save([]))
+        XCTAssertEqual(try Data(contentsOf: file), future)
+    }
+
+    func testReadWriteAndDeleteFailuresAreReported() throws {
+        struct InjectedFailure: Error {}
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lanfi-speed-fixture-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        var readIO = LocalJSONFileIO.live
+        readIO.exists = { _ in true }
+        readIO.read = { _ in throw InjectedFailure() }
+        let readStore = ThroughputHistoryStore(directory: directory, io: readIO)
+        let readResult = readStore.loadResult()
+        XCTAssertEqual(readResult.unreadCount, 1)
+        guard case .readFailed = readResult.error else {
+            return XCTFail("Expected readFailed, got \(String(describing: readResult.error))")
+        }
+
+        var writeIO = LocalJSONFileIO.live
+        writeIO.write = { _, _ in throw InjectedFailure() }
+        let writeStore = ThroughputHistoryStore(directory: directory, io: writeIO)
+        XCTAssertFalse(writeStore.save([measurement(down: 10, network: nil)]))
+        guard case .writeFailed = writeStore.lastError else {
+            return XCTFail("Expected writeFailed, got \(String(describing: writeStore.lastError))")
+        }
+
+        try Data("[]".utf8).write(
+            to: directory.appendingPathComponent("speed-tests.json"))
+        var deleteIO = LocalJSONFileIO.live
+        deleteIO.remove = { _ in throw InjectedFailure() }
+        let deleteStore = ThroughputHistoryStore(directory: directory, io: deleteIO)
+        XCTAssertFalse(deleteStore.clear())
+        guard case .deleteFailed = deleteStore.lastError else {
+            return XCTFail("Expected deleteFailed, got \(String(describing: deleteStore.lastError))")
+        }
     }
 
     private func measurement(

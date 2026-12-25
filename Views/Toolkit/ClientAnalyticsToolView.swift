@@ -20,7 +20,7 @@ struct ClientAnalyticsToolView: View {
 
     private var snapshot: ClientAnalyticsSnapshot {
         ClientAnalyticsSnapshot.build(
-            networks: analyzer.networks, observations: observations,
+            networks: analyzer.allNetworks, observations: observations,
             channelAirtime: channelAirtime)
     }
 
@@ -43,7 +43,7 @@ struct ClientAnalyticsToolView: View {
         .sheet(item: $selectedClient) { client in
             ClientDetailView(
                 observation: client,
-                network: analyzer.networks.first {
+                network: analyzer.allNetworks.first {
                     $0.bssid.caseInsensitiveCompare(client.bssid) == .orderedSame
                 })
         }

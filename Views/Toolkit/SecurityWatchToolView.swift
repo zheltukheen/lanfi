@@ -58,15 +58,15 @@ struct SecurityWatchToolView: View {
     }
 
     private var report: SecurityWatchReport {
-        SecurityWatchEvaluator.evaluate(networks: analyzer.networks, events: monitor.events)
+        SecurityWatchEvaluator.evaluate(networks: analyzer.allNetworks, events: monitor.events)
     }
 
     private var consistencyReport: SSIDConsistencyReport {
-        SSIDConsistencyAuditAnalyzer.report(networks: analyzer.networks)
+        SSIDConsistencyAuditAnalyzer.report(networks: analyzer.allNetworks)
     }
 
     private var wpsReport: WPSAuditReport {
-        WPSAuditAnalyzer.report(networks: analyzer.networks)
+        WPSAuditAnalyzer.report(networks: analyzer.allNetworks)
     }
 
     private var deauthEvents: [MonitorEvent] {
@@ -214,7 +214,7 @@ struct SecurityWatchToolView: View {
                                     .foregroundColor(.secondary)
                             }
                             Spacer()
-                            if let network = analyzer.networks.first(where: {
+                            if let network = analyzer.allNetworks.first(where: {
                                 $0.bssid.caseInsensitiveCompare(entry.bssid) == .orderedSame
                             }) {
                                 AppButton("Show") {
@@ -1569,7 +1569,7 @@ struct SecurityWatchToolView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
-                if let network = analyzer.networks.first(where: {
+                if let network = analyzer.allNetworks.first(where: {
                     $0.bssid.caseInsensitiveCompare(alert.bssid) == .orderedSame
                 }) {
                     AppButton("Show") {

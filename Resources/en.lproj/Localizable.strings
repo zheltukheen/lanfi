@@ -4691,3 +4691,98 @@
 "Back" = "Back";
 "Forward" = "Forward";
 "Networks by channel" = "Networks by channel";
+"Save to Session" = "Save to Session";
+"Discard" = "Discard";
+"Unsaved changes in this session snapshot" = "Unsaved changes in this session snapshot";
+"Saved in session snapshot" = "Saved in session snapshot";
+"Your edits to this session snapshot are not saved yet." = "Your edits to this session snapshot are not saved yet.";
+"Replace floor plan?" = "Replace floor plan?";
+"Replace" = "Replace";
+"Survey save failed" = "Survey save failed";
+"Retry" = "Retry";
+"The floor plan image has no file name." = "The floor plan image has no file name.";
+"Points, walls, rooms and APs keep their normalized coordinates (0–1) and are not rescaled. The stored plan width stays unchanged and the survey offset is recalculated from the points and APs; re-calibrate the plan width if the new plan has a different scale." = "Points, walls, rooms and APs keep their normalized coordinates (0–1) and are not rescaled. The stored plan width stays unchanged and the survey offset is recalculated from the points and APs; re-calibrate the plan width if the new plan has a different scale.";
+"The file is missing." = "The file is missing.";
+"Could not read the file: %@" = "Could not read the file: %@";
+"The file does not contain valid JSON: %@" = "The file does not contain valid JSON: %@";
+"The file uses unsupported format version %lld (supported: %lld)." = "The file uses unsupported format version %lld (supported: %lld).";
+"Could not write the file: %@" = "Could not write the file: %@";
+"Could not delete the file: %@" = "Could not delete the file: %@";
+"The saved file could not be read and was not overwritten." = "The saved file could not be read and was not overwritten.";
+"%lld history entries could not be read: %@" = "%lld history entries could not be read: %@";
+"%lld saved history entries could not be read." = "%lld saved history entries could not be read.";
+"Could not save the diagnostics history: %@" = "Could not save the diagnostics history: %@";
+"Could not clear the diagnostics history: %@" = "Could not clear the diagnostics history: %@";
+"Could not save the speed-test history: %@" = "Could not save the speed-test history: %@";
+"Could not clear the speed-test history: %@" = "Could not clear the speed-test history: %@";
+"%lld session files could not be read." = "%lld session files could not be read.";
+"Could not read saved sessions" = "Could not read saved sessions";
+"Could not delete the session: %@" = "Could not delete the session: %@";
+"Could not delete the session" = "Could not delete the session";
+
+// B01/B02 scanning and workspace states
+"Session: %@ · captured %@" = "Session: %@ · captured %@";
+"Paused. Newest scan: %@." = "Paused. Newest scan: %@.";
+"Paused." = "Paused.";
+"Waiting for the first scan to finish." = "Waiting for the first scan to finish.";
+"Scanning paused" = "Scanning paused";
+"Continue Scanning" = "Continue Scanning";
+"Empty archive session" = "Empty archive session";
+"This archive has no networks saved." = "This archive has no networks saved.";
+"This archive has no networks saved. Captured %@." = "This archive has no networks saved. Captured %@.";
+"Showing data from %@; the scan may have stalled." = "Showing data from %@; the scan may have stalled.";
+"The scan may have stalled." = "The scan may have stalled.";
+"Wi-Fi is off" = "Wi-Fi is off";
+
+// B04 channel advice scope and labels
+"AP Country IE channels applied" = "AP Country IE channels applied";
+"Advice for this access point" = "Advice for this access point";
+"Another channel scores %lld points higher, below the %lld-point change threshold." = "Another channel scores %lld points higher, below the %lld-point change threshold.";
+"Band-wide" = "Band-wide";
+"Band-wide ranking; it ignores this router's generation, region and channel plan." = "Band-wide ranking; it ignores this router's generation, region and channel plan.";
+"Band-wide spectrum estimate, weighted by overlapping airtime, signal strength and channel utilization. It is not advice for one router; open a network to see advice for that access point." = "Band-wide spectrum estimate, weighted by overlapping airtime, signal strength and channel utilization. It is not advice for one router; open a network to see advice for that access point.";
+"Controller channel plan applied" = "Controller channel plan applied";
+"Generation: %@ · Region: %@ · %@" = "Generation: %@ · Region: %@ · %@";
+"No regional restriction applied" = "No regional restriction applied";
+"Quiet channels by band" = "Quiet channels by band";
+"Quietest channel in band" = "Quietest channel in band";
+"Quietest in band" = "Quietest in band";
+"Regional rules applied" = "Regional rules applied";
+"Regional rules unknown" = "Regional rules unknown";
+"unknown" = "unknown";
+"A band-wide spectrum estimate from overlapping airtime. DFS moves first only when every non-DFS channel is crowded; open a network for advice about that access point." = "A band-wide spectrum estimate from overlapping airtime. DFS moves first only when every non-DFS channel is crowded; open a network for advice about that access point.";
+"Quietest 5 GHz" = "Quietest 5 GHz";
+"Band-wide estimate" = "Band-wide estimate";
+
+// B05 strict channel advice constraints
+"This router generation supports no candidate channel for its band." = "This router generation supports no candidate channel for its band.";
+"Regional rules allow no candidate channel for this router." = "Regional rules allow no candidate channel for this router.";
+"The controller channel plan has no channel allowed for this router." = "The controller channel plan has no channel allowed for this router.";
+"The access point country IE lists no channel allowed for this router." = "The access point country IE lists no channel allowed for this router.";
+"No supported channel is available for this router." = "No supported channel is available for this router.";
+"Current channel width could not be scored; the recommendation is preliminary." = "Current channel width could not be scored; the recommendation is preliminary.";
+"No reliable channel advice" = "No reliable channel advice";
+"Preliminary: region rules or current channel scoring are unknown." = "Preliminary: region rules or current channel scoring are unknown.";
+
+// B07 diagnostics history scope
+"Follow latest" = "Follow latest";
+
+// B06 measurement context
+"Speed test · %@" = "Speed test · %@";
+
+// B06 measurement context
+"Stale measurement — run a speed test again" = "Stale measurement — run a speed test again";
+
+// B06 measurement context
+"Network changed during measurement — point not updated." = "Network changed during measurement — point not updated.";
+
+// C07 filtered export labels
+"Markdown Report (filtered)…" = "Markdown Report (filtered)…";
+
+// C07 filtered export labels
+"CSV (filtered)…" = "CSV (filtered)…";
+"The address contains a different port. The Port field was updated; check it and run again." = "The address contains a different port. The Port field was updated; check it and run again.";
+"No registration record was found for this domain or IP address." = "No registration record was found for this domain or IP address.";
+"Resolving locations…" = "Resolving locations…";
+"Locations are approximate." = "Locations are approximate.";
+"Previous result · %@" = "Previous result · %@";

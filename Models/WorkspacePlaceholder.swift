@@ -2,20 +2,26 @@ import Foundation
 
 /// What the Wi-Fi workspace should say instead of an empty table.
 ///
-/// The decision is pure so the whole matrix (no scan, no permission, no
-/// hardware, failed scan, stale data, filters) can be tested without CoreWLAN
-/// or SwiftUI.
+/// The decision is pure so the whole matrix (launching/scanning, empty result,
+/// paused, stale, archive, no permission, no hardware, failed scan, filters)
+/// can be tested without CoreWLAN or SwiftUI.
 enum WorkspacePlaceholder: Equatable {
     case none
     /// Nothing has been scanned yet.
     case noScan
+    /// The first scan is still running and no rows exist yet.
+    case scanning
     /// A scan completed and reported no nearby networks.
     case noNetworks
     case noPermission
     case noWiFiHardware
     case scanFailed(String)
+    /// Automatic scans are paused or a passive/directed mode is selected.
+    case paused(Date?)
     /// Rows exist but the newest scan is older than expected.
     case staleData(Date?)
+    /// A loaded archive session has no rows to show.
+    case archive(Date?)
     /// Networks exist but the current filters hide all of them.
     case filtered
 }
@@ -35,6 +41,11 @@ enum WorkspacePlaceholderEvaluator {
         lastScan: Date?,
         isSessionLoaded: Bool,
         scanInterval: TimeInterval,
+        effectiveScanInterval: TimeInterval? = nil,
+        isScanning: Bool = false,
+        isAutoScanPaused: Bool = false,
+        scanMode: ScanMode = .active,
+        sessionDate: Date? = nil,
         now: Date = Date()
     ) -> WorkspacePlaceholder {
         if totalCount > 0 && visibleCount == 0 && hasActiveFilters {
@@ -54,18 +65,35 @@ enum WorkspacePlaceholderEvaluator {
             break
         }
 
-        let isStale: Bool
-        if let lastScan, !isSessionLoaded {
-            isStale = now.timeIntervalSince(lastScan) > staleAfter(scanInterval)
-        } else {
-            isStale = false
+        if isSessionLoaded {
+            return totalCount == 0 ? .archive(sessionDate ?? lastScan) : .none
         }
 
-        if visibleCount == 0 && totalCount == 0 {
-            return isStale ? .staleData(lastScan) : .noScan
+        if isAutoScanPaused || scanMode != .active {
+            // Paused data is frozen on purpose, so it is never stale; the
+            // banner still shows the date and offers resume/refresh.
+            return .paused(lastScan)
+        }
+
+        if isScanning && totalCount == 0 && lastScan == nil {
+            return .scanning
+        }
+
+        if case .noNetworks = scanHealth {
+            return .noNetworks
+        }
+
+        let threshold = staleAfter(effectiveScanInterval ?? scanInterval)
+        let isStale = lastScan.map { now.timeIntervalSince($0) > threshold } ?? false
+
+        if totalCount == 0 && lastScan == nil {
+            return .noScan
         }
         if isStale {
             return .staleData(lastScan)
+        }
+        if totalCount == 0 {
+            return .noScan
         }
         return .none
     }

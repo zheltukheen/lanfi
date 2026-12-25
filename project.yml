@@ -135,6 +135,18 @@ targets:
     sources:
       - Tests
       - ViewModels/Toolkit/SubnetToolModel.swift
+      - ViewModels/SurveyViewModel.swift
+      - ViewModels/DiagnosticsViewModel.swift
+      - ViewModels/Toolkit/PingToolModel.swift
+      - ViewModels/Toolkit/DNSToolModel.swift
+      - ViewModels/HTTPTrafficToolModel.swift
+      - ViewModels/Toolkit/SSLToolModel.swift
+      - ViewModels/Toolkit/WhoisToolModel.swift
+      - ViewModels/Toolkit/GeoIPToolModel.swift
+      - ViewModels/Toolkit/Iperf3ToolModel.swift
+      - ViewModels/Toolkit/WiFiCallingToolModel.swift
+      - ViewModels/Toolkit/VisualTracerouteToolModel.swift
+      - ViewModels/Toolkit/SpeedTestToolModel.swift
       - CLI
     dependencies:
       - package: LanFiCore

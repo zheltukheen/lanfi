@@ -48,11 +48,10 @@ struct WhoisToolView: View {
             HStack(spacing: DesignToken.Spacing.compact) {
                 ToolTargetField(
                     text: $model.query, placeholder: "Domain or IP",
-                    onSubmit: { model.run() }
+                    isRunning: model.isRunning, onSubmit: { model.run() }
                 )
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 300)
-                .onSubmit { model.run() }
                 AppButton("Look Up", tone: .primary) { model.run() }
                     .disabled(model.isRunning)
                 AppButton("Copy", tone: .secondary) { copy() }
