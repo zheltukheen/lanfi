@@ -29,6 +29,15 @@ struct ToolkitStateDot: View {
         Circle()
             .fill(color)
             .frame(width: DesignToken.Layout.statusDot, height: DesignToken.Layout.statusDot)
+            .accessibilityLabel(Text(label))
+    }
+
+    private var label: LocalizedStringKey {
+        switch state {
+        case .open: return "Open"
+        case .closed: return "Closed"
+        case .filtered: return "Filtered"
+        }
     }
 
     private var color: Color {
@@ -111,6 +120,50 @@ struct ToolkitErrorBanner: View {
             icon: "exclamationmark.triangle.fill"
         )
         .textSelection(.enabled)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Error"))
+        .accessibilityValue(message)
+    }
+}
+
+// MARK: - Status and progress
+
+/// One status zone shared by probe screens: activity indicator, status pill
+/// and optional secondary detail. The status sits in the same place whether
+/// the screen is idle, running or showing a result.
+struct ToolkitStatusLine: View {
+    let text: String
+    let tone: StatusTone
+    var isRunning = false
+    /// A fraction from `ToolkitProgress.fraction` when the total is known;
+    /// nil keeps the indicator indeterminate while running.
+    var progress: Double?
+    var detail: String?
+
+    var body: some View {
+        HStack(spacing: DesignToken.Spacing.small) {
+            if isRunning {
+                if let progress {
+                    ProgressView(value: ToolkitProgress.clamp(progress))
+                        .controlSize(.small)
+                        .frame(width: 64)
+                        .accessibilityLabel(Text("Progress"))
+                } else {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityLabel(Text("Progress"))
+                }
+            }
+            StatusPill(text: text, tone: tone)
+                .fixedSize(horizontal: true, vertical: false)
+            if let detail, !detail.isEmpty {
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 

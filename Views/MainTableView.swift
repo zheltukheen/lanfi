@@ -257,11 +257,6 @@ struct MainTableView: View {
             }
         }
         // Запрос прав при появлении
-        .onReceive(NotificationCenter.default.publisher(for: .lanfiSelectBottomTab)) { note in
-            if let tab = note.userInfo?["tab"] as? Int, WiFiPanel(rawValue: tab) != nil {
-                uiState.selectedBottomTab = tab
-            }
-        }
         .onReceive(NotificationCenter.default.publisher(for: .lanfiShowInspector)) { _ in
             uiState.showInspector = true
         }
@@ -272,13 +267,6 @@ struct MainTableView: View {
             case "sensors": showingRemoteSensors = true
             case "scanModes": showingScanModes = true
             default: break
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .lanfiShowToolkit)) { note in
-            if let raw = note.userInfo?["tool"] as? String,
-                let tool = ToolboxTool(rawValue: raw)
-            {
-                toolkit.select(tool)
             }
         }
         .textSelection(.enabled)

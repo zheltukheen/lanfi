@@ -451,7 +451,7 @@ struct LiveCaptureView: View {
         if triggerMode == 2 {
             let target = triggerBSSID.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
             guard !target.isEmpty else {
-                errorMessage = "Enter a target BSSID."
+                errorMessage = String(localized: "Enter a target BSSID.")
                 return
             }
             if viewModel.networks.contains(where: { $0.bssid.uppercased() == target }) {

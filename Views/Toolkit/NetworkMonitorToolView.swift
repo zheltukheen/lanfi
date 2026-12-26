@@ -5,6 +5,7 @@ import LanFiCore
 
 struct NetworkMonitorToolView: View {
     @ObservedObject var interfaces: InterfacesViewModel
+    @ObservedObject var toolkit: ToolkitViewModel
     @StateObject private var accounting = TrafficAccounting.shared
     @State private var tab: NetworkMonitorTab =
         ProcessInfo.processInfo.arguments.contains("--routes") ? .routes : .overview
@@ -73,15 +74,21 @@ struct NetworkMonitorToolView: View {
                             .controlSize(.small)
                             .accessibilityLabel(Text("Check in progress"))
                     }
+                    // Transient status stays in the header's fixed trailing slot
+                    // and truncates instead of squeezing the tab strip.
                     if copiedReport {
                         Text("Copied")
                             .font(.caption2)
                             .foregroundColor(.secondary)
+                            .lineLimit(1)
                     }
                     if let message = exportedReportMessage {
                         Text(verbatim: message)
                             .font(.caption2)
                             .foregroundColor(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(Text(verbatim: message))
                     }
                     if let text = currentTabReportText {
                         Menu {
@@ -164,6 +171,16 @@ struct NetworkMonitorToolView: View {
             if tab == .configuration, ledger == nil { await loadConfiguration() }
             if tab == .path, proxyReport == nil { await loadProxy() }
             if tab == .neighbors, neighborReport == nil { await loadNeighbors() }
+        }
+        .onAppear {
+            if let subroute = toolkit.currentSubroute, let stored = NetworkMonitorTab(rawValue: subroute) {
+                tab = stored
+            } else if ProcessInfo.processInfo.arguments.contains("--routes") {
+                tab = .routes
+            }
+        }
+        .onChange(of: tab) { newTab in
+            toolkit.setSubroute(newTab.rawValue)
         }
     }
 
@@ -292,8 +309,11 @@ struct NetworkMonitorToolView: View {
 
     private func loadNeighbors() async {
         guard !isLoadingNeighbors else { return }
+        let expectedTab = tab
         isLoadingNeighbors = true
-        neighborReport = await NeighborTableAuditService.run()
+        let result = await NeighborTableAuditService.run()
+        guard tab == expectedTab else { isLoadingNeighbors = false; return }
+        neighborReport = result
         isLoadingNeighbors = false
     }
 
@@ -380,8 +400,11 @@ struct NetworkMonitorToolView: View {
 
     private func runStackSample() async {
         guard !isSamplingStack else { return }
+        let expectedTab = tab
         isSamplingStack = true
-        stackReport = await TCPIPStackAuditService.run(interval: 5)
+        let result = await TCPIPStackAuditService.run(interval: 5)
+        guard tab == expectedTab else { isSamplingStack = false; return }
+        stackReport = result
         isSamplingStack = false
     }
 
@@ -492,8 +515,11 @@ struct NetworkMonitorToolView: View {
 
     private func runBonjourCheck() async {
         guard !isCheckingBonjour else { return }
+        let expectedTab = tab
         isCheckingBonjour = true
-        bonjourReport = await BonjourServiceAuditService.run()
+        let result = await BonjourServiceAuditService.run()
+        guard tab == expectedTab else { isCheckingBonjour = false; return }
+        bonjourReport = result
         isCheckingBonjour = false
     }
 
@@ -592,8 +618,11 @@ struct NetworkMonitorToolView: View {
 
     private func runRouterCheck() async {
         guard !isCheckingRouter else { return }
+        let expectedTab = tab
         isCheckingRouter = true
-        routerReport = await RouterServicesProbe.run()
+        let result = await RouterServicesProbe.run()
+        guard tab == expectedTab else { isCheckingRouter = false; return }
+        routerReport = result
         isCheckingRouter = false
     }
 
@@ -788,15 +817,21 @@ struct NetworkMonitorToolView: View {
 
     private func loadProxy() async {
         guard !isLoadingProxy else { return }
+        let expectedTab = tab
         isLoadingProxy = true
-        proxyReport = await ProxyAuditService.run()
+        let result = await ProxyAuditService.run()
+        guard tab == expectedTab else { isLoadingProxy = false; return }
+        proxyReport = result
         isLoadingProxy = false
     }
 
     private func runMTUTest() async {
         guard !isTestingMTU else { return }
+        let expectedTab = tab
         isTestingMTU = true
-        mtuReport = await PathMTUProbeService.run(host: mtuTarget)
+        let result = await PathMTUProbeService.run(host: mtuTarget)
+        guard tab == expectedTab else { isTestingMTU = false; return }
+        mtuReport = result
         isTestingMTU = false
     }
 
@@ -869,9 +904,12 @@ struct NetworkMonitorToolView: View {
 
     private func runDHCPAudit() async {
         guard !isCheckingDHCPAudit else { return }
+        let expectedTab = tab
         isCheckingDHCPAudit = true
         let interface = interfaces.report.primaryInterface ?? "en0"
-        dhcpAuditReport = await DHCPConfigurationAuditService.run(interface: interface)
+        let result = await DHCPConfigurationAuditService.run(interface: interface)
+        guard tab == expectedTab else { isCheckingDHCPAudit = false; return }
+        dhcpAuditReport = result
         isCheckingDHCPAudit = false
     }
 
@@ -1126,11 +1164,13 @@ struct NetworkMonitorToolView: View {
 
     private func loadConfiguration() async {
         guard !isLoadingConfiguration else { return }
+        let expectedTab = tab
         isLoadingConfiguration = true
         let readLedger = await Task.detached(priority: .utility) {
             DHCPDNSLedgerReader.read()
         }.value
         let report = await IPv6RealityReader.read()
+        guard tab == expectedTab else { isLoadingConfiguration = false; return }
         ledger = readLedger
         ipv6Report = report
         isLoadingConfiguration = false
@@ -1575,16 +1615,20 @@ struct NetworkMonitorToolView: View {
 
     private func loadRoutes() async {
         guard !isLoadingRoutes else { return }
+        let expectedTab = tab
         isLoadingRoutes = true
         routesError = nil
         do {
             let read = try await RouteTableReader().read()
+            guard tab == expectedTab else { isLoadingRoutes = false; return }
             routes = read
             _ = routeChangeLog.observe(read, at: Date())
             routesLoaded = true
         } catch {
+            guard tab == expectedTab else { isLoadingRoutes = false; return }
             routesError = String(format: String(localized: "Could not load routes: %@"), error.localizedDescription)
         }
+        guard tab == expectedTab else { isLoadingRoutes = false; return }
         isLoadingRoutes = false
     }
 }

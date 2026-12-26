@@ -77,11 +77,11 @@ final class DNSToolModel: ObservableObject {
     private func runRecords() {
         guard !isRunning else { return }
         guard let target = ToolTarget.parse(host) else {
-            errorMessage = "Enter a domain name, for example example.com."
+            errorMessage = String(localized: "Enter a domain name, for example example.com.")
             return
         }
         if resolverChoice == "custom", DNSResolver.custom(customResolver) == nil {
-            errorMessage = "Enter a resolver address, for example 1.1.1.1."
+            errorMessage = String(localized: "Enter a resolver address, for example 1.1.1.1.")
             return
         }
         errorMessage = nil
@@ -158,11 +158,11 @@ final class DNSToolModel: ObservableObject {
     private func runMail() {
         guard !isRunning else { return }
         guard let target = ToolTarget.parse(host) else {
-            errorMessage = "Enter a domain name, for example example.com."
+            errorMessage = String(localized: "Enter a domain name, for example example.com.")
             return
         }
         if resolverChoice == "custom", DNSResolver.custom(customResolver) == nil {
-            errorMessage = "Enter a resolver address, for example 1.1.1.1."
+            errorMessage = String(localized: "Enter a resolver address, for example 1.1.1.1.")
             return
         }
         errorMessage = nil
@@ -207,7 +207,7 @@ final class DNSToolModel: ObservableObject {
     func compare() {
         guard !isComparing else { return }
         guard let target = ToolTarget.parse(host) else {
-            errorMessage = "Enter a domain name, for example example.com."
+            errorMessage = String(localized: "Enter a domain name, for example example.com.")
             return
         }
         errorMessage = nil

@@ -35,7 +35,12 @@ final class MCPLiveActionService: ObservableObject {
         handlers[action] = handler
     }
 
+    var isRunning: Bool { poller.isRunning }
+
+    /// Idempotent: repeated window appearances must not install a second
+    /// poller.
     func start() {
+        guard !poller.isRunning else { return }
         poller.start(interval: 0.5) { [weak self] in
             self?.poll()
         }

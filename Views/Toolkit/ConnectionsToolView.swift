@@ -15,9 +15,13 @@ struct ConnectionsToolView: View {
             get: { tab },
             set: { id in
                 tab = id
-                if id == "traffic" {
+                if id == "rules" {
+                    toolkit.setSubroute("rules")
+                } else if id == "traffic" {
+                    toolkit.setSubroute(nil)
                     toolkit.select(.processTraffic)
                 } else if id == "sockets" {
+                    toolkit.setSubroute(nil)
                     toolkit.select(.openConnections)
                 }
             }
@@ -52,7 +56,11 @@ struct ConnectionsToolView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .onAppear {
-            if toolkit.selection == .processTraffic { tab = "traffic" }
+            if toolkit.currentSubroute == "rules" {
+                tab = "rules"
+            } else if toolkit.selection == .processTraffic {
+                tab = "traffic"
+            }
         }
         .onChange(of: toolkit.selection) { selection in
             if selection == .processTraffic { tab = "traffic" }

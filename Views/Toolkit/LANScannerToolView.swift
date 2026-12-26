@@ -4,6 +4,7 @@ import SwiftUI
 
 struct LANScannerToolView: View {
     @ObservedObject var model: LANScannerToolModel
+    @ObservedObject var toolkit: ToolkitViewModel
     @State private var selectedID: String?
     @State private var showingDiscover = false
     @State private var serviceDetails: [String: [UInt16: String]] = [:]
@@ -44,8 +45,16 @@ struct LANScannerToolView: View {
             }
         }
         .onAppear {
+            if toolkit.currentSubroute == "devices" {
+                tabRaw = 1
+            } else if toolkit.currentSubroute == "scan" {
+                tabRaw = 0
+            }
             LocalNetworkAccess.request()
             applyPendingShelfLink()
+        }
+        .onChange(of: tabRaw) { newValue in
+            toolkit.setSubroute(newValue == 1 ? "devices" : "scan")
         }
         .onReceive(NotificationCenter.default.publisher(for: .lanfiSelectShelfDevice)) { _ in
             applyPendingShelfLink()

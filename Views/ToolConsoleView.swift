@@ -3,19 +3,18 @@ import UniformTypeIdentifiers
 
 struct ToolConsoleView: View {
     let toolID: String
-    @State private var tool: DiagnosticTool?
-    @State private var executable: String?
-    @State private var arguments = ""
-    @State private var output = ""
-    @State private var running = false
-    @State private var startedAt: Date?
-    @State private var isInstalling = false
-    @State private var installSucceeded: Bool?
-    @State private var installOutput: String?
+    /// Owned by `ToolConsoleStore`, so switching the picker or leaving Advanced
+    /// Tools keeps arguments, output and a running task.
+    @ObservedObject private var model: ToolConsoleModel
+
+    init(toolID: String) {
+        self.toolID = toolID
+        _model = ObservedObject(wrappedValue: ToolConsoleStore.shared.model(for: toolID))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
-            if let tool {
+            if let tool = model.tool {
                 HStack {
                     Label(tool.title, systemImage: tool.icon).font(Theme.Typography.heading)
                     Spacer()
@@ -30,30 +29,30 @@ struct ToolConsoleView: View {
                     .accessibilityLabel("Toggle full screen")
                 }
                 Text(tool.description).font(.caption).foregroundColor(.secondary)
-                if executable == nil {
+                if model.executable == nil {
                     installBanner(tool)
                 }
                 HStack {
-                    Text(executable ?? String(localized: "Not found"))
+                    Text(model.executable ?? String(localized: "Not found"))
                         .font(.caption.monospaced()).lineLimit(1)
                     Spacer()
                     AppButton(
-                        "Run", tone: .primary, isBusy: running,
-                        isEnabled: !(running || executable == nil)
-                    ) { run() }
+                        "Run", tone: .primary, isBusy: model.running,
+                        isEnabled: !(model.running || model.executable == nil)
+                    ) { model.run() }
                 }
-                TextField("Arguments", text: $arguments)
+                TextField("Arguments", text: $model.arguments)
                     .textFieldStyle(.roundedBorder)
                     .font(.caption.monospaced())
                 HStack {
                     AppButton(
-                        "Copy output", tone: .quiet, isEnabled: !output.isEmpty
+                        "Copy output", tone: .quiet, isEnabled: !model.output.isEmpty
                     ) {
-                        Clipboard.copy(output)
+                        Clipboard.copy(model.output)
                     }
-                    AppButton("Save…", tone: .quiet, isEnabled: !output.isEmpty) { save() }
+                    AppButton("Save…", tone: .quiet, isEnabled: !model.output.isEmpty) { save() }
                     Spacer()
-                    if let startedAt {
+                    if let startedAt = model.startedAt {
                         Text(
                             String(
                                 format: String(localized: "Last run %@"),
@@ -65,7 +64,7 @@ struct ToolConsoleView: View {
                 }
                 .controlSize(.small)
                 ScrollView {
-                    Text(output.isEmpty ? "Run the tool to see output." : output)
+                    Text(model.output.isEmpty ? "Run the tool to see output." : model.output)
                         .font(Theme.Typography.codeCaption)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
@@ -79,13 +78,6 @@ struct ToolConsoleView: View {
         }
         .padding(DesignToken.Spacing.large)
         .frame(minWidth: 800, minHeight: 520)
-        .onAppear {
-            tool = ToolCatalog.tool(id: toolID)
-            if let tool {
-                executable = ToolRunner.locate(tool.candidates)
-                arguments = tool.arguments.joined(separator: " ")
-            }
-        }
     }
 
     @ViewBuilder
@@ -107,10 +99,10 @@ struct ToolConsoleView: View {
                 Spacer()
                 if let package = tool.brewPackage {
                     AppButton(
-                        localized: installSucceeded == false ? "Try Again" : "Install",
-                        systemImage: "arrow.down.circle", tone: .primary, isBusy: isInstalling
+                        localized: model.installSucceeded == false ? "Try Again" : "Install",
+                        systemImage: "arrow.down.circle", tone: .primary, isBusy: model.isInstalling
                     ) {
-                        install(package)
+                        model.install(package)
                     }
                     AppButton("Copy command", tone: .quiet) {
                         Clipboard.copy(ToolInstaller.command(for: package))
@@ -118,10 +110,10 @@ struct ToolConsoleView: View {
                     .font(.caption2)
                 }
             }
-            if let installOutput, !installOutput.isEmpty {
+            if let installOutput = model.installOutput, !installOutput.isEmpty {
                 Text(installOutput)
                     .font(Theme.Typography.codeCaptionSmall)
-                    .foregroundColor(installSucceeded == true ? .secondary : AppPalette.warning)
+                    .foregroundColor(model.installSucceeded == true ? .secondary : AppPalette.warning)
                     .lineLimit(8)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -133,61 +125,11 @@ struct ToolConsoleView: View {
             in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
     }
 
-    private func install(_ package: String) {
-        guard !isInstalling else { return }
-        isInstalling = true
-        installSucceeded = nil
-        installOutput = nil
-        Task {
-            let result = await ToolInstaller.install(package: package)
-            await MainActor.run {
-                isInstalling = false
-                installSucceeded = result.succeeded
-                installOutput = result.message
-                if let tool {
-                    executable = ToolRunner.locate(tool.candidates)
-                }
-            }
-        }
-    }
-
-    private func run() {
-        guard let executable else { return }
-        running = true
-        output = String(localized: "Running…")
-        startedAt = Date()
-        let args = parseArguments(arguments)
-        Task {
-            let text = await ToolRunner.run(executable: executable, arguments: args)
-            await MainActor.run {
-                output = text
-                running = false
-            }
-        }
-    }
-
-    private func parseArguments(_ value: String) -> [String] {
-        var result: [String] = []
-        var current = ""
-        var quoted = false
-        for character in value {
-            if character == "\"" {
-                quoted.toggle()
-            } else if character == " " && !quoted {
-                if !current.isEmpty { result.append(current); current = "" }
-            } else {
-                current.append(character)
-            }
-        }
-        if !current.isEmpty { result.append(current) }
-        return result
-    }
-
     private func save() {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "LanFi-\(toolID).txt"
         panel.allowedContentTypes = [.plainText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? output.write(to: url, atomically: true, encoding: .utf8)
+        try? model.output.write(to: url, atomically: true, encoding: .utf8)
     }
 }

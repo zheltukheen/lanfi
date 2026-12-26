@@ -59,6 +59,7 @@ struct OverviewDashboardView: View {
     private enum Destination {
         case tool(ToolboxTool)
         case settings
+        case location
     }
 
     private struct Issue: Identifiable {
@@ -128,7 +129,7 @@ struct OverviewDashboardView: View {
                     detail: String(
                         localized:
                             "macOS needs Location access before LanFi can show SSIDs and channels."),
-                    icon: "location.slash", tone: .warning, destination: .settings))
+                    icon: "location.slash", tone: .warning, destination: .location))
         }
         return found
     }
@@ -178,6 +179,7 @@ struct OverviewDashboardView: View {
         switch destination {
         case .tool(let tool): toolkit.select(tool)
         case .settings: SettingsRouter.shared.open(.general)
+        case .location: locationAccess.presentPrompt()
         }
     }
 
@@ -192,8 +194,9 @@ struct OverviewDashboardView: View {
     // MARK: - Hero: link and internet
 
     private var connected: NetworkModel? {
-        guard let bssid = analyzer.currentConnectedBSSID else { return nil }
-        return analyzer.connectedNetwork ?? analyzer.persistentNetworks.values.first { $0.bssid == bssid }
+        // B03: one saved live-link fact, independent of table filters and of
+        // archive contents. No fallback to the visible or persistent list.
+        analyzer.connectedNetwork
     }
 
     private var qualityScore: Int? {
@@ -255,14 +258,24 @@ struct OverviewDashboardView: View {
                     fraction: levelFraction(for: network),
                     color: AppPalette.band(network.band))
 
-                let link = network.maxRate.flatMap { $0 > 0 ? String(format: " · %.0f Mbit/s", $0) : nil } ?? ""
                 Text(
                     verbatim:
-                        "\(String(localized: "Channel")) \(network.channel) · \(network.channelWidthLabel) · \(network.security)\(link)"
+                        "\(String(localized: "Channel")) \(network.channel) · \(network.channelWidthLabel) · \(network.security)"
                 )
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .lineLimit(1)
+
+                HStack(spacing: DesignToken.Spacing.card) {
+                    fact(
+                        title: "Link rate", value: OverviewLinkRate.text(maxRate: network.maxRate),
+                        detail: nil)
+                    Text(scanLine)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
             } else {
                 Text("No Wi-Fi connection")
                     .font(Theme.Typography.cardTitle)
@@ -303,9 +316,14 @@ struct OverviewDashboardView: View {
             }
 
             if let latency = connectivity.latencyMilliseconds {
-                Text(ToolkitFormat.milliseconds(Double(latency)))
-                    .font(Theme.Typography.displayNumber)
-                    .monospacedDigit()
+                HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.small) {
+                    Text(ToolkitFormat.milliseconds(Double(latency)))
+                        .font(Theme.Typography.displayNumber)
+                        .monospacedDigit()
+                    Text("Latency")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
             }
             if connectivity.verdict == .unknown, connectivity.lastCheckedAt == nil {
                 Label("Wi-Fi link, gateway, DNS, HTTPS and latency", systemImage: "network")
@@ -406,8 +424,15 @@ struct OverviewDashboardView: View {
 
     private var scanLine: String {
         guard let last = analyzer.lastScanDate else { return String(localized: "No scan yet") }
-        return String(localized: "Last scan") + " "
-            + last.formatted(date: .omitted, time: .shortened)
+        return String(localized: "Last scan") + " " + timestampText(last)
+    }
+
+    /// Time only for today's measurement, an explicit date for older data.
+    private func timestampText(_ date: Date) -> String {
+        if Calendar.current.isDate(date, inSameDayAs: Date()) {
+            return date.formatted(date: .omitted, time: .shortened)
+        }
+        return date.formatted(date: .abbreviated, time: .shortened)
     }
 
     // MARK: - Workload suitability
@@ -622,25 +647,32 @@ struct OverviewDashboardView: View {
     // MARK: - Wi-Fi landscape
 
     private func inspect(_ network: NetworkModel) {
-        if analyzer.networks.contains(where: { $0.id == network.id }) {
-            analyzer.selectedNetworkId = network.id
-            uiState.selectedBottomTab = WiFiPanel.profile.rawValue
+        // Overview reads the full set, so a local analyzer filter may hide this
+        // row. Clear the filter only when needed so the same BSSID is selected.
+        if !analyzer.networks.contains(where: { $0.id == network.id }) {
+            analyzer.clearAllFilters()
+            analyzer.applyFilters()
         }
+        analyzer.selectedNetworkId = network.id
+        uiState.selectedBottomTab = WiFiPanel.profile.rawValue
         toolkit.select(.wifiAnalyzer)
     }
 
     private var wifiRow: some View {
-        let networks = analyzer.networks
+        // The dashboard reads the full measurement set, not the table's visible
+        // projection, and keeps its own band/channel drill-down local.
+        let drilldown = OverviewWiFiDrilldown(
+            networks: analyzer.allNetworks,
+            selectedBand: selectedBand,
+            selectedChannel: selectedChannel)
+        let networks = drilldown.networks
         let connectedID = connected?.id
-        let counts = Dictionary(grouping: networks, by: \.band).mapValues(\.count)
-        let bands = WiFiBand.allCases.filter { counts[$0] != nil }
-        let band = selectedBand.flatMap { counts[$0] == nil ? nil : $0 }
-        let visible = networks.filter { band == nil || $0.band == band }
-        let groups = SupportedChannel.groups(in: visible)
-        let selection = selectedChannel.flatMap { groups[$0] == nil ? nil : $0 }
-        let rows = (selection.flatMap { groups[$0] } ?? visible).sorted {
-            $0.signal == $1.signal ? $0.id < $1.id : $0.signal > $1.signal
-        }
+        let counts = drilldown.countsByBand
+        let bands = drilldown.availableBands
+        let band = drilldown.effectiveBand
+        let groups = drilldown.groups
+        let selection = drilldown.effectiveChannel
+        let rows = drilldown.rows
         return ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 HStack {
@@ -669,8 +701,37 @@ struct OverviewDashboardView: View {
                     }
                     AppButton("Open", systemImage: "arrow.up.right", tone: .quiet) { toolkit.select(.wifiAnalyzer) }
                 }
+                if !networks.isEmpty {
+                    HStack(spacing: DesignToken.Spacing.small) {
+                        Text(
+                            String(
+                                format: String(localized: "Showing %lld of %lld networks"),
+                                rows.count, networks.count)
+                        )
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        if drilldown.hasFilter {
+                            Button {
+                                selectedBand = nil
+                                selectedChannel = nil
+                            } label: {
+                                Label(
+                                    filterBreadcrumb(band: band, channel: selection),
+                                    systemImage: "xmark.circle.fill")
+                            }
+                            .buttonStyle(.plain)
+                            .font(.caption)
+                            .foregroundColor(.accentColor)
+                            .accessibilityLabel(
+                                Text(
+                                    filterBreadcrumb(band: band, channel: selection) + ", "
+                                        + String(localized: "Clear")))
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
                 if networks.isEmpty {
-                    Text(analyzer.totalNetworkCount > 0 ? "No matches" : "No networks in this scan")
+                    Text("No networks in this scan")
                         .font(Theme.Typography.bodyText).foregroundColor(.secondary)
                 } else {
                     HStack(alignment: .top, spacing: DesignToken.Spacing.section) {
@@ -681,15 +742,6 @@ struct OverviewDashboardView: View {
                                 SectionLabel("Networks")
                                 Text(verbatim: "\(rows.count)").font(.caption).foregroundColor(.secondary)
                                 Spacer()
-                                if let selection {
-                                    Button {
-                                        selectedChannel = nil
-                                    } label: {
-                                        Label(
-                                            "\(bandLegendTitle(selection.band)) · \(selection.channel)",
-                                            systemImage: "xmark.circle.fill")
-                                    }.buttonStyle(.plain).font(.caption).foregroundColor(.accentColor)
-                                }
                             }
                             ScrollView {
                                 LazyVStack(spacing: DesignToken.Spacing.tight) {
@@ -729,6 +781,15 @@ struct OverviewDashboardView: View {
                 }
             }
         }
+    }
+
+    private func filterBreadcrumb(band: WiFiBand?, channel: SupportedChannel?) -> String {
+        var parts: [String] = []
+        if let band { parts.append(bandLegendTitle(band)) }
+        if let channel {
+            parts.append("\(String(localized: "Channel")) \(channel.channel)")
+        }
+        return parts.joined(separator: " · ")
     }
 
     private func channelChart(_ groups: [SupportedChannel: [NetworkModel]], selection: SupportedChannel?) -> some View {
@@ -789,6 +850,7 @@ struct OverviewDashboardView: View {
 
     private var actionRow: some View {
         let tools: [ToolboxTool] = [.wifiAnalyzer, .ping, .dnsLookup, .speedTest, .openConnections, .lanScanner]
+            .filter { $0.isAvailable }
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 142))], spacing: DesignToken.Spacing.small) {
             ForEach(tools) { tool in
                 Button {
@@ -906,8 +968,7 @@ struct OverviewDashboardView: View {
     }
 
     private func checkedLine(_ date: Date) -> String {
-        return String(localized: "Checked at") + " "
-            + date.formatted(date: .omitted, time: .shortened)
+        return String(localized: "Checked at") + " " + timestampText(date)
     }
 }
 

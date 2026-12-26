@@ -38,7 +38,7 @@ struct FirstRunView: View {
                 title: String(localized: "No accounts, no telemetry"),
                 detail: String(
                     localized:
-                        "Scanning uses public CoreWLAN APIs. Nothing leaves this Mac; annotations, sessions and surveys are stored locally."
+                        "Scanning uses public CoreWLAN APIs. Annotations, sessions and surveys are stored locally. Some tools contact external services only when you run them."
                 )),
         ]
     }
@@ -78,11 +78,10 @@ struct FirstRunView: View {
             HStack(spacing: DesignToken.Spacing.small) {
                 Button("Allow Location Access") {
                     onAllowLocation()
-                    onFinish()
                 }
                 .buttonStyle(.borderedProminent)
 
-                Button("Start scanning") {
+                Button("Continue without access") {
                     onFinish()
                 }
                 .buttonStyle(.bordered)

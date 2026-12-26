@@ -7,27 +7,39 @@ final class CaptivePortalDoctorModel: ObservableObject {
     @Published private(set) var isRunning = false
 
     private var task: Task<Void, Never>?
+    private var runID = 0
 
     func run(dnsServers: [String]) async {
         guard !isRunning else { return }
         isRunning = true
+        runID += 1
+        let current = runID
         let result = await CaptivePortalDoctor().diagnose(dnsServers: dnsServers)
-        if Task.isCancelled { return }
+        guard !Task.isCancelled, runID == current else {
+            if runID == current { isRunning = false }
+            return
+        }
         diagnosis = result
-        isRunning = false
+        if runID == current { isRunning = false }
     }
 
     func start(dnsServers: [String]) {
         task?.cancel()
+        runID += 1
         task = Task { [weak self] in
             await self?.run(dnsServers: dnsServers)
         }
     }
 
-    func reset() {
+    func stop() {
+        runID += 1
         task?.cancel()
         task = nil
-        diagnosis = nil
         isRunning = false
+    }
+
+    func reset() {
+        stop()
+        diagnosis = nil
     }
 }

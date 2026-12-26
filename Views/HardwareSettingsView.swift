@@ -12,10 +12,18 @@ struct HardwareSettingsView: View {
     @State private var snmpError: String?
     @State private var ssdpBusy = false
     @State private var snmpBusy = false
+    @State private var lastScanAt: Date?
 
     var body: some View {
         Form {
             Section("Detected hardware") {
+                LabeledContent("Last USB scan") {
+                    Text(
+                        lastScanAt.map { $0.formatted(date: .omitted, time: .shortened) }
+                            ?? String(localized: "Not scanned yet")
+                    )
+                    .foregroundColor(.secondary)
+                }
                 if scanning {
                     ProgressView("Scanning USB devices…")
                 } else if devices.isEmpty {
@@ -190,6 +198,7 @@ struct HardwareSettingsView: View {
             }.value
             await MainActor.run {
                 devices = detected
+                lastScanAt = Date()
                 scanning = false
             }
         }

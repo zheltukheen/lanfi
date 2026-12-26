@@ -39,6 +39,8 @@ struct AlertSettingsView: View {
 struct MonitorNotificationSettings: View {
     @ObservedObject var monitor: MonitorViewModel
     @State private var permissionMessage: String?
+    @State private var permissionGranted = false
+    @State private var consent: NotificationConsent = .undecided
 
     var body: some View {
         Section("Wi-Fi Monitor notifications") {
@@ -117,6 +119,11 @@ struct MonitorNotificationSettings: View {
         }
 
         Section("Permission") {
+            LabeledContent("Notifications") {
+                StatusPill(
+                    text: consent.title,
+                    tone: consentTone)
+            }
             Text(
                 "LanFi asks macOS for permission only when you press the button below. Notifications stay local and are never sent to a server."
             )
@@ -127,10 +134,14 @@ struct MonitorNotificationSettings: View {
                 Button("Allow Notifications") {
                     Task {
                         let granted = await monitor.requestNotificationPermission()
+                        consent = granted ? .allowed : .denied
+                        permissionGranted = granted
                         permissionMessage =
                             granted
-                            ? "Notifications are allowed."
-                            : "Notifications are denied. Enable them in System Settings → Notifications → LanFi."
+                            ? String(localized: "Notifications are allowed.")
+                            : String(
+                                localized:
+                                    "Notifications are denied. Enable them in System Settings → Notifications → LanFi.")
                         // macOS never repeats a denied prompt, so the only
                         // remaining action is the system settings page.
                         if !granted { NotificationSettingsLink.open() }
@@ -140,17 +151,25 @@ struct MonitorNotificationSettings: View {
                 if let permissionMessage {
                     Text(permissionMessage)
                         .font(.caption)
-                        .foregroundColor(
-                            permissionMessage.hasPrefix("Notifications are allowed")
-                                ? AppPalette.ok : AppPalette.warning
-                        )
+                        .foregroundColor(permissionGranted ? AppPalette.ok : AppPalette.warning)
                 }
             }
+        }
+        .task {
+            consent = await MonitorNotifier.shared.consent()
         }
     }
 
     private func hourLabel(_ hour: Int) -> String {
         String(format: "%02d:00", hour)
+    }
+
+    private var consentTone: StatusTone {
+        switch consent {
+        case .allowed: return .good
+        case .denied: return .bad
+        case .undecided: return .warning
+        }
     }
 }
 

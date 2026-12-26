@@ -7,6 +7,7 @@ struct ControllersSettingsView: View {
     @State private var errorMessage: String?
     @State private var loading = false
     @State private var showingEditor = false
+    @State private var connectionState: ControllerConnectionState = .idle
 
     private var selected: ControllerAccount? { accounts.first { $0.id == selectedID } }
 
@@ -53,12 +54,19 @@ struct ControllersSettingsView: View {
                     HStack {
                         Text(selected.name).font(Theme.Typography.cardTitle)
                         Spacer()
+                        connectionPill
                         Button("Fetch APs") { fetch(selected) }
                             .disabled(loading)
                         if loading { ProgressView().controlSize(.small) }
                     }
                     Text("\(selected.kind.title) · \(selected.baseURL) · \(selected.siteOrOrg)")
                         .font(.caption2).foregroundColor(.secondary)
+                    Text("Source: controller API")
+                        .font(.caption2).foregroundColor(.secondary)
+                    if case .connected = connectionState, aps.isEmpty, !loading {
+                        Text("No access points returned.")
+                            .font(.caption).foregroundColor(.secondary)
+                    }
                     if let errorMessage {
                         Text(errorMessage).font(.caption).foregroundColor(AppPalette.danger).textSelection(.enabled)
                     }
@@ -125,12 +133,37 @@ struct ControllersSettingsView: View {
                 selectedID = account.id
             }
         }
+        .onChange(of: selectedID) { _ in
+            errorMessage = nil
+            aps = []
+            connectionState = .idle
+        }
+    }
+
+    @ViewBuilder
+    private var connectionPill: some View {
+        switch connectionState {
+        case .idle:
+            EmptyView()
+        case .connected(let at):
+            StatusPill(text: String(localized: "Connected"), tone: .good)
+            Text(
+                String(
+                    format: String(localized: "Last read %@"),
+                    at.formatted(date: .omitted, time: .shortened))
+            )
+            .font(.caption2)
+            .foregroundColor(.secondary)
+        case .failed:
+            StatusPill(text: String(localized: "Not reachable"), tone: .bad)
+        }
     }
 
     private func fetch(_ account: ControllerAccount) {
         loading = true
         errorMessage = nil
         aps = []
+        connectionState = .idle
         Task {
             do {
                 let result = try await ControllerService.fetchAccessPoints(account)
@@ -140,16 +173,24 @@ struct ControllersSettingsView: View {
                 await MainActor.run {
                     loading = false
                     aps = result
+                    connectionState = .connected(Date())
                 }
             } catch {
                 await MainActor.run {
                     loading = false
+                    connectionState = .failed
                     errorMessage = String(
                         format: String(localized: "Could not connect: %@"), error.localizedDescription)
                 }
             }
         }
     }
+}
+
+private enum ControllerConnectionState: Equatable {
+    case idle
+    case connected(Date)
+    case failed
 }
 
 private struct ControllerEditor: View {

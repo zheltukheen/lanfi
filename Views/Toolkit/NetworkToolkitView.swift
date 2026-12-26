@@ -15,6 +15,13 @@ struct NetworkToolkitView: View {
     @EnvironmentObject private var survey: SurveyViewModel
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var access = LocationAccessCenter.shared
+    @ObservedObject private var router = AppRouter.shared
+
+    static let locationDependentTools: Set<ToolboxTool> = [
+        .wifiAnalyzer, .roamingTest, .siteSurvey, .knownNetworks,
+        .securityWatch, .clientAnalytics, .gpsMap, .networkMonitor,
+        .lanScanner, .openConnections,
+    ]
     @State private var overviewBand: WiFiBand?
     @State private var overviewChannel: SupportedChannel?
     @State private var searchText = ""
@@ -37,7 +44,8 @@ struct NetworkToolkitView: View {
             sidebarResizer
             VStack(spacing: 0) {
                 // The overview already includes the permission in its list of issues.
-                if !access.isAuthorized && toolkit.selection != .overview && !analyzer.isLocationAuthorized {
+                // Show the banner only for tools that depend on Wi-Fi identifiers.
+                if !access.isAuthorized && Self.locationDependentTools.contains(toolkit.selection) {
                     LocationAccessBanner(access: access)
                 }
                 if !isWorkspaceTool {
@@ -58,6 +66,7 @@ struct NetworkToolkitView: View {
             if #available(macOS 14.0, *) {
                 SettingsOpenerRegistration()
             }
+            AppRouterRegistration()
         }
         .alert("Custom Interval", isPresented: $uiState.showingCustomIntervalAlert) {
             TextField("Seconds", text: $uiState.customIntervalText)
@@ -79,23 +88,11 @@ struct NetworkToolkitView: View {
         .sheet(isPresented: $showingSupport) {
             SupportLanFiView()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .lanfiShowCommandPalette)) { _ in
-            showingPalette = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .lanfiShowToolkit)) { note in
-            if let raw = note.userInfo?["tool"] as? String,
-                let tool = ToolboxTool(rawValue: raw)
-            {
-                searchText = ""
-                toolkit.select(tool)
-            }
+        .onChange(of: router.pending) { _ in
+            applyPendingRoute()
         }
         .onAppear {
-            MCPLiveActionService.shared.configure(
-                analyzer: analyzer, survey: survey, interfaces: interfaces)
-            if MCPLiveActionService.shared.isEnabled {
-                MCPLiveActionService.shared.start()
-            }
+            applyPendingRoute()
             #if DEBUG
                 ToolkitSnapshot.captureIfRequested(
                     toolkit: toolkit, analyzer: analyzer, survey: survey, uptime: uptime)
@@ -109,19 +106,48 @@ struct NetworkToolkitView: View {
         toolkit.selection.screen == .wifiAnalyzer
     }
 
-    /// Runs the destination of a palette entry. Settings opens the page the
-    /// system Settings window reads from, because the window itself has no
-    /// programmatic selection API on macOS 13.
+    /// Runs the destination of a palette entry through the app-level router,
+    /// so a palette pick and a menu-bar pick share one owner.
     private func perform(_ item: CommandItem) {
         searchText = ""
         switch item.destination {
         case .tool(let tool):
-            toolkit.select(tool)
+            AppRouter.shared.request(.tool(tool))
         case .wifiTab(let tab):
+            AppRouter.shared.request(.wifiPanel(tab))
+        case .settings(let section):
+            AppRouter.shared.open(.settings(section))
+        }
+        applyPendingRoute()
+    }
+
+    /// Applies one pending destination from the app-level router. The view may
+    /// be mounted after the request (window was closed), so it also runs from
+    /// `onAppear`.
+    private func applyPendingRoute() {
+        guard let destination = router.takePending()?.resolved() else { return }
+        switch destination {
+        case .tool(let tool, let subroute):
+            searchText = ""
+            toolkit.select(tool, subroute: subroute)
+        case .wifiPanel(let tab):
             uiState.selectedBottomTab = tab
             toolkit.select(.wifiAnalyzer)
+        case .search(let query):
+            toolkit.select(.wifiAnalyzer)
+            analyzer.searchText = query
+        case .runDiagnostics:
+            toolkit.select(.internetCheck)
+            Task { await diagnostics.run() }
         case .settings(let section):
             SettingsRouter.shared.open(section)
+        case .device(let tag):
+            toolkit.select(.lanScanner)
+            DeviceShelfLink.pendingTag = tag
+            NotificationCenter.default.post(
+                name: .lanfiSelectShelfDevice, object: nil)
+        case .commandPalette:
+            showingPalette = true
         }
     }
 
@@ -299,7 +325,7 @@ struct NetworkToolkitView: View {
             TracerouteTabsView(
                 visual: toolkit.visualTraceroute, mtr: toolkit.mtr, toolkit: toolkit)
         case .speedTest:
-            SpeedTestToolView(model: toolkit.speedTest)
+            SpeedTestToolView(model: toolkit.speedTest, toolkit: toolkit)
         case .dnsLookup:
             DNSToolView(
                 model: toolkit.dns, propagation: toolkit.dnsPropagation, toolkit: toolkit)
@@ -316,13 +342,13 @@ struct NetworkToolkitView: View {
         case .subnetCalculator:
             SubnetToolView(model: toolkit.subnet)
         case .networkMonitor:
-            NetworkMonitorToolView(interfaces: interfaces)
+            NetworkMonitorToolView(interfaces: interfaces, toolkit: toolkit)
         case .uptimeMonitor:
             UptimeToolView(monitor: uptime)
         case .routeMonitor:
             RouteMonitorToolView(monitor: RouteMonitor.shared)
         case .lanScanner:
-            LANScannerToolView(model: toolkit.lanScanner)
+            LANScannerToolView(model: toolkit.lanScanner, toolkit: toolkit)
         case .iperf3:
             Iperf3ToolView(model: toolkit.iperf3)
         case .httpTraffic:

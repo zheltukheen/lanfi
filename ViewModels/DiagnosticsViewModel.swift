@@ -101,7 +101,7 @@ final class DiagnosticsViewModel: ObservableObject {
         }
     #endif
 
-    func run() async {
+    func run(mode: DiagnosticsRunMode = .quick) async {
         guard !isRunning else { return }
         generation &+= 1
         let token = generation
@@ -115,8 +115,9 @@ final class DiagnosticsViewModel: ObservableObject {
             }
         }
 
-        let result = await task.value
+        var result = await task.value
         guard token == generation, !Task.isCancelled else { return }
+        result.mode = mode
         latest = result
         history.append(result)
         if history.count > 12 { history.removeFirst(history.count - 12) }

@@ -25,7 +25,7 @@ final class SSLToolModel: ObservableObject {
     func run() {
         guard !isRunning else { return }
         guard let target = ToolTarget.parse(host) else {
-            errorMessage = "Enter a host and a port between 1 and 65535."
+            errorMessage = String(localized: "Enter a host and a port between 1 and 65535.")
             return
         }
         let port: UInt16
@@ -47,7 +47,7 @@ final class SSLToolModel: ObservableObject {
         } else {
             let trimmed = portText.trimmingCharacters(in: .whitespacesAndNewlines)
             guard let field = UInt16(trimmed), field > 0 else {
-                errorMessage = "Enter a host and a port between 1 and 65535."
+                errorMessage = String(localized: "Enter a host and a port between 1 and 65535.")
                 return
             }
             port = field

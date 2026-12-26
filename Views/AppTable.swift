@@ -36,16 +36,6 @@ struct AppTableColumn<Row> {
     }
 }
 
-/// Keeps a hierarchical table hierarchical while its columns sort.
-///
-/// Rows arrive as a flat list in display order: a section header (a group)
-/// followed by the rows that belong to it. Without this, sorting a column would
-/// interleave groups and their children; with it, the sorter orders sections by
-/// their header value and sorts each section's children among themselves.
-struct AppTableGrouping<Row> {
-    let isSectionStart: (Row) -> Bool
-}
-
 /// The app's single SwiftUI table builder.
 ///
 /// Every SwiftUI table (comparison panels, toolkit lists) is built here so the

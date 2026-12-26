@@ -73,7 +73,7 @@ final class VisualTracerouteToolModel: ObservableObject {
     func run() {
         guard phase != .tracing, phase != .retrying else { return }
         guard let target = ToolTarget.parse(host) else {
-            errorMessage = "Enter a host name or address."
+            errorMessage = String(localized: "Enter a host name or address.")
             return
         }
         AnalysisTarget.shared.remember(target.display)

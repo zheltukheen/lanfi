@@ -90,9 +90,11 @@ final class DiagnosticsViewModelTests: XCTestCase {
             engine: makeEngine(transport: transport), historyStore: store,
             attachEvidence: { _ in })
         model.selectHistory(old)
-        await model.run()
+        await model.run(mode: .full)
         XCTAssertGreaterThan(transport.calls, 0)
         XCTAssertEqual(model.history.count, 2)
+        XCTAssertEqual(model.latest?.mode, .full)
+        XCTAssertEqual(model.history.last?.mode, .full)
         XCTAssertNotEqual(model.latest?.id, old.id)
         // A chosen history row stays selected; menus and overall use latest.
         XCTAssertEqual(model.report?.id, old.id)

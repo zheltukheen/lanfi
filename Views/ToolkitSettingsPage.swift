@@ -43,8 +43,12 @@ struct ToolkitSettingsPage: View {
                     .disabled(draft.isEmpty)
                     Spacer()
                 }
-                if !target.value.isEmpty, target.value != draft {
-                    Text("In use right now: \(target.value)")
+                if target.value.isEmpty {
+                    Text("No default target set.")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                } else {
+                    Text(String(format: String(localized: "Active target: %@"), target.value))
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }

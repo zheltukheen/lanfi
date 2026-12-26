@@ -1,3 +1,4 @@
+import AppKit
 import LanFiCore
 import SwiftUI
 
@@ -7,14 +8,20 @@ import SwiftUI
 struct PrivacySettingsPage: View {
     @AppStorage(AppSettingsKey.anonymousStatistics.rawValue)
     private var anonymousStatistics = false
+    @State private var settings = AppSettingsStore.shared.settings
 
     var body: some View {
         SettingsPage {
             summaryCard
             PermissionDoctorCard()
             statisticsCard
+            storageCard
             boundariesCard
             rightsCard
+        }
+        .onAppear { settings = AppSettingsStore.shared.settings }
+        .onReceive(NotificationCenter.default.publisher(for: .lanFiSettingsDidChange)) { _ in
+            settings = AppSettingsStore.shared.settings
         }
     }
 
@@ -60,6 +67,38 @@ struct PrivacySettingsPage: View {
                 }
             }
         }
+    }
+
+    private var storageCard: some View {
+        AppCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                Text("Stored data")
+                    .font(Theme.Typography.cardTitle)
+                Text("Application Support folder")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Text(LanFiPaths.support().path)
+                    .font(.caption2.monospaced())
+                    .textSelection(.enabled)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                Button("Open Application Support") {
+                    NSWorkspace.shared.open(LanFiPaths.support())
+                }
+                .controlSize(.small)
+                Text(
+                    String(
+                        format: String(localized: "Wi-Fi Monitor history retention: %@"),
+                        retentionTitle)
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+            }
+        }
+    }
+
+    private var retentionTitle: String {
+        MonitorRetention(rawValue: settings.monitor.retention.rawValue)?.title ?? ""
     }
 
     private var boundariesCard: some View {

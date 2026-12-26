@@ -11,7 +11,6 @@ struct MenuBarView: View {
     @ObservedObject var route: RouteMonitor
     @EnvironmentObject private var uiState: AppUIState
     @EnvironmentObject private var toolkit: ToolkitViewModel
-    @Environment(\.openWindow) private var openWindow
     @AppStorage(AppSettingsKey.menuBarUnit.rawValue) private var unitRaw = "bits"
 
     private var unit: ThroughputFormatter.Unit {
@@ -29,6 +28,27 @@ struct MenuBarView: View {
 
     private var connected: NetworkModel? {
         viewModel.connectedNetwork
+    }
+
+    private var hasFreshSample: Bool {
+        !MenuBarReading.isStale(
+            lastSampleAt: meter.lastSampleAt, sampleInterval: meter.sampleInterval, now: Date())
+    }
+
+    private var downloadText: String {
+        guard hasFreshSample else { return MenuBarReading.placeholder }
+        return MenuBarReading.rate(
+            bytesPerSecond: meter.primaryRate?.receivedBytesPerSecond, unit: unit)
+    }
+
+    private var uploadText: String {
+        guard hasFreshSample else { return MenuBarReading.placeholder }
+        return MenuBarReading.rate(
+            bytesPerSecond: meter.primaryRate?.sentBytesPerSecond, unit: unit)
+    }
+
+    private var qualityScore: Int? {
+        connected.flatMap { viewModel.metrics(for: $0)?.qualityScore }
     }
 
     var body: some View {
@@ -87,12 +107,7 @@ struct MenuBarView: View {
 
             Button {
                 // D2: the menu-bar "Open" target is the all-band RF overview.
-                // Setting the shared state (instead of posting notifications)
-                // works even when the window is not open yet.
-                toolkit.select(.wifiAnalyzer)
-                uiState.selectedBottomTab = 9
-                openWindow(id: "main")
-                NSApp.activate(ignoringOtherApps: true)
+                AppRouter.shared.open(.wifiPanel(WiFiPanel.allBands.rawValue))
             } label: {
                 Label("Open LanFi", systemImage: "macwindow")
             }
@@ -141,7 +156,7 @@ struct MenuBarView: View {
     private var throughputCard: some View {
         AppCard(padding: DesignToken.Spacing.small) {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
-                HStack {
+                HStack(spacing: DesignToken.Spacing.micro) {
                     SectionLabel("Throughput")
                     Spacer()
                     if let primary = meter.primaryRate {
@@ -149,18 +164,22 @@ struct MenuBarView: View {
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
+                    openButton(.networkMonitor)
                 }
                 MenuBarSparkline(values: meter.samples, tint: AppPalette.info)
                     .frame(height: Theme.Layout.sparklineHeight)
                 HStack(spacing: DesignToken.Spacing.medium) {
                     StatTile(
-                        value: ThroughputFormatter.rate(
-                            meter.primaryRate?.receivedBytesPerSecond ?? 0, unit: unit),
+                        value: downloadText,
                         label: "Download", tint: AppPalette.ok)
                     StatTile(
-                        value: ThroughputFormatter.rate(
-                            meter.primaryRate?.sentBytesPerSecond ?? 0, unit: unit),
+                        value: uploadText,
                         label: "Upload", tint: AppPalette.info)
+                }
+                if !hasFreshSample {
+                    Text("No recent measurement")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
             }
         }
@@ -188,13 +207,13 @@ struct MenuBarView: View {
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: DesignToken.Spacing.hairline) {
-                        Text("\(viewModel.metrics(for: connected)?.qualityScore ?? 0)")
+                        Text(qualityScore.map(String.init) ?? MenuBarReading.placeholder)
                             .font(Theme.Typography.leadingGlyph.weight(.semibold))
                             .foregroundColor(
-                                AppPalette.quality(
-                                    viewModel.metrics(for: connected)?.qualityScore ?? 0))
+                                qualityScore.map { AppPalette.quality($0) } ?? .secondary)
                         SectionLabel("Quality")
                     }
+                    openButton(.wifiAnalyzer)
                 }
             }
         } else {
@@ -224,6 +243,7 @@ struct MenuBarView: View {
                     }
                     .controlSize(.mini)
                     .disabled(diagnostics.isRunning)
+                    openButton(.internetCheck)
                 }
                 if diagnostics.latencyChecks.isEmpty {
                     Text("Run diagnostics to measure gateway and public latency.")
@@ -270,6 +290,7 @@ struct MenuBarView: View {
                     }
                     .controlSize(.mini)
                     .disabled(connectivity.isChecking || !connectivity.isEnabled)
+                    openButton(.internetCheck)
                 }
                 if !connectivity.isEnabled {
                     Text("Connectivity checks are off. Turn them on in Settings → General.")
@@ -318,6 +339,7 @@ struct MenuBarView: View {
                         }
                         .controlSize(.mini)
                     }
+                    openButton(.routeMonitor)
                 }
                 if route.isRunning {
                     MenuBarSparkline(
@@ -397,10 +419,26 @@ struct MenuBarView: View {
 
     // MARK: - Helpers
 
+    /// Compact shortcut from a popover card to the screen behind the number.
+    private func openButton(_ tool: ToolboxTool) -> some View {
+        Button {
+            openTool(tool)
+        } label: {
+            Image(systemName: "arrow.up.forward.square")
+        }
+        .buttonStyle(.borderless)
+        .controlSize(.mini)
+        .help(String(localized: "Open"))
+        .accessibilityLabel("\(String(localized: "Open")) \(tool.title)")
+    }
+
+    /// Routes through the app-level owner, so the destination opens even when
+    /// the main window was closed (D02).
+    private func openTool(_ tool: ToolboxTool) {
+        AppRouter.shared.open(.tool(tool))
+    }
+
     private func showTool(_ tool: ToolboxTool) {
-        NotificationCenter.default.post(
-            name: .lanfiShowToolkit, object: nil,
-            userInfo: ["tool": tool.rawValue])
-        openWindow(id: "main")
+        openTool(tool)
     }
 }

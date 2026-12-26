@@ -4,7 +4,8 @@ import SwiftUI
 
 @MainActor
 final class ToolkitViewModel: ObservableObject {
-    var selection: ToolboxTool { history.current }
+    var selection: ToolboxTool { history.current.tool }
+    var currentSubroute: String? { history.current.subroute }
 
     @Published private(set) var history = ToolHistory() {
         didSet {
@@ -14,7 +15,7 @@ final class ToolkitViewModel: ObservableObject {
                     return
                 }
             #endif
-            UserDefaults.standard.set(selection.rawValue, forKey: Self.selectionKey)
+            UserDefaults.standard.set(Self.encode(history.current), forKey: Self.selectionKey)
         }
     }
 
@@ -42,15 +43,30 @@ final class ToolkitViewModel: ObservableObject {
         if let raw = UserDefaults.standard.string(forKey: Self.selectionKey) {
             // 5.0.1 removed the duplicate "Wi-Fi Networks" item; it opened the
             // same screen as the analyzer, so old selections map onto it.
-            let migrated = raw == "wifiNetworks" ? ToolboxTool.wifiAnalyzer.rawValue : raw
+            let parts = raw.split(separator: "/", maxSplits: 1).map(String.init)
+            let migrated = parts.first == "wifiNetworks" ? ToolboxTool.wifiAnalyzer.rawValue : (parts.first ?? raw)
             if let stored = ToolboxTool(rawValue: migrated), stored.isAvailable {
                 history = ToolHistory(stored)
+                if parts.count == 2 {
+                    history.updateSubroute(parts[1])
+                }
             }
         }
     }
 
-    func select(_ tool: ToolboxTool) {
-        history.visit(tool)
+    private static func encode(_ visit: ToolVisit) -> String {
+        guard let subroute = visit.subroute, !subroute.isEmpty else { return visit.tool.rawValue }
+        return "\(visit.tool.rawValue)/\(subroute)"
+    }
+
+    func select(_ tool: ToolboxTool, subroute: String? = nil) {
+        history.visit(tool, subroute: subroute)
+    }
+
+    func setSubroute(_ subroute: String?) {
+        let normalized = (subroute?.isEmpty ?? true) ? nil : subroute
+        guard normalized != history.current.subroute else { return }
+        history.updateSubroute(normalized)
     }
 
     func goBack() { history.goBack() }

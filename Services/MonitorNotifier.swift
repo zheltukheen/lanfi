@@ -50,6 +50,13 @@ final class MonitorNotifier: NSObject, MonitorNotifying, ConnectivityNotifying,
         }
     }
 
+    /// Current system answer without asking again, so the Settings page shows
+    /// the stored state on open instead of only after a button press.
+    func consent() async -> NotificationConsent {
+        let settings = await center.notificationSettings()
+        return NotificationConsent(settings.authorizationStatus)
+    }
+
     func post(title: String, body: String, identifier: String) {
         let content = UNMutableNotificationContent()
         content.title = title

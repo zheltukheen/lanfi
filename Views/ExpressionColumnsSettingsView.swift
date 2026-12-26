@@ -30,6 +30,10 @@ struct ExpressionColumnsSettingsView: View {
                         TextField("Template, e.g. {ssid} · {signal} dBm", text: templateBinding(index))
                             .textFieldStyle(.roundedBorder)
                             .onSubmit { viewModel.updateExpressionColumn(columns[index]) }
+                        Text(previewText(for: columns[index]))
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
                     }
                     .padding(DesignToken.Spacing.tight)
                     .appCardSurface(
@@ -47,6 +51,16 @@ struct ExpressionColumnsSettingsView: View {
         .formStyle(.grouped)
         .padding(DesignToken.Spacing.large)
         .onAppear { columns = viewModel.expressionColumns }
+    }
+
+    private func previewText(for column: ExpressionColumn) -> String {
+        guard let network = viewModel.networks.max(by: { $0.signal < $1.signal }) else {
+            return String(localized: "Preview needs a scan.")
+        }
+        let metrics = viewModel.analysis.metrics(for: network.id)
+        let rendered = ExpressionEvaluator.evaluate(
+            column.template, network: network, metrics: metrics)
+        return String(format: String(localized: "Preview: %@"), rendered)
     }
 
     private func nameBinding(_ index: Int) -> Binding<String> {

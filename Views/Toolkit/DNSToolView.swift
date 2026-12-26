@@ -89,7 +89,8 @@ struct DNSToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
+                // Row 1: input and mode. No action button shares this row.
                 HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
                         text: $model.host, placeholder: "Domain",
@@ -102,7 +103,10 @@ struct DNSToolView: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .frame(width: DesignToken.Layout.controlWidthWide)
-                    Spacer()
+                    Spacer(minLength: 0)
+                }
+                // Row 2: primary action, secondary actions, stable status zone.
+                HStack(spacing: DesignToken.Spacing.compact) {
                     AppButton(
                         localized: runButtonTitle, tone: .primary, isBusy: model.isRunning,
                         isEnabled: !model.isRunning
@@ -117,8 +121,13 @@ struct DNSToolView: View {
                         .disabled(!hasResult)
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(!hasResult && model.errorMessage == nil)
-                    StatusPill(text: statusText, tone: statusTone)
+                    Spacer(minLength: DesignToken.Spacing.small)
+                    ToolkitStatusLine(
+                        text: statusText, tone: statusTone,
+                        isRunning: model.isRunning || model.isComparing)
                 }
+                // Row 3: query options; the long explanatory note gets its own
+                // line below them instead of squeezing the pickers.
                 HStack(spacing: DesignToken.Spacing.medium) {
                     if model.tab == .records {
                         Picker("Type", selection: $model.type) {
@@ -136,17 +145,18 @@ struct DNSToolView: View {
                         Text("Custom").tag("custom")
                     }
                     .labelsHidden()
-                    .frame(width: 125)
+                    .frame(width: DesignToken.Layout.controlWidthMedium)
                     if model.resolverChoice == "custom" {
                         TextField("1.1.1.1", text: $model.customResolver)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: DesignToken.Layout.controlWidthMedium)
                     }
-                    Text(note)
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                    Spacer()
+                    Spacer(minLength: 0)
                 }
+                Text(note)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -289,6 +299,7 @@ struct DNSToolView: View {
                     resolverSwitch.prepareRevert()
                 }
                 AppButton("Refresh", tone: .quiet) {
+                    Task { await resolverSwitch.load() }
                 }
             }
             if let message = resolverSwitch.message {
@@ -390,6 +401,7 @@ struct DNSToolView: View {
     }
 
     private var statusText: String {
+        if model.isComparing { return String(localized: "Resolving…") }
         if model.isRunning {
             return model.tab == .records
                 ? String(localized: "Resolving…") : String(localized: "Checking mail…")
@@ -408,7 +420,7 @@ struct DNSToolView: View {
     }
 
     private var statusTone: StatusTone {
-        if model.isRunning { return .running }
+        if model.isRunning || model.isComparing { return .running }
         switch model.tab {
         case .records:
             if let comparison = model.activeComparison {

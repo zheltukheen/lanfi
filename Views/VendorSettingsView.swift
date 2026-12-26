@@ -16,7 +16,7 @@ struct SettingsView: View {
     private var selection: Binding<String> { $storedSection }
 
     private var section: SettingsSection {
-        SettingsSection(rawValue: storedSection) ?? .general
+        SettingsContract.section(rawValue: storedSection)
     }
 
     var body: some View {
@@ -42,8 +42,8 @@ struct SettingsView: View {
                 .frame(minWidth: DesignToken.Layout.settingsDetailMinWidth, maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(
-            width: DesignToken.Layout.settingsWidth,
-            height: DesignToken.Layout.settingsHeight
+            minWidth: DesignToken.Layout.settingsWidth,
+            minHeight: DesignToken.Layout.settingsHeight
         )
         .appTableDensity()
         .onAppear { applyPendingSection() }
@@ -87,9 +87,16 @@ struct SettingsView: View {
 
 private struct WiFiSettingsView: View {
     @EnvironmentObject private var analyzer: AnalyzerViewModel
-    @AppStorage(AppSettingsKey.scanReduceInBackground.rawValue) private var reduceInBackground = true
+    @ObservedObject private var access = LocationAccessCenter.shared
+    @State private var settings = AppSettingsStore.shared.settings
+    @State private var interfaces: [String] = []
     @AppStorage(AppSettingsKey.signalSmoothing.rawValue)
     private var smoothingRaw = SignalSmoothingMode.exponential.rawValue
+
+    private var selection: ScanInterfaceSelection {
+        SettingsContract.scanInterfaceSelection(
+            saved: analyzer.preferredScanInterfaceName, available: interfaces)
+    }
 
     var body: some View {
         Form {
@@ -97,45 +104,64 @@ private struct WiFiSettingsView: View {
                 Picker(
                     "Scan interface",
                     selection: Binding(
-                        get: { UserDefaults.standard.string(forKey: AppSettingsKey.wifiInterface.rawValue) ?? "" },
-                        set: {
-                            UserDefaults.standard.set(
-                                $0.isEmpty ? nil : $0, forKey: AppSettingsKey.wifiInterface.rawValue)
-                        }
+                        get: { selection.selected },
+                        set: { analyzer.selectScanInterface($0.isEmpty ? nil : $0) }
                     )
                 ) {
                     Text("System default").tag("")
-                    ForEach(WiFiInterfaceCatalog.names(), id: \.self) { name in
+                    ForEach(selection.options, id: \.self) { name in
                         Text(name).tag(name)
                     }
+                }
+                if let unavailable = selection.savedUnavailable {
+                    AppBanner(
+                        Text(
+                            String(
+                                format: String(
+                                    localized:
+                                        "Saved adapter %@ is not available. The system default is used instead."
+                                ), unavailable)),
+                        tone: .warning,
+                        style: .strip
+                    ) {
+                        Button("Use system default") {
+                            analyzer.selectScanInterface(nil)
+                        }
+                        .controlSize(.small)
+                    }
+                }
+                if selection.options.isEmpty {
+                    Text("No Wi-Fi adapters available.")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
                 Text("External USB Wi-Fi adapters appear here when macOS exposes them through CoreWLAN.")
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
             Section("Scanning") {
-                Toggle(
-                    "Scan automatically on launch",
-                    isOn: Binding(
-                        get: {
-                            UserDefaults.standard.object(forKey: AppSettingsKey.scanOnLaunch.rawValue) as? Bool ?? true
-                        },
-                        set: { UserDefaults.standard.set($0, forKey: AppSettingsKey.scanOnLaunch.rawValue) }
-                    )
-                )
-                Toggle("Slow scans in background and Low Power Mode", isOn: $reduceInBackground)
-                    .onChange(of: reduceInBackground) { _ in
+                Toggle("Scan automatically on launch", isOn: binding(\.scanOnLaunch))
+                Toggle("Slow scans in background and Low Power Mode", isOn: binding(\.scan.reduceInBackground))
+                    .onChange(of: settings.scan.reduceInBackground) { _ in
                         analyzer.refreshScanCadence()
                     }
                 LabeledContent("Location access") {
-                    Text("Required for SSID/BSSID")
-                        .foregroundColor(.secondary)
+                    StatusPill(
+                        text: locationTitle,
+                        tone: access.state == .granted ? .good : .warning)
                 }
-                Button("Open Location Services") {
-                    if let url = URL(
-                        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")
-                    {
-                        NSWorkspace.shared.open(url)
+                if access.state != .granted {
+                    HStack(spacing: DesignToken.Spacing.small) {
+                        Button(access.state == .undecided ? "Allow Location Access" : "Open Location Services") {
+                            if access.state == .undecided {
+                                access.request()
+                            } else {
+                                access.openSystemSettings()
+                            }
+                        }
+                        Text("Required for SSID/BSSID")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
                     }
                 }
             }
@@ -154,6 +180,32 @@ private struct WiFiSettingsView: View {
         }
         .formStyle(.grouped)
         .padding(DesignToken.Spacing.large)
+        .onAppear {
+            interfaces = WiFiInterfaceCatalog.names()
+            settings = AppSettingsStore.shared.settings
+            access.refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .lanFiSettingsDidChange)) { _ in
+            settings = AppSettingsStore.shared.settings
+        }
+    }
+
+    private var locationTitle: String {
+        switch access.state {
+        case .granted: return String(localized: "Allowed")
+        case .denied: return String(localized: "Denied")
+        case .undecided: return String(localized: "Not requested")
+        }
+    }
+
+    private func binding<T>(_ keyPath: WritableKeyPath<AppSettings, T>) -> Binding<T> {
+        Binding(
+            get: { settings[keyPath: keyPath] },
+            set: { newValue in
+                AppSettingsStore.shared.set(keyPath, to: newValue)
+                settings = AppSettingsStore.shared.settings
+            }
+        )
     }
 }
 
@@ -164,6 +216,7 @@ private struct VendorSettingsView: View {
     @State private var isUpdating = false
     @State private var status: String?
     @State private var errorMessage: String?
+    @State private var overrideStatus: String?
     @State private var lastUpdated = OUIUpdater.lastUpdated
     @State private var autoUpdate = OUIUpdater.isAutoUpdateEnabled
 
@@ -213,18 +266,25 @@ private struct VendorSettingsView: View {
                     }
                     Button("Add") {
                         guard OUIParser.setOverride(prefix: prefix, vendor: vendor) else {
-                            errorMessage = "Prefix must be 6–9 hex characters and vendor must not be empty."
+                            errorMessage = String(
+                                localized: "Prefix must be 6–9 hex characters and vendor must not be empty.")
                             return
                         }
                         overrides = OUIParser.customOverrides()
                         prefix = ""
                         vendor = ""
                         errorMessage = nil
+                        overrideStatus = String(localized: "Override added.")
                     }
                 }
                 Text("6–9 hex digits, e.g. 001122 or 00:11:22. Overrides apply after the next scan.")
                     .font(.caption2)
                     .foregroundColor(.secondary)
+                if let overrideStatus {
+                    Text(overrideStatus)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
                 ForEach(overrides.sorted(by: { $0.key < $1.key }), id: \.key) { key, value in
                     HStack {
                         Text(key).font(Theme.Typography.codeCaption)
@@ -233,6 +293,7 @@ private struct VendorSettingsView: View {
                         Button(role: .destructive) {
                             OUIParser.removeOverride(key)
                             overrides = OUIParser.customOverrides()
+                            overrideStatus = String(localized: "Override removed.")
                         } label: {
                             Image(systemName: "trash")
                         }
@@ -263,7 +324,7 @@ private struct VendorSettingsView: View {
                 await MainActor.run {
                     isUpdating = false
                     lastUpdated = date
-                    status = "Updated"
+                    status = String(localized: "Updated")
                 }
             } catch {
                 await MainActor.run {
@@ -281,6 +342,9 @@ private struct DiagnosticsSettingsView: View {
     var body: some View {
         Form {
             Section("Diagnostics") {
+                Text("Source: the last local diagnostics run")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
                 if let report = diagnostics.report {
                     LabeledContent("Last run") {
                         Text(report.startedAt.formatted(date: .abbreviated, time: .shortened))
@@ -300,6 +364,15 @@ private struct DiagnosticsSettingsView: View {
                     diagnostics.clearHistory()
                 }
                 .disabled(diagnostics.history.isEmpty && diagnostics.historyMessage == nil)
+                if !diagnostics.history.isEmpty {
+                    Text(
+                        String(
+                            format: String(localized: "Saved runs: %d"),
+                            diagnostics.history.count)
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                }
                 if let historyMessage = diagnostics.historyMessage {
                     Text(historyMessage)
                         .font(.caption)

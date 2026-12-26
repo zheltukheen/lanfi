@@ -32,6 +32,9 @@ struct ColorRulesSettingsView: View {
                 Text("Rules apply in order. A manually selected row color always wins.")
                     .font(.caption2)
                     .foregroundColor(.secondary)
+                Text("All changes are saved automatically.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -88,6 +91,22 @@ struct ColorRulesSettingsView: View {
                 .labelsHidden()
                 .frame(width: 32)
                 Toggle("", isOn: binding(index, \.isEnabled)).labelsHidden()
+                Button {
+                    move(index, by: -1)
+                } label: {
+                    Image(systemName: "arrow.up")
+                }
+                .buttonStyle(.borderless)
+                .disabled(index == 0)
+                .accessibilityLabel("Move rule up")
+                Button {
+                    move(index, by: 1)
+                } label: {
+                    Image(systemName: "arrow.down")
+                }
+                .buttonStyle(.borderless)
+                .disabled(index == rules.count - 1)
+                .accessibilityLabel("Move rule down")
                 Button(role: .destructive) {
                     rulePendingDeletion = rules[index].id
                 } label: {
@@ -124,6 +143,11 @@ struct ColorRulesSettingsView: View {
                 save()
             }
         )
+    }
+
+    private func move(_ index: Int, by offset: Int) {
+        rules = SettingsContract.moved(rules, from: index, to: index + offset)
+        save()
     }
 
     private func save() {

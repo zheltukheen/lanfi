@@ -77,6 +77,8 @@ struct DiagnosticsReport: Identifiable, Equatable, Codable {
     let checks: [DiagnosticCheck]
     /// The ordered path verdict. Older stored history has no value here.
     var pathDiagnosis: PathDiagnosis? = nil
+    /// Quick or Full check. Older stored history has no value here.
+    var mode: DiagnosticsRunMode? = nil
 
     var overall: DiagnosticStatus {
         if checks.contains(where: { $0.status == .fail }) { return .fail }
@@ -181,7 +183,22 @@ struct LinkSnapshot: Equatable, Codable {
 
 // MARK: - Internet check verdict
 
+enum DiagnosticsRunMode: String, Codable, CaseIterable, Identifiable, Sendable {
+    case quick
+    case full
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .quick: return String(localized: "Quick")
+        case .full: return String(localized: "Full")
+        }
+    }
+}
+
 enum DiagnosticVerdict: String, Equatable, Sendable {
+    case unknown
     case healthy
     case localNetwork
     case router
@@ -191,6 +208,7 @@ enum DiagnosticVerdict: String, Equatable, Sendable {
 
     var title: String {
         switch self {
+        case .unknown: return String(localized: "Not enough data")
         case .healthy: return String(localized: "Everything looks fine")
         case .localNetwork: return String(localized: "Most likely your Wi-Fi")
         case .router: return String(localized: "Most likely your router")
@@ -202,6 +220,8 @@ enum DiagnosticVerdict: String, Equatable, Sendable {
 
     var detail: String {
         switch self {
+        case .unknown:
+            return String(localized: "The run did not measure any layer. Run the check again.")
         case .healthy:
             return String(localized: "This Mac, the Wi-Fi, the router, DNS and the web all answer normally.")
         case .localNetwork:
@@ -222,5 +242,5 @@ enum DiagnosticVerdict: String, Equatable, Sendable {
         }
     }
 
-    var isProblem: Bool { self != .healthy }
+    var isProblem: Bool { self != .healthy && self != .unknown }
 }

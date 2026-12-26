@@ -116,7 +116,7 @@ final class Iperf3ToolModel: ObservableObject {
     /// corrected in place and the user must confirm it with a second Run.
     private func resolveEndpoint() -> (host: String, port: UInt16)? {
         guard let parsed = ToolTarget.parse(host) else {
-            errorMessage = "Enter a host and a port between 1 and 65535."
+            errorMessage = String(localized: "Enter a host and a port between 1 and 65535.")
             return nil
         }
         let trimmedPort = portText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -135,7 +135,7 @@ final class Iperf3ToolModel: ObservableObject {
             }
         } else {
             guard let field = UInt16(trimmedPort), field > 0 else {
-                errorMessage = "Enter a host and a port between 1 and 65535."
+                errorMessage = String(localized: "Enter a host and a port between 1 and 65535.")
                 return nil
             }
             port = field

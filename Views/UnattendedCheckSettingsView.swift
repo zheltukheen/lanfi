@@ -12,6 +12,9 @@ struct UnattendedCheckSettingsView: View {
     @State private var webhookURL = ""
     @State private var smtpPassword = ""
     @State private var testResult: String?
+    @State private var testSucceeded = false
+    @State private var profileMessage: String?
+    @State private var deliveryMessage: String?
 
     var body: some View {
         Group {
@@ -136,14 +139,34 @@ struct UnattendedCheckSettingsView: View {
                     in: 100...30_000, step: 100)
             }
             HStack {
-                Button("Save profile") { service.update(draft) }
+                Button("Save profile") {
+                    service.update(draft)
+                    profileMessage = String(localized: "Profile saved.")
+                }
                 Button(runButtonTitle) {
                     Task { _ = await service.runNow(profileID: draft.id) }
                 }
                 .disabled(service.isRunning)
+                StatusPill(
+                    text: draft.enabled ? String(localized: "On") : String(localized: "Off"),
+                    tone: draft.enabled ? .good : .neutral)
                 if let last = service.lastRun(for: draft.id) {
                     StatusPill(text: last.verdict.title, tone: tone(for: last.verdict))
                 }
+                if let profileMessage {
+                    Text(profileMessage)
+                        .font(.caption)
+                        .foregroundColor(AppPalette.ok)
+                }
+            }
+            if let next = draft.nextRun(after: service.lastRun(for: draft.id)?.startedAt) {
+                Text(
+                    String(
+                        format: String(localized: "Next check: %@"),
+                        next.formatted(date: .abbreviated, time: .shortened))
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
             }
             if let trend = service.trend(for: draft.id) {
                 Text(
@@ -159,6 +182,11 @@ struct UnattendedCheckSettingsView: View {
 
     private var deliveryEditor: some View {
         Group {
+            if !delivery.webhookEnabled && !delivery.emailEnabled {
+                Text("Enable a webhook or email first.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
             Toggle("Send to a webhook", isOn: $delivery.webhookEnabled)
             if delivery.webhookEnabled {
                 Picker("Webhook shape", selection: $delivery.webhookFormat) {
@@ -194,21 +222,28 @@ struct UnattendedCheckSettingsView: View {
                         smtpPassword: smtpPassword.isEmpty ? nil : smtpPassword)
                     webhookURL = ""
                     smtpPassword = ""
+                    deliveryMessage = String(localized: "Delivery saved.")
                 }
                 Button("Send test") {
                     Task {
                         let succeeded = await service.sendTest(profile: draft)
+                        testSucceeded = succeeded
                         testResult =
                             succeeded
                             ? String(localized: "Test sent.")
                             : (service.lastDeliveryMessage ?? String(localized: "Test failed."))
                     }
                 }
+                if let deliveryMessage {
+                    Text(deliveryMessage)
+                        .font(.caption)
+                        .foregroundColor(AppPalette.ok)
+                }
             }
             if let message = testResult ?? service.lastDeliveryMessage {
                 Text(message)
                     .font(.caption)
-                    .foregroundColor(AppPalette.warning)
+                    .foregroundColor(testSucceeded ? AppPalette.ok : AppPalette.warning)
             }
         }
     }

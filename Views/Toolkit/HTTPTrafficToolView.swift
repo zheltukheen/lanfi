@@ -18,7 +18,13 @@ struct HTTPTrafficToolView: View {
                 if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
                 }
-                if let traffic = model.traffic, let insights = model.insights {
+                if model.isLoading {
+                    // The loading status keeps the same zone and shape as the
+                    // result status below the controls, next to the action.
+                    ToolkitStatusLine(
+                        text: String(localized: "Reading the HAR archive…"),
+                        tone: .running, isRunning: true)
+                } else if let traffic = model.traffic, let insights = model.insights {
                     metrics(insights)
                     if traffic.entries.isEmpty {
                         ToolkitEmptyState(
@@ -27,28 +33,26 @@ struct HTTPTrafficToolView: View {
                             message: "This HAR archive has no requests."
                         )
                     } else {
-                        HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
-                            requestTable
-                            inspectorColumn
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
+                                requestTable
+                                inspectorColumn
+                                    .frame(width: 380)
+                            }
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
+                                requestTable
+                                inspectorColumn
+                            }
                         }
                         hostBreakdown(insights)
                     }
-                } else if !model.isLoading {
+                } else {
                     ToolkitEmptyState(
                         icon: "list.bullet.rectangle.portrait",
                         title: "Analyze HTTP traffic",
                         message:
                             "Export a HAR file from Safari or Chrome DevTools, Proxyman, Charles or Rockxy, then open it here. LanFi analyzes the recording; it does not proxy or decrypt traffic itself."
                     )
-                } else {
-                    HStack(spacing: DesignToken.Spacing.small) {
-                        ProgressView().controlSize(.small)
-                        Text("Reading the HAR archive…")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, DesignToken.Layout.emptyStatePadding)
                 }
             }
             .appContentPadding()
@@ -85,41 +89,80 @@ struct HTTPTrafficToolView: View {
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.traffic == nil)
                 }
-                HStack(spacing: DesignToken.Spacing.compact) {
-                    TextField("Filter URL, method or MIME type", text: $model.search)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 280)
-                    Picker("Status", selection: $model.statusFilter) {
-                        ForEach(HARStatusFilter.allCases) { filter in
-                            Text(filter.title).tag(filter)
+                // Filters collapse to two rows when the detail column is narrow
+                // instead of squeezing the search field or the pickers.
+                ViewThatFits(in: .horizontal) {
+                    filterRowWide
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+                        HStack(spacing: DesignToken.Spacing.compact) {
+                            searchField
+                            redactToggle
+                        }
+                        HStack(spacing: DesignToken.Spacing.compact) {
+                            statusPicker
+                            hostPicker
                         }
                     }
-                    .labelsHidden()
-                    .frame(width: 190)
-                    Picker("Host", selection: $model.hostFilter) {
-                        Text("All hosts").tag("")
-                        ForEach(model.hosts, id: \.self) { host in
-                            Text(host).tag(host)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: DesignToken.Layout.controlWidthWide)
-                    Spacer()
-                    Toggle("Redact credentials", isOn: $model.redactExports)
-                        .toggleStyle(.checkbox)
-                        .help(
-                            "Masks Authorization, cookie and token values in exports, the inspector and copied cURL commands. The loaded capture is unchanged."
-                        )
                 }
             }
         }
+    }
+
+    private var filterRowWide: some View {
+        HStack(spacing: DesignToken.Spacing.compact) {
+            searchField
+                .frame(maxWidth: 280)
+            statusPicker
+            hostPicker
+            Spacer(minLength: DesignToken.Spacing.small)
+            redactToggle
+        }
+    }
+
+    private var searchField: some View {
+        TextField("Filter URL, method or MIME type", text: $model.search)
+            .textFieldStyle(.roundedBorder)
+            .frame(minWidth: 160, maxWidth: .infinity)
+    }
+
+    private var statusPicker: some View {
+        Picker("Status", selection: $model.statusFilter) {
+            ForEach(HARStatusFilter.allCases) { filter in
+                Text(filter.title).tag(filter)
+            }
+        }
+        .labelsHidden()
+        .frame(width: DesignToken.Layout.controlWidthWide)
+    }
+
+    private var hostPicker: some View {
+        Picker("Host", selection: $model.hostFilter) {
+            Text("All hosts").tag("")
+            ForEach(model.hosts, id: \.self) { host in
+                Text(host).tag(host)
+            }
+        }
+        .labelsHidden()
+        .frame(width: DesignToken.Layout.controlWidthWide)
+    }
+
+    private var redactToggle: some View {
+        Toggle("Redact credentials", isOn: $model.redactExports)
+            .toggleStyle(.checkbox)
+            .help(
+                "Masks Authorization, cookie and token values in exports, the inspector and copied cURL commands. The loaded capture is unchanged."
+            )
     }
 
     // MARK: - Metrics
 
     private func metrics(_ insights: HARInsights) -> some View {
         ToolkitCard {
-            HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 105), spacing: DesignToken.Spacing.card)],
+                alignment: .leading,
+                spacing: DesignToken.Spacing.compact
+            ) {
                 ToolkitMetric(title: "Requests", value: "\(insights.requestCount)")
                 ToolkitMetric(
                     title: "Failures", value: "\(insights.failureCount)",
@@ -231,7 +274,7 @@ struct HTTPTrafficToolView: View {
                 }
             }
         }
-        .frame(width: 380)
+        .frame(minWidth: 320, maxWidth: .infinity, alignment: .topLeading)
     }
 
     private func inspector(_ entry: HAREntry) -> some View {

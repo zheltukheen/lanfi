@@ -627,7 +627,9 @@ struct OfflineCaptureView: View {
                     clients = summary.clients
                     security = summary.security
                     monitor?.ingestCapture(summary.security)
-                    if summary.beacons.isEmpty { errorMessage = "No beacons or probe responses found." }
+                    if summary.beacons.isEmpty {
+                        errorMessage = String(localized: "No beacons or probe responses found.")
+                    }
                 }
             } catch {
                 await MainActor.run {

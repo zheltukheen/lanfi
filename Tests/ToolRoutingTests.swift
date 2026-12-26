@@ -10,17 +10,17 @@ final class ToolRoutingTests: XCTestCase {
         history.visit(.visualTraceroute)
         history.visit(.mtr)
         history.goBack()
-        XCTAssertEqual(history.current, .visualTraceroute)
+        XCTAssertEqual(history.current.tool, .visualTraceroute)
         history.visit(.visualTraceroute)
         history.goForward()
-        XCTAssertEqual(history.current, .mtr)
+        XCTAssertEqual(history.current.tool, .mtr)
         history.goBack()
         history.goBack()
-        XCTAssertEqual(history.current, .dnsPropagation)
+        XCTAssertEqual(history.current.tool, .dnsPropagation)
         history.visit(.ping)
         history.goForward()
-        XCTAssertEqual(history.current, .ping)
-        XCTAssertEqual(history.back, [.dnsPropagation])
+        XCTAssertEqual(history.current.tool, .ping)
+        XCTAssertEqual(history.back, [ToolVisit(tool: .dnsPropagation)])
     }
 
     func testEveryToolHasARoute() {

@@ -109,12 +109,6 @@ final class GlobalHotKeyCenter: ObservableObject {
     /// same one the menu bar and Diagnostics use, so the shortcut cannot drift
     /// from those entry points.
     private func fire() {
-        NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
-            window.makeKeyAndOrderFront(nil)
-        }
-        NotificationCenter.default.post(
-            name: .lanfiShowToolkit, object: nil,
-            userInfo: ["tool": ToolboxTool.openConnections.rawValue])
+        AppRouter.shared.open(.tool(.openConnections))
     }
 }

@@ -13,6 +13,8 @@ struct AdvancedToolsToolView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
             controls
+            // Each tool keeps its console model in `ToolConsoleStore`, so switching
+            // the picker or leaving Advanced Tools does not wipe the output.
             ToolConsoleView(toolID: selectedID)
                 .id(selectedID)
             externalLinks

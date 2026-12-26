@@ -41,6 +41,13 @@ final class DiagnosticsVerdictTests: XCTestCase {
             ]).verdict, .healthy)
     }
 
+    func testPendingOrSkippedOnlyReportIsUnknown() {
+        let pending = report([check("gateway", .pending), check("latency", .skipped)])
+        XCTAssertEqual(pending.verdict, .unknown)
+        XCTAssertTrue(pending.verdictEvidence.isEmpty)
+        XCTAssertFalse(pending.verdict.isProblem)
+    }
+
     func testWarningsDoNotOverrideAWorkingPath() {
         XCTAssertEqual(
             report([check("gateway", .warning), check("latency", .warning)]).verdict, .healthy)

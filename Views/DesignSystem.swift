@@ -82,6 +82,19 @@ enum StatusTone {
         case .running: return .accentColor
         }
     }
+
+    /// The tone as a word, so VoiceOver and a reader who cannot see colour
+    /// still get the state next to the status text.
+    var accessibilityWord: String {
+        switch self {
+        case .neutral: return String(localized: "Neutral")
+        case .good: return String(localized: "Good")
+        case .warning: return String(localized: "Warning")
+        case .bad: return String(localized: "Failed")
+        case .info: return String(localized: "Info")
+        case .running: return String(localized: "Running")
+        }
+    }
 }
 
 /// The palette role of an issue severity, so an inspector, an insights card
@@ -114,6 +127,7 @@ struct StatusPill: View {
             showsDot: icon == nil,
             labelColor: .primary
         )
+        .accessibilityValue(tone.accessibilityWord)
     }
 }
 

@@ -2,6 +2,74 @@
 
 ## Unreleased
 
+### Fixed
+- **Internet Check separates live state from selected history.** The header
+  status always comes from the latest run, a history selection shows a
+  "Viewing history" pill and its own time, network and Quick/Full mode, and the
+  verdict is `unknown` instead of green when no check produced a usable result.
+  A missing Wi-Fi/IP check leaves the This Mac path node pending, path check
+  marks use palette roles, the captive portal diagnosis is tied to its report,
+  and a Full run shows a speed result only when it belongs to that run or an
+  explicit unavailable message. Running and speed progress use the shared
+  status line. Ping breaks its chart line at probe timeouts instead of joining
+  across the gap, and Continuous shows "Until stopped" as the actual plan.
+- **Overview reads the live link and the full network set.** The Connection card
+  uses only the saved connected network, labels the radio link rate separately
+  from measured speed, shows the scan time and the path latency. The Wi-Fi
+  landscape reads `allNetworks`, keeps its band/channel drill-down local, shows
+  "Showing X of Y networks", gives a clearable breadcrumb and selects the same
+  BSSID in the analyzer even when a table filter hid it. Quick actions skip
+  unavailable tools, and the Location issue opens the permission prompt.
+- **Probe and table screens share one action and status grammar.** Ping, SSL,
+  DNS and HTTP Traffic now keep input on its own row, put Run/Stop and the
+  secondary actions on the next row, and reserve a stable status zone with a
+  progress indicator (`ToolkitProgress` decides between determinate and
+  indeterminate). HTTP filters collapse to two rows in a narrow window, the
+  request table and inspector stack instead of squeezing, and metrics use an
+  adaptive grid. Survey's empty state uses `AppEmptyState` and `AppButton` with
+  an adaptive onboarding grid. SSL status labels and the expired-certificate
+  verdict are localized in all seven locales, DNS Compare now reports its
+  running state, and DNS resolver refresh has an action again.
+- **One router owns every jump to a main-window screen.** `AppRouter` now takes
+  the destination from the menu bar, ⌘K palette, menu commands, global shortcut,
+  deep link and in-app buttons; the request waits if the window is still closed
+  and the latest request wins before mount. Unavailable tools and retired panels
+  fall back to a safe screen. Roaming Test keeps its walk window and loss probe
+  in an app-level session, Advanced Tools keeps one console per tool across
+  picker switches, and the MCP live-action poller starts once at app level.
+- **Settings pages share one contract and show their real state.** The Settings
+  window resizes instead of locking to a fixed frame and restores the saved
+  section with a General fallback. The Wi-Fi page treats a saved scan adapter
+  that disappeared as unavailable, falls back to the system default with a
+  warning and reset action, writes "Scan automatically on launch" through
+  `AppSettingsStore`, and shows the real Location permission state. Notification
+  sections show the current macOS consent, the schedule card shows off,
+  incomplete and active states with save confirmation, unattended checks show
+  the next run and save feedback, color rules can move up or down to change
+  priority, expression columns preview the real formatter output, hardware and
+  controller pages show last read and reachability, MCP copy buttons reset their
+  confirmation and show the snapshot file state, Privacy lists the stored folder
+  and monitor retention, and the licence list searches locally. Menu-bar
+  readings show "—" instead of 0 when no fresh measurement exists, and each
+  popover card opens its screen even with the main window closed.
+- Validation and capture error messages now come from the localization catalog, and status elements expose text alternatives (`Error`, tone words, port state) for VoiceOver and readers who cannot rely on colour.
+- Shared table sorting now has direct coverage for nil-versus-zero ordering, descending order, stable ties and grouped sections; `AppTableGrouping` moved to `Views/TableSorting.swift` so the sorter is tested without a window.
+- `WiFiSettingsView` now switches the scan interface through `AnalyzerViewModel.selectScanInterface` instead of writing the preference directly, so changing it in Settings performs the same immediate interface switch as the toolbar.
+- `ToolHistory` now stores `ToolVisit` values with an optional subroute, and `ToolkitViewModel.select` can record that subroute without changing the persisted tool selection. The selected subroute is saved as `tool/subroute` and restored for Connections rules, SpeedTest history, Network Monitor tabs and LAN Scanner tabs.
+- **One-shot tool models use one cancellation contract.** Traceroute, DNS
+  propagation, NAT, DNS benchmark, captive-portal, resolver-health and TLS
+  interception models, plus every Security Watch audit model, snapshot their
+  inputs at run start, bump a run ID before awaiting, and check it before
+  publishing a result, error or cleanup, so a stopped, cleared or replaced run
+  cannot overwrite a newer one. Network Monitor's async loaders discard a late
+  response when the tab changed, and Security Watch cancels a previous batch
+  before starting a new one.
+- **First-run and Location permission no longer prompt on launch.** The allow
+  button requests access explicitly, “Continue without access” finishes onboarding
+  without claiming permission, the banner appears only for Wi-Fi identifier
+  dependent tools, and the privacy copy names local storage and on-demand external
+  calls.
+
 ## 5.19.0 — 2026-12-25
 
 ### Changed

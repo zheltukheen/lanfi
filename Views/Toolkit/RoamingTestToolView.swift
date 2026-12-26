@@ -6,9 +6,17 @@ import LanFiCore
 /// be band-steered.
 struct RoamingTestToolView: View {
     @ObservedObject var analyzer: AnalyzerViewModel
+    @ObservedObject private var session: RoamingTestSession
+    @ObservedObject private var probe: RoamPingProbe
 
-    @StateObject private var probe = RoamPingProbe()
-    @State private var walkStart: Date?
+    init(analyzer: AnalyzerViewModel) {
+        self.analyzer = analyzer
+        let session = RoamingTestSession.shared
+        _session = ObservedObject(wrappedValue: session)
+        _probe = ObservedObject(wrappedValue: session.probe)
+    }
+
+    private var walkStart: Date? { session.walkStart }
 
     private var samples: [MonitorSample] {
         guard let walkStart else { return analyzer.monitor.samples }
@@ -81,13 +89,13 @@ struct RoamingTestToolView: View {
                 }
             }
             AppButton("Start Walk Test", systemImage: "figure.walk") {
-                walkStart = Date()
+                session.startWalk()
             }
             AppButton(
                 "Use all history", systemImage: "clock.arrow.circlepath", tone: .quiet,
                 isEnabled: walkStart != nil
             ) {
-                walkStart = nil
+                session.useAllHistory()
             }
         }
     }

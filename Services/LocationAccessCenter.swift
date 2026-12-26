@@ -71,13 +71,6 @@ final class LocationAccessCenter: NSObject, ObservableObject {
         }
         didStart = true
         refresh()
-        if state == .undecided {
-            hasRequested = true
-            manager.requestWhenInUseAuthorization()
-        }
-        if !state.isGranted {
-            isPromptPresented = true
-        }
     }
 
     /// The explicit action behind every "Allow Access" button.

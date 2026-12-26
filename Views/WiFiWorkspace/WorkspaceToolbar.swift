@@ -67,9 +67,7 @@ struct ToolbarView: View {
             label: "Open diagnostics",
             help: "Diagnostics"
         ) {
-            NotificationCenter.default.post(
-                name: .lanfiShowToolkit, object: nil,
-                userInfo: ["tool": ToolboxTool.internetCheck.rawValue])
+            AppRouter.shared.request(.tool(.internetCheck))
         }
     }
 

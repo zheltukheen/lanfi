@@ -40,11 +40,11 @@ final class PingToolModel: ObservableObject {
     func run() {
         guard !isRunning else { return }
         guard let target = ToolTarget.parse(host, defaultPort: 443) else {
-            errorMessage = "Enter a host name or address."
+            errorMessage = String(localized: "Enter a host name or address.")
             return
         }
         guard transport == .icmp || (port ?? 0) > 0 else {
-            errorMessage = "Enter a TCP port between 1 and 65535."
+            errorMessage = String(localized: "Enter a TCP port between 1 and 65535.")
             return
         }
         AnalysisTarget.shared.remember(target.display)

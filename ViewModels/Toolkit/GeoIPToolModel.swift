@@ -29,7 +29,7 @@ final class GeoIPToolModel: ObservableObject {
             target = nil
         } else {
             guard let parsed = ToolTarget.parse(query) else {
-                errorMessage = "Enter an IP address or hostname."
+                errorMessage = String(localized: "Enter an IP address or hostname.")
                 return
             }
             target = parsed.host

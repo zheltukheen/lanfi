@@ -116,6 +116,11 @@ struct LanFiApp: App {
                             meter.start()
                             connectivity.start()
                             unattendedChecks.start()
+                            MCPLiveActionService.shared.configure(
+                                analyzer: viewModel, survey: survey, interfaces: interfaces)
+                            if MCPLiveActionService.shared.isEnabled {
+                                MCPLiveActionService.shared.start()
+                            }
                             GatewayGuard.shared.start()
                             GatewayLatencyMonitor.shared.start()
                             VPNGuard.shared.start()
@@ -146,34 +151,7 @@ struct LanFiApp: App {
                         }
                         .onOpenURL { url in
                             guard let link = DeepLink.parse(url) else { return }
-                            switch link {
-                            case .tab(let index):
-                                if index == 2 {
-                                    toolkit.select(.networkMonitor)
-                                } else if index == 6 {
-                                    toolkit.select(.internetCheck)
-                                } else {
-                                    toolkit.select(.wifiAnalyzer)
-                                    uiState.selectedBottomTab = index
-                                }
-                            case .interfaces:
-                                toolkit.select(.networkMonitor)
-                            case .search(let query):
-                                toolkit.select(.wifiAnalyzer)
-                                viewModel.searchText = query
-                            case .runDiagnostics:
-                                toolkit.select(.internetCheck)
-                                Task { await diagnostics.run() }
-                            case .toolkit(let tool):
-                                toolkit.select(tool)
-                            case .device(let tag):
-                                // The scanner screen may not be on screen yet, so keep
-                                // the tag until the shelf is ready to consume it.
-                                toolkit.select(.lanScanner)
-                                DeviceShelfLink.pendingTag = tag
-                                NotificationCenter.default.post(
-                                    name: .lanfiSelectShelfDevice, object: nil)
-                            }
+                            AppRouter.shared.request(AppRouter.destination(for: link))
                             NSApp.activate(ignoringOtherApps: true)
                         }
                         .onChange(of: scenePhase) { newPhase in
@@ -283,7 +261,9 @@ struct LanFiApp: App {
         } label: {
             MenuBarLabel(
                 meter: meter, viewModel: viewModel, diagnostics: diagnostics, uptime: uptime,
-                connectivity: connectivity, route: route)
+                connectivity: connectivity, route: route
+            )
+            .background(AppRouterRegistration())
         }
         .menuBarExtraStyle(.window)
     }

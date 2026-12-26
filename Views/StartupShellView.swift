@@ -16,6 +16,9 @@ struct StartupShellView: View {
             Text("Starting LanFi...")
                 .font(Theme.Typography.caption)
                 .foregroundStyle(.secondary)
+            Text("Loading local data")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Surface.window)

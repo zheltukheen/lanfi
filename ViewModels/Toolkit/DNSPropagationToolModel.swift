@@ -14,6 +14,7 @@ final class DNSPropagationToolModel: ObservableObject {
     @Published var errorMessage: String?
 
     private var task: Task<Void, Never>?
+    private var runID = 0
 
     var summary: DNSPropagationSummary {
         DNSPropagationSummary(expected: expected, results: results)
@@ -22,7 +23,7 @@ final class DNSPropagationToolModel: ObservableObject {
     func run() {
         guard !isRunning else { return }
         guard let target = ToolTarget.parse(host) else {
-            errorMessage = "Enter a domain name, for example example.com."
+            errorMessage = String(localized: "Enter a domain name, for example example.com.")
             return
         }
         AnalysisTarget.shared.remember(target.display)
@@ -31,6 +32,8 @@ final class DNSPropagationToolModel: ObservableObject {
         isRunning = true
         let selectedType = type
         let resolvers = DNSResolver.propagation
+        runID += 1
+        let current = runID
         task = Task { [weak self] in
             guard let self else { return }
             let collected = await withTaskGroup(of: DNSPropagationResult.self) { group in
@@ -63,18 +66,21 @@ final class DNSPropagationToolModel: ObservableObject {
                 for await result in group { values.append(result) }
                 return values
             }
-            if Task.isCancelled { return }
+            guard !Task.isCancelled, self.runID == current else { return }
             let order = Dictionary(
                 uniqueKeysWithValues: resolvers.enumerated().map { ($1.id, $0) })
+            guard self.runID == current else { return }
             self.results = collected.sorted {
                 order[$0.resolver.id, default: 99] < order[$1.resolver.id, default: 99]
             }
+            guard self.runID == current else { return }
             self.isRunning = false
             self.task = nil
         }
     }
 
     func stop() {
+        runID += 1
         task?.cancel()
         task = nil
         isRunning = false

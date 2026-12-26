@@ -6,8 +6,11 @@ struct InternetCheckToolView: View {
     @ObservedObject var diagnostics: DiagnosticsViewModel
     @ObservedObject var speedTest: SpeedTestToolModel
     @StateObject private var portalDoctor = CaptivePortalDoctorModel()
-    @State private var mode: InternetCheckMode = .quick
+    @State private var mode: DiagnosticsRunMode = .quick
     @State private var showAllChecks = false
+    /// The report whose portal diagnosis this screen is showing, so a selected
+    /// history row never displays the diagnosis of another run.
+    @State private var portalReportID: String?
 
     var body: some View {
         ScrollView {
@@ -16,12 +19,21 @@ struct InternetCheckToolView: View {
                 if let historyMessage = diagnostics.historyMessage {
                     ToolkitErrorBanner(message: historyMessage)
                 }
+                if diagnostics.isRunning {
+                    ToolkitStatusLine(
+                        text: String(localized: "Running checks…"), tone: .running,
+                        isRunning: true)
+                } else if speedTest.isRunning {
+                    ToolkitStatusLine(
+                        text: String(localized: "Measuring speed…"), tone: .running,
+                        isRunning: true)
+                }
                 if let report = diagnostics.report {
                     verdictCard(report)
                     if let diagnosis = report.pathDiagnosis {
                         pathVerdictCard(diagnosis)
                     }
-                    if isPortal(report) || portalDoctor.diagnosis != nil {
+                    if isPortal(report) {
                         captivePortalCard(report)
                     }
                     pathCard(report)
@@ -29,17 +41,8 @@ struct InternetCheckToolView: View {
                     if !diagnostics.history.isEmpty {
                         timelineCard()
                     }
-                    if mode == .full, speedTest.isRunning {
-                        ProgressView("Measuring speed…")
-                            .frame(maxWidth: .infinity)
-                    } else if mode == .full, let speed = speedTest.report {
-                        speedCard(speed)
-                    }
-                } else if diagnostics.isRunning {
-                    ProgressView("Running checks…")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, DesignToken.Layout.emptyStatePadding)
-                } else {
+                    speedSection
+                } else if !diagnostics.isRunning, !speedTest.isRunning {
                     ToolkitEmptyState(
                         icon: "stethoscope",
                         title: "Check the whole path",
@@ -61,18 +64,46 @@ struct InternetCheckToolView: View {
             // Looking at history never starts a network probe. A new explicit
             // Check is the only way to refresh the portal diagnosis.
             portalDoctor.reset()
+            portalReportID = nil
         }
     }
 
     private func runCheck() async {
-        await diagnostics.run()
+        portalDoctor.reset()
+        portalReportID = nil
+        await diagnostics.run(mode: mode)
         if let report = diagnostics.latest, isPortal(report) {
+            portalReportID = report.id
             await portalDoctor.run(dnsServers: report.snapshot.dnsServers)
-        } else {
-            portalDoctor.reset()
         }
         if mode == .full {
             await speedTest.measure()
+        }
+    }
+
+    private func runPortalCheck(for report: DiagnosticsReport) async {
+        portalReportID = report.id
+        await portalDoctor.run(dnsServers: report.snapshot.dnsServers)
+    }
+
+    /// Speed is shown only for the latest full run and only while not looking
+    /// at history. An old report from another run never stands in for it.
+    private var currentSpeedReport: ThroughputReport? {
+        guard let latest = diagnostics.latest, let speed = speedTest.report,
+            speed.testedAt >= latest.startedAt
+        else { return nil }
+        return speed
+    }
+
+    @ViewBuilder private var speedSection: some View {
+        if diagnostics.latest?.mode == .full, !diagnostics.isViewingHistory, !speedTest.isRunning {
+            if let speed = currentSpeedReport {
+                speedCard(speed)
+            } else {
+                ToolkitErrorBanner(
+                    message: speedTest.errorMessage
+                        ?? String(localized: "No speed result is available for this run."))
+            }
         }
     }
 
@@ -91,16 +122,23 @@ struct InternetCheckToolView: View {
                     if portalDoctor.isRunning {
                         ProgressView()
                             .controlSize(.small)
+                            .accessibilityLabel(Text("Check in progress"))
                     }
                     AppButton("Check again", tone: .quiet, isEnabled: !portalDoctor.isRunning) {
-                        Task { await portalDoctor.run(dnsServers: report.snapshot.dnsServers) }
+                        Task { await runPortalCheck(for: report) }
                     }
                 }
-                if portalDoctor.isRunning, portalDoctor.diagnosis == nil {
-                    Text("Checking the sign-in page…")
+                if let internet = check("internet", in: report) {
+                    Text(verbatim: internet.detail)
                         .font(.caption)
                         .foregroundColor(.secondary)
-                } else if let diagnosis = portalDoctor.diagnosis {
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if portalReportID == report.id, portalDoctor.isRunning, portalDoctor.diagnosis == nil {
+                    ToolkitStatusLine(
+                        text: String(localized: "Checking the sign-in page…"), tone: .running,
+                        isRunning: true)
+                } else if portalReportID == report.id, let diagnosis = portalDoctor.diagnosis {
                     Text(diagnosis.summary)
                         .font(Theme.Typography.bodyText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -151,8 +189,7 @@ struct InternetCheckToolView: View {
                             }
                         }
                         AppButton("Copy", tone: .secondary) {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(diagnosis.exportText, forType: .string)
+                            Clipboard.copy(diagnosis.exportText)
                         }
                         Spacer()
                     }
@@ -167,7 +204,7 @@ struct InternetCheckToolView: View {
                 HStack {
                     SectionLabel("Speed")
                     Spacer()
-                    Text(report.testedAt.formatted(date: .omitted, time: .shortened))
+                    Text(speedTimestamp(report.testedAt))
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
@@ -197,20 +234,22 @@ struct InternetCheckToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 HStack(spacing: DesignToken.Spacing.compact) {
                     Picker("Mode", selection: $mode) {
-                        ForEach(InternetCheckMode.allCases) { mode in
+                        ForEach(DiagnosticsRunMode.allCases) { mode in
                             Text(mode.title).tag(mode)
                         }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .frame(width: 190)
+                    .disabled(diagnostics.isRunning || speedTest.isRunning)
 
                     AppButton(
                         mode == .full ? "Full Check" : "Quick Check",
                         systemImage: "arrow.clockwise", tone: .primary,
+                        isBusy: diagnostics.isRunning || speedTest.isRunning,
                         isEnabled: !diagnostics.isRunning && !speedTest.isRunning
                     ) {
                         Task { await runCheck() }
@@ -220,24 +259,29 @@ struct InternetCheckToolView: View {
                         .toggleStyle(.switch)
                         .controlSize(.small)
 
-                    Spacer()
+                    Spacer(minLength: DesignToken.Spacing.small)
 
+                    // Live state always comes from the latest run; choosing a
+                    // history row never changes it.
                     StatusPill(
-                        text: diagnostics.report?.verdict.title
+                        text: diagnostics.latest?.verdict.title
                             ?? String(localized: "Not run yet"),
-                        tone: diagnostics.report.map { tone(for: $0.verdict) } ?? .neutral)
+                        tone: diagnostics.latest.map { tone(for: $0.verdict) } ?? .neutral)
                 }
                 HStack(spacing: DesignToken.Spacing.compact) {
-                    Text(lastRunText)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
                     if diagnostics.isViewingHistory {
+                        StatusPill(text: String(localized: "Viewing history"), tone: .info)
                         AppButton("Follow latest", tone: .quiet) {
                             diagnostics.followLatest()
                         }
                         .controlSize(.small)
+                    } else {
+                        Text(liveLastRunText)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
                     }
-                    Spacer()
+                    Spacer(minLength: DesignToken.Spacing.small)
                     AppButton("Export PDF…", tone: .secondary) {
                         if let report = diagnostics.report {
                             PathReportExporter.exportPDF(
@@ -248,6 +292,14 @@ struct InternetCheckToolView: View {
                     AppButton("Copy", tone: .secondary) { diagnostics.copyReport() }
                         .disabled(diagnostics.report == nil)
                 }
+                Text(
+                    mode == .full
+                        ? "Full Check also measures download, upload, latency and responsiveness."
+                        : "Quick checks the path without a speed test."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -261,15 +313,33 @@ struct InternetCheckToolView: View {
             wash: color,
             details: {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                    HStack(spacing: DesignToken.Spacing.card) {
+                        reportMetaItem(
+                            title: "When",
+                            value: report.startedAt.formatted(
+                                date: .abbreviated, time: .shortened))
+                        reportMetaItem(
+                            title: "Network",
+                            value: report.snapshot.ssid ?? report.snapshot.interfaceName ?? "—")
+                        reportMetaItem(title: "Mode", value: report.mode?.title ?? "—")
+                        Spacer(minLength: 0)
+                    }
                     Text(verbatim: verdict.detail)
                         .font(Theme.Typography.bodyText)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if !report.verdictEvidence.isEmpty {
-                        HStack(spacing: DesignToken.Spacing.micro) {
+                        LazyVGrid(
+                            columns: [
+                                GridItem(.adaptive(minimum: 140), spacing: DesignToken.Spacing.micro)
+                            ],
+                            alignment: .leading,
+                            spacing: DesignToken.Spacing.micro
+                        ) {
                             ForEach(report.verdictEvidence.prefix(3)) { check in
                                 Text("\(Text(LocalizedStringKey(check.title))): \(check.value)")
                                     .font(.caption2)
+                                    .lineLimit(1)
                                     .padding(.horizontal, DesignToken.Spacing.small)
                                     .padding(.vertical, DesignToken.Spacing.tight)
                                     .background(
@@ -310,11 +380,17 @@ struct InternetCheckToolView: View {
                 }
                 Text(diagnosis.owner.title)
                     .font(Theme.Typography.cardTitle)
+                if measured.isEmpty {
+                    Text("Not enough data")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
                 ForEach(measured) { check in
                     HStack(alignment: .firstTextBaseline, spacing: DesignToken.Spacing.tight) {
                         Image(systemName: check.passed == true ? "checkmark.circle" : "exclamationmark.triangle")
                             .font(.caption2)
-                            .foregroundColor(check.passed == true ? .green : .orange)
+                            .foregroundColor(
+                                check.passed == true ? AppPalette.ok : AppPalette.warning)
                         Text(check.layer.title)
                             .font(Theme.Typography.captionEmphasis)
                         Text(check.detail)
@@ -339,9 +415,9 @@ struct InternetCheckToolView: View {
 
     private func ownerTint(_ owner: PathOwner) -> Color {
         switch owner {
-        case .healthy: return .green
-        case .unknown: return .secondary
-        default: return .orange
+        case .healthy: return AppPalette.ok
+        case .unknown: return AppPalette.muted
+        default: return AppPalette.warning
         }
     }
 
@@ -533,13 +609,12 @@ struct InternetCheckToolView: View {
     }
 
     private func pathNodes(_ report: DiagnosticsReport) -> [PathNode] {
-        let thisMacStatus: DiagnosticStatus =
-            check("wifi-link", in: report)?.status == .fail
-                || check("ipv4", in: report)?.status == .fail ? .fail : .pass
+        let thisMacStatus = combinedStatus(
+            for: ["wifi-link", "ipv4"], in: report)
         return [
             PathNode(
                 title: String(localized: "This Mac"),
-                value: report.snapshot.ssid ?? "Wi-Fi",
+                value: report.snapshot.ssid ?? report.snapshot.interfaceName ?? "—",
                 status: thisMacStatus,
                 icon: "laptopcomputer"),
             PathNode(
@@ -603,9 +678,40 @@ struct InternetCheckToolView: View {
         report.checks.first { $0.id == id }
     }
 
-    private var lastRunText: String {
-        guard let report = diagnostics.report else { return String(localized: "Not run yet") }
-        return "\(summary(report)) · \(Int(report.duration * 1000)) ms"
+    /// A missing check leaves the node pending instead of passing by default.
+    private func combinedStatus(for ids: [String], in report: DiagnosticsReport) -> DiagnosticStatus {
+        let statuses = ids.compactMap { check($0, in: report)?.status }
+        if statuses.contains(.fail) { return .fail }
+        if statuses.contains(.warning) { return .warning }
+        if statuses.contains(.running) { return .running }
+        if statuses.contains(.pass) { return .pass }
+        if statuses.contains(.skipped) { return .skipped }
+        return .pending
+    }
+
+    private func reportMetaItem(title: LocalizedStringKey, value: String) -> some View {
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+            Text(title)
+                .font(.caption2)
+                .foregroundColor(.secondary)
+            Text(verbatim: value)
+                .font(.caption2.monospacedDigit().weight(.medium))
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+    }
+
+    private var liveLastRunText: String {
+        guard let latest = diagnostics.latest else { return String(localized: "Not run yet") }
+        return "\(latest.summary) · \(Int(latest.duration * 1000)) ms · "
+            + latest.startedAt.formatted(date: .omitted, time: .shortened)
+    }
+
+    private func speedTimestamp(_ date: Date) -> String {
+        if Calendar.current.isDate(date, inSameDayAs: Date()) {
+            return date.formatted(date: .omitted, time: .shortened)
+        }
+        return date.formatted(date: .abbreviated, time: .shortened)
     }
 
     private func summary(_ report: DiagnosticsReport) -> String {
@@ -634,7 +740,11 @@ struct InternetCheckToolView: View {
     // MARK: - Status mapping
 
     private func tone(for verdict: DiagnosticVerdict) -> StatusTone {
-        verdict.isProblem ? .bad : .good
+        switch verdict {
+        case .healthy: return .good
+        case .unknown: return .neutral
+        default: return .bad
+        }
     }
 
     private func tone(for status: DiagnosticStatus) -> StatusTone {
@@ -649,6 +759,7 @@ struct InternetCheckToolView: View {
 
     private func icon(for verdict: DiagnosticVerdict) -> String {
         switch verdict {
+        case .unknown: return "questionmark.circle.fill"
         case .healthy: return "checkmark.circle.fill"
         case .localNetwork: return "wifi.exclamationmark"
         case .router: return "wifi.router"
@@ -665,19 +776,6 @@ struct InternetCheckToolView: View {
         case .fail: return "xmark.octagon.fill"
         case .running: return "arrow.triangle.2.circlepath"
         case .pending, .skipped: return "minus.circle"
-        }
-    }
-}
-
-private enum InternetCheckMode: String, CaseIterable, Identifiable {
-    case quick, full
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .quick: return String(localized: "Quick")
-        case .full: return String(localized: "Full")
         }
     }
 }

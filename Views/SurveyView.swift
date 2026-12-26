@@ -592,58 +592,47 @@ struct SurveyView: View {
     private var content: some View {
         if !survey.hasPlan {
             ScrollView {
-                VStack(spacing: DesignToken.Layout.contentPadding) {
-                    Image(systemName: "map.fill")
-                        .font(Theme.Typography.emptyStateIcon)
-                        .foregroundColor(.accentColor.opacity(0.75))
-                    Text("Start a site survey")
-                        .font(Theme.Typography.pageTitle)
-                    Text(
+                AppEmptyState(
+                    icon: "map.fill",
+                    title: Text("Start a site survey"),
+                    message: Text(
                         "Import a floor plan, record signal strength around the space, and see a continuous coverage heatmap."
-                    )
-                    .font(Theme.Typography.bodyText)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 520)
-
-                    HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
-                        onboardingStep(
-                            icon: "photo", title: "1 · Floor plan",
-                            detail: "Import a PNG/JPEG, or create a blank metre grid and draw walls by hand.")
-                        onboardingStep(
-                            icon: "hand.tap", title: "2 · Record",
-                            detail: "Click on the plan or use Walk mode to sample the selected network.")
-                        onboardingStep(
-                            icon: "square.3.layers.3d", title: "3 · Analyse",
-                            detail: "Add walls and rooms, place predictive APs and export a PDF.")
+                    ),
+                    details: {
+                        LazyVGrid(
+                            columns: [
+                                GridItem(.adaptive(minimum: 220), spacing: DesignToken.Spacing.medium)
+                            ],
+                            alignment: .leading,
+                            spacing: DesignToken.Spacing.medium
+                        ) {
+                            onboardingStep(
+                                icon: "photo", title: "1 · Floor plan",
+                                detail: "Import a PNG/JPEG, or create a blank metre grid and draw walls by hand.")
+                            onboardingStep(
+                                icon: "hand.tap", title: "2 · Record",
+                                detail: "Click on the plan or use Walk mode to sample the selected network.")
+                            onboardingStep(
+                                icon: "square.3.layers.3d", title: "3 · Analyse",
+                                detail: "Add walls and rooms, place predictive APs and export a PDF.")
+                        }
+                        .frame(maxWidth: 760)
+                    },
+                    actions: {
+                        HStack(spacing: DesignToken.Spacing.compact) {
+                            AppButton(
+                                "Import Floor Plan", systemImage: "photo", tone: .primary
+                            ) { survey.importFloorPlan() }
+                            AppButton("New Blank Plan", systemImage: "square.dashed") {
+                                showingBlankPlan = true
+                            }
+                            AppButton(
+                                "New Floor", systemImage: "plus.rectangle.on.rectangle", tone: .quiet
+                            ) { survey.newFloor() }
+                        }
                     }
-                    .frame(maxWidth: 760)
-
-                    HStack(spacing: DesignToken.Spacing.compact) {
-                        Button {
-                            survey.importFloorPlan()
-                        } label: {
-                            Label("Import Floor Plan", systemImage: "photo")
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        Button {
-                            showingBlankPlan = true
-                        } label: {
-                            Label("New Blank Plan", systemImage: "square.dashed")
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
-                        Button {
-                            survey.newFloor()
-                        } label: {
-                            Label("New Floor", systemImage: "plus.rectangle.on.rectangle")
-                        }
-                        .controlSize(.large)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(DesignToken.Layout.emptyStatePadding)
+                )
+                .appContentPadding()
             }
         } else {
             GeometryReader { geo in

@@ -7,6 +7,10 @@ extension DiagnosticsReport {
     /// Order matters: a broken local link or address explains everything above
     /// it, so it wins over a failed gateway or DNS query.
     var verdict: DiagnosticVerdict {
+        let hasJudgedCheck = checks.contains {
+            $0.status == .pass || $0.status == .warning || $0.status == .fail
+        }
+        guard hasJudgedCheck else { return .unknown }
         let link = check("wifi-link")
         let address = check("ipv4")
         let signal = check("wifi-signal")
@@ -28,6 +32,8 @@ extension DiagnosticsReport {
     var verdictEvidence: [DiagnosticCheck] {
         let ids: Set<String>
         switch verdict {
+        case .unknown:
+            ids = []
         case .localNetwork:
             ids = ["wifi-interface", "wifi-link", "wifi-signal", "ipv4"]
         case .router:

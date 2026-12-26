@@ -92,34 +92,63 @@ enum ToolboxTool: String, CaseIterable, Identifiable, Hashable, Sendable {
     var mcpTools: [String] { ToolRegistry.descriptor(for: self).mcpTools }
 }
 
+/// A concrete destination, including tabs such as MTR and other subroutes.
+/// Only the current destination survives a relaunch.
+struct ToolVisit: Hashable, Identifiable, Sendable {
+    let id: UUID
+    let tool: ToolboxTool
+    let subroute: String?
+
+    init(tool: ToolboxTool, subroute: String? = nil, id: UUID = UUID()) {
+        self.id = id
+        self.tool = tool
+        self.subroute = subroute
+    }
+
+    static func == (lhs: ToolVisit, rhs: ToolVisit) -> Bool {
+        lhs.tool == rhs.tool && lhs.subroute == rhs.subroute
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(tool)
+        hasher.combine(subroute)
+    }
+}
+
 /// A visit is a concrete destination, including tabs such as MTR. Only the
 /// current destination survives a relaunch.
 struct ToolHistory {
-    private(set) var current: ToolboxTool
-    private(set) var back: [ToolboxTool] = []
-    private(set) var forward: [ToolboxTool] = []
+    private(set) var current: ToolVisit
+    private(set) var back: [ToolVisit] = []
+    private(set) var forward: [ToolVisit] = []
 
     init(_ initial: ToolboxTool = .overview) {
-        current = initial
+        current = ToolVisit(tool: initial)
     }
 
-    mutating func visit(_ tool: ToolboxTool) {
-        guard tool.isAvailable, tool != current else { return }
+    mutating func visit(_ tool: ToolboxTool, subroute: String? = nil) {
+        guard tool.isAvailable else { return }
+        let visit = ToolVisit(tool: tool, subroute: subroute)
+        guard visit != current else { return }
         back.append(current)
         if back.count > 100 { back.removeFirst() }
-        current = tool
+        current = visit
         forward.removeAll()
     }
 
+    mutating func updateSubroute(_ subroute: String?) {
+        current = ToolVisit(tool: current.tool, subroute: subroute)
+    }
+
     mutating func goBack() {
-        guard let tool = back.popLast() else { return }
+        guard let visit = back.popLast() else { return }
         forward.append(current)
-        current = tool
+        current = visit
     }
 
     mutating func goForward() {
-        guard let tool = forward.popLast() else { return }
+        guard let visit = forward.popLast() else { return }
         back.append(current)
-        current = tool
+        current = visit
     }
 }

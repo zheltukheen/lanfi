@@ -15,7 +15,7 @@ struct LanFiCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .sidebar) {
             Button("Command Palette…") {
-                NotificationCenter.default.post(name: .lanfiShowCommandPalette, object: nil)
+                AppRouter.shared.open(.commandPalette)
             }
             .keyboardShortcut("k", modifiers: .command)
         }
@@ -79,9 +79,7 @@ struct LanFiCommands: Commands {
 
         CommandMenu("Layout") {
             Button("Wi-Fi Analyzer") {
-                NotificationCenter.default.post(
-                    name: .lanfiShowToolkit, object: nil,
-                    userInfo: ["tool": ToolboxTool.wifiAnalyzer.rawValue])
+                openTool(.wifiAnalyzer)
             }
             .keyboardShortcut("t", modifiers: [.command, .shift])
 
@@ -140,9 +138,7 @@ struct LanFiCommands: Commands {
             Button("Show Profile") { showPanel(1) }
                 .keyboardShortcut("2", modifiers: [.command])
             Button("Show Network Monitor") {
-                NotificationCenter.default.post(
-                    name: .lanfiShowToolkit, object: nil,
-                    userInfo: ["tool": ToolboxTool.networkMonitor.rawValue])
+                openTool(.networkMonitor)
             }
             .keyboardShortcut("3", modifiers: [.command])
             Button("Show Raw Data") { showPanel(3) }
@@ -156,9 +152,7 @@ struct LanFiCommands: Commands {
             Button("Show All Bands") { showPanel(9) }
                 .keyboardShortcut("9", modifiers: [.command])
             Button("Show Internet Check") {
-                NotificationCenter.default.post(
-                    name: .lanfiShowToolkit, object: nil,
-                    userInfo: ["tool": ToolboxTool.internetCheck.rawValue])
+                openTool(.internetCheck)
             }
             .keyboardShortcut("7", modifiers: [.command])
         }
@@ -292,11 +286,12 @@ struct LanFiCommands: Commands {
     }
 
     /// Bottom panels live inside the Wi-Fi analyzer workspace, so opening one
-    /// also brings that tool forward.
+    /// also brings that tool forward through the app-level router.
     private func showPanel(_ index: Int) {
-        NotificationCenter.default.post(
-            name: .lanfiShowToolkit, object: nil,
-            userInfo: ["tool": ToolboxTool.wifiAnalyzer.rawValue])
-        uiState.selectedBottomTab = index
+        AppRouter.shared.open(.wifiPanel(index))
+    }
+
+    private func openTool(_ tool: ToolboxTool) {
+        AppRouter.shared.open(.tool(tool))
     }
 }

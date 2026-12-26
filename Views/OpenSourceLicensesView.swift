@@ -7,22 +7,61 @@ import SwiftUI
 /// bundle without an entry here is a failing test rather than a missing page.
 struct OpenSourceLicensesView: View {
     @State private var expanded: Set<String> = []
+    @State private var query = ""
+
+    private var bundled: [OpenSourceComponent] {
+        filter(OpenSourceLicenseCatalog.components)
+    }
+
+    private var system: [OpenSourceComponent] {
+        filter(OpenSourceLicenseCatalog.systemComponents)
+    }
 
     var body: some View {
         Form {
-            Section("Bundled with this build") {
-                ForEach(OpenSourceLicenseCatalog.components) { component in
-                    row(component)
+            Section {
+                TextField("Search licenses", text: $query)
+                    .textFieldStyle(.roundedBorder)
+            }
+            if !bundled.isEmpty {
+                Section("Bundled with this build") {
+                    ForEach(bundled) { component in
+                        row(component)
+                    }
                 }
             }
-            Section("Provided by macOS") {
-                ForEach(OpenSourceLicenseCatalog.systemComponents) { component in
-                    row(component)
+            if !system.isEmpty {
+                Section("Provided by macOS") {
+                    ForEach(system) { component in
+                        row(component)
+                    }
+                }
+            }
+            if bundled.isEmpty && system.isEmpty {
+                Section {
+                    Text(
+                        String(
+                            format: String(localized: "No component matches “%@”."), query)
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
                 }
             }
         }
         .formStyle(.grouped)
         .padding(DesignToken.Spacing.large)
+    }
+
+    /// Search runs on the bundled catalogue, so looking up a licence never
+    /// makes a request.
+    private func filter(_ components: [OpenSourceComponent]) -> [OpenSourceComponent] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return components }
+        return components.filter { component in
+            component.name.localizedCaseInsensitiveContains(trimmed)
+                || component.licence.localizedCaseInsensitiveContains(trimmed)
+                || component.notice.localizedCaseInsensitiveContains(trimmed)
+        }
     }
 
     private func row(_ component: OpenSourceComponent) -> some View {

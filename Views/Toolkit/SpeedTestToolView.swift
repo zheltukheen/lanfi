@@ -6,6 +6,7 @@ private enum SpeedTestTab: String {
 
 struct SpeedTestToolView: View {
     @ObservedObject var model: SpeedTestToolModel
+    @ObservedObject var toolkit: ToolkitViewModel
     @State private var tab: SpeedTestTab = .result
     @State private var historyNetworkKey: String?
     @State private var showingClearHistory = false
@@ -78,6 +79,14 @@ struct SpeedTestToolView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Every saved speed test is deleted, including the per-network averages and deltas.")
+        }
+        .onAppear {
+            if toolkit.currentSubroute == SpeedTestTab.history.rawValue {
+                tab = .history
+            }
+        }
+        .onChange(of: tab) { newTab in
+            toolkit.setSubroute(newTab == .history ? SpeedTestTab.history.rawValue : nil)
         }
     }
 

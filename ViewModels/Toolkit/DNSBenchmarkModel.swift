@@ -11,23 +11,28 @@ final class DNSBenchmarkModel: ObservableObject {
     @Published var errorMessage: String?
 
     private var task: Task<Void, Never>?
+    private var runID = 0
 
     func run() {
         guard !isRunning else { return }
         errorMessage = nil
         report = nil
         isRunning = true
+        runID += 1
+        let current = runID
         task = Task { [weak self] in
             let report = await DNSBenchmarkService().run(resolvers: DNSBenchmarkResolver.defaults)
             guard let self else { return }
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, self.runID == current else { return }
             self.report = report
+            guard self.runID == current else { return }
             self.isRunning = false
             self.task = nil
         }
     }
 
     func stop() {
+        runID += 1
         task?.cancel()
         task = nil
         isRunning = false

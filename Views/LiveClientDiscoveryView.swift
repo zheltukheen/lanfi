@@ -138,7 +138,7 @@ struct LiveClientDiscoveryView: View {
                 await MainActor.run {
                     isCapturing = false
                     clients = parsed
-                    if parsed.isEmpty { errorMessage = "Capture contained no client frames." }
+                    if parsed.isEmpty { errorMessage = String(localized: "Capture contained no client frames.") }
                 }
             } catch {
                 await MainActor.run {

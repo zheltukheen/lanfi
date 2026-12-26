@@ -147,9 +147,7 @@ struct SpectrumView: View {
                         Spacer()
                         SpectrumExportMenu(viewModel: viewModel, networks: networks)
                         Button {
-                            NotificationCenter.default.post(
-                                name: .lanfiSelectBottomTab, object: nil, userInfo: ["tab": 7]
-                            )
+                            AppRouter.shared.request(.wifiPanel(WiFiPanel.capture.rawValue))
                         } label: {
                             Image(systemName: "record.circle")
                         }

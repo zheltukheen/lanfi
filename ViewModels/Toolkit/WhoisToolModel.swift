@@ -24,7 +24,7 @@ final class WhoisToolModel: ObservableObject {
     func run() {
         guard !isRunning else { return }
         guard let parsed = ToolTarget.parse(query) else {
-            errorMessage = "Enter a domain or IP address."
+            errorMessage = String(localized: "Enter a domain or IP address.")
             return
         }
         let target = parsed.host

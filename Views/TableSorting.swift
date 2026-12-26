@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// One comparable value extracted from a table row.
@@ -42,6 +43,16 @@ enum SortValue: Comparable {
             return false
         }
     }
+}
+
+/// Keeps a hierarchical table hierarchical while its columns sort.
+///
+/// Rows arrive as a flat list in display order: a section header (a group)
+/// followed by the rows that belong to it. Without this, sorting a column would
+/// interleave groups and their children; with it, the sorter orders sections by
+/// their header value and sorts each section's children among themselves.
+struct AppTableGrouping<Row> {
+    let isSectionStart: (Row) -> Bool
 }
 
 /// A sortable column: a stable id, its menu title and how to read the cell.

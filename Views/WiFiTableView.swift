@@ -778,12 +778,16 @@ struct WiFiTableView: NSViewRepresentable {
 
         @objc private func showInSpectrum() {
             selectClickedNetwork()
-            NotificationCenter.default.post(name: .lanfiSelectBottomTab, object: nil, userInfo: ["tab": 4])
+            Task { @MainActor in
+                AppRouter.shared.request(.wifiPanel(WiFiPanel.spectrum.rawValue))
+            }
         }
 
         @objc private func showInHistory() {
             selectClickedNetwork()
-            NotificationCenter.default.post(name: .lanfiSelectBottomTab, object: nil, userInfo: ["tab": 5])
+            Task { @MainActor in
+                AppRouter.shared.request(.wifiPanel(WiFiPanel.history.rawValue))
+            }
         }
 
         @objc func copyBSSID() {

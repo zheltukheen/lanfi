@@ -23,6 +23,9 @@ struct SecurityWatchToolView: View {
     @StateObject private var encryptedDNSAudit = EncryptedDNSAuditModel()
     @StateObject private var resolverAudit = ResolverHealthAuditModel()
     @State private var confirmResetBaseline = false
+    @State private var auditBatchID = 0
+    @State private var auditBatchStartedAt: Date?
+    @State private var auditBatchTask: Task<Void, Never>?
 
     private var isAnyAuditRunning: Bool {
         gatewayGuard.isSampling || vpnGuard.isSampling || tlsAudit.isRunning
@@ -34,7 +37,11 @@ struct SecurityWatchToolView: View {
     }
 
     private func runAllAudits() {
-        Task {
+        auditBatchTask?.cancel()
+        auditBatchID += 1
+        let current = auditBatchID
+        auditBatchStartedAt = Date()
+        auditBatchTask = Task {
             async let gateway: Void = gatewayGuard.sampleNow()
             async let vpn: Void = vpnGuard.sampleNow()
             async let tls: Void = tlsAudit.run()
@@ -54,6 +61,7 @@ struct SecurityWatchToolView: View {
                 gateway, vpn, tls, firewall, routing, shares, clock, resolution, extensions,
                 profiles, sharing, wifi, link, encryptedDNS, resolver
             )
+            guard !Task.isCancelled, current == auditBatchID else { return }
         }
     }
 
@@ -1603,11 +1611,8 @@ struct SecurityWatchToolView: View {
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         AppButton("Open Capture", systemImage: "record.circle") {
-                            NotificationCenter.default.post(
-                                name: .lanfiShowToolkit, object: nil,
-                                userInfo: ["tool": ToolboxTool.wifiAnalyzer.rawValue])
-                            NotificationCenter.default.post(
-                                name: .lanfiSelectBottomTab, object: nil, userInfo: ["tab": 7])
+                            AppRouter.shared.request(
+                                .wifiPanel(WiFiPanel.capture.rawValue))
                         }
                     }
                     .padding(.horizontal, DesignToken.Spacing.card)

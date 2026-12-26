@@ -36,6 +36,8 @@ struct PingToolView: View {
     private var controls: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
+                // Row 1: input only. The address never shares a row with the
+                // action buttons, so a long host name cannot squeeze Run/Stop.
                 HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
                         text: $model.host, isRunning: model.isRunning,
@@ -65,7 +67,11 @@ struct PingToolView: View {
                         .help("Port presets")
                         .accessibilityLabel("Port presets")
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
+                }
+                // Row 2: primary action first, then secondary actions and the
+                // stable status zone on the trailing edge.
+                HStack(spacing: DesignToken.Spacing.compact) {
                     if model.isRunning {
                         AppButton("Stop", tone: .secondary) { model.stop() }
                     } else {
@@ -77,17 +83,29 @@ struct PingToolView: View {
                         .disabled(model.statistics == nil)
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.samples.isEmpty && model.errorMessage == nil)
+                    Spacer(minLength: DesignToken.Spacing.small)
+                    ToolkitStatusLine(
+                        text: statusText, tone: statusTone, isRunning: model.isRunning,
+                        progress: runProgress)
                 }
+                // Row 3: probe options stay together and wrap to their own row.
                 HStack(spacing: DesignToken.Layout.contentPadding) {
-                    Stepper(value: $model.count, in: 1...10_000) {
-                        Text("Probes: \(model.count)")
-                            .font(.caption)
-                    }
-                    .fixedSize()
-                    .disabled(model.continuous)
                     Toggle("Continuous", isOn: $model.continuous)
                         .font(.caption)
                         .fixedSize()
+                    if model.continuous {
+                        // The actual plan: run until Stop, not the disabled count.
+                        Text("Until stopped")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .fixedSize()
+                    } else {
+                        Stepper(value: $model.count, in: 1...10_000) {
+                            Text("Probes: \(model.count)")
+                                .font(.caption)
+                        }
+                        .fixedSize()
+                    }
                     Stepper(value: $model.interval, in: 0.1...5, step: 0.1) {
                         Text(
                             String(
@@ -97,11 +115,15 @@ struct PingToolView: View {
                         .font(.caption)
                     }
                     .fixedSize()
-                    Spacer()
-                    StatusPill(text: statusText, tone: statusTone)
+                    Spacer(minLength: 0)
                 }
             }
         }
+    }
+
+    private var runProgress: Double? {
+        guard model.isRunning, !model.continuous else { return nil }
+        return ToolkitProgress.fraction(completed: model.samples.count, total: model.count)
     }
 
     private var statusText: String {
@@ -140,23 +162,23 @@ struct PingToolView: View {
     }
 
     private func chart(_ stats: PingStatistics) -> some View {
-        ToolkitCard {
+        let points = PingChartSeries.points(from: stats)
+        return ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
                 SectionLabel("Round trip")
                 Chart {
-                    ForEach(stats.samples) { sample in
-                        if let rtt = sample.rttMilliseconds {
-                            LineMark(
-                                x: .value("Probe", sample.sequence),
-                                y: .value("RTT", rtt)
-                            )
-                            .interpolationMethod(.monotone)
-                            PointMark(
-                                x: .value("Probe", sample.sequence),
-                                y: .value("RTT", rtt)
-                            )
-                            .symbolSize(18)
-                        }
+                    ForEach(points) { point in
+                        LineMark(
+                            x: .value("Probe", point.sequence),
+                            y: .value("RTT", point.rttMilliseconds),
+                            series: .value("Segment", "s\(point.segment)")
+                        )
+                        .interpolationMethod(.monotone)
+                        PointMark(
+                            x: .value("Probe", point.sequence),
+                            y: .value("RTT", point.rttMilliseconds)
+                        )
+                        .symbolSize(18)
                     }
                 }
                 .chartXAxis { chartAxis }

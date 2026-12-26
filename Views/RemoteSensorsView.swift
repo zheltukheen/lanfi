@@ -336,7 +336,7 @@ struct RemoteSensorsView: View {
                 await MainActor.run {
                     isScanning = false
                     results = scanned
-                    if scanned.isEmpty { errorMessage = "The sensor returned no wireless networks." }
+                    if scanned.isEmpty { errorMessage = String(localized: "The sensor returned no wireless networks.") }
                 }
             } catch {
                 await MainActor.run {

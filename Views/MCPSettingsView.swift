@@ -13,6 +13,8 @@ struct MCPSettingsView: View {
 
     @State private var copiedConfig = false
     @State private var copiedPath = false
+    @State private var snapshotState = SettingsContract.FileState.read(
+        path: MCPPaths.liveSnapshotURL.path)
 
     private var cliPath: String {
         let trimmed = storedCLIPath.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -50,6 +52,11 @@ struct MCPSettingsView: View {
                         .lineLimit(2)
                         .truncationMode(.middle)
                 }
+                LabeledContent("Snapshot status") {
+                    Text(snapshotStatusText)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
                 HStack {
                     Button("Reveal in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([MCPPaths.liveSnapshotURL])
@@ -57,6 +64,10 @@ struct MCPSettingsView: View {
                     Button(copiedPath ? "Copied" : "Copy path") {
                         copy(snapshotPath)
                         copiedPath = true
+                        Task {
+                            try? await Task.sleep(nanoseconds: 1_500_000_000)
+                            copiedPath = false
+                        }
                     }
                 }
                 Text(
@@ -124,6 +135,10 @@ struct MCPSettingsView: View {
                 Button(copiedConfig ? "Copied" : "Copy client configuration") {
                     copy(configuration)
                     copiedConfig = true
+                    Task {
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                        copiedConfig = false
+                    }
                 }
             }
 
@@ -149,6 +164,21 @@ struct MCPSettingsView: View {
         }
         .formStyle(.grouped)
         .padding(DesignToken.Spacing.large)
+        .onAppear {
+            snapshotState = SettingsContract.FileState.read(path: MCPPaths.liveSnapshotURL.path)
+        }
+    }
+
+    private var snapshotStatusText: String {
+        guard snapshotState.exists else {
+            return String(localized: "Not written yet")
+        }
+        if let date = snapshotState.modifiedAt {
+            return String(
+                format: String(localized: "Updated %@"),
+                date.formatted(date: .omitted, time: .shortened))
+        }
+        return String(localized: "Written")
     }
 
     private func copy(_ text: String) {

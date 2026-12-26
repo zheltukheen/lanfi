@@ -102,8 +102,9 @@ import LanFiCore
 
             if let tab = argument("--bottom-tab", in: arguments).flatMap(Int.init) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                    NotificationCenter.default.post(
-                        name: .lanfiSelectBottomTab, object: nil, userInfo: ["tab": tab])
+                    Task { @MainActor in
+                        AppRouter.shared.request(.wifiPanel(tab))
+                    }
                 }
             }
 

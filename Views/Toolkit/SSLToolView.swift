@@ -30,26 +30,34 @@ struct SSLToolView: View {
 
     private var controls: some View {
         ToolkitCard {
-            HStack(spacing: DesignToken.Spacing.compact) {
-                ToolTargetField(
-                    text: $model.host, isRunning: model.isRunning, onSubmit: { model.run() }
-                )
-                .disabled(model.isRunning)
-                TextField("Port", text: $model.portText)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 70)
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
+                // Row 1: input only, so the address field keeps its width.
+                HStack(spacing: DesignToken.Spacing.compact) {
+                    ToolTargetField(
+                        text: $model.host, isRunning: model.isRunning, onSubmit: { model.run() }
+                    )
                     .disabled(model.isRunning)
-                Spacer()
-                if model.isRunning {
-                    AppButton("Stop", tone: .secondary) { model.stop() }
-                } else {
-                    AppButton("Inspect", tone: .primary) { model.run() }
+                    TextField("Port", text: $model.portText)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 70)
+                        .disabled(model.isRunning)
+                    Spacer(minLength: 0)
                 }
-                AppButton("Copy", tone: .secondary) { copy() }
-                    .disabled(model.report == nil)
-                AppButton("Clear", tone: .quiet) { model.clear() }
-                    .disabled(!model.isRunning && model.report == nil && model.errorMessage == nil)
-                StatusPill(text: statusText, tone: statusTone)
+                // Row 2: primary action, secondary actions, stable status zone.
+                HStack(spacing: DesignToken.Spacing.compact) {
+                    if model.isRunning {
+                        AppButton("Stop", tone: .secondary) { model.stop() }
+                    } else {
+                        AppButton("Inspect", tone: .primary) { model.run() }
+                    }
+                    AppButton("Copy", tone: .secondary) { copy() }
+                        .disabled(model.report == nil)
+                    AppButton("Clear", tone: .quiet) { model.clear() }
+                        .disabled(!model.isRunning && model.report == nil && model.errorMessage == nil)
+                    Spacer(minLength: DesignToken.Spacing.small)
+                    ToolkitStatusLine(
+                        text: statusText, tone: statusTone, isRunning: model.isRunning)
+                }
             }
         }
     }
@@ -57,8 +65,8 @@ struct SSLToolView: View {
     private var statusText: String {
         if model.isRunning { return String(localized: "Handshaking…") }
         guard let report = model.report else { return String(localized: "Ready") }
-        if report.expired { return "Expired" }
-        return report.trusted ? "Trusted" : "Untrusted"
+        if report.expired { return String(localized: "Expired") }
+        return report.trusted ? String(localized: "Trusted") : String(localized: "Untrusted")
     }
 
     private var statusTone: StatusTone {
@@ -76,8 +84,14 @@ struct SSLToolView: View {
                     .foregroundColor(
                         report.expired ? AppPalette.danger : (report.trusted ? AppPalette.ok : AppPalette.warning))
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                    Text(report.trusted ? "Certificate chain is trusted" : "Certificate chain is not trusted")
-                        .font(Theme.Typography.cardTitle)
+                    Text(
+                        report.expired
+                            ? "Certificate has expired"
+                            : (report.trusted
+                                ? "Certificate chain is trusted"
+                                : "Certificate chain is not trusted")
+                    )
+                    .font(Theme.Typography.cardTitle)
                     Text(
                         "\(report.host):\(report.port) · \(report.certificates.count) certificate\(report.certificates.count == 1 ? "" : "s")"
                     )

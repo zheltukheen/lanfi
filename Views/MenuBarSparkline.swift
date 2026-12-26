@@ -92,10 +92,21 @@ struct MenuBarLabel: View {
         viewModel.connectedNetwork
     }
 
+    private var hasFreshSample: Bool {
+        !MenuBarReading.isStale(
+            lastSampleAt: meter.lastSampleAt, sampleInterval: meter.sampleInterval, now: Date())
+    }
+
+    private var throughputText: String {
+        guard hasFreshSample else { return MenuBarReading.placeholder }
+        return MenuBarReading.text(
+            bytesPerSecond: meter.primaryRate?.totalBytesPerSecond, unit: unit)
+    }
+
     private var metricText: String {
         switch metric {
         case .throughput:
-            return ThroughputFormatter.compact(meter.primaryRate?.totalBytesPerSecond ?? 0, unit: unit)
+            return throughputText
         case .signal:
             guard let connected else { return "—" }
             return NetworkColumnFormatter.formatSignal(connected.signal, mode: signalMode)
@@ -136,8 +147,7 @@ struct MenuBarLabel: View {
                 "S": connected.map { NetworkColumnFormatter.formatSignal($0.signal, mode: signalMode) }
                     ?? "—",
                 "Q": quality.map(String.init) ?? "—",
-                "T": ThroughputFormatter.compact(
-                    meter.primaryRate?.totalBytesPerSecond ?? 0, unit: unit),
+                "T": throughputText,
                 "L": latency.map { "\($0)" } ?? "—",
                 "R": routeLatency.map { "\(Int($0.rounded()))" } ?? "—",
             ])
@@ -158,9 +168,7 @@ struct MenuBarLabel: View {
         if let templateText { return templateText }
         switch metric {
         case .throughput:
-            return String(
-                format: String(localized: "Throughput %@"),
-                ThroughputFormatter.rate(meter.primaryRate?.totalBytesPerSecond ?? 0, unit: unit))
+            return String(format: String(localized: "Throughput %@"), throughputText)
         case .signal:
             return String(format: String(localized: "Signal %@"), metricText)
         case .quality:
@@ -172,6 +180,13 @@ struct MenuBarLabel: View {
         case .route:
             return String(format: String(localized: "Route latency %@"), metricText)
         }
+    }
+
+    private var accessibilityValue: String {
+        if metric == .throughput, !hasFreshSample {
+            return String(localized: "No recent measurement")
+        }
+        return showsGraph ? String(localized: "Sparkline shown") : ""
     }
 
     var body: some View {
@@ -197,6 +212,6 @@ struct MenuBarLabel: View {
         .foregroundStyle(.primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-        .accessibilityValue(showsGraph ? String(localized: "Sparkline shown") : "")
+        .accessibilityValue(accessibilityValue)
     }
 }
