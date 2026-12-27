@@ -262,6 +262,57 @@ final class VisualTracerouteToolModelTests: XCTestCase {
         XCTAssertTrue(lines[3].hasPrefix("2\t203.0.113.2"))
     }
 
+    func testLastLocatedHopStaysVisibleUntilLookupsFinish() async {
+        let runner = ScriptedStreamingRunner()
+        let gate = GeoGate()
+        let resolved = makeGeo(query: "203.0.113.10", ip: "203.0.113.10", city: "Resolved")
+        let model = VisualTracerouteToolModel(runner: runner) { query in
+            if query == "203.0.113.10" { return await gate.wait() }
+            return makeGeo(query: query, ip: query ?? "198.51.100.1")
+        }
+        runner.enqueue([
+            makeHop(1, "10.0.0.1", ms: 4),
+            makeHop(2, "203.0.113.10", ms: 18),
+        ])
+        model.run()
+        await waitUntil { model.phase == .enriching }
+        XCTAssertEqual(model.currentAddress, "203.0.113.10")
+        XCTAssertNil(model.lastLocatedHop)
+
+        await gate.open(resolved)
+        await waitUntil { model.phase == .idle && model.lastLocatedHop?.id == 2 }
+        XCTAssertEqual(model.lastLocatedText, "Resolved, Country · 203.0.113.10")
+    }
+
+    func testSelectionAndFitRouteResetOnNewTrace() async {
+        let runner = ScriptedStreamingRunner()
+        runner.enqueue([makeHop(1, "203.0.113.1"), makeHop(2, "203.0.113.2")])
+        let model = VisualTracerouteToolModel(runner: runner) { query in
+            makeGeo(query: query, ip: query ?? "198.51.100.1")
+        }
+        model.run()
+        await waitUntil { model.phase == .idle && model.hops.count == 2 }
+
+        model.selectHop(2)
+        XCTAssertEqual(model.selectedTTL, 2)
+        XCTAssertEqual(model.fitRequest, 0)
+
+        model.fitRoute()
+        XCTAssertNil(model.selectedTTL)
+        XCTAssertEqual(model.fitRequest, 1)
+
+        model.selectHop(1)
+        runner.enqueue([makeHop(1, "203.0.113.3")])
+        model.run()
+        XCTAssertNil(model.selectedTTL)
+        XCTAssertEqual(model.fitRequest, 1)
+        await waitUntil { model.phase == .idle && model.hops.count == 1 }
+
+        model.clear()
+        XCTAssertNil(model.selectedTTL)
+        XCTAssertEqual(model.fitRequest, 1)
+    }
+
     func testPublicFilterHandlesIPv6AndPrivateRanges() {
         XCTAssertTrue(VisualTracerouteFilter.isPublic("1.1.1.1"))
         XCTAssertTrue(VisualTracerouteFilter.isPublic("2001:4860:4860::8888"))

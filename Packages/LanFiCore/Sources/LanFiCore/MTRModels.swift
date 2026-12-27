@@ -42,6 +42,16 @@ public struct MTRHop: Identifiable, Equatable, Sendable {
         guard sent > 0 else { return 0 }
         return Double(sent - received) / Double(sent) * 100
     }
+
+    /// True when at least one probe was sent to this hop. A hop with no probes
+    /// has unknown loss, not zero loss.
+    public var hasMeasurements: Bool { sent > 0 }
+
+    /// Loss as a percentage, or nil when nothing was measured for this hop.
+    public var lossPercentIfMeasured: Double? {
+        guard sent > 0 else { return nil }
+        return lossPercent
+    }
 }
 
 public struct MTRReport: Equatable, Sendable {

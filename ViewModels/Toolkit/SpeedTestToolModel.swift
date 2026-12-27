@@ -7,9 +7,16 @@ import SwiftUI
 @MainActor
 final class SpeedTestToolModel: ObservableObject {
     @Published private(set) var report: ThroughputReport?
+    @Published private(set) var reportMeasurement: ThroughputMeasurement?
     @Published private(set) var history: [ThroughputMeasurement] = []
     @Published private(set) var unreadHistoryCount = 0
     @Published var historyMessage: String?
+    /// Success feedback for A05 clear/save operations, separate from errors.
+    @Published private(set) var historyNotice: String?
+    @Published private(set) var lastClearedHistoryCount: Int?
+    /// Selected AP group survives leaving the screen and Back/Forward because
+    /// the model owns it, not the view.
+    @Published var selectedHistoryNetworkKey: String?
     @Published var schedule: SpeedTestSchedule {
         didSet {
             defaults.set(schedule.rawValue, forKey: Self.scheduleKey)
@@ -30,6 +37,8 @@ final class SpeedTestToolModel: ObservableObject {
     private var task: Task<Void, Never>?
     private var scheduleTask: Task<Void, Never>?
     private var activeRun: ActiveRun?
+    /// True while the shown report is the record loaded from disk at launch.
+    private var reportFromHistory = false
 
     private struct ActiveRun {
         let id: UUID
@@ -61,6 +70,8 @@ final class SpeedTestToolModel: ObservableObject {
         let loaded = historyStore.loadResult()
         history = loaded.items
         report = loaded.items.last?.report
+        reportMeasurement = loaded.items.last
+        reportFromHistory = loaded.items.last != nil
         unreadHistoryCount = loaded.unreadCount
         if let error = loaded.error {
             historyMessage = String(
@@ -75,13 +86,51 @@ final class SpeedTestToolModel: ObservableObject {
         return schedule.nextRun(after: last)
     }
 
+    var scheduleState: SpeedTestScheduleState {
+        SpeedTestScheduleState(schedule: schedule, nextRun: nextRun)
+    }
+
+    var scheduleSummary: String {
+        schedule == .off
+            ? String(localized: "Schedule: Off")
+            : String(format: String(localized: "Schedule: %@"), schedule.title)
+    }
+
+    var runningStartedAt: Date? { activeRun?.startedAt }
+
     /// Per-network roll-ups, most recently tested network first.
     var networkGroups: [SpeedTestNetworkHistory] {
         SpeedTestHistoryIndex.groups(history)
     }
 
+    /// A selected group that disappeared after a clear or trim falls back to
+    /// All networks instead of showing an empty card.
+    var effectiveHistoryNetworkKey: String? {
+        guard let selectedHistoryNetworkKey else { return nil }
+        return networkGroups.contains { $0.id == selectedHistoryNetworkKey }
+            ? selectedHistoryNetworkKey : nil
+    }
+
+    func selectHistoryNetwork(_ key: String?) {
+        selectedHistoryNetworkKey = key
+    }
+
     func measurements(forNetwork key: String?) -> [ThroughputMeasurement] {
         SpeedTestHistoryIndex.measurements(history, for: key)
+    }
+
+    /// The date, network/AP and age of the displayed result. While a new run
+    /// is active the previous result is marked as previous, not current.
+    func resultContext(now: Date? = nil) -> SpeedTestResultContext? {
+        guard let report else { return nil }
+        let current = now ?? clock()
+        let source: SpeedTestResultSource =
+            isRunning ? .previous : (reportFromHistory ? .saved : .current)
+        return SpeedTestResultContext(
+            testedAt: report.testedAt,
+            network: reportMeasurement?.network,
+            ageSeconds: max(0, current.timeIntervalSince(report.testedAt)),
+            source: source)
     }
 
     /// Starts a manual or scheduled run. Returns false when a run already owns
@@ -128,8 +177,12 @@ final class SpeedTestToolModel: ObservableObject {
                 responsiveness: measured.responsiveness,
                 testedAt: run.startedAt
             )
+            let measurement = ThroughputMeasurement(
+                report: stamped, network: attribution(start: run.network))
             report = stamped
-            record(stamped, network: attribution(start: run.network))
+            reportMeasurement = measurement
+            reportFromHistory = false
+            record(measurement)
         } catch is CancellationError {
         } catch {
             guard !Task.isCancelled, activeRun?.id == run.id else { return }
@@ -158,6 +211,8 @@ final class SpeedTestToolModel: ObservableObject {
     func clear() {
         cancelActive()
         report = nil
+        reportMeasurement = nil
+        reportFromHistory = false
         errorMessage = nil
     }
 
@@ -170,6 +225,9 @@ final class SpeedTestToolModel: ObservableObject {
 
     func clearHistory() {
         guard activeRun == nil else { return }
+        historyNotice = nil
+        lastClearedHistoryCount = nil
+        let removed = history.count
         guard historyStore.clear() else {
             historyMessage = String(
                 format: String(localized: "Could not clear the speed-test history: %@"),
@@ -178,12 +236,19 @@ final class SpeedTestToolModel: ObservableObject {
         }
         history.removeAll()
         report = nil
+        reportMeasurement = nil
+        reportFromHistory = false
+        selectedHistoryNetworkKey = nil
         unreadHistoryCount = 0
         historyMessage = nil
+        lastClearedHistoryCount = removed
+        historyNotice = String(
+            format: String(localized: "Cleared %lld saved speed tests."), removed)
     }
 
-    private func record(_ report: ThroughputReport, network: SpeedTestNetwork?) {
-        history.append(ThroughputMeasurement(report: report, network: network))
+    private func record(_ measurement: ThroughputMeasurement) {
+        historyNotice = nil
+        history.append(measurement)
         history.sort { $0.testedAt < $1.testedAt }
         if history.count > 50 {
             history.removeFirst(history.count - 50)

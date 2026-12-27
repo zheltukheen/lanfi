@@ -75,8 +75,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ru.zheltukheen.LanFi
-        MARKETING_VERSION: "5.19.0"
-        CURRENT_PROJECT_VERSION: "135"
+        MARKETING_VERSION: "5.20.0"
+        CURRENT_PROJECT_VERSION: "136"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: Info.plist
     info:
@@ -140,6 +140,9 @@ targets:
       - ViewModels/DiagnosticsViewModel.swift
       - ViewModels/Toolkit/PingToolModel.swift
       - ViewModels/Toolkit/DNSToolModel.swift
+      - ViewModels/Toolkit/DNSPropagationToolModel.swift
+      - ViewModels/Toolkit/DNSBenchmarkModel.swift
+      - ViewModels/Toolkit/DNSResolverSwitchModel.swift
       - ViewModels/HTTPTrafficToolModel.swift
       - ViewModels/Toolkit/SSLToolModel.swift
       - ViewModels/Toolkit/WhoisToolModel.swift

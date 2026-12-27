@@ -8,12 +8,18 @@ import LanFiCore
 struct WiFiCallingToolView: View {
     @ObservedObject var model: WiFiCallingToolModel
 
+    private var presentation: WiFiCallingResultPresentation {
+        model.resultPresentation
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.section) {
                 pageHeader
                 form
-                if !model.results.isEmpty { resultCard }
+                if model.resultCarrier != nil || !model.results.isEmpty || model.checkedAt != nil {
+                    resultCard
+                }
                 footer
             }
             .padding(DesignToken.Spacing.section)
@@ -50,11 +56,6 @@ struct WiFiCallingToolView: View {
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 90)
                         .disabled(model.isChecking)
-                    if model.customCarrier == nil, !model.customMCC.isEmpty || !model.customMNC.isEmpty {
-                        Text("MCC is three digits, MNC two or three.")
-                            .font(.caption2)
-                            .foregroundColor(AppPalette.warning)
-                    }
                 }
             } else {
                 Picker("Carrier", selection: $model.presetID) {
@@ -64,6 +65,12 @@ struct WiFiCallingToolView: View {
                 }
                 .frame(maxWidth: 380)
                 .disabled(model.isChecking)
+            }
+            if let problem = model.carrierProblem {
+                Text(problem)
+                    .font(.caption2)
+                    .foregroundColor(AppPalette.warning)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let carrier = model.carrier {
                 Text(carrier.hosts.joined(separator: "\n"))
@@ -75,8 +82,14 @@ struct WiFiCallingToolView: View {
             HStack(spacing: DesignToken.Spacing.small) {
                 Button(model.isChecking ? "Checking…" : "Check ePDG") { model.check() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(model.isChecking || model.carrier == nil)
+                    .disabled(model.isChecking || model.carrier == nil || model.carrierProblem != nil)
                 if model.isChecking { ProgressView().controlSize(.small) }
+                if model.resultCarrier != nil {
+                    Button("Copy") {
+                        Clipboard.copy(WiFiCallingCopy.document(for: presentation).text)
+                    }
+                    .buttonStyle(.bordered)
+                }
             }
             if let errorMessage = model.errorMessage {
                 Text(errorMessage).font(.caption).foregroundColor(AppPalette.danger)
@@ -88,47 +101,69 @@ struct WiFiCallingToolView: View {
 
     private var resultCard: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-            if let carrier = model.resultCarrier {
-                HStack(spacing: DesignToken.Spacing.tight) {
-                    Text(carrier.label)
-                        .font(.caption.monospaced())
+            if let carrier = presentation.carrier {
+                HStack(alignment: .top, spacing: DesignToken.Spacing.tight) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                        Text(verbatim: presentation.carrierDisplayLabel ?? carrier.label)
+                            .font(.caption.monospaced())
+                            .fixedSize(horizontal: false, vertical: true)
+                        LabeledContent("MCC", value: carrier.mcc)
+                            .font(.caption2)
+                        LabeledContent("MNC", value: carrier.mnc)
+                            .font(.caption2)
+                    }
                     Spacer()
-                    if let checkedAt = model.checkedAt {
+                    if let checkedAt = presentation.checkedAt {
                         Text(checkedAt.formatted(date: .abbreviated, time: .shortened))
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
                 }
             }
-            ForEach(model.results) { result in
+            Text(verbatim: presentation.summary)
+                .font(.caption.weight(.medium))
+                .foregroundColor(toneColor(presentation.tone))
+                .fixedSize(horizontal: false, vertical: true)
+            if model.resultIsForAnotherCarrier {
+                Text("This result is for the carrier above, not the current selection.")
+                    .font(.caption2)
+                    .foregroundColor(AppPalette.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(presentation.results) { result in
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     HStack(spacing: DesignToken.Spacing.micro) {
                         Image(
-                            systemName: result.resolved
+                            systemName: result.status == .resolved
                                 ? "checkmark.circle.fill" : "xmark.circle.fill"
                         )
-                        .foregroundColor(result.resolved ? AppPalette.ok : AppPalette.danger)
+                        .foregroundColor(toneColor(presentation.statusTone(for: result)))
                         .font(.caption)
                         Text(result.host)
                             .font(.caption.monospaced())
                             .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer()
+                        Text(verbatim: presentation.statusLabel(for: result))
+                            .font(.caption2)
+                            .foregroundColor(toneColor(presentation.statusTone(for: result)))
                         Text("\(result.elapsedMilliseconds) ms")
                             .font(.caption2.monospacedDigit())
                             .foregroundColor(.secondary)
                     }
-                    if result.resolved {
+                    if result.status == .resolved {
                         Text(result.addresses.joined(separator: " · "))
                             .font(.caption2.monospaced())
                             .foregroundColor(.secondary)
                             .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
                     } else if let error = result.error {
-                        Text(error).font(.caption2).foregroundColor(AppPalette.warning)
+                        Text(verbatim: error).font(.caption2).foregroundColor(AppPalette.warning)
                     }
                 }
                 .padding(.vertical, DesignToken.Spacing.hairline)
             }
-            if let first = model.results.first, first.resolved {
+            if presentation.anyResolved {
                 Text(
                     "The name resolves, so the DNS half of Wi-Fi Calling is in place. The carrier can still block IKEv2 on UDP 500/4500."
                 )
@@ -140,6 +175,15 @@ struct WiFiCallingToolView: View {
         .padding(DesignToken.Spacing.card)
         .frame(maxWidth: .infinity, alignment: .leading)
         .appCardSurface()
+    }
+
+    private func toneColor(_ value: WiFiCallingOutcomeTone) -> Color {
+        switch value {
+        case .neutral: return .secondary
+        case .good: return AppPalette.ok
+        case .warning: return AppPalette.warning
+        case .bad: return AppPalette.danger
+        }
     }
 
     private var footer: some View {

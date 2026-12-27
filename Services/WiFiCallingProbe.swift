@@ -4,12 +4,41 @@ import LanFiCore
 /// The DNS half of a Wi-Fi Calling check: can this network resolve the
 /// carrier's ePDG? A resolved name is a prerequisite, not proof that IKEv2 on
 /// UDP 500/4500 gets through, so the view words it that way.
-struct WiFiCallingDNSResult: Identifiable, Sendable {
+/// The four resolver outcomes. Stored as a status so the label is rebuilt in
+/// the current language at display time instead of keeping an old translation.
+enum WiFiCallingDNSStatus: String, Equatable, Sendable {
+    case resolved
+    case empty
+    case timedOut
+    case failed
+}
+
+struct WiFiCallingDNSResult: Identifiable, Equatable, Sendable {
     var id: String { host }
     let host: String
     let addresses: [String]
     let elapsedMilliseconds: Int
     let error: String?
+    let status: WiFiCallingDNSStatus
+
+    init(
+        host: String, addresses: [String], elapsedMilliseconds: Int, error: String?,
+        status: WiFiCallingDNSStatus? = nil
+    ) {
+        self.host = host
+        self.addresses = addresses
+        self.elapsedMilliseconds = elapsedMilliseconds
+        self.error = error
+        if let status {
+            self.status = status
+        } else if !addresses.isEmpty {
+            self.status = .resolved
+        } else if error != nil {
+            self.status = .failed
+        } else {
+            self.status = .empty
+        }
+    }
 
     var resolved: Bool { !addresses.isEmpty }
 }
@@ -33,13 +62,13 @@ enum WiFiCallingProbe {
                     nanoseconds: UInt64(max(0.1, timeoutSeconds) * 1_000_000_000))
                 return WiFiCallingDNSResult(
                     host: host, addresses: [], elapsedMilliseconds: Int(timeoutSeconds * 1000),
-                    error: String(localized: "The lookup timed out."))
+                    error: String(localized: "The lookup timed out."), status: .timedOut)
             }
             let first =
                 await group.next()
                 ?? WiFiCallingDNSResult(
                     host: host, addresses: [], elapsedMilliseconds: 0,
-                    error: String(localized: "The lookup did not run."))
+                    error: String(localized: "The lookup did not run."), status: .failed)
             group.cancelAll()
             return first
         }
@@ -58,7 +87,8 @@ enum WiFiCallingProbe {
             return WiFiCallingDNSResult(
                 host: host, addresses: [], elapsedMilliseconds: elapsed,
                 error: gai_strerror(status).map { String(cString: $0) }
-                    ?? String(localized: "The lookup failed."))
+                    ?? String(localized: "The lookup failed."),
+                status: .failed)
         }
         var addresses: [String] = []
         var current: UnsafeMutablePointer<addrinfo>? = first
@@ -75,6 +105,7 @@ enum WiFiCallingProbe {
             current = entry.pointee.ai_next
         }
         return WiFiCallingDNSResult(
-            host: host, addresses: addresses, elapsedMilliseconds: elapsed, error: nil)
+            host: host, addresses: addresses, elapsedMilliseconds: elapsed, error: nil,
+            status: addresses.isEmpty ? .empty : .resolved)
     }
 }

@@ -72,10 +72,23 @@ struct SpeedTestNetworkHistory: Identifiable, Equatable {
     var id: String { network.key }
     var latest: ThroughputMeasurement? { measurements.first }
     var previous: ThroughputMeasurement? { measurements.dropFirst().first }
+    var oldest: ThroughputMeasurement? { measurements.last }
     var testCount: Int { measurements.count }
 
     var averageDownloadMbps: Double? { average(measurements.map { $0.report.downloadMbps }) }
     var averageUploadMbps: Double? { average(measurements.map { $0.report.uploadMbps }) }
+    var averageLatencyMilliseconds: Double? {
+        average(measurements.map { $0.report.latencyMilliseconds })
+    }
+    var averageResponsiveness: Double? {
+        average(measurements.map { $0.report.responsiveness })
+    }
+
+    /// Time span covered by this group's tests, oldest to newest.
+    var period: DateInterval? {
+        guard let newest = latest?.testedAt, let oldest = oldest?.testedAt else { return nil }
+        return DateInterval(start: min(oldest, newest), end: max(oldest, newest))
+    }
 
     var downloadDeltaMbps: Double? {
         delta(latest?.report.downloadMbps, previous?.report.downloadMbps)

@@ -1,10 +1,21 @@
 import Foundation
 
+/// The operations the switch model needs. A test supplies its own
+/// implementation, so no test ever runs `networksetup` or asks for
+/// authorization.
+protocol DNSResolverSwitching: Sendable {
+    func services() async throws -> [String]
+    func currentServers(service: String) async throws -> [String]
+    func backup() -> DNSResolverBackup?
+    func apply(_ plan: DNSResolverPlan) async throws
+    func revert() async throws -> DNSResolverPlan
+}
+
 /// Reads and changes the system resolver through `networksetup`. The change is
 /// explicitly user-driven: the confirmation sheet shows the current and the
 /// pending servers first, and the call below is the only place that asks for
 /// administrator authorization.
-struct DNSResolverSwitchService {
+struct DNSResolverSwitchService: DNSResolverSwitching, Sendable {
     enum SwitchError: LocalizedError, Equatable {
         case commandFailed(String)
         case authorizationCancelled

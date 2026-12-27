@@ -26,6 +26,7 @@ final class WiFiCallingToolModel: ObservableObject {
     @Published var errorMessage: String?
 
     private let resolver: ([String]) async -> [WiFiCallingDNSResult]
+    private let clock: () -> Date
     private var task: Task<Void, Never>?
     /// Bumped on start and clear so a cancelled check cannot update results
     /// for a newer carrier or a cleared page.
@@ -34,9 +35,11 @@ final class WiFiCallingToolModel: ObservableObject {
     init(
         resolver: @escaping ([String]) async -> [WiFiCallingDNSResult] = {
             await WiFiCallingProbe.resolve(hosts: $0)
-        }
+        },
+        clock: @escaping () -> Date = Date.init
     ) {
         self.resolver = resolver
+        self.clock = clock
     }
 
     var preset: WiFiCallingCarrier? {
@@ -53,8 +56,32 @@ final class WiFiCallingToolModel: ObservableObject {
 
     var carrier: WiFiCallingCarrier? { useCustom ? customCarrier : preset }
 
+    /// The exact missing detail when no check can run. Input stays editable;
+    /// the reason is shown instead of silently disabling the button.
+    var carrierProblem: String? {
+        if useCustom {
+            return WiFiCallingCarrierValidation.customProblem(mcc: customMCC, mnc: customMNC)
+        }
+        if preset == nil {
+            return String(localized: "Choose a carrier from the list or enter custom MCC and MNC.")
+        }
+        return nil
+    }
+
+    var resultPresentation: WiFiCallingResultPresentation {
+        WiFiCallingResultPresentation(
+            carrier: resultCarrier, checkedAt: checkedAt, results: results)
+    }
+
+    /// True when the shown result belongs to the carrier captured before the
+    /// check, not to the carrier currently selected in the form.
+    var resultIsForAnotherCarrier: Bool {
+        guard let resultCarrier, let carrier else { return resultCarrier != nil }
+        return resultCarrier != carrier
+    }
+
     func check() {
-        guard let carrier, !isChecking else { return }
+        guard let carrier, carrierProblem == nil, !isChecking else { return }
         isChecking = true
         errorMessage = nil
         results = []
@@ -69,7 +96,7 @@ final class WiFiCallingToolModel: ObservableObject {
             guard let self, self.runID == current else { return }
             self.results = found
             self.resultCarrier = carrier
-            self.checkedAt = Date()
+            self.checkedAt = self.clock()
             self.isChecking = false
             self.task = nil
             if found.allSatisfy({ !$0.resolved }) {

@@ -136,6 +136,38 @@ final class DNSComparisonTests: XCTestCase {
         XCTAssertTrue(comparison.exportText.contains("Raw DNS answers"))
     }
 
+    func testComparisonCopyDocumentKeepsScopeAndLineCount() {
+        let answered = entry(name: "System", transport: .udp, values: ["10.0.0.1"])
+        let failed = DNSComparisonEntry(
+            id: "doh:google", name: "Google DoH", transport: .doh, records: [],
+            milliseconds: 4000, failure: "timed out")
+        let comparison = DNSComparison(host: "example.com", type: .a, entries: [answered, failed])
+        let document = comparison.copyDocument
+
+        XCTAssertEqual(document.scope, .comparison)
+        XCTAssertEqual(document.lineCount, 7)
+        XCTAssertEqual(document.text, comparison.exportText)
+    }
+
+    func testLongTXTAndFailureTransportDetailsStayComplete() {
+        let longTXT = String(repeating: "v=spf1 include:_spf.example.com ", count: 8)
+        let longRecord = DNSRecord(name: "example.com", type: .txt, ttl: 60, value: longTXT)
+        let long = DNSComparisonEntry(
+            id: "doh:cloudflare", name: "Cloudflare DoH", transport: .doh,
+            records: [longRecord], milliseconds: 20, failure: nil)
+        let failed = DNSComparisonEntry(
+            id: "doh:google", name: "Google DoH", transport: .doh, records: [],
+            milliseconds: 4000, failure: "timed out")
+
+        XCTAssertTrue(DNSRecordPresentation.isLong(longRecord))
+        XCTAssertTrue(DNSRecordPresentation.isLongAnswer(long))
+        XCTAssertTrue(DNSRecordPresentation.isLongAnswer(failed))
+        let detail = DNSRecordPresentation.transportDetail(long)
+        XCTAssertTrue(detail.contains("Cloudflare DoH\tDoH\t\(longTXT)\t20 ms"))
+        let failureDetail = DNSRecordPresentation.transportDetail(failed)
+        XCTAssertTrue(failureDetail.contains("! timed out"))
+    }
+
     func testSystemResolverAnswerThatDiffersFromRawAnswersIsNamed() {
         let system = entry(name: "macOS system resolver", transport: .system, values: ["10.0.0.1"])
         let raw = entry(name: "Cloudflare", transport: .udp, values: ["192.0.2.10"])

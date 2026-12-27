@@ -54,10 +54,12 @@ final class DNSResolverSwitchTests: XCTestCase {
             resolverName: "Cloudflare 1.1.1.1")
         XCTAssertFalse(plan.isRevertToAutomatic)
         XCTAssertTrue(plan.summary.contains("Cloudflare"))
+        XCTAssertFalse(plan.isNoOp)
         let revert = DNSResolverPlan(
             service: "Wi-Fi", currentServers: ["1.1.1.1"], newServers: [],
             resolverName: "previous")
         XCTAssertTrue(revert.isRevertToAutomatic)
+        XCTAssertFalse(revert.isNoOp)
     }
 
     func testBackupRoundTripsAndDistinguishesDHCP() throws {
@@ -76,5 +78,221 @@ final class DNSResolverSwitchTests: XCTestCase {
             DNSBenchmarkResolver.quad9.switchServers, ["9.9.9.9", "149.112.112.112"])
         XCTAssertTrue(DNSBenchmarkResolver.system.switchServers.isEmpty)
         XCTAssertFalse(DNSBenchmarkResolver.system.canSwitch)
+    }
+}
+
+@MainActor
+final class DNSResolverSwitchModelTests: XCTestCase {
+    func testCancelClosesThePreviewWithoutChangingAnything() async {
+        let service = FakeResolverSwitchService(current: ["Wi-Fi": []])
+        let model = DNSResolverSwitchModel(service: service)
+        await model.load()
+
+        model.prepare(servers: ["1.1.1.1", "1.0.0.1"], name: "Cloudflare")
+        XCTAssertEqual(model.stage, .preview(model.pendingPlan!))
+        XCTAssertNotNil(model.pendingPlan)
+
+        model.cancel()
+        XCTAssertNil(model.pendingPlan)
+        XCTAssertEqual(model.stage, .cancelled)
+        XCTAssertNil(model.message)
+        XCTAssertNil(model.errorMessage)
+        XCTAssertEqual(service.applyCalls, 0)
+        XCTAssertEqual(model.currentServers, [])
+    }
+
+    func testNoOpPlanNeverCallsTheSystemOrAsksForAuthorization() async {
+        let service = FakeResolverSwitchService(current: ["Wi-Fi": ["1.1.1.1", "1.0.0.1"]])
+        let model = DNSResolverSwitchModel(service: service)
+        await model.load()
+
+        model.prepare(servers: ["1.1.1.1", "1.0.0.1"], name: "Cloudflare")
+        await model.apply()
+
+        XCTAssertEqual(service.applyCalls, 0)
+        XCTAssertEqual(service.currentReadCalls, 1, "only the initial load read the servers")
+        guard case .noChange(let plan) = model.stage else {
+            return XCTFail("expected a no-change stage, got \(model.stage)")
+        }
+        XCTAssertTrue(plan.isNoOp)
+        XCTAssertTrue(model.message?.contains("already uses") == true)
+        XCTAssertNil(model.errorMessage)
+        XCTAssertNil(model.pendingPlan)
+    }
+
+    func testValidPlanShowsTheServersReadBackFromTheSystem() async {
+        let service = FakeResolverSwitchService(current: ["Wi-Fi": []])
+        // The system ends up with a different list than the plan; the model
+        // must show what was read back, not the requested servers.
+        service.applyResultServers = ["192.0.2.53"]
+        let model = DNSResolverSwitchModel(service: service)
+        await model.load()
+
+        model.prepare(servers: ["1.1.1.1", "1.0.0.1"], name: "Cloudflare")
+        await model.apply()
+
+        XCTAssertEqual(service.applyCalls, 1)
+        guard case .applied(let plan) = model.stage else {
+            return XCTFail("expected an applied stage, got \(model.stage)")
+        }
+        XCTAssertEqual(plan.newServers, ["1.1.1.1", "1.0.0.1"])
+        XCTAssertEqual(model.currentServers, ["192.0.2.53"])
+        XCTAssertNil(model.errorMessage)
+        XCTAssertNil(model.pendingPlan)
+        XCTAssertNotNil(model.message)
+    }
+
+    func testRefusedChangeKeepsServersAndReportsFailure() async {
+        let service = FakeResolverSwitchService(current: ["Wi-Fi": []])
+        service.applyError = DNSResolverSwitchService.SwitchError.commandFailed("not permitted")
+        let model = DNSResolverSwitchModel(service: service)
+        await model.load()
+
+        model.prepare(servers: ["1.1.1.1"], name: "Cloudflare")
+        await model.apply()
+
+        XCTAssertEqual(service.applyCalls, 1)
+        guard case .failed(let reason) = model.stage else {
+            return XCTFail("expected a failed stage, got \(model.stage)")
+        }
+        XCTAssertEqual(reason, "not permitted")
+        XCTAssertEqual(model.errorMessage, "not permitted")
+        XCTAssertNil(model.message)
+        XCTAssertNil(model.pendingPlan)
+        XCTAssertEqual(model.currentServers, [])
+    }
+
+    func testCancelledAuthorizationIsNotReportedAsASwitch() async {
+        let service = FakeResolverSwitchService(current: ["Wi-Fi": []])
+        service.applyError = DNSResolverSwitchService.SwitchError.authorizationCancelled
+        let model = DNSResolverSwitchModel(service: service)
+        await model.load()
+
+        model.prepare(servers: ["1.1.1.1"], name: "Cloudflare")
+        await model.apply()
+
+        XCTAssertEqual(model.stage, .cancelled)
+        XCTAssertNil(model.message)
+        XCTAssertTrue(model.errorMessage?.contains("cancelled") == true)
+        XCTAssertEqual(model.currentServers, [])
+        XCTAssertNil(model.pendingPlan)
+    }
+
+    func testFailedReadBackDoesNotAssumeThePlannedServers() async {
+        let service = FakeResolverSwitchService(current: ["Wi-Fi": []])
+        service.applyResultServers = ["192.0.2.53"]
+        let model = DNSResolverSwitchModel(service: service)
+        await model.load()
+        service.failCurrentServers = true
+
+        model.prepare(servers: ["1.1.1.1", "1.0.0.1"], name: "Cloudflare")
+        await model.apply()
+
+        XCTAssertEqual(service.applyCalls, 1)
+        XCTAssertEqual(model.currentServers, [], "planned servers are not read-back confirmation")
+        XCTAssertTrue(model.errorMessage?.contains("could not be read back") == true)
+        guard case .applied = model.stage else {
+            return XCTFail("the change itself succeeded: \(model.stage)")
+        }
+    }
+
+    func testRevertRestoresTheBackupAndReadsBackTheServers() async {
+        let service = FakeResolverSwitchService(current: ["Wi-Fi": ["1.1.1.1"]])
+        service.backupValue = DNSResolverBackup(
+            service: "Wi-Fi", servers: [], savedAt: Date(timeIntervalSince1970: 0))
+        let model = DNSResolverSwitchModel(service: service)
+        await model.load()
+        service.revertResultServers = []
+
+        model.prepareRevert()
+        XCTAssertNotNil(model.pendingPlan)
+        await model.revert()
+
+        XCTAssertEqual(service.revertCalls, 1)
+        XCTAssertEqual(model.currentServers, [])
+        XCTAssertEqual(model.selectedService, "Wi-Fi")
+        XCTAssertNil(service.backupValue)
+        guard case .applied(let plan) = model.stage else {
+            return XCTFail("expected an applied revert stage, got \(model.stage)")
+        }
+        XCTAssertTrue(plan.isRevertToAutomatic)
+        XCTAssertNil(model.pendingPlan)
+    }
+}
+
+private final class FakeResolverSwitchService: DNSResolverSwitching, @unchecked Sendable {
+    private let lock = NSLock()
+    private var serversByService: [String: [String]]
+    private var servicesList: [String]
+    var backupValue: DNSResolverBackup?
+    var applyError: Error?
+    var revertError: Error?
+    var applyResultServers: [String]?
+    var revertResultServers: [String]?
+    var failCurrentServers = false
+    private(set) var applyCalls = 0
+    private(set) var revertCalls = 0
+    private(set) var currentReadCalls = 0
+
+    init(current: [String: [String]]) {
+        serversByService = current
+        servicesList = current.keys.sorted()
+    }
+
+    func services() async throws -> [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return servicesList
+    }
+
+    func currentServers(service: String) async throws -> [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        currentReadCalls += 1
+        if failCurrentServers {
+            throw DNSResolverSwitchService.SwitchError.commandFailed("read-back failed")
+        }
+        return serversByService[service] ?? []
+    }
+
+    func backup() -> DNSResolverBackup? {
+        lock.lock()
+        defer { lock.unlock() }
+        return backupValue
+    }
+
+    func apply(_ plan: DNSResolverPlan) async throws {
+        lock.lock()
+        defer { lock.unlock() }
+        applyCalls += 1
+        if let applyError { throw applyError }
+        if let applyResultServers {
+            serversByService[plan.service] = applyResultServers
+        } else {
+            serversByService[plan.service] = plan.newServers
+        }
+        backupValue = DNSResolverBackup(
+            service: plan.service, servers: plan.currentServers, savedAt: Date())
+    }
+
+    func revert() async throws -> DNSResolverPlan {
+        lock.lock()
+        defer { lock.unlock() }
+        revertCalls += 1
+        if let revertError { throw revertError }
+        guard let backupValue else {
+            throw DNSResolverSwitchService.SwitchError.commandFailed("nothing to revert")
+        }
+        let service = backupValue.service
+        let current = serversByService[service] ?? []
+        if let revertResultServers {
+            serversByService[service] = revertResultServers
+        } else {
+            serversByService[service] = backupValue.servers
+        }
+        self.backupValue = nil
+        return DNSResolverPlan(
+            service: service, currentServers: current, newServers: backupValue.servers,
+            resolverName: "previous")
     }
 }

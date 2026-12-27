@@ -12,6 +12,7 @@ struct GPSMapToolView: View {
     @ObservedObject var analyzer: AnalyzerViewModel
     @StateObject private var recorder = GPSTripRecorder()
     @StateObject private var location = CurrentLocationProvider()
+    @State private var fitRequest = 0
     @State private var tripName = ""
     @State private var message: String?
     @State private var exportError: String?
@@ -87,7 +88,14 @@ struct GPSMapToolView: View {
     }
 
     private var map: some View {
-        GPSNetworkMap(trip: recorder.displayedTrip, current: location.coordinate)
+        GPSNetworkMap(trip: recorder.displayedTrip, current: location.coordinate, fitRequest: fitRequest)
+            .overlay(alignment: .topLeading) {
+                if let trip = recorder.displayedTrip, !trip.pins.isEmpty || !trip.track.isEmpty {
+                    Button("Fit Trip") { fitRequest += 1 }.padding()
+                } else {
+                    Text("No points").padding().background(.regularMaterial)
+                }
+            }
             .frame(height: 340)
             .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.card))
             .overlay(
@@ -273,6 +281,7 @@ struct GPSMapToolView: View {
 private struct GPSNetworkMap: NSViewRepresentable {
     let trip: GPSTrip?
     let current: GeoPoint?
+    let fitRequest: Int
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -286,9 +295,16 @@ private struct GPSNetworkMap: NSViewRepresentable {
     }
 
     func updateNSView(_ map: MKMapView, context: Context) {
-        let signature = "\(trip?.id.uuidString ?? "none")-\(trip?.pins.count ?? 0)-\(current?.latitude ?? 0)"
-        guard context.coordinator.signature != signature else { return }
-        context.coordinator.signature = signature
+        let coordinator = context.coordinator
+        let needsFit =
+            coordinator.fitRequest != fitRequest || coordinator.trip?.id != trip?.id
+            || (coordinator.trip?.pins.isEmpty != false && coordinator.trip?.track.isEmpty != false)
+        guard coordinator.trip != trip || coordinator.current != current || coordinator.fitRequest != fitRequest else {
+            return
+        }
+        coordinator.trip = trip
+        coordinator.current = current
+        coordinator.fitRequest = fitRequest
 
         map.removeAnnotations(map.annotations)
         map.removeOverlays(map.overlays)
@@ -316,6 +332,7 @@ private struct GPSNetworkMap: NSViewRepresentable {
             + trip.track.map {
                 CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
             }
+        guard needsFit, !points.isEmpty else { return }
         map.setVisibleMapRect(
             mapRect(for: points),
             edgePadding: NSEdgeInsets(
@@ -328,17 +345,15 @@ private struct GPSNetworkMap: NSViewRepresentable {
             let mapPoint = MKMapPoint(point)
             rect = rect.union(MKMapRect(x: mapPoint.x, y: mapPoint.y, width: 0, height: 0))
         }
-        guard !rect.isNull else {
-            return MKMapRect(
-                x: MKMapPoint(CLLocationCoordinate2D(latitude: 51.5075, longitude: -0.1278)).x,
-                y: MKMapPoint(CLLocationCoordinate2D(latitude: 51.5075, longitude: -0.1278)).y,
-                width: 1_000, height: 1_000)
-        }
-        return rect.insetBy(dx: -rect.size.width * 0.15, dy: -rect.size.height * 0.15)
+        let dx = max(500, rect.size.width * 0.15)
+        let dy = max(500, rect.size.height * 0.15)
+        return rect.insetBy(dx: -dx, dy: -dy)
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate {
-        var signature = ""
+        var trip: GPSTrip?
+        var current: GeoPoint?
+        var fitRequest = 0
 
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
             if annotation is CurrentPositionAnnotation {

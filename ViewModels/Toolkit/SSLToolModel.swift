@@ -11,6 +11,9 @@ final class SSLToolModel: ObservableObject {
     @Published private(set) var report: TLSCertificateReport?
     @Published private(set) var isRunning = false
     @Published var errorMessage: String?
+    /// A transport or timeout failure of the inspection itself. It is kept
+    /// apart from the certificate verdict shown for a finished report.
+    @Published private(set) var failureKind: SSLFailureKind?
 
     private let inspector: any TLSCertificateInspecting
     private var task: Task<Void, Never>?
@@ -54,6 +57,7 @@ final class SSLToolModel: ObservableObject {
         }
         errorMessage = nil
         report = nil
+        failureKind = nil
         isRunning = true
         runID += 1
         let current = runID
@@ -71,6 +75,7 @@ final class SSLToolModel: ObservableObject {
             } catch {
                 guard let self, !Task.isCancelled, self.runID == current else { return }
                 self.errorMessage = error.localizedDescription
+                self.failureKind = SSLFailurePresentation.classify(error)
             }
             guard let self, self.runID == current else { return }
             self.isRunning = false
@@ -89,5 +94,6 @@ final class SSLToolModel: ObservableObject {
         stop()
         report = nil
         errorMessage = nil
+        failureKind = nil
     }
 }

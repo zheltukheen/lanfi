@@ -104,21 +104,34 @@ public struct TLSCertificate: Identifiable, Equatable, Sendable {
     }
 }
 
+/// Why the trust evaluation did not accept the chain. Kept apart from the
+/// transport errors so an expired, not-yet-valid, mismatched or incomplete
+/// chain is named instead of hiding behind one "untrusted" label.
+public enum TLSCertificateFailure: String, Equatable, Sendable {
+    case expired
+    case notYetValid
+    case hostnameMismatch
+    case untrustedChain
+}
+
 public struct TLSCertificateReport: Equatable, Sendable {
     public let host: String
     public let port: UInt16
     public let certificates: [TLSCertificate]
     public let trusted: Bool
     public let checkedAt: Date
+    public let failure: TLSCertificateFailure?
 
     public init(
-        host: String, port: UInt16, certificates: [TLSCertificate], trusted: Bool, checkedAt: Date
+        host: String, port: UInt16, certificates: [TLSCertificate], trusted: Bool,
+        checkedAt: Date, failure: TLSCertificateFailure? = nil
     ) {
         self.host = host
         self.port = port
         self.certificates = certificates
         self.trusted = trusted
         self.checkedAt = checkedAt
+        self.failure = failure
     }
 
     public var leaf: TLSCertificate? { certificates.first }
@@ -126,11 +139,20 @@ public struct TLSCertificateReport: Equatable, Sendable {
     public var daysRemaining: Int? {
         guard let notAfter = leaf?.notAfter else { return nil }
         return Calendar(identifier: .gregorian).dateComponents(
-            [.day], from: Date(), to: notAfter
+            [.day], from: checkedAt, to: notAfter
         ).day
     }
 
-    public var expired: Bool { (daysRemaining ?? 1) < 0 }
+    public var expired: Bool {
+        if let notAfter = leaf?.notAfter { return notAfter < checkedAt }
+        return failure == .expired
+    }
+
+    public var notYetValid: Bool {
+        if let notBefore = leaf?.notBefore { return notBefore > checkedAt }
+        return failure == .notYetValid
+    }
+
     public var expiresSoon: Bool { (daysRemaining ?? .max) <= 30 }
 }
 

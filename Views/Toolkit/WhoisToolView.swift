@@ -32,6 +32,9 @@ struct WhoisToolView: View {
                 resultHeader(report)
                 details(report)
                 events(report)
+                if !WhoisRecordPresentation.longLines(for: report).isEmpty {
+                    longValueDetails(report)
+                }
             } else if !model.isRunning, showsControls {
                 ToolkitEmptyState(
                     icon: "doc.text.magnifyingglass",
@@ -100,9 +103,14 @@ struct WhoisToolView: View {
                 }
             },
             trailing: {
-                Text(report.objectType.uppercased())
-                    .font(.caption2.weight(.semibold))
-                    .foregroundColor(.secondary)
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Button("Copy") { copy() }
+                        .buttonStyle(.link)
+                        .font(.caption)
+                    Text(report.objectType.uppercased())
+                        .font(.caption2.weight(.semibold))
+                        .foregroundColor(.secondary)
+                }
             }
         )
     }
@@ -115,6 +123,12 @@ struct WhoisToolView: View {
                 InspectorRow("Expires", date: report.expirationDate)
                 InspectorRow("Last changed", date: report.lastChangedDate)
                 Divider()
+                LabeledContent("Source", value: model.resultSource)
+                LabeledContent(
+                    "Checked",
+                    value: model.checkedAt?.formatted(date: .abbreviated, time: .shortened) ?? "—"
+                )
+                Divider()
                 SectionLabel("Nameservers")
                 if report.nameservers.isEmpty {
                     Text("None reported")
@@ -124,6 +138,8 @@ struct WhoisToolView: View {
                     ForEach(report.nameservers, id: \.self) { nameserver in
                         Text(nameserver)
                             .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -146,7 +162,10 @@ struct WhoisToolView: View {
                             id: "event", title: "Event", minWidth: 180,
                             value: { .text($0.action) }
                         ) { event in
-                            Text(event.action).font(.caption)
+                            Text(event.action)
+                                .font(.caption)
+                                .help(event.action)
+                                .lineLimit(2)
                         },
                         AppTableColumn(
                             id: "date", title: "Date", minWidth: 120,
@@ -168,17 +187,28 @@ struct WhoisToolView: View {
         }
     }
 
+    /// Long registration fields and event names stay available without loss.
+    private func longValueDetails(_ report: WhoisReport) -> some View {
+        let lines = WhoisRecordPresentation.longLines(for: report)
+        return ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                SectionLabel("Details")
+                ForEach(lines, id: \.self) { line in
+                    Text(verbatim: line)
+                        .font(.caption2.monospaced())
+                        .foregroundColor(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     private func copy() {
         guard let report = model.report else { return }
-        let text = """
-            LanFi Whois \(report.query)
-            Name: \(report.name)
-            Registrar: \(report.registrar ?? "—")
-            Statuses: \(report.statuses.joined(separator: ", "))
-            Registered: \(report.registrationDate?.formatted() ?? "—")
-            Expires: \(report.expirationDate?.formatted() ?? "—")
-            Nameservers: \(report.nameservers.joined(separator: ", "))
-            """
-        Clipboard.copy(text)
+        let document = WhoisGeoIPCopy.whois(
+            report: report, source: model.resultSource, checkedAt: model.checkedAt)
+        Clipboard.copy(document.text)
     }
 }

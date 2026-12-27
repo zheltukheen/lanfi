@@ -37,6 +37,7 @@ struct GeoIPToolView: View {
                     networkCard(report)
                 }
                 coordinatesCard(report)
+                sourceCard
             } else if !model.isRunning, showsControls {
                 ToolkitEmptyState(
                     icon: "globe",
@@ -89,8 +90,13 @@ struct GeoIPToolView: View {
             subtitle: Text(verbatim: "\(report.ip) · \(report.type)"),
             glyph: .emoji(report.flagEmoji),
             trailing: {
-                if model.lastWasMyIP {
-                    StatusPill(text: "This Mac", tone: .good)
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Button("Copy") { copy() }
+                        .buttonStyle(.link)
+                        .font(.caption)
+                    if model.lastWasMyIP {
+                        StatusPill(text: "This Mac", tone: .good)
+                    }
                 }
             }
         )
@@ -138,6 +144,26 @@ struct GeoIPToolView: View {
         }
     }
 
+    /// Country, provider/ASN and the approximate position come from one
+    /// lookup; they carry the lookup source and its own checked time instead
+    /// of the registration dates shown by Whois.
+    private var sourceCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                LabeledContent("Source", value: model.resultSource)
+                LabeledContent(
+                    "Checked",
+                    value: model.checkedAt?.formatted(date: .abbreviated, time: .shortened) ?? "—"
+                )
+                Text("Country, network and coordinates are approximate data reported by the source.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     private func openInMaps(_ report: GeoIPReport) {
         guard
             let url = URL(
@@ -150,17 +176,8 @@ struct GeoIPToolView: View {
 
     private func copy() {
         guard let report = model.report else { return }
-        let text = """
-            LanFi GeoIP \(report.query)
-            IP: \(report.ip)
-            Location: \(report.locationLine)
-            Country: \(report.country) (\(report.countryCode))
-            ASN: \(report.asn.map { "AS\($0)" } ?? "—")
-            Organization: \(report.organization)
-            ISP: \(report.isp)
-            Coordinates: \(report.coordinateText)
-            Timezone: \(report.timezone) \(report.utcOffset)
-            """
-        Clipboard.copy(text)
+        let document = WhoisGeoIPCopy.geoIP(
+            report: report, source: model.resultSource, checkedAt: model.checkedAt)
+        Clipboard.copy(document.text)
     }
 }

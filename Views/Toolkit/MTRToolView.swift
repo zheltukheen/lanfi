@@ -59,8 +59,6 @@ struct MTRToolView: View {
                     } else {
                         AppButton("Start", tone: .primary) { model.run() }
                     }
-                    AppButton("Copy", tone: .secondary) { copy() }
-                        .disabled(model.report == nil)
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.report == nil && model.errorMessage == nil)
                     StatusPill(text: statusText, tone: statusTone)
@@ -106,27 +104,61 @@ struct MTRToolView: View {
 
     private var statusTone: StatusTone {
         if model.isRunning { return .running }
-        guard let report = model.report else { return .neutral }
-        return report.reachedTarget ? .good : .warning
+        guard let summary = model.summary else { return .neutral }
+        switch summary.verdict {
+        case .healthy: return .good
+        case .degraded: return .warning
+        case .unknown: return .neutral
+        }
     }
 
     private func summary(_ report: MTRReport) -> some View {
-        ToolkitCard {
-            HStack(spacing: DesignToken.Spacing.sheet) {
-                ToolkitMetric(title: "Target", value: report.host)
-                ToolkitMetric(title: "Rounds", value: "\(report.rounds)")
-                ToolkitMetric(title: "Hops", value: "\(report.hops.count)")
-                ToolkitMetric(
-                    title: "Worst loss",
-                    value: String(
-                        format: "%.0f%%",
-                        report.hops.map(\.lossPercent).max() ?? 0),
-                    tint: (report.hops.map(\.lossPercent).max() ?? 0) > 0 ? AppPalette.warning : AppPalette.ok)
-                ToolkitMetric(
-                    title: "Worst jitter",
-                    value: ToolkitFormat.milliseconds(
-                        report.hops.compactMap(\.jitterMilliseconds).max()))
+        let summary = MTRSummary(report: report)
+        return ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.sheet) {
+                    ToolkitMetric(title: "Target", value: report.host)
+                    ToolkitMetric(title: "Rounds", value: "\(report.rounds)")
+                    ToolkitMetric(title: "Hops", value: "\(report.hops.count)")
+                }
+                HStack(spacing: DesignToken.Spacing.sheet) {
+                    ToolkitMetric(
+                        title: "Target loss",
+                        value: MTRText.lossPercent(summary.targetLossPercent),
+                        tint: targetLossTint(summary))
+                    ToolkitMetric(
+                        title: "Target replies",
+                        value: MTRText.replies(
+                            received: summary.targetReceived, sent: summary.targetSent))
+                    ToolkitMetric(
+                        title: "Intermediate loss",
+                        value: MTRText.lossPercent(summary.worstIntermediateLossPercent))
+                    ToolkitMetric(
+                        title: "Worst jitter",
+                        value: ToolkitFormat.milliseconds(summary.worstJitterMilliseconds))
+                }
+                if summary.verdict == .unknown {
+                    Text(
+                        "No reply from the target. The verdict is unknown until the target answers."
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                } else if summary.hasIntermediateLoss {
+                    Text(
+                        "Loss on intermediate routers is not part of the verdict; routers often limit ICMP replies."
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                }
             }
+        }
+    }
+
+    private func targetLossTint(_ summary: MTRSummary) -> Color {
+        switch summary.verdict {
+        case .healthy: return AppPalette.ok
+        case .degraded: return AppPalette.warning
+        case .unknown: return Color.secondary
         }
     }
 
@@ -136,8 +168,8 @@ struct MTRToolView: View {
                 HStack(spacing: DesignToken.Spacing.compact) {
                     SectionLabel("Latency and loss by hop")
                     Spacer()
-                    chartLegendItem(color: .accentColor, text: "Avg latency")
-                    chartLegendItem(color: AppPalette.warning, text: "Loss")
+                    chartLegendItem(color: .accentColor, text: "Avg latency (ms)")
+                    chartLegendItem(color: AppPalette.warning, text: "Loss %")
                 }
                 if report.hops.isEmpty {
                     Text("No hops yet.")
@@ -167,7 +199,7 @@ struct MTRToolView: View {
                 HStack {
                     SectionLabel("Hops")
                     Spacer()
-                    Text(report.startedAt.formatted(date: .omitted, time: .shortened))
+                    Text(report.startedAt.formatted(date: .abbreviated, time: .shortened))
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
@@ -201,13 +233,24 @@ struct MTRToolView: View {
                             .foregroundColor(hop.address == nil ? .secondary : .primary))
                 }),
             AppTableColumn(
-                id: "loss", title: "Loss", minWidth: 52, alignment: .trailing,
-                value: { .number($0.lossPercent) },
+                id: "loss", title: "Loss %", minWidth: 58, alignment: .trailing,
+                value: { .number($0.lossPercentIfMeasured ?? -1) },
                 cell: { hop in
                     AnyView(
-                        Text(String(format: "%.0f%%", hop.lossPercent))
+                        Text(MTRText.lossPercent(hop.lossPercentIfMeasured))
                             .font(.caption.monospacedDigit())
-                            .foregroundColor(hop.lossPercent > 0 ? AppPalette.warning : .secondary))
+                            .foregroundColor(
+                                (hop.lossPercentIfMeasured ?? 0) > 0
+                                    ? AppPalette.warning : .secondary))
+                }),
+            AppTableColumn(
+                id: "received", title: "Received", minWidth: 60, alignment: .trailing,
+                value: { .number(Double($0.received)) },
+                cell: { hop in
+                    AnyView(
+                        Text("\(hop.received)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundColor(.secondary))
                 }),
             AppTableColumn(
                 id: "sent", title: "Sent", minWidth: 44, alignment: .trailing,
@@ -219,7 +262,7 @@ struct MTRToolView: View {
                             .foregroundColor(.secondary))
                 }),
             AppTableColumn(
-                id: "last", title: "Last", minWidth: 72, alignment: .trailing,
+                id: "last", title: "Last (ms)", minWidth: 82, alignment: .trailing,
                 value: { .number($0.lastMilliseconds) },
                 cell: { hop in
                     AnyView(
@@ -227,7 +270,7 @@ struct MTRToolView: View {
                             .font(.caption.monospacedDigit()))
                 }),
             AppTableColumn(
-                id: "average", title: "Avg", minWidth: 72, alignment: .trailing,
+                id: "average", title: "Avg (ms)", minWidth: 82, alignment: .trailing,
                 value: { .number($0.averageMilliseconds) },
                 cell: { hop in
                     AnyView(
@@ -235,7 +278,7 @@ struct MTRToolView: View {
                             .font(.caption.monospacedDigit()))
                 }),
             AppTableColumn(
-                id: "best", title: "Best", minWidth: 72, alignment: .trailing,
+                id: "best", title: "Best (ms)", minWidth: 82, alignment: .trailing,
                 value: { .number($0.bestMilliseconds) },
                 cell: { hop in
                     AnyView(
@@ -244,7 +287,7 @@ struct MTRToolView: View {
                             .foregroundColor(.secondary))
                 }),
             AppTableColumn(
-                id: "worst", title: "Worst", minWidth: 72, alignment: .trailing,
+                id: "worst", title: "Worst (ms)", minWidth: 82, alignment: .trailing,
                 value: { .number($0.worstMilliseconds) },
                 cell: { hop in
                     AnyView(
@@ -253,7 +296,7 @@ struct MTRToolView: View {
                             .foregroundColor(.secondary))
                 }),
             AppTableColumn(
-                id: "jitter", title: "Jitter", minWidth: 72, alignment: .trailing,
+                id: "jitter", title: "Jitter (ms)", minWidth: 82, alignment: .trailing,
                 value: { .number($0.jitterMilliseconds) },
                 cell: { hop in
                     AnyView(
@@ -262,17 +305,6 @@ struct MTRToolView: View {
                             .foregroundColor(.secondary))
                 }),
         ]
-    }
-
-    private func copy() {
-        guard let report = model.report else { return }
-        var lines = ["LanFi MTR \(report.host) · \(report.rounds) rounds", ""]
-        for hop in report.hops {
-            lines.append(
-                "\(hop.hop)\t\(hop.address ?? "*")\tloss \(String(format: "%.0f", hop.lossPercent))%\tsent \(hop.sent)\tavg \(ToolkitFormat.milliseconds(hop.averageMilliseconds))\tjitter \(ToolkitFormat.milliseconds(hop.jitterMilliseconds))"
-            )
-        }
-        Clipboard.copy(lines: lines)
     }
 }
 
@@ -290,7 +322,7 @@ private struct MTRHopChart: View {
 
     var body: some View {
         Canvas { context, size in
-            let leading: CGFloat = 38
+            let leading: CGFloat = 48
             let trailing: CGFloat = 10
             let top: CGFloat = 8
             let bottom: CGFloat = 20
@@ -310,10 +342,10 @@ private struct MTRHopChart: View {
                 context.stroke(line, with: .color(ChartStyle.gridColor), style: ChartStyle.gridStroke)
                 let value = Int(latencyMax * Double(step) / 2)
                 context.draw(
-                    Text("\(value)")
+                    Text("\(value) ms")
                         .font(ChartStyle.axisLabelFont)
                         .foregroundColor(ChartStyle.axisLabelColor),
-                    at: CGPoint(x: leading - 12, y: y), anchor: .trailing)
+                    at: CGPoint(x: leading - 8, y: y), anchor: .trailing)
             }
 
             guard !hops.isEmpty else { return }
@@ -401,43 +433,57 @@ private struct MTRHopChartDescriptor: AXChartDescriptorRepresentable {
     func makeChartDescriptor() -> AXChartDescriptor {
         let peak = max(1, hops.compactMap(\.averageMilliseconds).max() ?? 1)
         let xAxis = AXNumericDataAxisDescriptor(
-            title: "Hop",
+            title: String(localized: "Hop"),
             range: Double(min(hops.first?.hop ?? 1, 1))...Double(max(hops.last?.hop ?? 1, 1)),
             gridlinePositions: []
-        ) { value in "Hop \(Int(value))" }
+        ) { value in
+            String(format: String(localized: "Hop %lld"), Int64(value))
+        }
         let yAxis = AXNumericDataAxisDescriptor(
-            title: "Average latency",
+            title: String(localized: "Average latency"),
             range: 0...peak,
             gridlinePositions: []
-        ) { value in "\(Int(value.rounded())) milliseconds" }
+        ) { value in
+            String(format: String(localized: "%lld milliseconds"), Int64(value.rounded()))
+        }
         let latencyPoints = hops.compactMap { hop -> AXDataPoint? in
             guard let average = hop.averageMilliseconds else { return nil }
             return AXDataPoint(
                 x: Double(hop.hop),
                 y: average,
-                label: "Hop \(hop.hop), \(Int(average.rounded())) milliseconds")
+                label: "\(hopLabel(hop.hop)), \(millisecondsLabel(average))")
         }
-        let lossPoints = hops.filter { $0.lossPercent > 0 }.map { hop in
+        let lossPoints = hops.filter { ($0.lossPercentIfMeasured ?? 0) > 0 }.map { hop in
             AXDataPoint(
                 x: Double(hop.hop),
                 y: hop.lossPercent,
-                label: "Hop \(hop.hop), \(Int(hop.lossPercent.rounded())) percent loss")
+                label:
+                    "\(hopLabel(hop.hop)), \(String(format: String(localized: "%lld percent loss"), Int64(hop.lossPercent.rounded()))))"
+            )
         }
         return AXChartDescriptor(
-            title: "Average latency and packet loss per hop",
-            summary: "\(hops.count) hops",
+            title: String(localized: "Average latency and packet loss per hop"),
+            summary: String(format: String(localized: "%lld hops"), Int64(hops.count)),
             xAxis: xAxis,
             yAxis: yAxis,
             additionalAxes: [],
             series: [
                 AXDataSeriesDescriptor(
-                    name: "Average latency",
+                    name: String(localized: "Average latency"),
                     isContinuous: true,
                     dataPoints: latencyPoints),
                 AXDataSeriesDescriptor(
-                    name: "Loss",
+                    name: String(localized: "Loss"),
                     isContinuous: false,
                     dataPoints: lossPoints),
             ])
+    }
+
+    private func hopLabel(_ hop: Int) -> String {
+        String(format: String(localized: "Hop %lld"), Int64(hop))
+    }
+
+    private func millisecondsLabel(_ value: Double) -> String {
+        String(format: String(localized: "%lld milliseconds"), Int64(value.rounded()))
     }
 }

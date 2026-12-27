@@ -42,9 +42,6 @@ struct VisualTracerouteToolView: View {
                     } else {
                         AppButton("Trace", tone: .primary) { model.run() }
                     }
-                    AppButton("Copy", tone: .secondary) { copyRoute() }
-                        .disabled(model.hops.isEmpty)
-                        .help("Copy the hop list as text")
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(model.hops.isEmpty)
                     Spacer()
@@ -63,6 +60,9 @@ struct VisualTracerouteToolView: View {
                         .font(.caption)
                     Spacer()
                 }
+                Text("A single trace: one pass over the route.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
             }
         }
     }
@@ -77,17 +77,27 @@ struct VisualTracerouteToolView: View {
                 HStack(spacing: DesignToken.Spacing.small) {
                     SectionLabel("Hops")
                     Spacer()
-                    Text(model.routeHost)
-                        .font(.caption2.monospaced())
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(model.routeHost)
+                            .font(.caption2.monospaced())
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                        if let startedAt = model.startedAt {
+                            Text(startedAt.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+                    }
                 }
                 .padding(.horizontal, DesignToken.Spacing.card)
                 .padding(.top, DesignToken.Spacing.medium)
                 .padding(.bottom, DesignToken.Spacing.tight)
 
                 AppTable(
-                    columns: hopColumns, rows: model.hops, initialKey: "ttl"
+                    columns: hopColumns, rows: model.hops, initialKey: "ttl",
+                    selection: Binding(
+                        get: { model.selectedTTL },
+                        set: { model.selectHop($0) })
                 )
                 .frame(height: ToolkitTableHeight.rows(model.hops.count, minimum: 120, maximum: 260))
             }
@@ -174,7 +184,10 @@ struct VisualTracerouteToolView: View {
 
     private var map: some View {
         ZStack(alignment: .topLeading) {
-            RouteMapView(nodes: mapNodes, links: mapLinks, focusToken: model.startedAt)
+            RouteMapView(
+                nodes: mapNodes, links: snapshot.links, focusToken: model.startedAt,
+                fitRequest: model.fitRequest, selectedTTL: model.selectedTTL,
+                onSelect: { model.selectHop($0) })
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 progressCard
                 Spacer(minLength: 0)
@@ -192,6 +205,18 @@ struct VisualTracerouteToolView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topTrailing) {
+            if !snapshot.nodes.isEmpty {
+                AppButton(
+                    "Fit Route", systemImage: "arrow.up.left.and.arrow.down.right",
+                    tone: .secondary
+                ) {
+                    model.fitRoute()
+                }
+                .help("Fit Route")
+                .padding(DesignToken.Spacing.medium)
+            }
+        }
         .appCardSurface(fill: .clear)
     }
 
@@ -215,6 +240,13 @@ struct VisualTracerouteToolView: View {
                 .foregroundColor(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
+            if model.phase == .enriching, let last = model.lastLocatedText {
+                Text(String(format: String(localized: "Last located: %@"), last))
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
             ProgressView(value: model.progress)
                 .progressViewStyle(.linear)
         }
@@ -244,6 +276,9 @@ struct VisualTracerouteToolView: View {
                 let latency = model.currentMilliseconds.map { String(format: " · %.1f ms", $0) } ?? ""
                 return "\(address)\(latency)"
             }
+            if model.phase == .enriching, let last = model.lastLocatedText {
+                return last
+            }
             return String(localized: "Waiting for replies…")
         }
         guard !model.hops.isEmpty else {
@@ -255,10 +290,24 @@ struct VisualTracerouteToolView: View {
     }
 
     private var legend: some View {
-        HStack(spacing: DesignToken.Spacing.compact) {
-            legendItem(color: NSColor(AppPalette.ok), text: "< 40 ms")
-            legendItem(color: NSColor(AppPalette.warning), text: "< 120 ms")
-            legendItem(color: NSColor(AppPalette.danger), text: "≥ 120 ms")
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+            HStack(spacing: DesignToken.Spacing.compact) {
+                legendItem(color: NSColor(AppPalette.ok), text: "< 40 ms")
+                legendItem(color: NSColor(AppPalette.warning), text: "< 120 ms")
+                legendItem(color: NSColor(AppPalette.danger), text: "≥ 120 ms")
+            }
+            if snapshot.hasEstimatedLinks {
+                HStack(spacing: DesignToken.Spacing.tight) {
+                    Capsule()
+                        .stroke(.secondary, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                        .frame(
+                            width: DesignToken.Layout.legendSwatchWidth,
+                            height: DesignToken.Layout.legendSwatchHeight)
+                    Text("Estimated path (unmapped hops)")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+            }
         }
         .padding(.horizontal, DesignToken.Spacing.compact)
         .padding(.vertical, DesignToken.Spacing.tight)
@@ -292,61 +341,26 @@ struct VisualTracerouteToolView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    private var snapshot: VisualRouteMapSnapshot {
+        VisualRouteMapSnapshot(
+            origin: model.origin, destination: model.destination, hops: model.hops,
+            currentTTL: model.currentTTL, routeHost: model.routeHost)
+    }
+
     private var mapNodes: [RouteMapNode] {
-        var nodes: [RouteMapNode] = []
-        if let origin = model.origin {
-            nodes.append(
-                RouteMapNode(
-                    id: "origin",
-                    coordinate: CLLocationCoordinate2D(
-                        latitude: origin.latitude, longitude: origin.longitude),
-                    title: String(localized: "This Mac"),
-                    subtitle: origin.locationLine,
-                    kind: .origin,
-                    band: .unknown,
-                    isCurrent: false
-                ))
+        snapshot.nodes.map { node in
+            RouteMapNode(
+                id: node.id,
+                coordinate: CLLocationCoordinate2D(
+                    latitude: node.latitude, longitude: node.longitude),
+                title: node.title,
+                subtitle: node.subtitle,
+                kind: RouteMapKind(node.kind),
+                band: node.band,
+                isCurrent: node.isCurrent,
+                ttl: node.ttl
+            )
         }
-        for hop in model.hops {
-            guard let geo = hop.geo else { continue }
-            nodes.append(
-                RouteMapNode(
-                    id: "hop-\(hop.id)",
-                    coordinate: CLLocationCoordinate2D(
-                        latitude: geo.latitude, longitude: geo.longitude),
-                    title: "\(hop.id). \(hopTitle(hop))",
-                    subtitle: [geo.flagEmoji, geo.isp].filter { !$0.isEmpty }.joined(
-                        separator: " "),
-                    kind: .hop,
-                    band: VisualRouteLatency.band(for: hop.hop.averageMilliseconds),
-                    isCurrent: hop.id == model.currentTTL
-                ))
-        }
-        if let destination = model.destination,
-            !model.hops.contains(where: { $0.geo?.ip == destination.ip })
-        {
-            nodes.append(
-                RouteMapNode(
-                    id: "destination",
-                    coordinate: CLLocationCoordinate2D(
-                        latitude: destination.latitude, longitude: destination.longitude),
-                    title: model.routeHost,
-                    subtitle: destination.locationLine,
-                    kind: .destination,
-                    band: .unknown,
-                    isCurrent: false
-                ))
-        }
-        return nodes
-    }
-
-    private var mapLinks: [VisualRouteLink] {
-        VisualTraceroutePath.links(origin: model.origin, hops: model.hops)
-    }
-
-    private func hopTitle(_ hop: VisualTracerouteHop) -> String {
-        guard let geo = hop.geo else { return hop.hop.address ?? "*" }
-        return [geo.city, geo.country].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     // MARK: - Hop list
@@ -369,6 +383,8 @@ struct VisualTracerouteToolView: View {
 
                 ForEach(model.hops) { hop in
                     hopRow(hop)
+                        .contentShape(Rectangle())
+                        .onTapGesture { model.selectHop(hop.id) }
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
 
@@ -412,6 +428,7 @@ struct VisualTracerouteToolView: View {
 
     private func hopRow(_ hop: VisualTracerouteHop) -> some View {
         let isCurrent = hop.id == model.currentTTL
+        let isSelected = hop.id == model.selectedTTL
         return HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
             Text("\(hop.id)")
                 .font(.caption.monospacedDigit())
@@ -444,13 +461,12 @@ struct VisualTracerouteToolView: View {
         .padding(.horizontal, DesignToken.Spacing.tight)
         .background(
             RoundedRectangle(cornerRadius: DesignToken.Radius.control)
-                .fill(isCurrent ? Color.accentColor.opacity(0.12) : Color.clear)
+                .fill(
+                    isSelected
+                        ? Color.accentColor.opacity(0.2)
+                        : (isCurrent ? Color.accentColor.opacity(0.12) : Color.clear))
         )
         .accessibilityElement(children: .combine)
-    }
-
-    private func copyRoute() {
-        Clipboard.copy(model.copyText)
     }
 
     private func locationTitle(_ hop: VisualTracerouteHop) -> String {
@@ -473,6 +489,14 @@ private enum RouteMapKind {
     case origin
     case hop
     case destination
+
+    init(_ kind: VisualRouteNodeKind) {
+        switch kind {
+        case .origin: self = .origin
+        case .hop: self = .hop
+        case .destination: self = .destination
+        }
+    }
 }
 
 private struct RouteMapNode: Identifiable {
@@ -483,6 +507,7 @@ private struct RouteMapNode: Identifiable {
     let kind: RouteMapKind
     let band: VisualRouteLatency
     let isCurrent: Bool
+    let ttl: Int?
 
     var tint: NSColor {
         if isCurrent { return .controlAccentColor }
@@ -502,6 +527,20 @@ private struct RouteMapNode: Identifiable {
     var glyphText: String? {
         if kind == .hop { return String(id.dropFirst(5)) }
         return nil
+    }
+
+    init(
+        id: String, coordinate: CLLocationCoordinate2D, title: String, subtitle: String,
+        kind: RouteMapKind, band: VisualRouteLatency, isCurrent: Bool, ttl: Int?
+    ) {
+        self.id = id
+        self.coordinate = coordinate
+        self.title = title
+        self.subtitle = subtitle
+        self.kind = kind
+        self.band = band
+        self.isCurrent = isCurrent
+        self.ttl = ttl
     }
 
     var glyphSymbol: String? {
@@ -559,6 +598,9 @@ private struct RouteMapView: NSViewRepresentable {
     let nodes: [RouteMapNode]
     let links: [VisualRouteLink]
     let focusToken: Date?
+    let fitRequest: Int
+    let selectedTTL: Int?
+    let onSelect: (Int?) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -574,9 +616,29 @@ private struct RouteMapView: NSViewRepresentable {
 
     func updateNSView(_ map: MKMapView, context: Context) {
         let coordinator = context.coordinator
+        coordinator.onSelect = onSelect
         updateAnnotations(on: map)
         updateOverlays(on: map, coordinator: coordinator)
-        frame(map, coordinator: coordinator)
+        syncSelection(on: map)
+        applyCamera(on: map, coordinator: coordinator)
+    }
+
+    /// Mirrors the model selection onto the map without moving the camera. The
+    /// map and the hop list share one selection value.
+    private func syncSelection(on map: MKMapView) {
+        let current = map.selectedAnnotations.compactMap { $0 as? RouteAnnotation }
+        if let selectedTTL {
+            if !current.contains(where: { $0.node.ttl == selectedTTL }),
+                let annotation = map.annotations.compactMap({ $0 as? RouteAnnotation })
+                    .first(where: { $0.node.ttl == selectedTTL })
+            {
+                map.selectAnnotation(annotation, animated: true)
+            }
+        } else if !current.isEmpty {
+            for annotation in current {
+                map.deselectAnnotation(annotation, animated: false)
+            }
+        }
     }
 
     private func updateAnnotations(on map: MKMapView) {
@@ -606,6 +668,7 @@ private struct RouteMapView: NSViewRepresentable {
     private func updateOverlays(on map: MKMapView, coordinator: Coordinator) {
         map.removeOverlays(map.overlays)
         coordinator.lineColors.removeAll()
+        coordinator.estimatedLines.removeAll()
         for link in links {
             var coordinates = [
                 CLLocationCoordinate2D(
@@ -615,45 +678,67 @@ private struct RouteMapView: NSViewRepresentable {
             let line = MKPolyline(coordinates: &coordinates, count: coordinates.count)
             coordinator.lineColors[ObjectIdentifier(line)] = Coordinator.color(
                 for: VisualRouteLatency.band(for: link.milliseconds))
+            if link.isEstimated {
+                coordinator.estimatedLines.insert(ObjectIdentifier(line))
+            }
             map.addOverlay(line)
         }
     }
 
-    private func frame(_ map: MKMapView, coordinator: Coordinator) {
-        guard let first = nodes.first else { return }
+    /// The camera moves only on a new trace, an explicit Fit Route or a new hop
+    /// selection. A hop update on its own keeps the zoom the user chose.
+    private func applyCamera(on map: MKMapView, coordinator: Coordinator) {
+        let event = coordinator.camera.event(
+            focusToken: focusToken, fitRequest: fitRequest, selectedTTL: selectedTTL)
+        switch event {
+        case .fitRoute:
+            fitRoute(on: map)
+        case .selectHop:
+            guard let selectedTTL,
+                let annotation = map.annotations.compactMap({ $0 as? RouteAnnotation })
+                    .first(where: { $0.node.ttl == selectedTTL })
+            else { return }
+            map.setRegion(
+                MKCoordinateRegion(
+                    center: annotation.coordinate,
+                    latitudinalMeters: 300_000,
+                    longitudinalMeters: 300_000),
+                animated: true)
+        case .keep:
+            break
+        }
+    }
+
+    private func fitRoute(on map: MKMapView) {
+        let annotations = map.annotations.compactMap { $0 as? RouteAnnotation }
+        guard let first = annotations.first else { return }
         var rect = MKMapRect.null
-        for node in nodes {
-            let point = MKMapPoint(node.coordinate)
+        for annotation in annotations {
+            let point = MKMapPoint(annotation.coordinate)
             rect = rect.union(MKMapRect(x: point.x, y: point.y, width: 0, height: 0))
         }
-        let tokenChanged = coordinator.focusToken != focusToken
-        coordinator.focusToken = focusToken
-
-        let span = rect.size
-        if span.width < 1 || span.height < 1 {
-            if tokenChanged || map.region.span.latitudeDelta > 12 {
-                map.setRegion(
-                    MKCoordinateRegion(
-                        center: first.coordinate,
-                        latitudinalMeters: 900_000,
-                        longitudinalMeters: 900_000),
-                    animated: true
-                )
-            }
-            return
-        }
-        if tokenChanged || !map.visibleMapRect.contains(rect) {
-            map.setVisibleMapRect(
-                rect,
-                edgePadding: NSEdgeInsets(top: 70, left: 90, bottom: 70, right: 90),
+        if rect.size.width < 1 || rect.size.height < 1 {
+            map.setRegion(
+                MKCoordinateRegion(
+                    center: first.coordinate,
+                    latitudinalMeters: 900_000,
+                    longitudinalMeters: 900_000),
                 animated: true
             )
+            return
         }
+        map.setVisibleMapRect(
+            rect,
+            edgePadding: NSEdgeInsets(top: 70, left: 90, bottom: 70, right: 90),
+            animated: true
+        )
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate {
         var lineColors: [ObjectIdentifier: NSColor] = [:]
-        var focusToken: Date?
+        var estimatedLines: Set<ObjectIdentifier> = []
+        var camera = VisualRouteMapCameraState()
+        var onSelect: ((Int?) -> Void)?
 
         static func color(for band: VisualRouteLatency) -> NSColor {
             switch band {
@@ -682,11 +767,32 @@ private struct RouteMapView: NSViewRepresentable {
                 return MKOverlayRenderer(overlay: overlay)
             }
             let renderer = MKPolylineRenderer(polyline: line)
-            renderer.strokeColor = lineColors[ObjectIdentifier(line)] ?? .controlAccentColor
+            let id = ObjectIdentifier(line)
+            let estimated = estimatedLines.contains(id)
+            renderer.strokeColor = (lineColors[id] ?? .controlAccentColor).withAlphaComponent(
+                estimated ? 0.65 : 1)
             renderer.lineWidth = 4
             renderer.lineCap = .round
             renderer.lineJoin = .round
+            if estimated {
+                renderer.lineDashPattern = [7, 5]
+            }
             return renderer
+        }
+
+        func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+            guard let route = view.annotation as? RouteAnnotation, let ttl = route.node.ttl
+            else { return }
+            onSelect?(ttl)
+        }
+
+        func mapView(_ mapView: MKMapView, didDeselect view: MKAnnotationView) {
+            guard let route = view.annotation as? RouteAnnotation, route.node.ttl != nil else {
+                return
+            }
+            if mapView.selectedAnnotations.isEmpty {
+                onSelect?(nil)
+            }
         }
     }
 }

@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 private enum SpeedTestTab: String {
@@ -8,7 +9,6 @@ struct SpeedTestToolView: View {
     @ObservedObject var model: SpeedTestToolModel
     @ObservedObject var toolkit: ToolkitViewModel
     @State private var tab: SpeedTestTab = .result
-    @State private var historyNetworkKey: String?
     @State private var showingClearHistory = false
 
     var body: some View {
@@ -28,38 +28,34 @@ struct SpeedTestToolView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.card) {
                     controls
+                    if model.isRunning {
+                        ToolkitStatusLine(
+                            text: String(localized: "Testing…"),
+                            tone: .running,
+                            isRunning: true,
+                            detail: String(
+                                localized:
+                                    "networkQuality measures download, upload, latency and responsiveness in one pass of up to 20 seconds."
+                            ))
+                    }
                     if let error = model.errorMessage {
                         ToolkitErrorBanner(message: error)
                     }
                     if let historyMessage = model.historyMessage {
                         ToolkitErrorBanner(message: historyMessage)
                     }
-                    switch tab {
-                    case .result:
-                        if let report = model.report {
-                            if model.isRunning {
-                                Text(
-                                    String(
-                                        format: String(localized: "Previous result · %@"),
-                                        report.testedAt.formatted(
-                                            date: .abbreviated, time: .shortened))
-                                )
+                    if let historyNotice = model.historyNotice {
+                        HStack(spacing: DesignToken.Spacing.tight) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundColor(AppPalette.ok)
+                            Text(historyNotice)
                                 .font(.caption)
                                 .foregroundColor(.secondary)
-                            }
-                            metrics(report)
-                            if let group = historyGroups.first(where: { $0.latest?.report == report }) {
-                                networkSummary(group, showsLatest: false)
-                            }
-                            if report.bufferbloatGrade != nil { gradeCard(report) }
-                        } else if !model.isRunning && model.errorMessage == nil {
-                            ToolkitEmptyState(
-                                icon: "speedometer",
-                                title: "Measure the line",
-                                message:
-                                    "Download, upload, latency and responsiveness from Apple's networkQuality. It uses real test traffic for up to 20 seconds."
-                            )
                         }
+                    }
+                    switch tab {
+                    case .result:
+                        resultSection
                     case .history:
                         historySection
                     }
@@ -73,12 +69,18 @@ struct SpeedTestToolView: View {
             titleVisibility: .visible
         ) {
             Button("Clear history", role: .destructive) {
-                historyNetworkKey = nil
                 model.clearHistory()
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Every saved speed test is deleted, including the per-network averages and deltas.")
+            Text(
+                String(
+                    format: String(
+                        localized:
+                            "%lld saved speed tests will be deleted, including the per-network averages and deltas."
+                    ),
+                    model.history.count)
+            )
         }
         .onAppear {
             if toolkit.currentSubroute == SpeedTestTab.history.rawValue {
@@ -89,6 +91,8 @@ struct SpeedTestToolView: View {
             toolkit.setSubroute(newTab == .history ? SpeedTestTab.history.rawValue : nil)
         }
     }
+
+    // MARK: - Controls
 
     private var controls: some View {
         ToolkitCard {
@@ -109,18 +113,22 @@ struct SpeedTestToolView: View {
                     }
                     .labelsHidden()
                     .frame(width: DesignToken.Layout.controlWidthComfortable)
-                    if model.schedule != .off {
-                        Text(nextRunText)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
-                AppButton("Run Test", tone: .primary, isBusy: model.isRunning) {
-                    tab = .result
-                    model.run()
+                    Text(model.scheduleSummary)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text(nextRunText)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
                 if model.isRunning {
-                    AppButton("Cancel", tone: .secondary) { model.cancel() }
+                    AppButton("Stop", systemImage: "stop.fill", tone: .secondary) {
+                        model.cancel()
+                    }
+                } else {
+                    AppButton("Run Test", tone: .primary) {
+                        tab = .result
+                        model.run()
+                    }
                 }
                 if tab == .result {
                     AppButton("Clear", tone: .quiet) { model.clear() }
@@ -128,6 +136,15 @@ struct SpeedTestToolView: View {
                 }
             }
         }
+    }
+
+    private var nextRunText: String {
+        guard model.schedule != .off, let nextRun = model.nextRun else {
+            return String(localized: "Next run: not scheduled")
+        }
+        return String(
+            format: String(localized: "Next run: %@"),
+            nextRun.formatted(date: .abbreviated, time: .shortened))
     }
 
     private var statusText: String {
@@ -143,36 +160,128 @@ struct SpeedTestToolView: View {
         return model.report == nil ? .neutral : .good
     }
 
-    private func metrics(_ report: ThroughputReport) -> some View {
-        ToolkitCard {
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 130), spacing: DesignToken.Spacing.large)],
-                alignment: .leading,
-                spacing: DesignToken.Spacing.medium
-            ) {
-                ToolkitMetric(
-                    title: "Download",
-                    value: ToolkitFormat.megabitsPerSecond(report.downloadMbps))
-                ToolkitMetric(
-                    title: "Upload",
-                    value: ToolkitFormat.megabitsPerSecond(report.uploadMbps))
-                ToolkitMetric(
-                    title: "Idle latency",
-                    value: ToolkitFormat.milliseconds(report.latencyMilliseconds))
-                ToolkitMetric(
-                    title: "Responsiveness",
-                    value: ToolkitFormat.roundTripsPerMinute(report.responsiveness))
+    // MARK: - Result
+
+    @ViewBuilder private var resultSection: some View {
+        if let report = model.report {
+            if let context = model.resultContext() {
+                resultContextCard(context, report: report)
+            }
+            metrics(report)
+            if report.uploadMbps == nil {
+                Text("Upload was not measured in this result.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            if let grade = report.bufferbloatGrade {
+                gradeCard(report, grade: grade)
+            }
+        } else if !model.isRunning && model.errorMessage == nil {
+            ToolkitEmptyState(
+                icon: "speedometer",
+                title: "Measure the line",
+                message:
+                    "Download, upload, latency and responsiveness from Apple's networkQuality. It uses real test traffic for up to 20 seconds."
+            )
+        }
+    }
+
+    /// The shown result always states its network/AP, date and age. While a
+    /// new test runs the kept report is marked as the previous result.
+    private func resultContextCard(_ context: SpeedTestResultContext, report: ThroughputReport)
+        -> some View
+    {
+        AppCard(padding: DesignToken.Spacing.medium) {
+            HStack(spacing: DesignToken.Spacing.small) {
+                StatusPill(text: sourceText(context.source), tone: sourceTone(context.source))
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                    Text(context.networkLabel)
+                        .font(.caption.weight(.medium))
+                        .lineLimit(1)
+                    Text(context.apDetail ?? String(localized: "Not recorded"))
+                        .font(.caption2.monospaced())
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: DesignToken.Spacing.hairline) {
+                    Text(context.testedAt.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    Text(relativeAge(context.testedAt))
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+                if let group = historyGroups.first(where: { $0.latest?.report == report }) {
+                    AppButton("History", systemImage: "clock.arrow.circlepath", tone: .quiet) {
+                        model.selectHistoryNetwork(group.id)
+                        tab = .history
+                    }
+                }
             }
         }
     }
 
-    private func gradeCard(_ report: ThroughputReport) -> some View {
+    private func sourceText(_ source: SpeedTestResultSource) -> String {
+        switch source {
+        case .current: return String(localized: "Result")
+        case .saved: return String(localized: "Saved result")
+        case .previous: return String(localized: "Previous result")
+        }
+    }
+
+    private func sourceTone(_ source: SpeedTestResultSource) -> StatusTone {
+        switch source {
+        case .current: return .good
+        case .saved: return .info
+        case .previous: return .neutral
+        }
+    }
+
+    private func relativeAge(_ date: Date) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .full
+        return formatter.localizedString(for: date, relativeTo: Date())
+    }
+
+    private func metrics(_ report: ThroughputReport) -> some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 130), spacing: DesignToken.Spacing.large)],
+                    alignment: .leading,
+                    spacing: DesignToken.Spacing.medium
+                ) {
+                    ToolkitMetric(
+                        title: "Download",
+                        value: ToolkitFormat.megabitsPerSecond(report.downloadMbps))
+                    ToolkitMetric(
+                        title: "Upload",
+                        value: ToolkitFormat.megabitsPerSecond(report.uploadMbps))
+                    ToolkitMetric(
+                        title: "Idle latency",
+                        value: ToolkitFormat.milliseconds(report.latencyMilliseconds))
+                    ToolkitMetric(
+                        title: "Responsiveness",
+                        value: ToolkitFormat.roundTripsPerMinute(report.responsiveness))
+                }
+                Text("Idle latency (ms): round trip with no other traffic.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Text("Responsiveness (RPM): round trips per minute while the line is busy.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+
+    private func gradeCard(_ report: ThroughputReport, grade: String) -> some View {
         ResultHeader(
             title: Text(
                 verbatim: String(
                     format: String(localized: "Bufferbloat %@"),
-                    report.bufferbloatLabel ?? "—")),
-            glyph: .score(report.bufferbloatGrade ?? "—", gradeColor(report.bufferbloatGrade)),
+                    report.bufferbloatLabel ?? grade)),
+            glyph: .score(grade, gradeColor(grade)),
             details: {
                 Text(
                     "Responsiveness measures round trips per minute while the line is saturated. A low grade means latency spikes when something is downloading."
@@ -184,24 +293,19 @@ struct SpeedTestToolView: View {
         )
     }
 
-    private var nextRunText: String {
-        guard let nextRun = model.nextRun else {
-            return String(localized: "Runs at the next check")
-        }
-        return nextRun.formatted(date: .abbreviated, time: .shortened)
-    }
+    // MARK: - History
 
     private var historyGroups: [SpeedTestNetworkHistory] {
         model.networkGroups
     }
 
     private var visibleHistory: [ThroughputMeasurement] {
-        model.measurements(forNetwork: historyNetworkKey)
+        model.measurements(forNetwork: model.effectiveHistoryNetworkKey)
     }
 
     private var selectedGroup: SpeedTestNetworkHistory? {
-        guard let historyNetworkKey else { return nil }
-        return historyGroups.first { $0.id == historyNetworkKey }
+        guard let key = model.effectiveHistoryNetworkKey else { return nil }
+        return historyGroups.first { $0.id == key }
     }
 
     private var historySection: some View {
@@ -229,7 +333,12 @@ struct SpeedTestToolView: View {
         AppCard(padding: DesignToken.Spacing.medium) {
             HStack(spacing: DesignToken.Spacing.small) {
                 SectionLabel("Network")
-                Picker("Network", selection: $historyNetworkKey) {
+                Picker(
+                    "Network",
+                    selection: Binding(
+                        get: { model.effectiveHistoryNetworkKey },
+                        set: { model.selectHistoryNetwork($0) })
+                ) {
                     Text("All networks").tag(String?.none)
                     ForEach(historyGroups) { group in
                         Text("\(group.network.displayName) (\(group.testCount))")
@@ -246,76 +355,85 @@ struct SpeedTestToolView: View {
         }
     }
 
-    private func networkSummary(_ group: SpeedTestNetworkHistory, showsLatest: Bool = true) -> some View {
-        AppCard {
+    private func networkSummary(_ group: SpeedTestNetworkHistory) -> some View {
+        let summary = SpeedTestHistorySummary(group: group)
+        return AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "wifi")
                         .foregroundColor(AppPalette.band(.band5))
-                    Text(group.network.displayName)
-                        .lineLimit(1).truncationMode(.middle)
-                        .font(Theme.Typography.cardTitle)
-                    if let bssid = group.latest?.network?.bssid {
-                        Text(bssid)
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                        Text(group.network.displayName)
+                            .lineLimit(1).truncationMode(.middle)
+                            .font(Theme.Typography.cardTitle)
+                        Text(group.network.connectionDetail ?? String(localized: "Not recorded"))
                             .font(.caption2.monospaced())
                             .foregroundColor(.secondary)
+                            .lineLimit(1)
                     }
                     Spacer()
                     Text(String(format: String(localized: "%lld tests"), group.testCount))
                         .font(.caption2)
                         .foregroundColor(.secondary)
-                    if !showsLatest {
-                        AppButton("History", systemImage: "clock.arrow.circlepath", tone: .quiet) {
-                            historyNetworkKey = group.id
-                            tab = .history
-                        }
-                    } else if let grade = group.latest?.bufferbloatGrade {
+                    if let grade = summary.grade {
                         StatusPill(text: "Bufferbloat \(grade)", tone: gradeTone(grade))
                     }
                 }
-                if showsLatest {
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 140), spacing: DesignToken.Spacing.large)],
-                        alignment: .leading,
-                        spacing: DesignToken.Spacing.medium
-                    ) {
-                        summaryMetric(
-                            title: "Latest down",
-                            value: group.latest?.report.downloadMbps,
-                            unit: "Mbps",
-                            delta: group.downloadDeltaMbps,
-                            higherIsBetter: true)
-                        summaryMetric(
-                            title: "Latest up",
-                            value: group.latest?.report.uploadMbps,
-                            unit: "Mbps",
-                            delta: group.uploadDeltaMbps,
-                            higherIsBetter: true)
-                        summaryMetric(
-                            title: "Latency",
-                            value: group.latest?.report.latencyMilliseconds,
-                            unit: "ms",
-                            delta: group.latencyDeltaMilliseconds,
-                            higherIsBetter: false)
-                        ToolkitMetric(
-                            title: "Average down",
-                            value: ToolkitFormat.megabitsPerSecond(group.averageDownloadMbps))
-                    }
-                }
-                if let delta = group.downloadDeltaMbps {
-                    Text(
-                        String(
-                            format: String(
-                                localized:
-                                    "Compared with the previous test on this network: %+.0f Mbps down."
-                            ),
-                            delta)
-                    )
+                Text(periodText(summary))
                     .font(.caption2)
                     .foregroundColor(.secondary)
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 140), spacing: DesignToken.Spacing.large)],
+                    alignment: .leading,
+                    spacing: DesignToken.Spacing.medium
+                ) {
+                    summaryMetric(
+                        title: "Latest down",
+                        value: summary.latest?.downloadMbps,
+                        unit: "Mbps",
+                        delta: summary.downloadDeltaMbps,
+                        higherIsBetter: true)
+                    summaryMetric(
+                        title: "Latest up",
+                        value: summary.latest?.uploadMbps,
+                        unit: "Mbps",
+                        delta: summary.uploadDeltaMbps,
+                        higherIsBetter: true)
+                    summaryMetric(
+                        title: "Latest latency",
+                        value: summary.latest?.latencyMilliseconds,
+                        unit: "ms",
+                        delta: summary.latencyDeltaMilliseconds,
+                        higherIsBetter: false)
+                    ToolkitMetric(
+                        title: "Average down",
+                        value: ToolkitFormat.megabitsPerSecond(summary.averageDownloadMbps))
+                    ToolkitMetric(
+                        title: "Average up",
+                        value: ToolkitFormat.megabitsPerSecond(summary.averageUploadMbps))
+                    ToolkitMetric(
+                        title: "Average latency",
+                        value: ToolkitFormat.milliseconds(summary.averageLatencyMilliseconds))
+                }
+                if summary.hasPrevious {
+                    Text("Deltas compare the latest test with the previous test on this network.")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
             }
         }
+    }
+
+    private func periodText(_ summary: SpeedTestHistorySummary) -> String {
+        guard let start = summary.periodStart, let end = summary.periodEnd else {
+            return String(localized: "Period: not recorded")
+        }
+        let startText = start.formatted(date: .abbreviated, time: .omitted)
+        let endText = end.formatted(date: .abbreviated, time: .omitted)
+        if startText == endText {
+            return String(format: String(localized: "Period: %@"), startText)
+        }
+        return String(format: String(localized: "Period: %@ – %@"), startText, endText)
     }
 
     private func summaryMetric(
@@ -370,7 +488,7 @@ struct SpeedTestToolView: View {
 
                 if visibleHistory.isEmpty {
                     Text(
-                        historyNetworkKey == nil
+                        model.effectiveHistoryNetworkKey == nil
                             ? "Scheduled and manual tests land here."
                             : "No tests recorded on this network yet."
                     )
@@ -404,6 +522,22 @@ struct SpeedTestToolView: View {
                                         ?? String(localized: "Not recorded")
                                 )
                                 .font(.caption2)
+                                .lineLimit(1)
+                            },
+                            AppTableColumn(
+                                id: "accessPoint", title: "Access point", minWidth: 150,
+                                value: {
+                                    .text(
+                                        $0.network?.connectionDetail
+                                            ?? String(localized: "Not recorded"))
+                                }
+                            ) { measurement in
+                                Text(
+                                    measurement.network?.connectionDetail
+                                        ?? String(localized: "Not recorded")
+                                )
+                                .font(.caption2.monospaced())
+                                .foregroundColor(.secondary)
                                 .lineLimit(1)
                             },
                             AppTableColumn(

@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import SwiftUI
 import LanFiCore
 
@@ -11,6 +12,10 @@ final class DNSToolModel: ObservableObject {
     @Published var type: DNSRecordType = .a
     @Published var resolverChoice = "cloudflare"
     @Published var customResolver = "1.1.1.1"
+    /// Panel visibility lives in the model so the alias/back route keeps the
+    /// chosen records scope and the open benchmark or resolver panel.
+    @Published var showsBenchmark = false
+    @Published var showsResolverSwitch = false
     @Published private(set) var result: DNSLookupResult?
     @Published private(set) var mailReport: DNSMailReport?
     @Published private(set) var isRunning = false
@@ -27,8 +32,8 @@ final class DNSToolModel: ObservableObject {
     private var enrichTask: Task<Void, Never>?
     private var comparisonTask: Task<Void, Never>?
     private var generation = 0
-    private var resultHost: String?
-    private var resultType: DNSRecordType?
+    private var resultRequest: DNSRequestKey?
+    private var mailRequest: DNSRequestKey?
 
     /// Test seams: real network clients by default.
     var lookupRunner:
@@ -40,6 +45,26 @@ final class DNSToolModel: ObservableObject {
         host, type in
         await DNSComparisonService().compare(host: host, type: type)
     }
+    var mailRunner: @Sendable (String, DNSResolver) async -> DNSMailReport = {
+        domain, resolver in
+        await DNSMailLookupService().lookup(domain: domain, resolver: resolver)
+    }
+
+    /// The selected resolver, or nil when the custom address is not usable.
+    /// An invalid custom resolver never falls back to System.
+    var resolver: DNSResolver? {
+        switch resolverChoice {
+        case "system": return .system
+        case "google": return .google
+        case "custom":
+            let trimmed = customResolver.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard LanFiCore.IPv4Address(trimmed) != nil || IPv6Address(trimmed) != nil else {
+                return nil
+            }
+            return DNSResolver.custom(trimmed)
+        default: return .cloudflare
+        }
+    }
 
     /// The comparison only belongs to the question currently in the fields.
     var activeComparison: DNSComparison? {
@@ -49,21 +74,64 @@ final class DNSToolModel: ObservableObject {
         return comparison
     }
 
-    /// The lookup only belongs to the question currently in the fields.
+    /// The lookup only belongs to the question and resolver in the fields.
     var activeResult: DNSLookupResult? {
         guard let result, let target = ToolTarget.parse(host), tab == .records,
-            resultType == type, resultHost?.caseInsensitiveCompare(target.host) == .orderedSame
+            let resolverID = resolver?.id,
+            resultRequest?.matches(
+                host: target.host, type: type, resolverID: resolverID) == true
         else { return nil }
         return result
     }
 
-    var resolver: DNSResolver {
-        switch resolverChoice {
-        case "system": return .system
-        case "google": return .google
-        case "custom":
-            return DNSResolver.custom(customResolver) ?? .system
-        default: return .cloudflare
+    /// Name of the resolver that actually answered the visible lookup. System
+    /// answers name their source instead of a generic "System".
+    var activeResolverLabel: String? {
+        guard let result = activeResult, let resolverID = resultRequest?.resolverID else {
+            return nil
+        }
+        return DNSResolverSource.label(resolverID: resolverID, fallbackName: result.resolver)
+    }
+
+    /// The mail report only belongs to the domain and resolver that produced
+    /// it; editing either hides it instead of showing it under the new input.
+    var activeMailReport: DNSMailReport? {
+        guard let mailReport, let target = ToolTarget.parse(host),
+            let resolverID = resolver?.id,
+            mailRequest?.matches(host: target.host, type: .txt, resolverID: resolverID) == true
+        else { return nil }
+        return mailReport
+    }
+
+    /// The result scope the Copy button will copy right now.
+    var copyScope: DNSResultScope? {
+        switch tab {
+        case .records:
+            if activeComparison != nil { return .comparison }
+            return activeResult == nil ? nil : .lookup
+        case .mail:
+            return activeMailReport == nil ? nil : .mailAuthentication
+        case .reports:
+            return activeMailReport == nil ? nil : .mailReport
+        }
+    }
+
+    var copyDocument: DNSCopyDocument? {
+        guard let scope = copyScope else { return nil }
+        switch scope {
+        case .lookup:
+            guard let result = activeResult else { return nil }
+            return DNSLookupCopy.document(
+                host: result.host, type: resultRequest?.type ?? type,
+                resolver: activeResolverLabel ?? result.resolver,
+                milliseconds: result.milliseconds, records: result.records)
+        case .comparison:
+            return activeComparison?.copyDocument
+        case .mailAuthentication, .mailReport:
+            guard let report = activeMailReport else { return nil }
+            return DNSMailCopy.document(report: report, scope: scope)
+        case .propagation:
+            return nil
         }
     }
 
@@ -80,15 +148,14 @@ final class DNSToolModel: ObservableObject {
             errorMessage = String(localized: "Enter a domain name, for example example.com.")
             return
         }
-        if resolverChoice == "custom", DNSResolver.custom(customResolver) == nil {
+        guard let selectedResolver = resolver else {
             errorMessage = String(localized: "Enter a resolver address, for example 1.1.1.1.")
             return
         }
         errorMessage = nil
         result = nil
         comparison = nil
-        resultHost = target.host
-        resultType = type
+        resultRequest = nil
         annotations = [:]
         notes = []
         enrichTask?.cancel()
@@ -96,7 +163,8 @@ final class DNSToolModel: ObservableObject {
         let token = generation
         isRunning = true
         let selectedType = type
-        let selectedResolver = resolver
+        let request = DNSRequestKey(
+            host: target.host, type: selectedType, resolverID: selectedResolver.id)
         let lookupRunner = self.lookupRunner
         task = Task { [weak self] in
             guard let self else { return }
@@ -111,6 +179,7 @@ final class DNSToolModel: ObservableObject {
             switch outcome {
             case .success(let lookup):
                 self.result = lookup
+                self.resultRequest = request
                 self.annotate(lookup, type: selectedType, resolver: selectedResolver)
             case .failure(let error):
                 self.errorMessage = error.localizedDescription
@@ -161,24 +230,27 @@ final class DNSToolModel: ObservableObject {
             errorMessage = String(localized: "Enter a domain name, for example example.com.")
             return
         }
-        if resolverChoice == "custom", DNSResolver.custom(customResolver) == nil {
+        guard let selectedResolver = resolver else {
             errorMessage = String(localized: "Enter a resolver address, for example 1.1.1.1.")
             return
         }
         errorMessage = nil
         mailReport = nil
+        mailRequest = nil
+        generation &+= 1
+        let token = generation
         isRunning = true
-        let selectedResolver = resolver
+        let request = DNSRequestKey(
+            host: target.host, type: .txt, resolverID: selectedResolver.id)
+        let mailRunner = self.mailRunner
         task = Task { [weak self] in
+            let report = await mailRunner(target.host, selectedResolver)
             guard let self else { return }
-            defer {
-                self.isRunning = false
-                self.task = nil
-            }
-            let report = await DNSMailLookupService().lookup(
-                domain: target.host, resolver: selectedResolver)
-            if Task.isCancelled { return }
+            guard !Task.isCancelled, token == self.generation else { return }
             self.mailReport = report
+            self.mailRequest = request
+            self.isRunning = false
+            self.task = nil
         }
     }
 
@@ -198,8 +270,8 @@ final class DNSToolModel: ObservableObject {
         errorMessage = nil
         isRunning = false
         isComparing = false
-        resultHost = nil
-        resultType = nil
+        resultRequest = nil
+        mailRequest = nil
     }
 
     /// Sends the current name and type to every built-in resolver over UDP and
@@ -213,8 +285,7 @@ final class DNSToolModel: ObservableObject {
         errorMessage = nil
         comparison = nil
         result = nil
-        resultHost = nil
-        resultType = nil
+        resultRequest = nil
         generation &+= 1
         let token = generation
         isComparing = true

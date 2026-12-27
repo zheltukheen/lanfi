@@ -5,10 +5,9 @@ import LanFiCore
 struct DNSToolView: View {
     @ObservedObject var model: DNSToolModel
     @ObservedObject var propagation: DNSPropagationToolModel
+    @ObservedObject var benchmark: DNSBenchmarkModel
+    @ObservedObject var resolverSwitch: DNSResolverSwitchModel
     @ObservedObject var toolkit: ToolkitViewModel
-    @State private var showsBenchmark = false
-    @StateObject private var benchmark = DNSBenchmarkModel()
-    @StateObject private var resolverSwitch = DNSResolverSwitchModel()
 
     private var isPropagation: Bool { toolkit.selection == .dnsPropagation }
 
@@ -32,12 +31,23 @@ struct DNSToolView: View {
             } trailing: {
                 if !isPropagation {
                     Button {
-                        showsBenchmark.toggle()
+                        model.showsBenchmark.toggle()
                     } label: {
-                        Label("Resolver benchmark", systemImage: showsBenchmark ? "chevron.up" : "chevron.down")
+                        Label(
+                            "Resolver benchmark",
+                            systemImage: model.showsBenchmark ? "chevron.up" : "chevron.down")
                     }
                     .controlSize(.small)
                     if benchmark.isRunning { ProgressView().controlSize(.small) }
+                    Button {
+                        model.showsResolverSwitch.toggle()
+                    } label: {
+                        Label(
+                            "System resolver",
+                            systemImage: model.showsResolverSwitch ? "chevron.up" : "chevron.down")
+                    }
+                    .controlSize(.small)
+                    if resolverSwitch.isWorking { ProgressView().controlSize(.small) }
                 }
             }
 
@@ -48,8 +58,11 @@ struct DNSToolView: View {
                         if let error = model.errorMessage {
                             ToolkitErrorBanner(message: error)
                         }
-                        if showsBenchmark {
-                            benchmarkCard.task { await resolverSwitch.load() }
+                        if model.showsBenchmark {
+                            benchmarkCard
+                        }
+                        if model.showsResolverSwitch {
+                            resolverSwitchCard.task { await resolverSwitch.load() }
                         }
                         switch model.tab {
                         case .records:
@@ -105,29 +118,8 @@ struct DNSToolView: View {
                     .frame(width: DesignToken.Layout.controlWidthWide)
                     Spacer(minLength: 0)
                 }
-                // Row 2: primary action, secondary actions, stable status zone.
-                HStack(spacing: DesignToken.Spacing.compact) {
-                    AppButton(
-                        localized: runButtonTitle, tone: .primary, isBusy: model.isRunning,
-                        isEnabled: !model.isRunning
-                    ) {
-                        model.run()
-                    }
-                    if model.tab == .records {
-                        AppButton("Compare", tone: .secondary) { model.compare() }
-                            .disabled(model.isComparing || model.isRunning)
-                    }
-                    AppButton("Copy", tone: .secondary) { copy() }
-                        .disabled(!hasResult)
-                    AppButton("Clear", tone: .quiet) { model.clear() }
-                        .disabled(!hasResult && model.errorMessage == nil)
-                    Spacer(minLength: DesignToken.Spacing.small)
-                    ToolkitStatusLine(
-                        text: statusText, tone: statusTone,
-                        isRunning: model.isRunning || model.isComparing)
-                }
-                // Row 3: query options; the long explanatory note gets its own
-                // line below them instead of squeezing the pickers.
+                // Row 2: query options above the action row, so the primary
+                // action sits under the complete question.
                 HStack(spacing: DesignToken.Spacing.medium) {
                     if model.tab == .records {
                         Picker("Type", selection: $model.type) {
@@ -151,7 +143,33 @@ struct DNSToolView: View {
                             .textFieldStyle(.roundedBorder)
                             .frame(width: DesignToken.Layout.controlWidthMedium)
                     }
+                    if model.resolverChoice == "system" {
+                        Text(model.activeResolverLabel ?? DNSResolverSource.systemLabel)
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
                     Spacer(minLength: 0)
+                }
+                // Row 3: primary action, secondary actions, stable status zone.
+                HStack(spacing: DesignToken.Spacing.compact) {
+                    AppButton(
+                        localized: runButtonTitle, tone: .primary, isBusy: model.isRunning,
+                        isEnabled: !model.isRunning
+                    ) {
+                        model.run()
+                    }
+                    if model.tab == .records {
+                        AppButton("Compare", tone: .secondary) { model.compare() }
+                            .disabled(model.isComparing || model.isRunning)
+                    }
+                    AppButton("Copy", tone: .secondary) { copy() }
+                        .disabled(!hasResult)
+                    AppButton("Clear", tone: .quiet) { model.clear() }
+                        .disabled(!hasResult && model.errorMessage == nil)
+                    Spacer(minLength: DesignToken.Spacing.small)
+                    ToolkitStatusLine(
+                        text: statusText, tone: statusTone,
+                        isRunning: model.isRunning || model.isComparing)
                 }
                 Text(note)
                     .font(.caption2)
@@ -179,23 +197,33 @@ struct DNSToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
 
+                if let error = benchmark.errorMessage {
+                    Text(error)
+                        .font(.caption2)
+                        .foregroundColor(AppPalette.danger)
+                }
                 if let report = benchmark.report, !report.results.isEmpty {
                     let rows = report.ranked
                     AppTable(columns: benchmarkColumns, rows: rows, initialKey: "median")
                         .frame(height: min(CGFloat(rows.count) * 30 + 34, 200))
                     if let fastest = report.fastest {
-                        Text("Fastest: \(fastest.name) · \(ToolkitFormat.milliseconds(fastest.medianMilliseconds))")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
+                        Text(
+                            "Fastest: \(DNSResolverSource.label(resolverID: fastest.resolverID, fallbackName: fastest.name)) · \(ToolkitFormat.milliseconds(fastest.medianMilliseconds))"
+                        )
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                     }
                 } else if !benchmark.isRunning {
                     Text("Run the benchmark to compare resolvers.")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
-
-                Divider()
-                switchControls
+                Text(
+                    "Benchmark results are measurements only. They never change the system resolver; use the separate System resolver panel to switch."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -204,9 +232,14 @@ struct DNSToolView: View {
         [
             AppTableColumn(
                 id: "resolver", title: "Resolver", minWidth: 150,
-                value: { .text($0.name) },
+                value: { .text(DNSResolverSource.label(resolverID: $0.resolverID, fallbackName: $0.name)) },
                 cell: { row in
-                    AnyView(Text(row.name).font(.caption).lineLimit(1))
+                    AnyView(
+                        Text(
+                            DNSResolverSource.label(
+                                resolverID: row.resolverID, fallbackName: row.name)
+                        )
+                        .font(.caption).lineLimit(1))
                 }),
             AppTableColumn(
                 id: "median", title: "Median", minWidth: 80, alignment: .trailing,
@@ -248,15 +281,21 @@ struct DNSToolView: View {
                             .foregroundColor(row.failures > 0 ? AppPalette.warning : .secondary))
                 }),
             AppTableColumn(
-                id: "switch", title: "System", minWidth: 86, isSortable: false,
+                id: "switch", title: "Switch", minWidth: 86, isSortable: false,
                 value: { _ in .text("") },
                 cell: { row in
                     if row.canSwitch {
                         Button("Use…") {
-                            resolverSwitch.prepare(servers: row.switchServers, name: row.name)
+                            model.showsResolverSwitch = true
+                            Task {
+                                await resolverSwitch.load()
+                                resolverSwitch.prepare(
+                                    servers: row.switchServers, name: row.name)
+                            }
                         }
                         .buttonStyle(.link)
                         .font(.caption)
+                        .disabled(resolverSwitch.isWorking)
                     } else {
                         Text("—").font(.caption2).foregroundColor(.secondary)
                     }
@@ -265,55 +304,76 @@ struct DNSToolView: View {
     }
 
     /// P3.5: the current resolver, the service it belongs to, and the two
-    /// explicit actions. Nothing switches without the confirmation sheet.
-    private var switchControls: some View {
-        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-            HStack(spacing: DesignToken.Spacing.small) {
-                SectionLabel("System resolver")
-                Spacer()
-                if resolverSwitch.isWorking { ProgressView().controlSize(.small) }
-            }
-            HStack(spacing: DesignToken.Spacing.small) {
-                if resolverSwitch.services.count > 1 {
-                    Picker(
-                        "Service",
-                        selection: Binding(
-                            get: { resolverSwitch.selectedService },
-                            set: { value in Task { await resolverSwitch.selectService(value) } })
-                    ) {
-                        ForEach(resolverSwitch.services, id: \.self) { service in
-                            Text(service).tag(service)
+    /// explicit actions. Nothing switches without the confirmation sheet. The
+    /// panel has its own status and is separate from the read-only benchmark.
+    private var resolverSwitchCard: some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.small) {
+                    SectionLabel("System resolver")
+                    Spacer()
+                    if resolverSwitch.isWorking { ProgressView().controlSize(.small) }
+                }
+                Text(
+                    "Switching changes the DNS servers for the chosen network service, flushes the cache and asks macOS for administrator authorization. It is never automatic; Revert restores what was there before the change (DHCP when no manual servers were set)."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: DesignToken.Spacing.small) {
+                    if resolverSwitch.services.count > 1 {
+                        Picker(
+                            "Service",
+                            selection: Binding(
+                                get: { resolverSwitch.selectedService },
+                                set: { value in Task { await resolverSwitch.selectService(value) } })
+                        ) {
+                            ForEach(resolverSwitch.services, id: \.self) { service in
+                                Text(service).tag(service)
+                            }
                         }
+                        .labelsHidden()
+                        .frame(width: 170)
+                    } else {
+                        Text(resolverSwitch.selectedService)
+                            .font(.caption)
                     }
-                    .labelsHidden()
-                    .frame(width: 170)
-                } else {
-                    Text(resolverSwitch.selectedService)
-                        .font(.caption)
+                    Text(resolverSwitch.currentLabel)
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                    Spacer()
+                    AppButton("Revert to previous…", isEnabled: resolverSwitch.backup != nil) {
+                        resolverSwitch.prepareRevert()
+                    }
+                    AppButton("Refresh", tone: .quiet) {
+                        Task { await resolverSwitch.load() }
+                    }
                 }
-                Text(resolverSwitch.currentLabel)
-                    .font(.caption.monospaced())
-                    .textSelection(.enabled)
-                Spacer()
-                AppButton("Revert to previous…", isEnabled: resolverSwitch.backup != nil) {
-                    resolverSwitch.prepareRevert()
+                switch resolverSwitch.stage {
+                case .applying(let plan):
+                    HStack(spacing: DesignToken.Spacing.compact) {
+                        ProgressView().controlSize(.small)
+                        Text("Applying…")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    Text(plan.summary)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                case .preview(let plan):
+                    Text(plan.summary)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                default:
+                    EmptyView()
                 }
-                AppButton("Refresh", tone: .quiet) {
-                    Task { await resolverSwitch.load() }
+                if let message = resolverSwitch.message {
+                    Text(message).font(.caption2).foregroundColor(.secondary)
+                }
+                if let error = resolverSwitch.errorMessage {
+                    Text(error).font(.caption2).foregroundColor(AppPalette.danger)
                 }
             }
-            if let message = resolverSwitch.message {
-                Text(message).font(.caption2).foregroundColor(.secondary)
-            }
-            if let error = resolverSwitch.errorMessage {
-                Text(error).font(.caption2).foregroundColor(AppPalette.danger)
-            }
-            Text(
-                "Switching changes the DNS servers for the chosen network service, flushes the cache and asks macOS for administrator authorization. It is never automatic; Revert restores what was there before the change (DHCP when no manual servers were set)."
-            )
-            .font(.caption2)
-            .foregroundColor(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -393,12 +453,7 @@ struct DNSToolView: View {
         }
     }
 
-    private var hasResult: Bool {
-        switch model.tab {
-        case .records: return model.activeResult != nil || model.activeComparison != nil
-        case .mail, .reports: return model.mailReport != nil
-        }
-    }
+    private var hasResult: Bool { model.copyScope != nil }
 
     private var statusText: String {
         if model.isComparing { return String(localized: "Resolving…") }
@@ -414,7 +469,7 @@ struct DNSToolView: View {
                 format: String(localized: "%lld records · %lld ms"), result.records.count,
                 result.milliseconds)
         case .mail, .reports:
-            guard let report = model.mailReport else { return String(localized: "Ready") }
+            guard let report = model.activeMailReport else { return String(localized: "Ready") }
             return "\(report.passedChecks)/4"
         }
     }
@@ -429,7 +484,7 @@ struct DNSToolView: View {
             guard let result = model.activeResult else { return .neutral }
             return result.records.isEmpty ? .warning : .good
         case .mail, .reports:
-            guard let report = model.mailReport else { return .neutral }
+            guard let report = model.activeMailReport else { return .neutral }
             return report.issues.isEmpty ? .good : .warning
         }
     }
@@ -462,6 +517,9 @@ struct DNSToolView: View {
                     summary(result)
                         .frame(width: 230)
                 }
+                if result.records.contains(where: DNSRecordPresentation.isLong) {
+                    recordDetailsCard(result)
+                }
                 if !model.notes.isEmpty {
                     notesCard
                 }
@@ -473,6 +531,26 @@ struct DNSToolView: View {
                 message:
                     "Query A, AAAA, MX, TXT, NS, SOA, CNAME, SRV and CAA records from the system resolver or a public one."
             )
+        }
+    }
+
+    /// Long TXT, MX or IPv6 values are shown in full here and can be selected,
+    /// so a narrow table cell never hides part of a record.
+    private func recordDetailsCard(_ result: DNSLookupResult) -> some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                SectionLabel("Details")
+                ForEach(
+                    result.records.filter(DNSRecordPresentation.isLong), id: \.id
+                ) { record in
+                    Text(verbatim: DNSRecordPresentation.recordLine(record))
+                        .font(.caption.monospaced())
+                        .foregroundColor(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -561,6 +639,22 @@ struct DNSToolView: View {
                         comparison.entries.count, row: 26, header: 40, minimum: 210,
                         maximum: 540))
 
+                if comparison.entries.contains(where: DNSRecordPresentation.isLongAnswer) {
+                    VStack(alignment: .leading, spacing: DesignToken.Spacing.micro) {
+                        SectionLabel("Details")
+                        ForEach(
+                            comparison.entries.filter(DNSRecordPresentation.isLongAnswer), id: \.id
+                        ) { entry in
+                            Text(verbatim: DNSRecordPresentation.transportDetail(entry))
+                                .font(.caption2.monospaced())
+                                .foregroundColor(.secondary)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(.horizontal, DesignToken.Spacing.card)
+                    .padding(.top, DesignToken.Spacing.small)
+                }
                 if comparison.entries.contains(where: { $0.transport == .system }) {
                     Text(
                         "The macOS system resolver row uses getaddrinfo, the same path apps use. It can fail while raw DNS answers."
@@ -681,7 +775,7 @@ struct DNSToolView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 SectionLabel("Result")
                 summaryRow("Domain", result.host)
-                summaryRow("Resolver", result.resolver)
+                summaryRow("Resolver", model.activeResolverLabel ?? result.resolver)
                 summaryRow("Query time", "\(result.milliseconds) ms")
                 summaryRow("Records", "\(result.records.count)")
                 Divider()
@@ -705,7 +799,7 @@ struct DNSToolView: View {
 
     @ViewBuilder
     private var mailContent: some View {
-        if let report = model.mailReport {
+        if let report = model.activeMailReport {
             mailSummary(report)
             HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
                 mxCard(report)
@@ -815,7 +909,7 @@ struct DNSToolView: View {
 
     @ViewBuilder
     private var reportsContent: some View {
-        if let report = model.mailReport {
+        if let report = model.activeMailReport {
             reportHeader(report)
             reportChecks(report)
             if !report.issues.isEmpty {
@@ -892,42 +986,7 @@ struct DNSToolView: View {
     }
 
     private func copy() {
-        switch model.tab {
-        case .records:
-            if let comparison = model.activeComparison {
-                copyComparison(comparison)
-                return
-            }
-            guard let result = model.activeResult else { return }
-            var lines = [
-                "LanFi DNS \(result.host) · \(result.resolver) · \(result.milliseconds) ms", "",
-            ]
-            for record in result.records {
-                lines.append(
-                    "\(record.type.label)\t\(record.name)\t\(record.ttl)\t\(record.priority.map(String.init) ?? "-")\t\(record.value)"
-                )
-            }
-            Clipboard.copy(lines: lines)
-        case .mail, .reports:
-            guard let report = model.mailReport else { return }
-            var lines = [
-                "LanFi mail report \(report.domain)", "",
-                "MX: \(report.mx.joined(separator: ", "))",
-                "SPF: \(report.spf ?? "missing")",
-                "DMARC: \(report.dmarc?.raw ?? "missing")",
-                "DKIM: \(report.dkim.map(\.selector).joined(separator: ", "))",
-                "Checks: \(report.passedChecks)/4",
-            ]
-            if !report.issues.isEmpty {
-                lines.append("")
-                lines.append(contentsOf: report.issues.map { "! \($0)" })
-            }
-            Clipboard.copy(lines: lines)
-        }
-    }
-
-    /// Copies the resolver comparison that is on screen.
-    private func copyComparison(_ comparison: DNSComparison) {
-        Clipboard.copy(comparison.exportText)
+        guard let document = model.copyDocument else { return }
+        Clipboard.copy(document.text)
     }
 }

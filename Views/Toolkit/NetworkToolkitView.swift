@@ -328,9 +328,13 @@ struct NetworkToolkitView: View {
             SpeedTestToolView(model: toolkit.speedTest, toolkit: toolkit)
         case .dnsLookup:
             DNSToolView(
-                model: toolkit.dns, propagation: toolkit.dnsPropagation, toolkit: toolkit)
+                model: toolkit.dns, propagation: toolkit.dnsPropagation,
+                benchmark: toolkit.dnsBenchmark, resolverSwitch: toolkit.dnsResolverSwitch,
+                toolkit: toolkit)
         case .whoisGeoIP:
-            WhoisGeoIPToolView(whois: toolkit.whois, geo: toolkit.geoIP)
+            WhoisGeoIPToolView(
+                whois: toolkit.whois, geo: toolkit.geoIP,
+                opensFromGeoIPAlias: toolkit.selection == .geoIP)
         case .sslCertificate:
             SSLToolView(model: toolkit.ssl)
         case .wifiCalling:

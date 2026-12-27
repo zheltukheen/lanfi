@@ -24,6 +24,8 @@ final class ToolkitViewModel: ObservableObject {
     let ping = PingToolModel()
     let dns = DNSToolModel()
     let dnsPropagation = DNSPropagationToolModel()
+    let dnsBenchmark = DNSBenchmarkModel()
+    let dnsResolverSwitch = DNSResolverSwitchModel()
     let whois = WhoisToolModel()
     let geoIP = GeoIPToolModel()
     let portScan = PortScanToolModel()

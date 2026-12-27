@@ -12,6 +12,7 @@ struct KnownNetworksToolView: View {
 
     @State private var networks: [KnownNetwork] = []
     @State private var isLoading = false
+    @State private var lastRead: Date?
     @State private var errorMessage: String?
     @State private var exportError: String?
     @State private var selectedSSID: String?
@@ -47,6 +48,12 @@ struct KnownNetworksToolView: View {
             if let errorMessage {
                 ToolkitErrorBanner(message: errorMessage)
                     .appContentPadding()
+                if let lastRead {
+                    Text(lastRead.formatted(date: .abbreviated, time: .standard))
+                        .font(.caption).foregroundColor(.secondary)
+                }
+            }
+            if errorMessage != nil && networks.isEmpty {
                 Spacer()
             } else if isLoading && networks.isEmpty {
                 ProgressView("Loading…").frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -424,11 +431,15 @@ struct KnownNetworksToolView: View {
         guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
-        let names = await Task.detached(priority: .userInitiated) {
-            KnownNetworksService().preferredNetworks()
-        }.value
-        networks = names
-        isLoading = false
+        defer { isLoading = false }
+        do {
+            networks = try await Task.detached(priority: .userInitiated) {
+                try KnownNetworksService().preferredNetworks()
+            }.value
+            lastRead = Date()
+        } catch {
+            errorMessage = String(localized: "Could not read saved networks")
+        }
     }
 }
 

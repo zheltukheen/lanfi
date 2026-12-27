@@ -2,6 +2,11 @@ import XCTest
 import LanFiCore
 
 final class KnownNetworksInsightsTests: XCTestCase {
+    func testReadFailureIsDistinctFromEmptyList() throws {
+        XCTAssertThrowsError(try KnownNetworksService.parse(.init(status: 1, stdout: Data())))
+        XCTAssertTrue(try KnownNetworksService.parse(.init(status: 0, stdout: Data())).isEmpty)
+    }
+
     private let saved = [
         KnownNetwork(ssid: "Home"),
         KnownNetwork(ssid: "Cafe"),

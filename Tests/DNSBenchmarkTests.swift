@@ -61,3 +61,75 @@ final class DNSBenchmarkTests: XCTestCase {
         XCTAssertEqual(report.fastest?.id, "cloudflare")
     }
 }
+
+@MainActor
+final class DNSBenchmarkModelTests: XCTestCase {
+    func testRunPublishesReportAndFinishes() async {
+        let model = DNSBenchmarkModel()
+        model.runner = {
+            DNSBenchmarkReport(
+                startedAt: Date(),
+                results: [
+                    DNSBenchmarkResult(
+                        resolverID: "system", name: "System", samples: [12], failures: 0)
+                ])
+        }
+        model.run()
+        while model.isRunning { await Task.yield() }
+
+        XCTAssertEqual(model.phase, .finished)
+        XCTAssertEqual(model.report?.results.count, 1)
+        XCTAssertNil(model.errorMessage)
+    }
+
+    func testFailureHasItsOwnStatus() async {
+        let model = DNSBenchmarkModel()
+        model.runner = { throw DNSClientError.timeout }
+        model.run()
+        while model.isRunning { await Task.yield() }
+
+        guard case .failed(let message) = model.phase else {
+            return XCTFail("expected failed phase, got \(model.phase)")
+        }
+        XCTAssertFalse(message.isEmpty)
+        XCTAssertNotNil(model.errorMessage)
+        XCTAssertNil(model.report)
+    }
+
+    func testStopDropsALateBenchmarkReport() async {
+        let model = DNSBenchmarkModel()
+        let gate = BenchmarkGate()
+        model.runner = {
+            await gate.wait()
+            return DNSBenchmarkReport(
+                startedAt: Date(),
+                results: [
+                    DNSBenchmarkResult(
+                        resolverID: "system", name: "System", samples: [12], failures: 0)
+                ])
+        }
+        model.run()
+        model.stop()
+        XCTAssertFalse(model.isRunning)
+        await gate.open()
+        for _ in 0..<30 { await Task.yield() }
+        XCTAssertNil(model.report)
+        XCTAssertEqual(model.phase, .idle)
+    }
+}
+
+private actor BenchmarkGate {
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var opened = false
+
+    func wait() async {
+        if opened { return }
+        await withCheckedContinuation { continuation = $0 }
+    }
+
+    func open() {
+        opened = true
+        continuation?.resume()
+        continuation = nil
+    }
+}

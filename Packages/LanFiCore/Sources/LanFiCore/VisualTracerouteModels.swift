@@ -26,10 +26,14 @@ public struct VisualRouteLink: Equatable, Sendable {
     public let toLatitude: Double
     public let toLongitude: Double
     public let milliseconds: Double?
+    /// True when the leg spans at least one hop without a known location. The
+    /// line is then a guess over the gap, not a measured segment, so the map
+    /// draws it dashed instead of as an exact path.
+    public let isEstimated: Bool
 
     public init(
         ttl: Int, fromLatitude: Double, fromLongitude: Double, toLatitude: Double,
-        toLongitude: Double, milliseconds: Double?
+        toLongitude: Double, milliseconds: Double?, isEstimated: Bool = false
     ) {
         self.ttl = ttl
         self.fromLatitude = fromLatitude
@@ -37,6 +41,7 @@ public struct VisualRouteLink: Equatable, Sendable {
         self.toLatitude = toLatitude
         self.toLongitude = toLongitude
         self.milliseconds = milliseconds
+        self.isEstimated = isEstimated
     }
 }
 
@@ -67,7 +72,8 @@ public enum VisualTraceroutePath {
                 fromLongitude: current.geo?.longitude ?? 0,
                 toLatitude: next.geo?.latitude ?? 0,
                 toLongitude: next.geo?.longitude ?? 0,
-                milliseconds: next.hop.averageMilliseconds
+                milliseconds: next.hop.averageMilliseconds,
+                isEstimated: next.id != current.id + 1
             )
         }
     }
@@ -83,7 +89,8 @@ public enum VisualTraceroutePath {
             fromLongitude: origin.longitude,
             toLatitude: first.geo?.latitude ?? 0,
             toLongitude: first.geo?.longitude ?? 0,
-            milliseconds: first.hop.averageMilliseconds
+            milliseconds: first.hop.averageMilliseconds,
+            isEstimated: first.id > 1
         )
         return [start] + hopLinks
     }

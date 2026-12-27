@@ -13,6 +13,14 @@ final class MTRToolModel: ObservableObject {
     @Published private(set) var isRunning = false
     @Published var errorMessage: String?
 
+    var summary: MTRSummary? {
+        report.map { MTRSummary(report: $0) }
+    }
+
+    var copyText: String? {
+        report?.copyText
+    }
+
     private var task: Task<Void, Never>?
     /// Bumped on start and stop so a cancelled run cannot clear the state of
     /// the run that replaced it.

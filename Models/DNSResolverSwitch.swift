@@ -5,7 +5,7 @@ import LanFiCore
 /// P3.5 — the opt-in half of DNS switching. Everything here is pure so the
 /// confirmation sheet and the tests can reason about a change before the app
 /// asks for authorization.
-struct DNSResolverPlan: Equatable, Identifiable {
+struct DNSResolverPlan: Equatable, Identifiable, Sendable {
     let id = UUID()
     let service: String
     let currentServers: [String]
@@ -15,6 +15,10 @@ struct DNSResolverPlan: Equatable, Identifiable {
     /// An empty list is DHCP: `networksetup` calls that "Empty".
     var isRevertToAutomatic: Bool { newServers.isEmpty }
 
+    /// The current servers already match the plan; applying it would change
+    /// nothing and must not ask for authorization.
+    var isNoOp: Bool { newServers == currentServers }
+
     var summary: String {
         if isRevertToAutomatic {
             return String(localized: "Restore the DNS servers provided by DHCP.")
@@ -22,6 +26,27 @@ struct DNSResolverPlan: Equatable, Identifiable {
         return String(
             format: String(localized: "Use %@ for every DNS query on %@."),
             resolverName, service)
+    }
+}
+
+/// The explicit stages of a resolver change: preview, applying, result, a
+/// no-op, a cancellation and a refusal stay distinguishable.
+enum DNSResolverSwitchStage: Equatable, Sendable {
+    case idle
+    case preview(DNSResolverPlan)
+    case applying(DNSResolverPlan)
+    case applied(DNSResolverPlan)
+    case noChange(DNSResolverPlan)
+    case cancelled
+    case failed(String)
+
+    var plan: DNSResolverPlan? {
+        switch self {
+        case .preview(let plan), .applying(let plan), .applied(let plan), .noChange(let plan):
+            return plan
+        case .idle, .cancelled, .failed:
+            return nil
+        }
     }
 }
 
@@ -119,7 +144,7 @@ extension DNSBenchmarkResult {
     var canSwitch: Bool { !switchServers.isEmpty }
 }
 
-struct DNSResolverBackup: Codable, Equatable {
+struct DNSResolverBackup: Codable, Equatable, Sendable {
     let service: String
     let servers: [String]
     let savedAt: Date

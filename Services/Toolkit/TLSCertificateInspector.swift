@@ -121,7 +121,7 @@ private final class TLSSessionDelegate: NSObject, URLSessionDelegate, @unchecked
         }
 
         let certificates = chain.map { certificate(from: $0) }
-        let trusted = trustResult(trust)
+        let evaluation = trustResult(trust)
         completionHandler(.cancelAuthenticationChallenge, nil)
         finish(
             .success(
@@ -129,16 +129,29 @@ private final class TLSSessionDelegate: NSObject, URLSessionDelegate, @unchecked
                     host: host,
                     port: port,
                     certificates: certificates,
-                    trusted: trusted,
-                    checkedAt: Date()
+                    trusted: evaluation.trusted,
+                    checkedAt: Date(),
+                    failure: evaluation.failure
                 )))
     }
 
-    private func trustResult(_ trust: SecTrust) -> Bool {
+    private func trustResult(_ trust: SecTrust) -> (trusted: Bool, failure: TLSCertificateFailure?) {
         let policy = SecPolicyCreateSSL(true, host as CFString)
         SecTrustSetPolicies(trust, policy)
         var error: CFError?
-        return SecTrustEvaluateWithError(trust, &error)
+        let trusted = SecTrustEvaluateWithError(trust, &error)
+        if trusted { return (true, nil) }
+        let code = error.map { CFErrorGetCode($0) }
+        switch code {
+        case CFIndex(errSecCertificateExpired):
+            return (false, .expired)
+        case CFIndex(errSecCertificateNotValidYet):
+            return (false, .notYetValid)
+        case CFIndex(errSecHostNameMismatch):
+            return (false, .hostnameMismatch)
+        default:
+            return (false, .untrustedChain)
+        }
     }
 
     private func certificate(from certificate: SecCertificate) -> TLSCertificate {

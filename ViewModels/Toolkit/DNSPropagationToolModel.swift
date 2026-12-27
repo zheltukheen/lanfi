@@ -11,10 +11,21 @@ final class DNSPropagationToolModel: ObservableObject {
     @Published var expected = ""
     @Published private(set) var results: [DNSPropagationResult] = []
     @Published private(set) var isRunning = false
+    @Published private(set) var progress = DNSPropagationProgress(completed: 0, total: 0)
     @Published var errorMessage: String?
 
     private var task: Task<Void, Never>?
     private var runID = 0
+
+    /// The resolvers the run asks. Six public resolvers by default.
+    var resolvers: [DNSResolver] = DNSResolver.propagation
+
+    /// Test seam: real UDP lookups by default.
+    var lookupRunner: @Sendable (String, DNSRecordType, DNSResolver) async throws -> DNSLookupResult = {
+        host, type, resolver in
+        try await UDPDNSClient().lookup(
+            host: host, type: type, resolver: resolver, timeout: 4)
+    }
 
     var summary: DNSPropagationSummary {
         DNSPropagationSummary(expected: expected, results: results)
@@ -26,26 +37,27 @@ final class DNSPropagationToolModel: ObservableObject {
             errorMessage = String(localized: "Enter a domain name, for example example.com.")
             return
         }
+        let selectedResolvers = resolvers
+        guard !selectedResolvers.isEmpty else {
+            errorMessage = String(localized: "No resolvers are configured for the propagation check.")
+            return
+        }
         AnalysisTarget.shared.remember(target.display)
         errorMessage = nil
         results = []
+        progress = DNSPropagationProgress(completed: 0, total: selectedResolvers.count)
         isRunning = true
         let selectedType = type
-        let resolvers = DNSResolver.propagation
+        let lookupRunner = self.lookupRunner
         runID += 1
         let current = runID
         task = Task { [weak self] in
             guard let self else { return }
             let collected = await withTaskGroup(of: DNSPropagationResult.self) { group in
-                for resolver in resolvers {
+                for resolver in selectedResolvers {
                     group.addTask {
                         do {
-                            let lookup = try await UDPDNSClient().lookup(
-                                host: target.host,
-                                type: selectedType,
-                                resolver: resolver,
-                                timeout: 4
-                            )
+                            let lookup = try await lookupRunner(target.host, selectedType, resolver)
                             return DNSPropagationResult(
                                 resolver: resolver,
                                 records: lookup.records,
@@ -63,19 +75,32 @@ final class DNSPropagationToolModel: ObservableObject {
                     }
                 }
                 var values: [DNSPropagationResult] = []
-                for await result in group { values.append(result) }
+                for await result in group {
+                    values.append(result)
+                    guard !Task.isCancelled, self.runID == current else { return values }
+                    self.results = Self.ordered(values, by: selectedResolvers)
+                    self.progress = DNSPropagationProgress(
+                        completed: values.count, total: selectedResolvers.count)
+                }
                 return values
             }
             guard !Task.isCancelled, self.runID == current else { return }
-            let order = Dictionary(
-                uniqueKeysWithValues: resolvers.enumerated().map { ($1.id, $0) })
-            guard self.runID == current else { return }
-            self.results = collected.sorted {
-                order[$0.resolver.id, default: 99] < order[$1.resolver.id, default: 99]
-            }
+            self.results = Self.ordered(collected, by: selectedResolvers)
+            self.progress = DNSPropagationProgress(
+                completed: collected.count, total: selectedResolvers.count)
             guard self.runID == current else { return }
             self.isRunning = false
             self.task = nil
+        }
+    }
+
+    private static func ordered(
+        _ values: [DNSPropagationResult], by resolvers: [DNSResolver]
+    ) -> [DNSPropagationResult] {
+        let order = Dictionary(
+            uniqueKeysWithValues: resolvers.enumerated().map { ($1.id, $0) })
+        return values.sorted {
+            order[$0.resolver.id, default: 99] < order[$1.resolver.id, default: 99]
         }
     }
 
@@ -89,6 +114,7 @@ final class DNSPropagationToolModel: ObservableObject {
     func clear() {
         stop()
         results = []
+        progress = DNSPropagationProgress(completed: 0, total: 0)
         errorMessage = nil
     }
 }

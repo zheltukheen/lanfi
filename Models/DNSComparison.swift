@@ -92,7 +92,7 @@ struct DNSComparison: Equatable, Sendable {
 
     /// Plain text for the Copy button and for pasting into a ticket. One row
     /// per resolver, failed resolvers kept and marked, then the verdict.
-    var exportText: String {
+    var exportLines: [String] {
         var lines = ["LanFi DNS comparison \(host) · \(type.label)", ""]
         for entry in entries {
             if let failure = entry.failure {
@@ -108,7 +108,13 @@ struct DNSComparison: Equatable, Sendable {
         if failedCount > 0 {
             lines.append("\(failedCount) of \(entries.count) did not answer")
         }
-        return lines.joined(separator: "\n")
+        return lines
+    }
+
+    var exportText: String { exportLines.joined(separator: "\n") }
+
+    var copyDocument: DNSCopyDocument {
+        DNSCopyDocument(scope: .comparison, lines: exportLines)
     }
 
     var summary: String {

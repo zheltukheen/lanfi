@@ -333,6 +333,245 @@ final class SpeedTestToolModelTests: XCTestCase {
         await waitUntil { !model.isRunning && model.history.count == 2 }
     }
 
+    func testResultContextShowsNetworkDateAndPreviousState() async {
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let clock = ClockBox(start)
+        let home = SpeedTestNetwork(
+            ssid: "Home", bssid: "AA:BB:CC:DD:EE:01", interface: "en0", band: .band5, channel: 36)
+        let runner = ControlledRunner()
+        let model = makeModel(
+            runner: runner, directory: directory, defaults: defaults,
+            network: NetworkBox([home]), clock: clock)
+
+        XCTAssertNil(model.resultContext())
+        XCTAssertTrue(model.run())
+        while await runner.calls < 1 { await Task.yield() }
+        XCTAssertNotNil(model.runningStartedAt)
+        await runner.complete(1, download: 100, testedAt: start.addingTimeInterval(999))
+        await waitUntil { !model.isRunning && model.report?.downloadMbps == 100 }
+        XCTAssertNil(model.runningStartedAt)
+
+        let current = model.resultContext()
+        XCTAssertEqual(current?.source, .current)
+        XCTAssertEqual(current?.testedAt, start)
+        XCTAssertEqual(current?.network, home)
+        XCTAssertEqual(current?.ageSeconds, 0)
+        XCTAssertEqual(current?.apDetail, home.connectionDetail)
+
+        clock.now = start.addingTimeInterval(120)
+        XCTAssertEqual(model.resultContext()?.ageSeconds ?? -1, 120, accuracy: 0.001)
+
+        XCTAssertTrue(model.run())
+        while await runner.calls < 2 { await Task.yield() }
+        let previous = model.resultContext()
+        XCTAssertEqual(previous?.source, .previous)
+        XCTAssertTrue(previous?.isPrevious == true)
+        XCTAssertEqual(previous?.network, home)
+        model.cancel()
+        XCTAssertEqual(model.resultContext()?.source, .current)
+        await runner.complete(2, download: 999)
+        for _ in 0..<20 { await Task.yield() }
+    }
+
+    func testSavedHistoryResultIsMarkedSavedAndKeepsNetwork() {
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let at = Date(timeIntervalSince1970: 1_700_000_000)
+        let office = SpeedTestNetwork(
+            ssid: "Office", bssid: "AA:BB:CC:DD:EE:02", interface: "en0", band: .band5,
+            channel: 44)
+        let old = ThroughputMeasurement(
+            report: ThroughputReport(
+                downloadMbps: 90, uploadMbps: nil, latencyMilliseconds: 8,
+                responsiveness: nil, testedAt: at),
+            network: office)
+        let store = ThroughputHistoryStore(directory: directory)
+        XCTAssertTrue(store.save([old]))
+        let clock = ClockBox(at.addingTimeInterval(600))
+        let model = SpeedTestToolModel(
+            runner: { try await ControlledRunner().run() },
+            network: { nil },
+            historyStore: store,
+            defaults: defaults,
+            clock: { clock.now },
+            schedulerEnabled: false
+        )
+
+        XCTAssertEqual(model.report?.downloadMbps, 90)
+        XCTAssertNil(model.historyNotice)
+        let context = model.resultContext()
+        XCTAssertEqual(context?.source, .saved)
+        XCTAssertEqual(context?.network, office)
+        XCTAssertEqual(context?.testedAt, at)
+        XCTAssertEqual(context?.ageSeconds ?? -1, 600, accuracy: 0.001)
+        XCTAssertNil(model.report?.uploadMbps)
+        XCTAssertNil(model.report?.bufferbloatGrade)
+        XCTAssertTrue(model.history[0].network == office)
+    }
+
+    func testHistorySelectionPersistsAcrossRunsAndClearReportsResult() async {
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let home = SpeedTestNetwork(ssid: "Home", bssid: "AA:BB:CC:DD:EE:01")
+        let office = SpeedTestNetwork(ssid: "Office", bssid: "AA:BB:CC:DD:EE:02")
+        let at = Date(timeIntervalSince1970: 1_700_000_000)
+        let store = ThroughputHistoryStore(directory: directory)
+        XCTAssertTrue(
+            store.save([
+                ThroughputMeasurement(
+                    report: ThroughputReport(
+                        downloadMbps: 50, uploadMbps: 10, latencyMilliseconds: 5,
+                        responsiveness: 500, testedAt: at),
+                    network: home),
+                ThroughputMeasurement(
+                    report: ThroughputReport(
+                        downloadMbps: 80, uploadMbps: 20, latencyMilliseconds: 6,
+                        responsiveness: 700, testedAt: at.addingTimeInterval(60)),
+                    network: office),
+            ]))
+        let runner = ControlledRunner()
+        let model = SpeedTestToolModel(
+            runner: { try await runner.run() },
+            network: { home },
+            historyStore: store,
+            defaults: defaults,
+            clock: { at.addingTimeInterval(120) },
+            schedulerEnabled: false
+        )
+
+        let homeKey = model.networkGroups.first { $0.network.bssid == home.bssid }!.id
+        let officeKey = model.networkGroups.first { $0.network.bssid == office.bssid }!.id
+        model.selectHistoryNetwork(officeKey)
+        XCTAssertEqual(model.effectiveHistoryNetworkKey, officeKey)
+        XCTAssertEqual(model.measurements(forNetwork: model.effectiveHistoryNetworkKey).count, 1)
+
+        XCTAssertTrue(model.run())
+        while await runner.calls < 1 { await Task.yield() }
+        await runner.complete(1, download: 120)
+        await waitUntil { !model.isRunning && model.history.count == 3 }
+        XCTAssertEqual(model.effectiveHistoryNetworkKey, officeKey)
+        XCTAssertEqual(model.history.count, 3)
+
+        model.selectHistoryNetwork("missing-group")
+        XCTAssertNil(model.effectiveHistoryNetworkKey)
+        XCTAssertEqual(model.measurements(forNetwork: model.effectiveHistoryNetworkKey).count, 3)
+
+        model.selectHistoryNetwork(homeKey)
+        model.clearHistory()
+        XCTAssertTrue(model.history.isEmpty)
+        XCTAssertNil(model.report)
+        XCTAssertNil(model.selectedHistoryNetworkKey)
+        XCTAssertNil(model.effectiveHistoryNetworkKey)
+        XCTAssertEqual(model.lastClearedHistoryCount, 3)
+        XCTAssertNotNil(model.historyNotice)
+        XCTAssertNil(model.historyMessage)
+    }
+
+    func testClearHistoryFailureKeepsHistorySelectionAndReportsError() {
+        struct InjectedFailure: Error {}
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let home = SpeedTestNetwork(ssid: "Home", bssid: "AA:BB:CC:DD:EE:01")
+        let at = Date(timeIntervalSince1970: 1_700_000_000)
+        let store = ThroughputHistoryStore(directory: directory)
+        XCTAssertTrue(
+            store.save([
+                ThroughputMeasurement(
+                    report: ThroughputReport(
+                        downloadMbps: 50, uploadMbps: 10, latencyMilliseconds: 5,
+                        responsiveness: 500, testedAt: at),
+                    network: home)
+            ]))
+        var deleteIO = LocalJSONFileIO.live
+        deleteIO.remove = { _ in throw InjectedFailure() }
+        let failingStore = ThroughputHistoryStore(directory: directory, io: deleteIO)
+        let model = SpeedTestToolModel(
+            runner: { try await ControlledRunner().run() },
+            network: { nil },
+            historyStore: failingStore,
+            defaults: defaults,
+            clock: { at.addingTimeInterval(10) },
+            schedulerEnabled: false
+        )
+        let key = model.networkGroups.first!.id
+        model.selectHistoryNetwork(key)
+        XCTAssertEqual(model.history.count, 1)
+
+        model.clearHistory()
+        XCTAssertEqual(model.history.count, 1)
+        XCTAssertEqual(model.selectedHistoryNetworkKey, key)
+        XCTAssertEqual(model.effectiveHistoryNetworkKey, key)
+        XCTAssertNotNil(model.report)
+        XCTAssertNotNil(model.historyMessage)
+        XCTAssertNil(model.historyNotice)
+        XCTAssertNil(model.lastClearedHistoryCount)
+    }
+
+    func testScheduleOffAndNextRunAreSeparate() {
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = SpeedTestToolModel(
+            runner: { try await ControlledRunner().run() },
+            network: { nil },
+            historyStore: ThroughputHistoryStore(directory: directory),
+            defaults: defaults,
+            clock: { Date(timeIntervalSince1970: 1_700_000_000) },
+            schedulerEnabled: false
+        )
+        XCTAssertEqual(model.schedule, .off)
+        XCTAssertTrue(model.scheduleState.isOff)
+        XCTAssertNil(model.nextRun)
+        XCTAssertFalse(model.scheduleState.showsNextRun)
+
+        model.schedule = .hourly
+        XCTAssertFalse(model.scheduleState.isOff)
+        XCTAssertNotNil(model.nextRun)
+        XCTAssertTrue(model.scheduleState.showsNextRun)
+    }
+
+    func testInternetMeasureAndScheduledRunShareOneSlotAndOneRecord() async {
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let clock = ClockBox(start)
+        let runner = ControlledRunner()
+        let model = makeModel(
+            runner: runner, directory: directory, defaults: defaults, clock: clock)
+        model.schedule = .hourly
+
+        XCTAssertTrue(model.run())
+        while await runner.calls < 1 { await Task.yield() }
+        let measured = await model.measure()
+        XCTAssertFalse(measured)
+        XCTAssertFalse(model.runScheduledIfDue(now: start))
+        await runner.complete(1, download: 100)
+        await waitUntil { !model.isRunning && model.history.count == 1 }
+        XCTAssertEqual(model.report?.downloadMbps, 100)
+
+        clock.now = start.addingTimeInterval(3_600)
+        XCTAssertTrue(model.runScheduledIfDue(now: clock.now))
+        while await runner.calls < 2 { await Task.yield() }
+        let secondMeasure = await model.measure()
+        XCTAssertFalse(secondMeasure)
+        await runner.complete(2, download: 200)
+        await waitUntil { model.report?.downloadMbps == 200 }
+        XCTAssertEqual(model.history.count, 2)
+    }
+
     func testFailedScheduledAttemptWaitsBeforeRetry() async {
         let directory = makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

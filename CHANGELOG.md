@@ -1,8 +1,62 @@
 # Changelog
 
-## Unreleased
+## 5.20.0 — 2026-12-28
 
 ### Fixed
+- Known Networks distinguishes read failures from an empty list and retains the last successful snapshot.
+- GPS Map tracks changes to pins, coordinates and the route without resetting the viewport. Fit Trip restores the full route.
+- **Whois/GeoIP, SSL Certificate and Wi-Fi Calling name the exact result and its source.**
+  Whois and GeoIP share one target and show two separate subresults, each with
+  its own status, source and timestamp; a single successful half is marked as
+  a partial result instead of a neutral status, and approximate geo data says
+  so. My IP is an explicit mode that hides Whois and discards the stored result
+  when the shared page is opened from the GeoIP alias. SSL names the real
+  endpoint, check date and trust source, lists certificates leaf to root, and
+  distinguishes an expired certificate, a not-yet-valid certificate, a hostname
+  mismatch, an unknown issuer and transport/timeout failures without hiding
+  them behind a trusted leaf; long subject/issuer values can be expanded and
+  copied. Wi-Fi Calling keeps the MCC/MNC of the original run, explains invalid
+  custom codes and unknown carriers, shows each resolver status with the date,
+  marks a result that belongs to another carrier, and says that a resolved
+  name is only the DNS half of Wi-Fi Calling. New strings are in all seven
+  locales.
+- **DNS Lookup and Propagation separate each result, scope and resolver change.**
+  The lookup puts the domain, record type and resolver above one primary
+  action, shows the benchmark and the system resolver switch as independent
+  panels with their own state, and names the macOS system resolver path in
+  results and copies instead of a generic "System". A failed or cancelled
+  switch never reports success, a no-op plan does not ask for authorization,
+  and the servers shown after a change are read back from the system rather
+  than inferred from the plan or benchmark. Long TXT/MX/AAAA values and
+  transport/failure details stay complete in the table details and in the
+  copy; lookup, comparison, mail authentication, mail report and propagation
+  copies have separate scopes and line counts, and a report is hidden when the
+  domain or resolver changes. Propagation shows the expected value, actual
+  answers, transport and resolver, and keeps empty replies and failures apart
+  with a progress count from its resolver set; the chosen records tab and panel
+  scope survive the Propagation alias and Back. New strings are in all seven
+  locales.
+- **Speed Test separates the active result, the history and the schedule.**
+  One Run/Stop button drives networkQuality, a status line names the running
+  stage, and the shown result carries its source (current, saved or previous
+  while a new test runs), network/AP details, date and age. Download and upload
+  stay equal metrics, latency and responsiveness state their units and meaning,
+  a result without upload/grade says so instead of showing zero, and the history
+  summary compares only the selected AP group with its own averages and deltas.
+  The selected group now lives in the model, so it survives Back/Forward and a
+  new run; a removed group falls back to All networks. Schedule Off is visible
+  apart from the next-run time, and clearing history names the number of records
+  and reports success or the A05 failure.
+- **Traceroute and MTR share one active result with honest map and loss data.**
+  Visual Traceroute keeps the zoom the user chose (Fit Route is an explicit
+  action, and selecting a hop moves the map to that hop), draws legs over
+  unmapped hops as dashed estimated paths, keeps the last located hop visible
+  while locations resolve and shows the trace date. The Route and MTR tabs share
+  one Copy action that reads only the visible tab, and a target follows the tab
+  until that tab has its own result. MTR column headers, chart axis and copy
+  text carry ms/% units and received/sent counts; unknown loss shows "—"
+  instead of 0%, and only the target hop decides the verdict, so intermediate
+  router loss leaves a healthy verdict unchanged.
 - **Internet Check separates live state from selected history.** The header
   status always comes from the latest run, a history selection shows a
   "Viewing history" pill and its own time, network and Quick/Full mode, and the

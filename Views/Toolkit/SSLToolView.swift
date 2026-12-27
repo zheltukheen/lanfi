@@ -5,6 +5,10 @@ import LanFiCore
 struct SSLToolView: View {
     @ObservedObject var model: SSLToolModel
 
+    private var presentation: SSLReportPresentation? {
+        model.report.map { SSLReportPresentation(report: $0) }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
@@ -12,9 +16,12 @@ struct SSLToolView: View {
                 if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
                 }
-                if let report = model.report {
-                    summary(report)
-                    chainTable(report)
+                if let presentation {
+                    summary(presentation)
+                    chainTable(presentation)
+                    if !presentation.longCertificateRows.isEmpty {
+                        certificateDetails(presentation)
+                    }
                 } else if !model.isRunning, model.errorMessage == nil {
                     ToolkitEmptyState(
                         icon: "lock.shield",
@@ -64,45 +71,62 @@ struct SSLToolView: View {
 
     private var statusText: String {
         if model.isRunning { return String(localized: "Handshaking…") }
-        guard let report = model.report else { return String(localized: "Ready") }
-        if report.expired { return String(localized: "Expired") }
-        return report.trusted ? String(localized: "Trusted") : String(localized: "Untrusted")
+        if let failure = model.failureKind { return failure.label }
+        guard let presentation else { return String(localized: "Ready") }
+        return presentation.statusText
     }
 
     private var statusTone: StatusTone {
         if model.isRunning { return .running }
-        guard let report = model.report else { return .neutral }
-        if report.expired { return .bad }
-        return report.trusted ? .good : .warning
+        if model.failureKind != nil { return .bad }
+        guard let presentation else { return .neutral }
+        switch presentation.statusTone {
+        case .neutral: return .neutral
+        case .running: return .running
+        case .good: return .good
+        case .warning: return .warning
+        case .bad: return .bad
+        }
     }
 
-    private func summary(_ report: TLSCertificateReport) -> some View {
-        ToolkitCard {
+    private func summary(_ presentation: SSLReportPresentation) -> some View {
+        let report = presentation.report
+        let tone: Color
+        switch presentation.statusTone {
+        case .good: tone = AppPalette.ok
+        case .warning: tone = AppPalette.warning
+        case .bad: tone = AppPalette.danger
+        case .neutral, .running: tone = AppPalette.muted
+        }
+        return ToolkitCard {
             HStack(alignment: .top, spacing: DesignToken.Spacing.large) {
-                Image(systemName: report.expired ? "xmark.shield.fill" : "lock.shield.fill")
+                Image(systemName: presentation.statusTone == .good ? "lock.shield.fill" : "xmark.shield.fill")
                     .font(Theme.Typography.verdictGlyph)
-                    .foregroundColor(
-                        report.expired ? AppPalette.danger : (report.trusted ? AppPalette.ok : AppPalette.warning))
+                    .foregroundColor(tone)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                    Text(verbatim: presentation.diagnosis.title)
+                        .font(Theme.Typography.cardTitle)
                     Text(
-                        report.expired
-                            ? "Certificate has expired"
-                            : (report.trusted
-                                ? "Certificate chain is trusted"
-                                : "Certificate chain is not trusted")
-                    )
-                    .font(Theme.Typography.cardTitle)
-                    Text(
-                        "\(report.host):\(report.port) · \(report.certificates.count) certificate\(report.certificates.count == 1 ? "" : "s")"
+                        verbatim:
+                            "\(presentation.endpoint) · \(report.certificates.count) certificate\(report.certificates.count == 1 ? "" : "s")"
                     )
                     .font(.caption)
                     .foregroundColor(.secondary)
                     if let days = report.daysRemaining {
-                        Text(days >= 0 ? "\(days) days until expiry" : "Expired \(-days) days ago")
+                        Text(verbatim: days >= 0 ? "\(days) days until expiry" : "Expired \(-days) days ago")
                             .font(.caption.weight(.medium))
                             .foregroundColor(
                                 report.expired
                                     ? AppPalette.danger : (report.expiresSoon ? AppPalette.warning : .secondary))
+                    }
+                    LabeledContent("Trust source", value: presentation.trustSource)
+                        .font(.caption)
+                    LabeledContent("Checked", value: presentation.checkedAtText)
+                        .font(.caption)
+                    if presentation.hasUnknownIssuer {
+                        Text("Unknown issuer: the chain names an issuer that could not be read.")
+                            .font(.caption2)
+                            .foregroundColor(AppPalette.warning)
                     }
                 }
                 Spacer()
@@ -110,13 +134,14 @@ struct SSLToolView: View {
         }
     }
 
-    private func chainTable(_ report: TLSCertificateReport) -> some View {
-        ToolkitCard(padding: 0) {
+    private func chainTable(_ presentation: SSLReportPresentation) -> some View {
+        let rows = presentation.rows
+        return ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     SectionLabel("Chain")
                     Spacer()
-                    Text("Checked \(report.checkedAt.formatted(date: .omitted, time: .standard))")
+                    Text(verbatim: "Checked \(presentation.checkedAtText)")
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
@@ -128,58 +153,74 @@ struct SSLToolView: View {
                     columns: [
                         AppTableColumn(
                             id: "subject", title: "Subject", minWidth: 160,
-                            value: { .text($0.subject) }
-                        ) { certificate in
-                            Text(certificate.subject)
-                                .font(.caption)
-                                .lineLimit(1)
+                            value: { .text($0.certificate.subject) }
+                        ) { row in
+                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                                Text(row.role.label)
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                                Text(row.certificate.subject)
+                                    .font(.caption)
+                                    .lineLimit(1)
+                                    .help(row.certificate.subject)
+                            }
                         },
                         AppTableColumn(
                             id: "issuer", title: "Issuer", minWidth: 140,
-                            value: { .text($0.issuer) }
-                        ) { certificate in
-                            Text(certificate.issuer)
+                            value: { .text($0.certificate.issuer) }
+                        ) { row in
+                            Text(row.certificate.issuer)
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                                 .lineLimit(1)
+                                .help(row.certificate.issuer)
                         },
                         AppTableColumn(
                             id: "notBefore", title: "Not before", minWidth: 90,
-                            value: { .number($0.notBefore?.timeIntervalSince1970) }
-                        ) { certificate in
-                            Text(ToolkitFormat.date(certificate.notBefore))
+                            value: { .number($0.certificate.notBefore?.timeIntervalSince1970) }
+                        ) { row in
+                            Text(ToolkitFormat.date(row.certificate.notBefore))
                                 .font(.caption.monospacedDigit())
                                 .foregroundColor(.secondary)
                         },
                         AppTableColumn(
                             id: "notAfter", title: "Not after", minWidth: 90,
-                            value: { .number($0.notAfter?.timeIntervalSince1970) }
-                        ) { certificate in
-                            Text(ToolkitFormat.date(certificate.notAfter))
+                            value: { .number($0.certificate.notAfter?.timeIntervalSince1970) }
+                        ) { row in
+                            Text(ToolkitFormat.date(row.certificate.notAfter))
                                 .font(.caption.monospacedDigit())
                                 .foregroundColor(.secondary)
                         },
                     ],
-                    rows: report.certificates, initialKey: "notAfter"
+                    rows: rows, initialKey: "notAfter"
                 )
-                .frame(height: min(CGFloat(report.certificates.count) * 26 + 28, 360))
+                .frame(height: min(CGFloat(rows.count) * 32 + 28, 360))
             }
         }
     }
 
-    private func copy() {
-        guard let report = model.report else { return }
-        var lines = [
-            "LanFi TLS \(report.host):\(report.port)",
-            "Trusted: \(report.trusted)",
-            "Days remaining: \(report.daysRemaining.map(String.init) ?? "-")",
-            "",
-        ]
-        for certificate in report.certificates {
-            lines.append(
-                "\(certificate.subject)\t\(certificate.issuer)\t\(ToolkitFormat.date(certificate.notBefore))\t\(ToolkitFormat.date(certificate.notAfter))"
-            )
+    /// Long subject and issuer names are shown in full and stay selectable.
+    private func certificateDetails(_ presentation: SSLReportPresentation) -> some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                SectionLabel("Details")
+                ForEach(presentation.longCertificateRows) { row in
+                    Text(
+                        verbatim:
+                            "\(row.role.label)\t\(row.certificate.subject)\t\(row.certificate.issuer)"
+                    )
+                    .font(.caption2.monospaced())
+                    .foregroundColor(.secondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        Clipboard.copy(lines: lines)
+    }
+
+    private func copy() {
+        guard let presentation else { return }
+        Clipboard.copy(SSLCopy.document(for: presentation).text)
     }
 }

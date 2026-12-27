@@ -26,6 +26,12 @@ final class VisualTracerouteToolModel: ObservableObject {
     @Published private(set) var probe: TracerouteProbe = .icmp
     @Published private(set) var startedAt: Date?
     @Published private(set) var tracedHost: String?
+    /// Hop selected in the map, list or table. One value drives all three, so
+    /// selecting a row highlights its pin and selecting a pin highlights its row.
+    @Published var selectedTTL: Int?
+    /// Bumped only by an explicit Fit Route press. The map does not re-frame on
+    /// every hop update, so a zoom the user chose stays where it is.
+    @Published private(set) var fitRequest = 0
     @Published var errorMessage: String?
 
     private let runner: any TracerouteStreaming
@@ -55,6 +61,30 @@ final class VisualTracerouteToolModel: ObservableObject {
     var isRunning: Bool { phase != .idle }
     var routeHost: String { tracedHost ?? host }
     var mappedCount: Int { hops.filter { $0.geo != nil }.count }
+
+    /// Last hop that already has a location. Kept visible while the remaining
+    /// lookups finish so the map and the status card never go blank.
+    var lastLocatedHop: VisualTracerouteHop? {
+        hops.sorted { $0.id < $1.id }.last(where: { $0.geo != nil })
+    }
+
+    var lastLocatedText: String? {
+        guard let hop = lastLocatedHop, let geo = hop.geo else { return nil }
+        let location = [geo.city, geo.country].filter { !$0.isEmpty }.joined(
+            separator: ", ")
+        let address = hop.hop.address ?? "*"
+        return location.isEmpty ? address : "\(location) · \(address)"
+    }
+
+    func selectHop(_ ttl: Int?) {
+        guard selectedTTL != ttl else { return }
+        selectedTTL = ttl
+    }
+
+    func fitRoute() {
+        selectedTTL = nil
+        fitRequest += 1
+    }
 
     var progress: Double {
         if phase == .idle {
@@ -87,6 +117,7 @@ final class VisualTracerouteToolModel: ObservableObject {
         destination = nil
         currentAddress = nil
         currentMilliseconds = nil
+        selectedTTL = nil
         startedAt = Date()
         tracedHost = target.host
         probe = .icmp
@@ -174,9 +205,13 @@ final class VisualTracerouteToolModel: ObservableObject {
     private func finishTrace(generation current: Int) {
         guard self.generation == current else { return }
         task = nil
-        currentAddress = nil
-        currentMilliseconds = nil
         phase = pendingLookups == 0 ? .idle : .enriching
+        // While locations are still resolving, keep the last replied address and
+        // latency on the status card instead of showing an empty "waiting" line.
+        if phase == .idle {
+            currentAddress = nil
+            currentMilliseconds = nil
+        }
     }
 
     private func locateOrigin(generation current: Int) {
@@ -297,6 +332,7 @@ final class VisualTracerouteToolModel: ObservableObject {
         destination = nil
         startedAt = nil
         tracedHost = nil
+        selectedTTL = nil
         probe = .icmp
         geoCache = [:]
         errorMessage = nil
