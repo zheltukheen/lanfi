@@ -1,6 +1,26 @@
 import Foundation
 import LanFiCore
 
+struct SurveyNetworkSelection {
+    let id: String
+    let ssid: String
+    let bssid: String
+
+    init(_ network: NetworkModel) {
+        id = network.id
+        ssid = network.ssid
+        bssid = network.bssid
+    }
+
+    func observation(in networks: [NetworkModel]) -> NetworkModel? {
+        networks.first { $0.id == id && $0.bssid == bssid && $0.ssid == ssid }
+    }
+
+    func matches(_ sample: SurveySample) -> Bool {
+        sample.bssid == bssid && sample.ssid == ssid
+    }
+}
+
 struct SurveySample: Codable, Identifiable, Equatable {
     let id: UUID
     let x: Double

@@ -23,6 +23,19 @@ final class ToolRoutingTests: XCTestCase {
         XCTAssertEqual(history.back, [ToolVisit(tool: .dnsPropagation)])
     }
 
+    func testConnectionTabsRestoreExactDestination() {
+        var history = ToolHistory(.openConnections)
+        history.visit(.openConnections, subroute: "rules")
+        history.visit(.processTraffic)
+        XCTAssertEqual(history.current.connectionsTab, "traffic")
+        history.goBack()
+        XCTAssertEqual(history.current.connectionsTab, "rules")
+        history.goBack()
+        XCTAssertEqual(history.current.connectionsTab, "sockets")
+        history.goForward()
+        XCTAssertEqual(history.current.connectionsTab, "rules")
+    }
+
     func testEveryToolHasARoute() {
         for tool in ToolboxTool.allCases {
             XCTAssertFalse(tool.screen.rawValue.isEmpty, "No route for \(tool.rawValue)")

@@ -11,7 +11,21 @@ struct LANScannerToolView: View {
     @State private var detectingDeviceID: String?
     @State private var terminalError: String?
     @State private var showingSwitchLookup = false
-    @AppStorage(AppSettingsKey.lanScannerTab.rawValue) private var tabRaw = 0
+    @AppStorage(AppSettingsKey.lanScannerTab.rawValue) private var storedTab = 0
+
+    private var tabRaw: Int {
+        get {
+            switch toolkit.currentSubroute {
+            case "devices": return 1
+            case "scan": return 0
+            default: return storedTab == 1 ? 1 : 0
+            }
+        }
+        nonmutating set {
+            storedTab = newValue
+            toolkit.select(.lanScanner, subroute: newValue == 1 ? "devices" : "scan")
+        }
+    }
     @StateObject private var shelf = DeviceShelfViewModel()
 
     private var tabSelection: Binding<String> {
@@ -45,16 +59,9 @@ struct LANScannerToolView: View {
             }
         }
         .onAppear {
-            if toolkit.currentSubroute == "devices" {
-                tabRaw = 1
-            } else if toolkit.currentSubroute == "scan" {
-                tabRaw = 0
-            }
+            if toolkit.currentSubroute == nil { toolkit.setSubroute(tabRaw == 1 ? "devices" : "scan") }
             LocalNetworkAccess.request()
             applyPendingShelfLink()
-        }
-        .onChange(of: tabRaw) { newValue in
-            toolkit.setSubroute(newValue == 1 ? "devices" : "scan")
         }
         .onReceive(NotificationCenter.default.publisher(for: .lanfiSelectShelfDevice)) { _ in
             applyPendingShelfLink()

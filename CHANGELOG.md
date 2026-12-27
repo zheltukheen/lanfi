@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.20.1 — 2026-12-28
+
+### Fixed
+- Back and Forward restore the selected tab in Connections, Network Monitor, Speed Test and LAN Scanner.
+- Site Survey keeps the selected radio and its recorded samples when the radio disappears. A missing radio cannot silently be replaced by another access point.
+- Clean builds of the test target no longer require an existing application module.
+
 ## 5.20.0 — 2026-12-28
 
 ### Fixed

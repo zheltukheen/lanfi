@@ -1,6 +1,19 @@
 import XCTest
 
 final class SurveyTests: XCTestCase {
+    func testMissingSurveyRadioDoesNotSelectAnotherAccessPoint() {
+        let original = makeNetwork(id: "one", bssid: "AA:00:00:00:00:01", ssid: "Office")
+        let other = makeNetwork(id: "two", bssid: "AA:00:00:00:00:02", ssid: "Office")
+        let selection = SurveyNetworkSelection(original)
+        XCTAssertNil(selection.observation(in: [other]))
+        XCTAssertEqual(selection.observation(in: [other, original]), original)
+        let sample = SurveySample(
+            id: UUID(), x: 0.5, y: 0.5, rssi: -60, ssid: original.ssid,
+            bssid: original.bssid, recordedAt: Date())
+        XCTAssertTrue(selection.matches(sample))
+        XCTAssertFalse(SurveyNetworkSelection(other).matches(sample))
+    }
+
     func testFailedImageWriteLeavesPreviousProjectReadable() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -1,8 +1,6 @@
 import LanFiCore
 import XCTest
 
-@testable import LanFi
-
 final class VisualTracerouteMapTests: XCTestCase {
     private func geo(_ ip: String, city: String = "City", country: String = "Country")
         -> GeoIPReport

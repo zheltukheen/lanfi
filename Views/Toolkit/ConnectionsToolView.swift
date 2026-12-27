@@ -7,25 +7,18 @@ import SwiftUI
 /// near-identical tools.
 struct ConnectionsToolView: View {
     @ObservedObject var toolkit: ToolkitViewModel
-    @StateObject private var rules = ConnectionRulesModel()
-    @State private var tab = "sockets"
+    private var tab: String { toolkit.history.current.connectionsTab }
 
     private var selection: Binding<String> {
         Binding(
             get: { tab },
             set: { id in
-                tab = id
-                if id == "rules" {
-                    toolkit.setSubroute("rules")
-                } else if id == "traffic" {
-                    toolkit.setSubroute(nil)
+                if id == "traffic" {
                     toolkit.select(.processTraffic)
-                } else if id == "sockets" {
-                    toolkit.setSubroute(nil)
-                    toolkit.select(.openConnections)
+                } else {
+                    toolkit.select(.openConnections, subroute: id == "rules" ? "rules" : nil)
                 }
-            }
-        )
+            })
     }
 
     var body: some View {
@@ -46,25 +39,14 @@ struct ConnectionsToolView: View {
             Group {
                 switch tab {
                 case "traffic":
-                    ProcessTrafficToolView(rules: rules)
+                    ProcessTrafficToolView(rules: toolkit.connectionRules)
                 case "rules":
-                    ConnectionRulesView(rules: rules)
+                    ConnectionRulesView(rules: toolkit.connectionRules)
                 default:
-                    OpenConnectionsToolView(rules: rules)
+                    OpenConnectionsToolView(rules: toolkit.connectionRules)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .onAppear {
-            if toolkit.currentSubroute == "rules" {
-                tab = "rules"
-            } else if toolkit.selection == .processTraffic {
-                tab = "traffic"
-            }
-        }
-        .onChange(of: toolkit.selection) { selection in
-            if selection == .processTraffic { tab = "traffic" }
-            if selection == .openConnections, tab == "traffic" { tab = "sockets" }
         }
     }
 }

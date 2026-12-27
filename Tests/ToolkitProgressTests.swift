@@ -1,7 +1,5 @@
 import XCTest
 
-@testable import LanFi
-
 final class ToolkitProgressTests: XCTestCase {
     func testFractionNeedsAKnownPositiveTotal() {
         XCTAssertNil(ToolkitProgress.fraction(completed: 0, total: 0))

@@ -7,8 +7,10 @@ struct NetworkMonitorToolView: View {
     @ObservedObject var interfaces: InterfacesViewModel
     @ObservedObject var toolkit: ToolkitViewModel
     @StateObject private var accounting = TrafficAccounting.shared
-    @State private var tab: NetworkMonitorTab =
-        ProcessInfo.processInfo.arguments.contains("--routes") ? .routes : .overview
+    private var tab: NetworkMonitorTab {
+        if let raw = toolkit.currentSubroute, let tab = NetworkMonitorTab(rawValue: raw) { return tab }
+        return ProcessInfo.processInfo.arguments.contains("--routes") ? .routes : .overview
+    }
     @State private var routes: [NetworkRoute] = []
     @State private var routesLoaded = false
     @State private var routeChangeLog = RouteTableChangeLog()
@@ -171,16 +173,6 @@ struct NetworkMonitorToolView: View {
             if tab == .configuration, ledger == nil { await loadConfiguration() }
             if tab == .path, proxyReport == nil { await loadProxy() }
             if tab == .neighbors, neighborReport == nil { await loadNeighbors() }
-        }
-        .onAppear {
-            if let subroute = toolkit.currentSubroute, let stored = NetworkMonitorTab(rawValue: subroute) {
-                tab = stored
-            } else if ProcessInfo.processInfo.arguments.contains("--routes") {
-                tab = .routes
-            }
-        }
-        .onChange(of: tab) { newTab in
-            toolkit.setSubroute(newTab.rawValue)
         }
     }
 
@@ -1430,7 +1422,7 @@ struct NetworkMonitorToolView: View {
     private var tabSelection: Binding<String> {
         Binding(
             get: { tab.rawValue },
-            set: { raw in tab = NetworkMonitorTab(rawValue: raw) ?? .overview })
+            set: { raw in toolkit.select(.networkMonitor, subroute: raw) })
     }
 
     @State private var showingResetUsage = false

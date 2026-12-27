@@ -1,7 +1,5 @@
 import XCTest
 
-@testable import LanFi
-
 final class OverviewWiFiDrilldownTests: XCTestCase {
     private func network(id: String, band: WiFiBand, channel: Int, signal: Int) -> NetworkModel {
         makeNetwork(

@@ -8,7 +8,10 @@ private enum SpeedTestTab: String {
 struct SpeedTestToolView: View {
     @ObservedObject var model: SpeedTestToolModel
     @ObservedObject var toolkit: ToolkitViewModel
-    @State private var tab: SpeedTestTab = .result
+    private var tab: SpeedTestTab {
+        get { toolkit.currentSubroute == SpeedTestTab.history.rawValue ? .history : .result }
+        nonmutating set { toolkit.select(.speedTest, subroute: newValue == .history ? newValue.rawValue : nil) }
+    }
     @State private var showingClearHistory = false
 
     var body: some View {
@@ -81,14 +84,6 @@ struct SpeedTestToolView: View {
                     ),
                     model.history.count)
             )
-        }
-        .onAppear {
-            if toolkit.currentSubroute == SpeedTestTab.history.rawValue {
-                tab = .history
-            }
-        }
-        .onChange(of: tab) { newTab in
-            toolkit.setSubroute(newTab == .history ? SpeedTestTab.history.rawValue : nil)
         }
     }
 

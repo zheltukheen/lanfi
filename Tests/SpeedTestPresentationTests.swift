@@ -1,7 +1,5 @@
 import XCTest
 
-@testable import LanFi
-
 final class SpeedTestPresentationTests: XCTestCase {
     private func measurement(
         down: Double?, up: Double?, latency: Double?, responsiveness: Double?,

@@ -21,6 +21,7 @@ final class ToolkitViewModel: ObservableObject {
 
     private static let selectionKey = AppSettingsKey.toolkitSelection.rawValue
 
+    let connectionRules = ConnectionRulesModel()
     let ping = PingToolModel()
     let dns = DNSToolModel()
     let dnsPropagation = DNSPropagationToolModel()

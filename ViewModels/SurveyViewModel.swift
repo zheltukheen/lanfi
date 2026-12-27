@@ -11,7 +11,7 @@ final class SurveyViewModel: ObservableObject {
     @Published private(set) var projects: [SurveyProject] = []
     @Published private(set) var floorPlanData: Data?
     @Published private(set) var snapshots: [SurveySnapshot] = []
-    @Published var selectedNetworkId: String?
+    @Published var selectedNetwork: SurveyNetworkSelection?
     @Published var statusMessage: String = String(localized: "Import a floor plan, then click to record signal.")
 
     private let store: SurveyStore
@@ -98,9 +98,9 @@ final class SurveyViewModel: ObservableObject {
     var accessPoints: [SurveyAccessPoint] { project.accessPoints }
     var gpsTrack: [GeoPoint] { project.gpsTrack ?? [] }
 
-    func samples(for network: NetworkModel?) -> [SurveySample] {
-        guard let network else { return project.samples }
-        return project.samples.filter { $0.bssid == network.bssid && $0.ssid == network.ssid }
+    var displayedSamples: [SurveySample] {
+        guard let selectedNetwork else { return project.samples }
+        return project.samples.filter(selectedNetwork.matches)
     }
 
     func importFloorPlan() {
@@ -830,7 +830,7 @@ final class SurveyViewModel: ObservableObject {
             project = demo
             projects = [demo]
             floorPlanData = nil
-            selectedNetworkId = nil
+            selectedNetwork = nil
             statusMessage = String(
                 format: String(localized: "Loaded %@ · %lld points"), demo.name,
                 demo.samples.count)

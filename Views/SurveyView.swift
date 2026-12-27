@@ -54,17 +54,19 @@ struct SurveyView: View {
     @State private var zoomStart: CGFloat?
 
     private var selectedNetwork: NetworkModel? {
-        guard let id = survey.selectedNetworkId else { return nil }
-        return analyzer.networks.first { $0.id == id }
+        survey.selectedNetwork?.observation(in: analyzer.allNetworks)
+    }
+
+    private var networkName: String {
+        selectedNetwork?.displaySSID ?? survey.selectedNetwork?.ssid ?? String(localized: "All networks")
     }
 
     private var captureNetwork: NetworkModel? {
-        selectedNetwork ?? analyzer.networks.max { $0.signal < $1.signal }
+        if survey.selectedNetwork != nil { return selectedNetwork }
+        return analyzer.allNetworks.max { $0.signal < $1.signal }
     }
 
-    private var displayedSamples: [SurveySample] {
-        survey.samples(for: selectedNetwork)
-    }
+    private var displayedSamples: [SurveySample] { survey.displayedSamples }
 
     /// What the heatmap draws: the walk, narrowed to one band when the user
     /// asks for it. Lists and the pass/fail card still see the whole walk.
@@ -281,17 +283,17 @@ struct SurveyView: View {
 
     private var networkMenu: some View {
         Menu {
-            Button(String(localized: "All networks")) { survey.selectedNetworkId = nil }
-            ForEach(analyzer.networks.sorted { $0.signal > $1.signal }) { network in
+            Button(String(localized: "All networks")) { survey.selectedNetwork = nil }
+            ForEach(analyzer.allNetworks.sorted { $0.signal > $1.signal }) { network in
                 Button("\(network.displaySSID) · \(network.bssid)") {
-                    survey.selectedNetworkId = network.id
+                    survey.selectedNetwork = SurveyNetworkSelection(network)
                 }
             }
         } label: {
             AppMenuLabel(
-                title: selectedNetwork?.displaySSID ?? String(localized: "All networks"),
+                title: networkName,
                 systemImage: "wifi",
-                isActive: selectedNetwork != nil)
+                isActive: survey.selectedNetwork != nil)
         }
         .appMenuStyle()
         .help("Network")
@@ -313,7 +315,7 @@ struct SurveyView: View {
             Menu(String(localized: "PDF")) {
                 Button(String(localized: "This floor")) {
                     survey.exportPDF(
-                        networkName: selectedNetwork?.displaySSID ?? "All networks",
+                        networkName: networkName,
                         samples: heatSamples, layer: heatLayer,
                         predictive: mode == .predictive, radiusMeters: heatRadius,
                         selectedAccessPointID: heatAccessPointID,
@@ -321,21 +323,21 @@ struct SurveyView: View {
                 }
                 Button(String(localized: "All floors")) {
                     survey.exportAllFloorsPDF(
-                        networkName: selectedNetwork?.displaySSID ?? "All networks")
+                        networkName: networkName)
                 }
                 Button(String(localized: "Bands")) {
                     survey.exportBandReportPDF(
-                        networkName: selectedNetwork?.displaySSID ?? "All networks",
+                        networkName: networkName,
                         layer: heatLayer, predictive: mode == .predictive,
                         radiusMeters: heatRadius, scaleOverride: manualHeatScale)
                 }
                 Button(String(localized: "AP by AP")) {
                     survey.exportAccessPointReportPDF(
-                        networkName: selectedNetwork?.displaySSID ?? "All networks")
+                        networkName: networkName)
                 }
                 Button(String(localized: "Channels")) {
                     survey.exportChannelReportPDF(
-                        networkName: selectedNetwork?.displaySSID ?? "All networks")
+                        networkName: networkName)
                 }
             }
             Button(String(localized: "Report"), systemImage: "doc.badge.gearshape") {
@@ -562,9 +564,13 @@ struct SurveyView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 } else {
-                    Text("No Wi-Fi networks visible. Start a scan in the Wi-Fi Analyzer.")
-                        .font(.caption2)
-                        .foregroundColor(AppPalette.warning)
+                    Text(
+                        survey.selectedNetwork == nil
+                            ? "No Wi-Fi networks visible. Start a scan in the Wi-Fi Analyzer."
+                            : "Not visible in this scan"
+                    )
+                    .font(.caption2)
+                    .foregroundColor(AppPalette.warning)
                 }
             }
         }
@@ -780,14 +786,14 @@ struct SurveyView: View {
                             SurveyHeatmapDescriptor(
                                 grid: heatGrid, layer: heatLayer,
                                 sampleCount: heatSamples.count, wallCount: survey.walls.count,
-                                networkName: selectedNetwork?.displaySSID)
+                                networkName: survey.selectedNetwork == nil ? nil : networkName)
                         )
                         .accessibilityLabel(String(localized: "Floor plan heatmap"))
                         .accessibilityValue(
                             String(
                                 format: String(localized: "%lld samples, %lld walls, %@"),
                                 heatSamples.count, survey.walls.count,
-                                selectedNetwork?.displaySSID ?? String(localized: "all networks")))
+                                networkName))
                         if let hoveredCell {
                             Text(hoveredCell.text)
                                 .font(.caption2.monospacedDigit())
@@ -806,7 +812,7 @@ struct SurveyView: View {
                         }
 
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-                            Text(selectedNetwork?.displaySSID ?? String(localized: "All networks"))
+                            Text(networkName)
                                 .font(Theme.Typography.captionEmphasis)
                             HStack(spacing: Theme.Spacing.small) {
                                 Text("Points") + Text(verbatim: " \(heatSamples.count)")
@@ -1055,6 +1061,10 @@ struct SurveyView: View {
             return
         }
         guard let network = captureNetwork else {
+            if survey.selectedNetwork != nil {
+                survey.statusMessage = String(localized: "Not visible in this scan")
+                return
+            }
             // A silent no-op here looked like a broken plan: the user clicked
             // and nothing at all happened.
             survey.statusMessage = String(
@@ -1072,7 +1082,7 @@ struct SurveyView: View {
     /// Other BSSIDs the current scan hears at or above -70 dBm. Measured at the
     /// point, unlike the predictive AP count that comes from placed radios.
     private func neighborCount(for network: NetworkModel) -> Int {
-        analyzer.networks.filter {
+        analyzer.allNetworks.filter {
             $0.bssid != network.bssid
                 && $0.signal >= SurveyHeatLayer.apCountThresholdDbm
         }.count
@@ -1081,7 +1091,7 @@ struct SurveyView: View {
     /// The strongest other BSSID in the same scan. It is a measured level, not
     /// a count: the second radio is often the one a client may roam to.
     private func secondarySignal(for network: NetworkModel) -> Int? {
-        analyzer.networks.filter { $0.bssid != network.bssid }.map(\.signal).max()
+        analyzer.allNetworks.filter { $0.bssid != network.bssid }.map(\.signal).max()
     }
 
     /// Other BSSIDs on the serving radio's own channel. Two radios on channel 36
@@ -1089,7 +1099,7 @@ struct SurveyView: View {
     /// show. Nil when the serving radio's channel is unknown.
     private func coChannelNeighbors(for network: NetworkModel) -> Int? {
         guard network.channel > 0 else { return nil }
-        return analyzer.networks.filter {
+        return analyzer.allNetworks.filter {
             $0.bssid != network.bssid && $0.channel == network.channel
                 && $0.signal >= SurveyHeatLayer.coChannelThresholdDbm
         }.count
@@ -1099,7 +1109,7 @@ struct SurveyView: View {
     /// the same scan. The model lives in `SurveyChannelUtilization`, so the
     /// stored number and its tests read the same rule.
     private func channelUtilization(for network: NetworkModel) -> Int? {
-        let neighbors = analyzer.networks
+        let neighbors = analyzer.allNetworks
             .filter { $0.bssid != network.bssid }
             .map { SurveyChannelNeighbor(channel: $0.channel, rssi: $0.signal) }
         return SurveyChannelUtilization.percent(

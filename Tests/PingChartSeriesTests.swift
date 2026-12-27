@@ -1,8 +1,6 @@
 import XCTest
 import LanFiCore
 
-@testable import LanFi
-
 final class PingChartSeriesTests: XCTestCase {
     private func sample(_ sequence: Int, _ rtt: Double?) -> PingSample {
         PingSample(sequence: sequence, rttMilliseconds: rtt)

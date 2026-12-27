@@ -1,8 +1,6 @@
 import LanFiCore
 import XCTest
 
-@testable import LanFi
-
 final class MTRSummaryTests: XCTestCase {
     private func hop(
         _ ttl: Int, _ address: String?, sent: Int, received: Int, average: Double? = 10,

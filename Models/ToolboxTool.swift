@@ -99,6 +99,11 @@ struct ToolVisit: Hashable, Identifiable, Sendable {
     let tool: ToolboxTool
     let subroute: String?
 
+    var connectionsTab: String {
+        if tool == .processTraffic { return "traffic" }
+        return subroute == "rules" ? "rules" : "sockets"
+    }
+
     init(tool: ToolboxTool, subroute: String? = nil, id: UUID = UUID()) {
         self.id = id
         self.tool = tool
