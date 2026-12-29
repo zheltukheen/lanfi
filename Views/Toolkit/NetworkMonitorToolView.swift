@@ -7,33 +7,33 @@ struct NetworkMonitorToolView: View {
     @ObservedObject var interfaces: InterfacesViewModel
     @ObservedObject var toolkit: ToolkitViewModel
     @StateObject private var accounting = TrafficAccounting.shared
+    @StateObject private var monitor = NetworkMonitorModel()
     private var tab: NetworkMonitorTab {
         if let raw = toolkit.currentSubroute, let tab = NetworkMonitorTab(rawValue: raw) { return tab }
         return ProcessInfo.processInfo.arguments.contains("--routes") ? .routes : .overview
     }
-    @State private var routes: [NetworkRoute] = []
-    @State private var routesLoaded = false
-    @State private var routeChangeLog = RouteTableChangeLog()
-    @State private var isLoadingRoutes = false
-    @State private var routesError: String?
-    @State private var ledger: DHCPDNSLedger?
-    @State private var ipv6Report: IPv6RealityReport?
-    @State private var isLoadingConfiguration = false
-    @State private var dhcpAuditReport: DHCPConfigurationAuditReport?
-    @State private var isCheckingDHCPAudit = false
-    @State private var proxyReport: ProxyAuditReport?
-    @State private var isLoadingProxy = false
-    @State private var mtuTarget = "1.1.1.1"
-    @State private var mtuReport: PathMTUReport?
-    @State private var isTestingMTU = false
-    @State private var routerReport: RouterServicesReport?
-    @State private var isCheckingRouter = false
-    @State private var bonjourReport: BonjourServiceAuditReport?
-    @State private var isCheckingBonjour = false
-    @State private var stackReport: TCPIPStackAuditReport?
-    @State private var isSamplingStack = false
-    @State private var neighborReport: NeighborTableAuditReport?
-    @State private var isLoadingNeighbors = false
+    private var routes: [NetworkRoute] { monitor.routes }
+    private var routesLoaded: Bool { monitor.routesState.hasLoaded }
+    private var routeChangeLog: RouteTableChangeLog { monitor.routeChangeLog }
+    private var isLoadingRoutes: Bool { monitor.routesState.isBusy }
+    private var routesError: String? { monitor.routesState.errorMessage }
+    private var ledger: DHCPDNSLedger? { monitor.ledger }
+    private var ipv6Report: IPv6RealityReport? { monitor.ipv6Report }
+    private var isLoadingConfiguration: Bool { monitor.configurationState.isBusy }
+    private var dhcpAuditReport: DHCPConfigurationAuditReport? { monitor.dhcpAuditReport }
+    private var isCheckingDHCPAudit: Bool { monitor.dhcpAuditState.isBusy }
+    private var proxyReport: ProxyAuditReport? { monitor.proxyReport }
+    private var isLoadingProxy: Bool { monitor.proxyState.isBusy }
+    private var mtuReport: PathMTUReport? { monitor.mtuReport }
+    private var isTestingMTU: Bool { monitor.mtuState.isBusy }
+    private var routerReport: RouterServicesReport? { monitor.routerReport }
+    private var isCheckingRouter: Bool { monitor.routerState.isBusy }
+    private var bonjourReport: BonjourServiceAuditReport? { monitor.bonjourReport }
+    private var isCheckingBonjour: Bool { monitor.bonjourState.isBusy }
+    private var stackReport: TCPIPStackAuditReport? { monitor.stackReport }
+    private var isSamplingStack: Bool { monitor.stackState.isBusy }
+    private var neighborReport: NeighborTableAuditReport? { monitor.neighborReport }
+    private var isLoadingNeighbors: Bool { monitor.neighborsState.isBusy }
     @State private var copiedReport = false
     @State private var exportedReportMessage: String?
 
@@ -166,13 +166,16 @@ struct NetworkMonitorToolView: View {
             }
         }
         .task(id: tab) {
+            #if DEBUG
+                if DemoData.isEnabled { return }
+            #endif
             if interfaces.report.interfaces.isEmpty {
                 await interfaces.refresh()
             }
             if tab == .routes, !routesLoaded { await loadRoutes() }
-            if tab == .configuration, ledger == nil { await loadConfiguration() }
-            if tab == .path, proxyReport == nil { await loadProxy() }
-            if tab == .neighbors, neighborReport == nil { await loadNeighbors() }
+            if tab == .configuration, monitor.ledger == nil { await loadConfiguration() }
+            if tab == .path, monitor.proxyReport == nil { await loadProxy() }
+            if tab == .neighbors, monitor.neighborReport == nil { await loadNeighbors() }
         }
     }
 
@@ -222,6 +225,24 @@ struct NetworkMonitorToolView: View {
         }
     }
 
+    @ViewBuilder
+    private func readStateDetails(_ state: NetworkMonitorLoadState) -> some View {
+        if let error = state.errorMessage {
+            ToolkitErrorBanner(message: error)
+        }
+        if let source = state.source {
+            Text(verbatim: "Source: \(source)")
+                .font(.caption2.monospaced())
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if let date = state.lastSuccessAt {
+            Text(verbatim: checkedLine(date))
+                .font(.caption2)
+                .foregroundColor(.secondary)
+        }
+    }
+
     private var neighborsCard: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
@@ -241,6 +262,7 @@ struct NetworkMonitorToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                readStateDetails(monitor.neighborsState)
                 if let report = neighborReport {
                     HStack(spacing: DesignToken.Spacing.section) {
                         ToolkitMetric(title: "IPv4", value: "\(report.ipv4.count)")
@@ -248,29 +270,37 @@ struct NetworkMonitorToolView: View {
                         ToolkitMetric(title: "Incomplete", value: "\(report.incompleteCount)")
                         Spacer()
                     }
-                    Text(verbatim: checkedLine(report.generatedAt))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
                     ForEach(report.findings) { finding in
                         auditRow(
                             icon: neighborFindingIcon(finding.kind),
                             color: neighborFindingColor(finding.kind), text: finding.text)
                     }
-                    ForEach(report.entries.prefix(40)) { entry in
+                    if monitor.neighborsState.showsEmptyResult {
                         Text(
-                            verbatim:
-                                "\(entry.ip)  \(entry.mac ?? "—")  \(entry.interface ?? "—")"
-                                + (entry.state.map { "  \($0)" } ?? "")
+                            "The last successful read returned no ARP or NDP entries. This can be normal on a quiet network."
                         )
-                        .font(.caption2.monospaced())
+                        .font(.caption)
                         .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach(NeighborTablePresentation.groups(for: report)) { group in
+                        Text(verbatim: "[\(group.interface)]")
+                            .font(.caption2.monospaced())
+                            .foregroundColor(.secondary)
+                        ForEach(Array(group.entries.enumerated()), id: \.offset) { _, entry in
+                            Text(
+                                verbatim:
+                                    "\(entry.ip)  \(entry.mac ?? "—")  \(entry.state.map { "\($0)  " } ?? "")\(entry.family.rawValue.uppercased())"
+                            )
+                            .font(.caption2.monospaced())
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     Text(verbatim: report.caveat)
                         .font(.caption2)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if !isLoadingNeighbors {
+                } else if monitor.neighborsState.phase == .idle {
                     Text(
                         "No neighbor check has run yet. It reads the local ARP and NDP tables and sends nothing."
                     )
@@ -300,13 +330,7 @@ struct NetworkMonitorToolView: View {
     }
 
     private func loadNeighbors() async {
-        guard !isLoadingNeighbors else { return }
-        let expectedTab = tab
-        isLoadingNeighbors = true
-        let result = await NeighborTableAuditService.run()
-        guard tab == expectedTab else { isLoadingNeighbors = false; return }
-        neighborReport = result
-        isLoadingNeighbors = false
+        await monitor.loadNeighbors()
     }
 
     private var stackCard: some View {
@@ -327,10 +351,13 @@ struct NetworkMonitorToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                readStateDetails(monitor.stackState)
                 if let report = stackReport {
-                    Text(verbatim: checkedLine(report.currentAt))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
+                    Text(verbatim: StackSamplePresentation(report: report).deltaStateLabel)
+                        .font(.caption2.weight(.medium))
+                        .foregroundColor(
+                            StackSamplePresentation(report: report).hadCounterReset
+                                ? AppPalette.warning : .secondary)
                     HStack(spacing: DesignToken.Spacing.section) {
                         ToolkitMetric(
                             title: "Interface", value: report.interfaceName ?? "—")
@@ -356,7 +383,7 @@ struct NetworkMonitorToolView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if !isSamplingStack {
+                } else if monitor.stackState.phase == .idle {
                     Text(
                         "No stack sample has run yet. The sample takes 5 seconds and changes nothing on this Mac."
                     )
@@ -391,13 +418,7 @@ struct NetworkMonitorToolView: View {
     }
 
     private func runStackSample() async {
-        guard !isSamplingStack else { return }
-        let expectedTab = tab
-        isSamplingStack = true
-        let result = await TCPIPStackAuditService.run(interval: 5)
-        guard tab == expectedTab else { isSamplingStack = false; return }
-        stackReport = result
-        isSamplingStack = false
+        await monitor.runStackSample()
     }
 
     private var bonjourCard: some View {
@@ -419,7 +440,15 @@ struct NetworkMonitorToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                readStateDetails(monitor.bonjourState)
                 if let report = bonjourReport {
+                    Text(verbatim: BonjourAuditOutcome(report: report).label)
+                        .font(.caption2.weight(.medium))
+                        .foregroundColor(
+                            BonjourAuditOutcome(report: report) == .observed
+                                ? AppPalette.ok
+                                : BonjourAuditOutcome(report: report) == .empty
+                                    ? .secondary : AppPalette.warning)
                     HStack(spacing: DesignToken.Spacing.section) {
                         ToolkitMetric(
                             title: "Services", value: "\(report.services.count)")
@@ -427,10 +456,7 @@ struct NetworkMonitorToolView: View {
                             title: "Types", value: "\(report.typesObserved)")
                         Spacer()
                     }
-                    Text(verbatim: checkedLine(report.generatedAt))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                    ForEach(report.services) { service in
+                    ForEach(Array(report.services.enumerated()), id: \.offset) { _, service in
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                             HStack(spacing: DesignToken.Spacing.small) {
                                 Text(verbatim: service.name)
@@ -470,7 +496,7 @@ struct NetworkMonitorToolView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if !isCheckingBonjour {
+                } else if monitor.bonjourState.phase == .idle {
                     Text(
                         "No Bonjour check has run yet. macOS can ask for Local Network access on the first check."
                     )
@@ -506,13 +532,7 @@ struct NetworkMonitorToolView: View {
     }
 
     private func runBonjourCheck() async {
-        guard !isCheckingBonjour else { return }
-        let expectedTab = tab
-        isCheckingBonjour = true
-        let result = await BonjourServiceAuditService.run()
-        guard tab == expectedTab else { isCheckingBonjour = false; return }
-        bonjourReport = result
-        isCheckingBonjour = false
+        await monitor.runBonjourCheck()
     }
 
     private var routerCard: some View {
@@ -534,7 +554,15 @@ struct NetworkMonitorToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                readStateDetails(monitor.routerState)
                 if let report = routerReport {
+                    let outcome = RouterServicesOutcome(report: report)
+                    Text(verbatim: outcome.label)
+                        .font(.caption2.weight(.medium))
+                        .foregroundColor(
+                            outcome == .responded
+                                ? AppPalette.ok
+                                : outcome == .partial ? AppPalette.warning : .secondary)
                     HStack(spacing: DesignToken.Spacing.section) {
                         ToolkitMetric(
                             title: "Gateway", value: report.gateway ?? "—")
@@ -545,9 +573,6 @@ struct NetworkMonitorToolView: View {
                             value: report.natPMP.externalIPv4 ?? "—")
                         Spacer()
                     }
-                    Text(verbatim: checkedLine(report.generatedAt))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
                     ForEach(report.findings) { finding in
                         auditRow(
                             icon: routerFindingIcon(finding.kind),
@@ -567,7 +592,7 @@ struct NetworkMonitorToolView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if !isCheckingRouter {
+                } else if monitor.routerState.phase == .idle {
                     Text(
                         "No router probe has run yet. The check is read-only and uses the LAN interfaces of this Mac."
                     )
@@ -609,13 +634,7 @@ struct NetworkMonitorToolView: View {
     }
 
     private func runRouterCheck() async {
-        guard !isCheckingRouter else { return }
-        let expectedTab = tab
-        isCheckingRouter = true
-        let result = await RouterServicesProbe.run()
-        guard tab == expectedTab else { isCheckingRouter = false; return }
-        routerReport = result
-        isCheckingRouter = false
+        await monitor.runRouterCheck()
     }
 
     private var proxyCard: some View {
@@ -628,6 +647,7 @@ struct NetworkMonitorToolView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
+                readStateDetails(monitor.proxyState)
                 if let report = proxyReport {
                     HStack(spacing: DesignToken.Spacing.section) {
                         ToolkitMetric(
@@ -641,9 +661,6 @@ struct NetworkMonitorToolView: View {
                                 ? String(localized: "Enabled") : String(localized: "Off"))
                         Spacer()
                     }
-                    Text(verbatim: checkedLine(report.generatedAt))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
                     Text(
                         String(
                             format: String(localized: "Global proxy summary: %@"),
@@ -661,9 +678,13 @@ struct NetworkMonitorToolView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                } else {
+                } else if monitor.proxyState.showsInitialProgress {
                     ProgressView()
                         .controlSize(.small)
+                } else {
+                    Text("No proxy read is available for this tab.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
             }
         }
@@ -680,13 +701,13 @@ struct NetworkMonitorToolView: View {
                         .foregroundColor(.secondary)
                 }
                 HStack(spacing: DesignToken.Spacing.small) {
-                    TextField("Target host", text: $mtuTarget)
+                    TextField("Target host", text: $monitor.mtuTarget)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 220)
                     AppButton("Test path MTU", systemImage: "play.fill", isBusy: isTestingMTU) {
                         Task { await runMTUTest() }
                     }
-                    .disabled(mtuTarget.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(monitor.mtuTarget.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     Spacer()
                 }
                 Text(
@@ -695,7 +716,15 @@ struct NetworkMonitorToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                readStateDetails(monitor.mtuState)
                 if let report = mtuReport {
+                    Text(
+                        String(
+                            format: String(localized: "Tested target: %@"),
+                            monitor.mtuTestedTarget ?? report.environment.targetHost)
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
                     HStack(spacing: DesignToken.Spacing.section) {
                         ToolkitMetric(
                             title: "Resolved IPv4",
@@ -708,9 +737,6 @@ struct NetworkMonitorToolView: View {
                             value: report.environment.localMTU.map(String.init) ?? "—")
                         Spacer()
                     }
-                    Text(verbatim: checkedLine(report.testedAt))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
                     ForEach(report.findings) { finding in
                         auditRow(
                             icon: mtuFindingIcon(finding.kind),
@@ -808,23 +834,11 @@ struct NetworkMonitorToolView: View {
     }
 
     private func loadProxy() async {
-        guard !isLoadingProxy else { return }
-        let expectedTab = tab
-        isLoadingProxy = true
-        let result = await ProxyAuditService.run()
-        guard tab == expectedTab else { isLoadingProxy = false; return }
-        proxyReport = result
-        isLoadingProxy = false
+        await monitor.loadProxy()
     }
 
     private func runMTUTest() async {
-        guard !isTestingMTU else { return }
-        let expectedTab = tab
-        isTestingMTU = true
-        let result = await PathMTUProbeService.run(host: mtuTarget)
-        guard tab == expectedTab else { isTestingMTU = false; return }
-        mtuReport = result
-        isTestingMTU = false
+        await monitor.runMTUTest()
     }
 
     private var dhcpAuditCard: some View {
@@ -846,10 +860,8 @@ struct NetworkMonitorToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                readStateDetails(monitor.dhcpAuditState)
                 if let report = dhcpAuditReport {
-                    Text(verbatim: checkedLine(report.generatedAt))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
                     ForEach(report.findings) { finding in
                         auditRow(
                             icon: dhcpAuditFindingIcon(finding.kind),
@@ -859,7 +871,7 @@ struct NetworkMonitorToolView: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if !isCheckingDHCPAudit {
+                } else if monitor.dhcpAuditState.phase == .idle {
                     Text(
                         "No DHCP policy check has run yet. It reads the accepted DHCP reply and sends nothing."
                     )
@@ -895,19 +907,14 @@ struct NetworkMonitorToolView: View {
     }
 
     private func runDHCPAudit() async {
-        guard !isCheckingDHCPAudit else { return }
-        let expectedTab = tab
-        isCheckingDHCPAudit = true
         let interface = interfaces.report.primaryInterface ?? "en0"
-        let result = await DHCPConfigurationAuditService.run(interface: interface)
-        guard tab == expectedTab else { isCheckingDHCPAudit = false; return }
-        dhcpAuditReport = result
-        isCheckingDHCPAudit = false
+        await monitor.loadDHCPAudit(interface: interface)
     }
 
     private var configurationContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
+                readStateDetails(monitor.configurationState)
                 dhcpLeaseCard
                 dhcpAuditCard
                 ipv6Card
@@ -936,9 +943,6 @@ struct NetworkMonitorToolView: View {
                                 ? "—" : ledger.defaultDNSServers.joined(separator: ", "))
                         Spacer()
                     }
-                    Text(verbatim: checkedLine(ledger.generatedAt))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
                     if ledger.leases.isEmpty {
                         Text(
                             "No active DHCPv4 lease was found. A service may use a static address or only IPv6; static DNS is not a DHCP failure."
@@ -961,16 +965,22 @@ struct NetworkMonitorToolView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                } else {
+                } else if monitor.configurationState.showsInitialProgress {
                     ProgressView()
                         .controlSize(.small)
+                } else {
+                    Text("No DHCP lease read is available for this tab.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
             }
         }
     }
 
     private func leaseRow(_ lease: DHCPLeaseSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+        let presentation = DHCPLeasePresentation(
+            lease: lease, at: ledger?.generatedAt ?? Date())
+        return VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             HStack(spacing: DesignToken.Spacing.small) {
                 Text(verbatim: lease.displayName)
                     .font(Theme.Typography.captionEmphasis)
@@ -987,27 +997,28 @@ struct NetworkMonitorToolView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
+            Text(verbatim: presentation.statusLabel)
+                .font(.caption2.weight(.medium))
+                .foregroundColor(
+                    presentation.health == .expired || presentation.health == .expiring
+                        ? AppPalette.warning : .secondary)
             Text(
                 String(
-                    format: String(localized: "Lease: %@"), leaseSummary(lease))
+                    format: String(localized: "Lease: %@"), presentation.leaseSummary())
             )
             .font(.caption2)
             .foregroundColor(.secondary)
             Text(
                 String(
                     format: String(localized: "Offered DNS: %@"),
-                    lease.offeredDNSServers.isEmpty
-                        ? String(localized: "not supplied")
-                        : lease.offeredDNSServers.joined(separator: ", "))
+                    presentation.offeredDNSText)
             )
             .font(.caption2)
             .foregroundColor(.secondary)
             Text(
                 String(
                     format: String(localized: "Service resolver: %@"),
-                    lease.stateDNSServers.isEmpty
-                        ? String(localized: "not set")
-                        : lease.stateDNSServers.joined(separator: ", "))
+                    presentation.serviceDNSText)
             )
             .font(.caption2)
             .foregroundColor(.secondary)
@@ -1106,9 +1117,13 @@ struct NetworkMonitorToolView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                } else {
+                } else if monitor.configurationState.showsInitialProgress {
                     ProgressView()
                         .controlSize(.small)
+                } else {
+                    Text("No IPv6 check is available for this tab.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
             }
         }
@@ -1155,30 +1170,11 @@ struct NetworkMonitorToolView: View {
     }
 
     private func loadConfiguration() async {
-        guard !isLoadingConfiguration else { return }
-        let expectedTab = tab
-        isLoadingConfiguration = true
-        let readLedger = await Task.detached(priority: .utility) {
-            DHCPDNSLedgerReader.read()
-        }.value
-        let report = await IPv6RealityReader.read()
-        guard tab == expectedTab else { isLoadingConfiguration = false; return }
-        ledger = readLedger
-        ipv6Report = report
-        isLoadingConfiguration = false
+        await monitor.loadConfiguration()
     }
 
     private var isTabBusy: Bool {
-        switch tab {
-        case .routes: return isLoadingRoutes
-        case .configuration: return isLoadingConfiguration || isCheckingDHCPAudit
-        case .path: return isLoadingProxy || isTestingMTU
-        case .router: return isCheckingRouter
-        case .bonjour: return isCheckingBonjour
-        case .stack: return isSamplingStack
-        case .neighbors: return isLoadingNeighbors
-        case .overview: return false
-        }
+        monitor.isBusy(for: tab)
     }
 
     private func copyCurrentReport(_ text: String) {
@@ -1272,6 +1268,20 @@ struct NetworkMonitorToolView: View {
     /// Plain-text report for the current tab, built only from data already on
     /// screen. Nothing here triggers a new probe.
     private var currentTabReportText: String? {
+        monitor.reportText(for: tab, interfaces: interfaces.report, traffic: accounting.ledger)
+    }
+
+    private var legacyTabReportText: String? {
+        switch tab {
+        case .overview:
+            return nil
+        default:
+            break
+        }
+        return legacyTabReportTextBody
+    }
+
+    private var legacyTabReportTextBody: String? {
         switch tab {
         case .overview:
             return nil
@@ -1398,20 +1408,18 @@ struct NetworkMonitorToolView: View {
     private var routesContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
-                if let routesError {
-                    ToolkitErrorBanner(message: routesError)
-                }
+                readStateDetails(monitor.routesState)
                 if !routes.isEmpty {
                     summary
                     routesTable
                     if !routeChangeLog.entries.isEmpty {
                         routeChangesCard
                     }
-                } else if !isLoadingRoutes {
+                } else if monitor.routesState.showsEmptyResult {
                     ToolkitEmptyState(
                         icon: "arrow.triangle.branch",
                         title: "No routes found",
-                        message: "The system route table is empty or could not be read."
+                        message: "The last successful read returned an empty IPv4 route table."
                     )
                 }
             }
@@ -1451,6 +1459,15 @@ struct NetworkMonitorToolView: View {
                 )
                 .font(.caption2)
                 .foregroundColor(.secondary)
+                if let updated = accounting.ledger.updatedAt {
+                    Text(verbatim: checkedLine(updated))
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                } else {
+                    Text("No traffic interval has been recorded yet.")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
             }
         }
         .confirmationDialog(
@@ -1461,7 +1478,9 @@ struct NetworkMonitorToolView: View {
             Button("Reset", role: .destructive) { accounting.reset() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("All traffic totals recorded on this Mac are cleared.")
+            Text(
+                "All traffic totals recorded on this Mac are cleared, including every day and interface. This cannot be undone."
+            )
         }
     }
 
@@ -1606,40 +1625,6 @@ struct NetworkMonitorToolView: View {
     }
 
     private func loadRoutes() async {
-        guard !isLoadingRoutes else { return }
-        let expectedTab = tab
-        isLoadingRoutes = true
-        routesError = nil
-        do {
-            let read = try await RouteTableReader().read()
-            guard tab == expectedTab else { isLoadingRoutes = false; return }
-            routes = read
-            _ = routeChangeLog.observe(read, at: Date())
-            routesLoaded = true
-        } catch {
-            guard tab == expectedTab else { isLoadingRoutes = false; return }
-            routesError = String(format: String(localized: "Could not load routes: %@"), error.localizedDescription)
-        }
-        guard tab == expectedTab else { isLoadingRoutes = false; return }
-        isLoadingRoutes = false
-    }
-}
-
-private enum NetworkMonitorTab: String, CaseIterable, Identifiable {
-    case overview, routes, configuration, path, router, bonjour, stack, neighbors
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .overview: return String(localized: "Overview")
-        case .routes: return String(localized: "Routes")
-        case .configuration: return String(localized: "DHCP & IPv6")
-        case .path: return String(localized: "Proxy & MTU")
-        case .router: return String(localized: "Router services")
-        case .bonjour: return String(localized: "Bonjour services")
-        case .stack: return String(localized: "TCP/IP stack")
-        case .neighbors: return String(localized: "Neighbors")
-        }
+        await monitor.loadRoutes()
     }
 }

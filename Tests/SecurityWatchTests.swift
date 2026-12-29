@@ -14,6 +14,57 @@ final class SecurityWatchTests: XCTestCase {
             vendor: vendor, signal: signal)
     }
 
+    @MainActor
+    func testBatchRunsEverySourceOnceIncludingTimeoutAndAllowsSingleRetry() async {
+        let now = Date(timeIntervalSince1970: 10)
+        let fixture = AuditFixture()
+        await SecurityAuditSource.runAll { source in
+            fixture.run(source, at: now)
+        }
+        XCTAssertEqual(fixture.results.count, 15)
+        XCTAssertEqual(fixture.calls.values.reduce(0, +), 15)
+        XCTAssertEqual(fixture.results[.clock]?.state, .failed)
+        XCTAssertEqual(SecurityAuditEvidence.counts(Array(fixture.results.values)), [.ready: 14, .failed: 1])
+        fixture.run(.clock, at: now.addingTimeInterval(1))
+        XCTAssertEqual(fixture.results[.clock]?.state, .ready)
+        XCTAssertEqual(fixture.calls[.clock], 2)
+        XCTAssertEqual(fixture.calls[.gateway], 1)
+        XCTAssertEqual(fixture.results[.gateway]?.date, now)
+    }
+
+    @MainActor
+    private final class AuditFixture {
+        var results: [SecurityAuditSource: SecurityAuditEvidence] = [:]
+        var calls: [SecurityAuditSource: Int] = [:]
+
+        func run(_ source: SecurityAuditSource, at date: Date) {
+            calls[source, default: 0] += 1
+            let timeout = source == .clock && calls[source] == 1
+            results[source] = SecurityAuditEvidence(date, result: timeout ? .failed : .ready)
+        }
+    }
+
+    func testCoverageCountsOnlyCompletedChecksAndKeepsFailureSeparate() {
+        let now = Date(timeIntervalSince1970: 10)
+        var results = SecurityAuditSource.allCases.map { _ in SecurityAuditEvidence(now) }
+        XCTAssertEqual(results.count, 15)
+        XCTAssertEqual(
+            Set(SecurityAuditSource.network + SecurityAuditSource.system + SecurityAuditSource.privacy),
+            Set(SecurityAuditSource.allCases))
+        results[0] = SecurityAuditEvidence(now, result: .failed)
+        XCTAssertEqual(SecurityAuditEvidence.counts(results), [.ready: 14, .failed: 1])
+        results[0] = SecurityAuditEvidence(now, running: true)
+        XCTAssertEqual(SecurityAuditEvidence.counts(results), [.ready: 14, .running: 1])
+        results[0] = SecurityAuditEvidence(now, result: .partial)
+        XCTAssertEqual(SecurityAuditEvidence.counts(results), [.ready: 14, .partial: 1])
+        results[0] = SecurityAuditEvidence(now)
+        XCTAssertEqual(SecurityAuditEvidence.counts(results), [.ready: 15])
+        XCTAssertEqual(SecurityAuditEvidence(nil).state, .pending)
+        XCTAssertFalse(SecurityAuditEvidence(nil, hasFinding: true).hasFinding)
+        XCTAssertTrue(SecurityAuditEvidence(now, result: .partial, hasFinding: true).hasFinding)
+        XCTAssertEqual(SecurityAuditEvidence(now, result: .unavailable).state, .unavailable)
+    }
+
     func testOpenCopyOfSecuredSSIDIsCriticalEvilTwin() {
         let legit = network(bssid: "AA:BB:CC:DD:EE:01", security: "WPA2 Personal", signal: -60)
         let twin = network(bssid: "AA:BB:CC:DD:EE:02", security: "Open", signal: -40)

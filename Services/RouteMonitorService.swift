@@ -26,6 +26,9 @@ final class RouteMonitor: ObservableObject {
     @Published private(set) var errorMessage: String?
     @Published private(set) var routeChanges: [RouteChange] = []
     @Published private(set) var thresholdCrossings: [RouteThresholdCrossing] = []
+    /// The target the current event list belongs to. Changing the host field
+    /// alone does not relabel old events; a new run clears them instead.
+    @Published private(set) var eventTarget: String?
 
     @Published var settings: RouteMonitorSettings {
         didSet {
@@ -40,6 +43,7 @@ final class RouteMonitor: ObservableObject {
 
     private let traceroute: any TracerouteRunning
     private let post: @MainActor (String, String, String) -> Void
+    private let defaults: UserDefaults
     private var task: Task<Void, Never>?
     /// Bumped on every start and stop. A loop only owns the published state
     /// while its generation is still current, so a finishing old loop (its
@@ -54,11 +58,13 @@ final class RouteMonitor: ObservableObject {
         traceroute: any TracerouteRunning = SystemTracerouteRunner(),
         post: @escaping @MainActor (String, String, String) -> Void = { title, body, id in
             MonitorNotifier.shared.post(title: title, body: body, identifier: id)
-        }
+        },
+        defaults: UserDefaults = .standard
     ) {
         self.traceroute = traceroute
         self.post = post
-        settings = Self.loadSettings()
+        self.defaults = defaults
+        settings = Self.loadSettings(defaults: defaults)
     }
 
     // MARK: - Lifecycle
@@ -80,6 +86,7 @@ final class RouteMonitor: ObservableObject {
         samples = []
         routeChanges = []
         thresholdCrossings = []
+        eventTarget = nil
         lastSampleAt = nil
         changeDetector.reset()
         thresholdTracker.reset()
@@ -104,6 +111,7 @@ final class RouteMonitor: ObservableObject {
         samples = []
         routeChanges = []
         thresholdCrossings = []
+        eventTarget = nil
         lastSampleAt = nil
         errorMessage = nil
         changeDetector.reset()
@@ -177,6 +185,7 @@ final class RouteMonitor: ObservableObject {
         lastSampleAt = date
 
         if let change = changeDetector.observe(RoutePath(sample: sample), at: date) {
+            eventTarget = target
             routeChanges.insert(change, at: 0)
             if routeChanges.count > Self.eventCapacity {
                 routeChanges.removeLast(routeChanges.count - Self.eventCapacity)
@@ -191,6 +200,7 @@ final class RouteMonitor: ObservableObject {
         let stats = RouteHopStatistics.compute(samples: samples)
         let crossings = thresholdTracker.evaluate(stats: stats, settings: settings)
         guard !crossings.isEmpty else { return }
+        eventTarget = target
         thresholdCrossings.insert(contentsOf: crossings, at: 0)
         if thresholdCrossings.count > Self.eventCapacity {
             thresholdCrossings.removeLast(thresholdCrossings.count - Self.eventCapacity)
@@ -212,12 +222,12 @@ final class RouteMonitor: ObservableObject {
 
     private func persistSettings() {
         guard let data = try? JSONEncoder().encode(settings) else { return }
-        UserDefaults.standard.set(data, forKey: AppSettingsKey.routeMonitor.rawValue)
+        defaults.set(data, forKey: AppSettingsKey.routeMonitor.rawValue)
     }
 
-    private static func loadSettings() -> RouteMonitorSettings {
+    private static func loadSettings(defaults: UserDefaults) -> RouteMonitorSettings {
         guard
-            let data = UserDefaults.standard.data(forKey: AppSettingsKey.routeMonitor.rawValue),
+            let data = defaults.data(forKey: AppSettingsKey.routeMonitor.rawValue),
             let decoded = try? JSONDecoder().decode(RouteMonitorSettings.self, from: data)
         else { return RouteMonitorSettings() }
         return decoded.normalized

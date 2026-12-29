@@ -78,6 +78,13 @@ final class AppRouterTests: XCTestCase {
         XCTAssertEqual(session.walkStart, start)
         // Leaving and returning to the tool reads the same app-level owner.
         XCTAssertTrue(RoamingTestSession.shared === RoamingTestSession.shared)
+        let id = session.walkID
+        session.startWalk(at: start.addingTimeInterval(1))
+        XCTAssertEqual(session.walkID, id)
+        XCTAssertEqual(session.walkStart, start)
+        session.finish(samples: [], events: [], connected: nil, visible: [], at: start.addingTimeInterval(5))
+        XCTAssertFalse(session.walking)
+        XCTAssertEqual(session.window([start, start.addingTimeInterval(6)], at: \.self), [start])
         session.useAllHistory()
         XCTAssertNil(session.walkStart)
         session.stopProbe()

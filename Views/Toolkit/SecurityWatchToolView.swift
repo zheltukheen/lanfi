@@ -1,31 +1,61 @@
 import AppKit
 import SwiftUI
 
+/// Keep on-demand results available when the user navigates away and back.
+@MainActor
+private final class SecurityWatchSession: ObservableObject {
+    static let shared = SecurityWatchSession()
+    let tlsAudit = TLSInterceptionAuditModel()
+    let firewallAudit = FirewallExposureAuditModel()
+    let vpnRouting = VPNRoutingAuditModel()
+    let sharesAudit = NetworkSharesAuditModel()
+    let clockSync = ClockSyncAuditModel()
+    let resolutionAudit = ResolutionOverridesAuditModel()
+    let extensionsAudit = SystemExtensionsAuditModel()
+    let profilesAudit = ConfigurationProfilesAuditModel()
+    let sharingAudit = SharingExposureAuditModel()
+    let privateWiFiAudit = PrivateWiFiAddressAuditModel()
+    let linkMediaAudit = LinkMediaAuditModel()
+    let encryptedDNSAudit = EncryptedDNSAuditModel()
+    let resolverAudit = ResolverHealthAuditModel()
+
+    @Published private(set) var successfulDates: [SecurityAuditSource: Date] = [:]
+
+    func update(_ checks: [SecurityAuditSource: SecurityAuditEvidence]) {
+        for (source, check) in checks where check.state == .ready {
+            if let date = check.date, successfulDates[source] != date {
+                successfulDates[source] = date
+            }
+        }
+    }
+
+    private init() {}
+}
+
 /// Security Watch (P1.1): one screen for evil-twin and downgrade heuristics on
 /// live beacons, plus deauth bursts observed by packet capture. Read-only.
+@MainActor
 struct SecurityWatchToolView: View {
     @ObservedObject var analyzer: AnalyzerViewModel
     @ObservedObject var monitor: MonitorViewModel
     @StateObject private var gatewayGuard = GatewayGuard.shared
     @StateObject private var vpnGuard = VPNGuard.shared
     @StateObject private var baseline = NetworkBaselineService.shared
-    @StateObject private var tlsAudit = TLSInterceptionAuditModel()
-    @StateObject private var firewallAudit = FirewallExposureAuditModel()
-    @StateObject private var vpnRouting = VPNRoutingAuditModel()
-    @StateObject private var sharesAudit = NetworkSharesAuditModel()
-    @StateObject private var clockSync = ClockSyncAuditModel()
-    @StateObject private var resolutionAudit = ResolutionOverridesAuditModel()
-    @StateObject private var extensionsAudit = SystemExtensionsAuditModel()
-    @StateObject private var profilesAudit = ConfigurationProfilesAuditModel()
-    @StateObject private var sharingAudit = SharingExposureAuditModel()
-    @StateObject private var privateWiFiAudit = PrivateWiFiAddressAuditModel()
-    @StateObject private var linkMediaAudit = LinkMediaAuditModel()
-    @StateObject private var encryptedDNSAudit = EncryptedDNSAuditModel()
-    @StateObject private var resolverAudit = ResolverHealthAuditModel()
+    @ObservedObject private var tlsAudit = SecurityWatchSession.shared.tlsAudit
+    @ObservedObject private var firewallAudit = SecurityWatchSession.shared.firewallAudit
+    @ObservedObject private var vpnRouting = SecurityWatchSession.shared.vpnRouting
+    @ObservedObject private var sharesAudit = SecurityWatchSession.shared.sharesAudit
+    @ObservedObject private var clockSync = SecurityWatchSession.shared.clockSync
+    @ObservedObject private var resolutionAudit = SecurityWatchSession.shared.resolutionAudit
+    @ObservedObject private var extensionsAudit = SecurityWatchSession.shared.extensionsAudit
+    @ObservedObject private var profilesAudit = SecurityWatchSession.shared.profilesAudit
+    @ObservedObject private var sharingAudit = SecurityWatchSession.shared.sharingAudit
+    @ObservedObject private var privateWiFiAudit = SecurityWatchSession.shared.privateWiFiAudit
+    @ObservedObject private var linkMediaAudit = SecurityWatchSession.shared.linkMediaAudit
+    @ObservedObject private var encryptedDNSAudit = SecurityWatchSession.shared.encryptedDNSAudit
+    @ObservedObject private var resolverAudit = SecurityWatchSession.shared.resolverAudit
+    @ObservedObject private var session = SecurityWatchSession.shared
     @State private var confirmResetBaseline = false
-    @State private var auditBatchID = 0
-    @State private var auditBatchStartedAt: Date?
-    @State private var auditBatchTask: Task<Void, Never>?
 
     private var isAnyAuditRunning: Bool {
         gatewayGuard.isSampling || vpnGuard.isSampling || tlsAudit.isRunning
@@ -37,36 +67,33 @@ struct SecurityWatchToolView: View {
     }
 
     private func runAllAudits() {
-        auditBatchTask?.cancel()
-        auditBatchID += 1
-        let current = auditBatchID
-        auditBatchStartedAt = Date()
-        auditBatchTask = Task {
-            async let gateway: Void = gatewayGuard.sampleNow()
-            async let vpn: Void = vpnGuard.sampleNow()
-            async let tls: Void = tlsAudit.run()
-            async let firewall: Void = firewallAudit.run()
-            async let routing: Void = vpnRouting.run()
-            async let shares: Void = sharesAudit.run()
-            async let clock: Void = clockSync.run()
-            async let resolution: Void = resolutionAudit.run()
-            async let extensions: Void = extensionsAudit.run()
-            async let profiles: Void = profilesAudit.run()
-            async let sharing: Void = sharingAudit.run()
-            async let wifi: Void = privateWiFiAudit.run()
-            async let link: Void = linkMediaAudit.run()
-            async let encryptedDNS: Void = encryptedDNSAudit.run()
-            async let resolver: Void = resolverAudit.run()
-            _ = await (
-                gateway, vpn, tls, firewall, routing, shares, clock, resolution, extensions,
-                profiles, sharing, wifi, link, encryptedDNS, resolver
-            )
-            guard !Task.isCancelled, current == auditBatchID else { return }
+        guard !isAnyAuditRunning, !analyzer.isSessionMode else { return }
+        Task {
+            await SecurityAuditSource.runAll { source in
+                switch source {
+                case .gateway: await gatewayGuard.sampleNow()
+                case .vpn: await vpnGuard.sampleNow()
+                case .routing: await vpnRouting.run()
+                case .link: await linkMediaAudit.run()
+                case .clock: await clockSync.run()
+                case .resolution: await resolutionAudit.run()
+                case .encryptedDNS: await encryptedDNSAudit.run()
+                case .resolver: await resolverAudit.run()
+                case .shares: await sharesAudit.run()
+                case .firewall: await firewallAudit.run()
+                case .sharing: await sharingAudit.run()
+                case .extensions: await extensionsAudit.run()
+                case .profiles: await profilesAudit.run()
+                case .tls: await tlsAudit.run()
+                case .privateWiFi: await privateWiFiAudit.run()
+                }
+            }
         }
     }
 
     private var report: SecurityWatchReport {
-        SecurityWatchEvaluator.evaluate(networks: analyzer.allNetworks, events: monitor.events)
+        SecurityWatchEvaluator.evaluate(
+            networks: analyzer.allNetworks, events: analyzer.isSessionMode ? [] : monitor.events)
     }
 
     private var consistencyReport: SSIDConsistencyReport {
@@ -83,43 +110,145 @@ struct SecurityWatchToolView: View {
             .filter { $0.kind == .deauthBurst && $0.at >= cutoff }
     }
 
+    private var evidence: [SecurityAuditSource: SecurityAuditEvidence] {
+        #if DEBUG
+            if DemoData.isEnabled, CommandLine.arguments.contains("--demo-audits") {
+                let date = analyzer.lastScanDate
+                return [
+                    .gateway: .init(date),
+                    .vpn: .init(date, result: .partial),
+                    .clock: .init(date, result: .failed),
+                    .routing: .init(nil, running: true),
+                    .privateWiFi: .init(date, result: .unavailable),
+                ]
+            }
+        #endif
+        return [
+            .gateway: .init(
+                gatewayGuard.lastCheckedAt, running: gatewayGuard.isSampling,
+                result: gatewayGuard.gatewayIP == nil || gatewayGuard.resolverCheck.verdict == .unknown
+                    ? .partial : .ready,
+                hasFinding: gatewayGuard.macChangeCount > 0 || gatewayGuard.resolverCheck.verdict == .mismatch),
+            .vpn: .init(
+                vpnGuard.report.checkedAt, running: vpnGuard.isSampling,
+                result: vpnGuard.report.vpn.isUp
+                    && (vpnGuard.report.dns.status == .unknown || vpnGuard.report.ipv6.status == .unknown)
+                    ? .partial : .ready,
+                hasFinding: vpnGuard.report.hasLeak),
+            .routing: .init(
+                vpnRouting.report?.generatedAt, running: vpnRouting.isRunning,
+                result: vpnRouting.report?.publicRoute == nil ? .partial : .ready),
+            .link: .init(
+                linkMediaAudit.report?.generatedAt, running: linkMediaAudit.isRunning,
+                result: linkMediaAudit.report?.ports.isEmpty == true ? .partial : .ready,
+                hasFinding: linkMediaAudit.report?.findings.contains {
+                    [.slowLink, .halfDuplex, .forcedMediaMismatch, .tunnelMTU].contains($0.kind)
+                } == true),
+            .clock: .init(
+                clockSync.report?.generatedAt, running: clockSync.isRunning,
+                result: clockSync.report?.failure != nil ? .failed : .ready,
+                hasFinding: clockSync.report?.verdict == .off || clockSync.report?.verdict == .farOff),
+            .resolution: .init(
+                resolutionAudit.report?.generatedAt, running: resolutionAudit.isRunning,
+                result: resolutionAudit.report?.hostsReadable == false || resolutionAudit.report?.resolverFiles == nil
+                    ? .partial : .ready,
+                hasFinding: resolutionAudit.report?.findings.contains {
+                    $0.kind == .hostsAppleNames || $0.kind == .searchDomainLocal
+                } == true),
+            .encryptedDNS: .init(
+                encryptedDNSAudit.report?.generatedAt, running: encryptedDNSAudit.isRunning,
+                result: encryptedDNSAudit.report?.ddr == .notMeasurable || encryptedDNSAudit.report?.ddr == .notQueried
+                    ? .partial : .ready),
+            .resolver: .init(
+                resolverAudit.report?.generatedAt, running: resolverAudit.isRunning,
+                result: resolverAudit.report?.readable == false ? .failed : .ready,
+                hasFinding: resolverAudit.report?.findings.contains {
+                    [.noDefaultResolver, .interfaceWithoutResolver].contains($0.kind)
+                } == true),
+            .shares: .init(
+                sharesAudit.report?.generatedAt, running: sharesAudit.isRunning,
+                result: sharesAudit.report?.smbReadable == false ? .partial : .ready,
+                hasFinding: sharesAudit.report?.findings.contains {
+                    [.smbLegacyDialect, .smbSigningOff, .smbEncryptionOff].contains($0.kind)
+                } == true),
+            .firewall: .init(
+                firewallAudit.report?.generatedAt, running: firewallAudit.isRunning,
+                result: firewallAudit.report?.state == .undetermined ? .partial : .ready,
+                hasFinding: firewallAudit.report?.findings.contains {
+                    [.firewallOff, .wildcardListeners].contains($0.kind)
+                } == true),
+            .sharing: .init(
+                sharingAudit.report?.generatedAt, running: sharingAudit.isRunning,
+                result: sharingAudit.report?.airDrop == .unknown || sharingAudit.report?.ipForwarding == nil
+                    ? .partial : .ready,
+                hasFinding: sharingAudit.report?.screenSharing == .loaded || sharingAudit.report?.fileSharing == .loaded
+                    || sharingAudit.report?.airDrop == .everyone
+                    || sharingAudit.report?.findings.contains { $0.kind == .internetSharingActive } == true),
+            .extensions: .init(
+                extensionsAudit.report?.generatedAt, running: extensionsAudit.isRunning,
+                result: extensionsAudit.report?.readable == false ? .failed : .ready,
+                hasFinding: extensionsAudit.report?.findings.contains { $0.kind == .disabledExtensions } == true),
+            .profiles: .init(
+                profilesAudit.report?.generatedAt, running: profilesAudit.isRunning,
+                result: profilesAudit.report?.readable == false ? .failed : .ready),
+            .tls: .init(
+                tlsAudit.report?.checkedAt, running: tlsAudit.isRunning,
+                result: tlsAudit.report?.checkedCount == 0
+                    ? .failed : tlsAudit.report?.checkedCount == tlsAudit.report?.probes.count ? .ready : .partial,
+                hasFinding: tlsAudit.report?.verdict == .intercepted),
+            .privateWiFi: .init(
+                privateWiFiAudit.report?.generatedAt, running: privateWiFiAudit.isRunning,
+                result: privateWiFiAudit.report?.verdict == .noWiFi
+                    ? .unavailable
+                    : privateWiFiAudit.report?.verdict == .notDetermined || privateWiFiAudit.report?.verdict == .masked
+                        ? .partial : .ready,
+                hasFinding: privateWiFiAudit.report?.verdict == .unexpectedAddress),
+        ]
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 summary
-                sectionTitle("Network checks")
-                integrityCard
-                vpnCard
-                vpnRoutingCard
-                linkMediaCard
-                clockCard
-                resolutionCard
-                encryptedDNSCard
-                resolverCard
-                sharesCard
-                sectionTitle("System exposure")
-                firewallCard
-                sharingCard
-                extensionsCard
-                profilesCard
-                tlsInterceptionCard
-                sectionTitle("Privacy")
-                privateWiFiCard
+                if !report.alerts.isEmpty { alertList }
+                if !analyzer.isSessionMode {
+                    auditGroup("Network checks", sources: SecurityAuditSource.network) {
+                        integrityCard
+                        vpnCard
+                        vpnRoutingCard
+                        linkMediaCard
+                        clockCard
+                        resolutionCard
+                        encryptedDNSCard
+                        resolverCard
+                        sharesCard
+                    }
+                    auditGroup("System exposure", sources: SecurityAuditSource.system) {
+                        firewallCard
+                        sharingCard
+                        extensionsCard
+                        profilesCard
+                        tlsInterceptionCard
+                    }
+                    auditGroup("Privacy", sources: SecurityAuditSource.privacy) { privateWiFiCard }
+                }
                 sectionTitle("Wi-Fi beacons")
-                baselineCard
+                if !analyzer.isSessionMode { baselineCard }
                 if report.networkCount == 0 {
                     noScanState
                 } else if report.alerts.isEmpty {
                     cleanState
-                } else {
-                    alertList
                 }
-                deauthCard
-                consistencyCard
-                wpsAuditCard
+                if !analyzer.isSessionMode { deauthCard }
+                if report.networkCount > 0 {
+                    consistencyCard
+                    wpsAuditCard
+                }
                 methodology
             }
             .appContentPadding()
+            .onAppear { session.update(evidence) }
+            .onChange(of: evidence) { session.update($0) }
             .confirmationDialog(
                 "Reset the baseline?",
                 isPresented: $confirmResetBaseline,
@@ -133,6 +262,56 @@ struct SecurityWatchToolView: View {
         }
     }
 
+    private func auditGroup<Content: View>(
+        _ title: LocalizedStringKey, sources: [SecurityAuditSource], @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        let current = evidence
+        let checks = sources.compactMap { current[$0] }
+        let counts = SecurityAuditEvidence.counts(checks)
+        let findings = checks.filter(\.hasFinding).count
+        return DisclosureGroup {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) { content() }
+                .padding(.top, DesignToken.Spacing.small)
+        } label: {
+            HStack(spacing: DesignToken.Spacing.small) {
+                SectionLabel(title)
+                Spacer()
+                if findings > 0 {
+                    Text(verbatim: String(localized: "Alerts") + " · " + String(findings))
+                        .font(.caption).foregroundColor(AppPalette.warning)
+                }
+                ForEach(SecurityAuditEvidence.State.allCases, id: \.self) { state in
+                    if let count = counts[state] {
+                        Text(verbatim: state.label + " · " + String(count))
+                            .font(.caption)
+                            .foregroundColor(state == .failed ? AppPalette.danger : .secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func checkStatus(_ source: SecurityAuditSource) -> some View {
+        let check = evidence[source] ?? SecurityAuditEvidence(nil)
+        return HStack(spacing: DesignToken.Spacing.small) {
+            Text(verbatim: check.state.label)
+                .foregroundColor(check.state == .failed ? AppPalette.danger : .secondary)
+            if check.hasFinding {
+                Image(systemName: "exclamationmark.triangle").foregroundColor(AppPalette.warning)
+                    .accessibilityLabel("Alerts")
+            }
+            if let date = check.date {
+                Text(date.formatted(date: .abbreviated, time: .standard))
+            }
+            if let previous = session.successfulDates[source], previous != check.date {
+                Text("Last successful read")
+                Text(previous.formatted(date: .abbreviated, time: .standard))
+            }
+        }
+        .font(.caption)
+        .foregroundColor(.secondary)
+    }
+
     private func sectionTitle(_ title: LocalizedStringKey) -> some View {
         SectionLabel(title)
             .padding(.top, DesignToken.Spacing.small)
@@ -144,17 +323,27 @@ struct SecurityWatchToolView: View {
                 HStack(spacing: DesignToken.Spacing.small) {
                     SectionLabel("Watch summary")
                     Spacer()
-                    AppButton(
-                        "Check all", isBusy: isAnyAuditRunning, isEnabled: !isAnyAuditRunning
-                    ) {
-                        runAllAudits()
+                    if !analyzer.isSessionMode {
+                        AppButton(
+                            "Check all", isBusy: isAnyAuditRunning, isEnabled: !isAnyAuditRunning
+                        ) { runAllAudits() }
                     }
                     StatusPill(
                         text: report.networkCount == 0
                             ? "No scan yet"
-                            : report.alerts.isEmpty ? "No alerts" : "\(report.alerts.count) alerts",
+                            : String(localized: "Alerts") + " · " + String(report.alerts.count),
                         tone: report.networkCount == 0
-                            ? .neutral : report.alerts.isEmpty ? .good : .bad)
+                            ? .neutral : report.alerts.isEmpty ? .neutral : .bad)
+                }
+                if let session = analyzer.loadedSession {
+                    Text(
+                        verbatim: session.displayName + " · "
+                            + session.createdAt.formatted(date: .abbreviated, time: .standard)
+                    )
+                    .font(.caption).foregroundColor(.secondary)
+                } else if let date = analyzer.lastScanDate {
+                    Text(String(localized: "Last scan") + " · " + date.formatted(date: .abbreviated, time: .standard))
+                        .font(.caption).foregroundColor(.secondary)
                 }
                 HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(
@@ -188,26 +377,32 @@ struct SecurityWatchToolView: View {
                 HStack(spacing: DesignToken.Spacing.small) {
                     SectionLabel("New since baseline")
                     Spacer()
+                    if let seeded = baseline.seededAt {
+                        Text(seeded.formatted(date: .abbreviated, time: .standard)).font(.caption)
+                    }
                     Text(baseline.isSeeded ? "Watching" : "Waiting for the first scan")
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
                 HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(
-                        title: "Known APs", value: "\(baseline.knownCount)", tint: .primary)
+                        title: "Known APs", value: baseline.isSeeded ? "\(baseline.knownCount)" : "—", tint: .primary)
                     ToolkitMetric(
-                        title: "New", value: "\(baseline.pending.count)",
+                        title: "New", value: baseline.isSeeded ? "\(baseline.pending.count)" : "—",
                         tint: baseline.pending.isEmpty ? .secondary : AppPalette.warning)
                     Spacer()
                 }
-                if baseline.pending.isEmpty {
+                if let message = baseline.saveError {
+                    ToolkitErrorBanner(message: message)
+                }
+                if baseline.isSeeded && baseline.pending.isEmpty {
                     Text(
                         "No access point outside the baseline. The first scan of a place becomes the baseline; reset it when you move to a different site."
                     )
                     .font(.caption2)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                } else {
+                } else if !baseline.pending.isEmpty {
                     ForEach(baseline.pending.prefix(6)) { entry in
                         HStack(alignment: .top, spacing: DesignToken.Spacing.small) {
                             Image(systemName: "plus.circle")
@@ -238,8 +433,10 @@ struct SecurityWatchToolView: View {
                     }
                     HStack(spacing: DesignToken.Spacing.small) {
                         AppButton("Accept all as known") { baseline.acceptPending() }
-                        AppButton("Reset baseline") { confirmResetBaseline = true }
                     }
+                }
+                if baseline.isSeeded {
+                    AppButton("Reset baseline") { confirmResetBaseline = true }
                 }
             }
         }
@@ -253,11 +450,6 @@ struct SecurityWatchToolView: View {
                     SectionLabel("Gateway and DNS integrity")
                     if gatewayGuard.isSampling { ProgressView().controlSize(.mini) }
                     Spacer()
-                    if let at = gatewayGuard.lastCheckedAt {
-                        Text("Last checked \(at.formatted(date: .omitted, time: .standard))")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
                     AppButton(
                         "Check now", isBusy: gatewayGuard.isSampling,
                         isEnabled: !gatewayGuard.isSampling
@@ -265,6 +457,7 @@ struct SecurityWatchToolView: View {
                         Task { await gatewayGuard.sampleNow() }
                     }
                 }
+                checkStatus(.gateway)
                 HStack(spacing: DesignToken.Spacing.section) {
                     ToolkitMetric(
                         title: "Gateway", value: gatewayGuard.gatewayIP ?? "—", tint: .primary)
@@ -299,6 +492,7 @@ struct SecurityWatchToolView: View {
                         Task { await vpnRouting.run() }
                     }
                 }
+                checkStatus(.routing)
                 Text(
                     "Reads scutil, ifconfig, route and netstat. It reports configured routes and resolvers, not observed packets, and does not call any VPN provider."
                 )
@@ -366,6 +560,7 @@ struct SecurityWatchToolView: View {
                         Task { await sharesAudit.run() }
                     }
                 }
+                checkStatus(.shares)
                 Text(
                     "Reads mounted network shares, SMB session signing and encryption, and NFS mount options. No files are opened and nothing is sent."
                 )
@@ -456,6 +651,7 @@ struct SecurityWatchToolView: View {
                         Task { await clockSync.run() }
                     }
                 }
+                checkStatus(.clock)
                 Text(
                     "Queries time.apple.com with sntp and reports the clock offset. It does not change the clock and needs no admin rights."
                 )
@@ -518,6 +714,7 @@ struct SecurityWatchToolView: View {
                         Task { await resolutionAudit.run() }
                     }
                 }
+                checkStatus(.resolution)
                 Text(
                     "Reads /etc/hosts, /etc/resolver and the search domains from scutil --dns. It does not query DNS or change the cache."
                 )
@@ -605,6 +802,7 @@ struct SecurityWatchToolView: View {
                         Task { await extensionsAudit.run() }
                     }
                 }
+                checkStatus(.extensions)
                 Text(
                     "Lists installed system extensions with team ID and activation state from systemextensionsctl. It does not show which traffic is filtered."
                 )
@@ -694,6 +892,7 @@ struct SecurityWatchToolView: View {
                         Task { await profilesAudit.run() }
                     }
                 }
+                checkStatus(.profiles)
                 Text(
                     "Reads system_profiler SPConfigurationProfileDataType and lists installed profiles with their payload types. It does not validate a profile's signature."
                 )
@@ -775,6 +974,7 @@ struct SecurityWatchToolView: View {
                         Task { await sharingAudit.run() }
                     }
                 }
+                checkStatus(.sharing)
                 Text(
                     "Reads AirDrop discoverability, the Screen Sharing and File Sharing launchd jobs, the NAT file and IP forwarding. It does not scan the network."
                 )
@@ -872,6 +1072,7 @@ struct SecurityWatchToolView: View {
                         Task { await privateWiFiAudit.run() }
                     }
                 }
+                checkStatus(.privateWiFi)
                 Text(
                     "Compares the Wi-Fi address in use with the hardware address. macOS does not expose the Off, Fixed or Rotating setting to a standard app."
                 )
@@ -961,6 +1162,7 @@ struct SecurityWatchToolView: View {
                         Task { await linkMediaAudit.run() }
                     }
                 }
+                checkStatus(.link)
                 Text(
                     "Reads ifconfig, networksetup media and MTU settings and the default route. Speed and duplex are not reported for Wi-Fi."
                 )
@@ -1043,6 +1245,7 @@ struct SecurityWatchToolView: View {
                         Task { await encryptedDNSAudit.run() }
                     }
                 }
+                checkStatus(.encryptedDNS)
                 Text(
                     "Reads the DHCP lease (option 162), queries the local resolver for _dns.resolver.arpa and checks scutil --dns for a loopback nameserver."
                 )
@@ -1129,6 +1332,7 @@ struct SecurityWatchToolView: View {
                         Task { await resolverAudit.run() }
                     }
                 }
+                checkStatus(.resolver)
                 Text(
                     "Reads scutil --dns and the default route and checks resolver order, reachability and duplicate nameservers. It does not send DNS queries."
                 )
@@ -1235,6 +1439,7 @@ struct SecurityWatchToolView: View {
                         Task { await firewallAudit.run() }
                     }
                 }
+                checkStatus(.firewall)
                 Text(
                     "Reads the local Application Firewall settings, the TCP listener table and the Remote Login launchd job. No ports are probed and nothing is sent."
                 )
@@ -1369,6 +1574,7 @@ struct SecurityWatchToolView: View {
                         Task { await tlsAudit.run() }
                     }
                 }
+                checkStatus(.tls)
                 Text(
                     "Checks three public hosts from this Mac. A locally trusted CA in the path is real, but it can be a company, a debugging proxy or an attacker; this does not show that other apps are inspected."
                 )
@@ -1450,35 +1656,40 @@ struct SecurityWatchToolView: View {
                         Task { await vpnGuard.sampleNow() }
                     }
                 }
-                HStack(spacing: DesignToken.Spacing.section) {
-                    ToolkitMetric(
-                        title: "Tunnel",
-                        value: vpnGuard.report.vpn.isUp
-                            ? vpnGuard.report.vpn.interfaceLabel ?? "Up" : "None",
-                        tint: vpnGuard.report.vpn.isUp ? AppPalette.ok : .secondary)
-                    ToolkitMetric(
-                        title: "DNS", value: leakLabel(vpnGuard.report.dns.status),
-                        tint: leakTint(vpnGuard.report.dns.status))
-                    ToolkitMetric(
-                        title: "IPv6", value: leakLabel(vpnGuard.report.ipv6.status),
-                        tint: leakTint(vpnGuard.report.ipv6.status))
-                    Spacer()
-                }
-                Text(vpnGuard.report.vpn.detail)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if vpnGuard.report.dns.status == .leak {
-                    Text(vpnGuard.report.dns.detail)
+                checkStatus(.vpn)
+                if vpnGuard.report.checkedAt == nil {
+                    Text("Not checked yet").font(.caption).foregroundColor(.secondary)
+                } else {
+                    HStack(spacing: DesignToken.Spacing.section) {
+                        ToolkitMetric(
+                            title: "Tunnel",
+                            value: vpnGuard.report.vpn.isUp
+                                ? vpnGuard.report.vpn.interfaceLabel ?? "Up" : "None",
+                            tint: vpnGuard.report.vpn.isUp ? AppPalette.ok : .secondary)
+                        ToolkitMetric(
+                            title: "DNS", value: leakLabel(vpnGuard.report.dns.status),
+                            tint: leakTint(vpnGuard.report.dns.status))
+                        ToolkitMetric(
+                            title: "IPv6", value: leakLabel(vpnGuard.report.ipv6.status),
+                            tint: leakTint(vpnGuard.report.ipv6.status))
+                        Spacer()
+                    }
+                    Text(vpnGuard.report.vpn.detail)
                         .font(.caption2)
-                        .foregroundColor(AppPalette.warning)
+                        .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-                if vpnGuard.report.ipv6.status == .leak {
-                    Text(vpnGuard.report.ipv6.detail)
-                        .font(.caption2)
-                        .foregroundColor(AppPalette.warning)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if vpnGuard.report.dns.status == .leak {
+                        Text(vpnGuard.report.dns.detail)
+                            .font(.caption2)
+                            .foregroundColor(AppPalette.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if vpnGuard.report.ipv6.status == .leak {
+                        Text(vpnGuard.report.ipv6.detail)
+                            .font(.caption2)
+                            .foregroundColor(AppPalette.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
         }
@@ -1528,17 +1739,15 @@ struct SecurityWatchToolView: View {
     private var cleanState: some View {
         ToolkitCard {
             HStack(alignment: .top, spacing: DesignToken.Spacing.compact) {
-                Image(systemName: "checkmark.shield.fill")
+                Image(systemName: "info.circle")
                     .font(Theme.Typography.leadingGlyphLarge)
-                    .foregroundColor(AppPalette.ok)
+                    .foregroundColor(.secondary)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
                     Text("No twin or downgrade signatures in this scan").font(.callout.bold())
-                    Text(
-                        "Every SSID currently in range advertises one consistent security level, and no BSSID pair looks like a weaker copy. This checks beacons only — it cannot see a twin that is not beaconing yet."
-                    )
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(consistencyReport.caveat)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
             }
@@ -1594,7 +1803,7 @@ struct SecurityWatchToolView: View {
                 HStack {
                     SectionLabel("Live deauth")
                     Spacer()
-                    Text("\(deauthEvents.count) in 15 min")
+                    Text(deauthEvents.isEmpty ? "—" : "\(deauthEvents.count) in 15 min")
                         .font(.caption2.monospacedDigit())
                         .foregroundColor(.secondary)
                 }

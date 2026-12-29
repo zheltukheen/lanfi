@@ -69,10 +69,7 @@ class AnalyzerViewModel: ObservableObject {
     var timer: Timer?
     var cancellables = Set<AnyCancellable>()
     @Published var isScanning = false
-    /// Generation of the current live scan. Any session load, demo seed,
-    /// mode or interface change advances it so stale results are discarded.
-    var scanGeneration: UInt64 = 0
-    var activeScanTask: Task<Void, Never>?
+    let activeScan = ActiveScan()
     var pendingInterfaceRefresh = false
     #if DEBUG
         /// Snapshot harness only: blocks live scans and Location updates so the
@@ -221,6 +218,12 @@ class AnalyzerViewModel: ObservableObject {
     // MARK: - Initialization
     init(scanner: any WiFiScanning = WiFiScanner()) {
         self.scanner = scanner
+        #if DEBUG
+            if CommandLine.arguments.contains("--demo") || CommandLine.arguments.contains("--fixture-smoke") {
+                seedDemoData()
+                return
+            }
+        #endif
         setupBindings()
         passiveScan.onNetworks = { [weak self] outcome in
             self?.ingestPassiveNetworks(outcome)

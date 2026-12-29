@@ -16,6 +16,12 @@ final class SubnetToolModel: ObservableObject {
     @Published private(set) var result: SubnetInfo?
     @Published var errorMessage: String?
 
+    private let interfaceReportProvider: () -> InterfacesReport
+
+    init(interfaceReportProvider: @escaping () -> InterfacesReport = { SystemInterfaceScanner.scan() }) {
+        self.interfaceReportProvider = interfaceReportProvider
+    }
+
     func calculate() {
         if let subnet = SubnetCalculator.parse(input) {
             result = subnet
@@ -28,12 +34,13 @@ final class SubnetToolModel: ObservableObject {
     }
 
     func useCurrentNetwork() {
-        let report = SystemInterfaceScanner.scan()
+        let report = interfaceReportProvider()
         guard
             let interface = report.interfaces.first(where: \.isPrimary),
             let ipv4 = interface.ipv4.first,
             let prefix = ipv4.prefixLength
         else {
+            result = nil
             errorMessage = String(localized: "Could not determine this Mac's IPv4 network.")
             return
         }

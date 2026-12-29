@@ -53,20 +53,10 @@ final class NATToolModel: ObservableObject {
         errorMessage = nil
     }
 
-    func copy() {
+    func copy(selectedProbeID: String? = nil, scope: NATCopyScope = .report) {
         guard let report else { return }
-        var lines = [
-            "LanFi NAT test · \(report.verdict.title)", "",
-            "Local: \(report.localEndpoint.label)",
-            "External: \(report.externalEndpoint?.label ?? "—")",
-            "Mapping: \(report.mapping.label)",
-            "Filtering: \(report.filtering.label)",
-            "Port preserved: \(report.portPreserved ? "yes" : "no")",
-            "",
-        ]
-        for probe in report.probes {
-            lines.append("\(probe.server.label)\t\(probe.answerText)")
-        }
-        Clipboard.copy(lines: lines)
+        Clipboard.copy(
+            NATReportPresentation.copyText(
+                report: report, selectedProbeID: selectedProbeID, scope: scope))
     }
 }

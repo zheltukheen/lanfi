@@ -278,3 +278,58 @@ enum SecurityWatchEvaluator {
         CaptureSecurityAnalyzer.isRandomizedMAC(bssid)
     }
 }
+
+/// Status of the evidence, independent of the severity of any findings.
+struct SecurityAuditEvidence: Equatable {
+    enum State: CaseIterable {
+        case pending, running, ready, partial, unavailable, failed
+
+        var label: String {
+            switch self {
+            case .pending: return String(localized: "Not run yet")
+            case .running: return String(localized: "Running")
+            case .ready: return String(localized: "Checked")
+            case .partial: return String(localized: "Partial result")
+            case .unavailable: return String(localized: "Not supported")
+            case .failed: return String(localized: "Failed")
+            }
+        }
+    }
+
+    let state: State
+    let date: Date?
+    let hasFinding: Bool
+
+    init(_ date: Date?, running: Bool = false, result: State = .ready, hasFinding: Bool = false) {
+        self.date = date
+        self.hasFinding = date != nil && hasFinding
+        state = running ? .running : date == nil ? .pending : result
+    }
+
+    static func counts(_ evidence: [SecurityAuditEvidence]) -> [State: Int] {
+        Dictionary(grouping: evidence, by: \.state).mapValues(\.count)
+    }
+}
+
+enum SecurityAuditSource: CaseIterable, Sendable {
+    case gateway, vpn, routing, link, clock, resolution, encryptedDNS, resolver, shares
+    case firewall, sharing, extensions, profiles, tls, privateWiFi
+
+    static let network: [Self] = [
+        .gateway, .vpn, .routing, .link, .clock, .resolution, .encryptedDNS, .resolver, .shares,
+    ]
+    static let system: [Self] = [.firewall, .sharing, .extensions, .profiles, .tls]
+    static let privacy: [Self] = [.privateWiFi]
+
+    /// A single enumeration drives the batch, including the local fixture runner.
+    static func runAll(_ run: @escaping @MainActor @Sendable (Self) async -> Void) async {
+        await withTaskGroup(of: Void.self) { group in
+            for source in allCases {
+                group.addTask {
+                    guard !Task.isCancelled else { return }
+                    await run(source)
+                }
+            }
+        }
+    }
+}

@@ -15,6 +15,9 @@ enum LanFiMain {
             AppSmokeTest.run()
         }
         #if DEBUG
+            if CommandLine.arguments.contains("--fixture-smoke") {
+                MainActor.assumeIsolated { AppUISmoke.runFixtures() }
+            }
             if CommandLine.arguments.contains("--ui-smoke") {
                 MainActor.assumeIsolated { AppUISmoke.run() }
             }

@@ -15,14 +15,23 @@ struct RawDataView: View {
                 MultiNetworkComparisonView(viewModel: viewModel)
             } else if let network = viewModel.selectedNetwork {
                 ZStack(alignment: .topTrailing) {
-                    RawDataTableView(elements: network.informationElements, expandedIds: $expandedRows)
-                        .onChange(of: viewModel.selectedNetworkId) { _ in
-                            expandedRows.removeAll()
+                    RawDataTableView(
+                        rows: RawDataPresentation.rows(for: network), expandedIds: $expandedRows
+                    )
+                    .onChange(of: viewModel.selectedNetworkId) { _ in
+                        expandedRows.removeAll()
+                    }
+                    HStack(spacing: DesignToken.Spacing.small) {
+                        Button {
+                            viewModel.exportRawDataCSV(for: network)
+                        } label: {
+                            Label("Export CSV", systemImage: "square.and.arrow.up")
                         }
-                    Button {
-                        copyAll(network.informationElements)
-                    } label: {
-                        Label("Copy All IEs", systemImage: "doc.on.doc")
+                        Button {
+                            Clipboard.copy(RawDataPresentation.copyText(for: network))
+                        } label: {
+                            Label("Copy All IEs", systemImage: "doc.on.doc")
+                        }
                     }
                     .controlSize(.small)
                     .padding(DesignToken.Spacing.small)
@@ -43,7 +52,7 @@ struct RawDataView: View {
 }
 
 struct RawDataTableView: NSViewRepresentable {
-    let elements: [InformationElement]
+    let rows: [RawDataElementRow]
     @Binding var expandedIds: Set<String>
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -88,15 +97,22 @@ struct RawDataTableView: NSViewRepresentable {
         elementColumn.headerCell.alignment = .left
 
         let detailsColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("details"))
-        detailsColumn.title = "Details"
-        detailsColumn.width = 600
-        detailsColumn.headerCell = PaddedHeaderCell(textCell: "Details")
+        detailsColumn.title = String(localized: "Details")
+        detailsColumn.width = 520
+        detailsColumn.headerCell = PaddedHeaderCell(textCell: String(localized: "Details"))
         detailsColumn.headerCell.alignment = .left
+
+        let decodedColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("decoded"))
+        decodedColumn.title = String(localized: "Decoded field")
+        decodedColumn.width = 240
+        decodedColumn.headerCell = PaddedHeaderCell(textCell: String(localized: "Decoded field"))
+        decodedColumn.headerCell.alignment = .left
 
         tableView.addTableColumn(idColumn)
         tableView.addTableColumn(lengthColumn)
         tableView.addTableColumn(elementColumn)
         tableView.addTableColumn(detailsColumn)
+        tableView.addTableColumn(decodedColumn)
 
         scrollView.documentView = tableView
         scrollView.hasVerticalScroller = true
@@ -219,6 +235,26 @@ struct RawDataTableView: NSViewRepresentable {
                     text: text, isConnected: false, alignment: .left, highlightConnected: false,
                     style: item.isDetail ? .secondary : .standard)
                 return cell
+            case "decoded":
+                let cell =
+                    tableView.makeView(withIdentifier: WiFiTableCellView.identifier, owner: self) as? WiFiTableCellView
+                    ?? {
+                        let view = WiFiTableCellView()
+                        view.identifier = WiFiTableCellView.identifier
+                        return view
+                    }()
+                let text: String
+                if item.isDetail {
+                    text = ""
+                } else if let value = item.row.decodedValue, let key = item.row.decodedKey {
+                    text = "\(key) · \(value)"
+                } else {
+                    text = "—"
+                }
+                cell.configure(
+                    text: text, isConnected: false, alignment: .left, highlightConnected: false,
+                    style: .secondary)
+                return cell
             default:
                 return nil
             }
@@ -233,8 +269,18 @@ struct RawDataTableView: NSViewRepresentable {
             let items = rowItems()
             let row = tableView.clickedRow >= 0 ? tableView.clickedRow : tableView.selectedRow
             guard row >= 0, row < items.count else { return }
-            let element = items[row].element
-            copyAll([element])
+            let item = items[row]
+            var lines = [
+                "\(item.element.name) (ID \(item.element.elementId), \(item.element.length) bytes)"
+            ]
+            lines.append(contentsOf: item.element.detailLines)
+            if let key = item.row.decodedKey, let value = item.row.decodedValue {
+                lines.append("Decoded \(key): \(value)")
+            }
+            if !item.element.rawHex.isEmpty {
+                lines.append("Raw: \(item.element.rawHex)")
+            }
+            Clipboard.copy(lines.joined(separator: "\n"))
         }
 
         @objc func rowClicked() {
@@ -265,23 +311,29 @@ struct RawDataTableView: NSViewRepresentable {
         }
 
         private struct RowItem {
-            let element: InformationElement
+            let row: RawDataElementRow
             let detailLabel: String?
             let detailValue: String?
 
+            var element: InformationElement { row.element }
             var isDetail: Bool { detailLabel != nil }
         }
 
         private func rowItems() -> [RowItem] {
-            var rows: [RowItem] = []
-            for element in parent.elements {
-                rows.append(RowItem(element: element, detailLabel: nil, detailValue: nil))
+            var items: [RowItem] = []
+            for row in parent.rows {
+                let element = row.element
+                items.append(RowItem(row: row, detailLabel: nil, detailValue: nil))
                 if parent.expandedIds.contains(element.id) {
-                    rows.append(
-                        RowItem(element: element, detailLabel: "Element ID", detailValue: "\(element.elementId)"))
+                    items.append(
+                        RowItem(row: row, detailLabel: "Element ID", detailValue: "\(element.elementId)"))
                     let suffix = element.length == 1 ? "byte" : "bytes"
-                    rows.append(
-                        RowItem(element: element, detailLabel: "Length", detailValue: "\(element.length) \(suffix)"))
+                    items.append(
+                        RowItem(row: row, detailLabel: "Length", detailValue: "\(element.length) \(suffix)"))
+                    if let key = row.decodedKey, let value = row.decodedValue {
+                        items.append(
+                            RowItem(row: row, detailLabel: "Decoded field", detailValue: "\(key) · \(value)"))
+                    }
                     for line in element.detailLines {
                         let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
                         if trimmed.isEmpty { continue }
@@ -290,14 +342,14 @@ struct RawDataTableView: NSViewRepresentable {
                                 in: .whitespacesAndNewlines)
                             let value = String(trimmed[range.upperBound...]).trimmingCharacters(
                                 in: .whitespacesAndNewlines)
-                            rows.append(RowItem(element: element, detailLabel: label, detailValue: value))
+                            items.append(RowItem(row: row, detailLabel: label, detailValue: value))
                         } else {
-                            rows.append(RowItem(element: element, detailLabel: "Detail", detailValue: trimmed))
+                            items.append(RowItem(row: row, detailLabel: "Detail", detailValue: trimmed))
                         }
                     }
                 }
             }
-            return rows
+            return items
         }
     }
 }

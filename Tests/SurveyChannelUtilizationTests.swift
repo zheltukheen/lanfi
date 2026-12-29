@@ -1,6 +1,13 @@
 import XCTest
 
 final class SurveyChannelUtilizationTests: XCTestCase {
+    func testSameChannelNumberOnAnotherBandDoesNotAddLoad() {
+        let serving = makeNetwork(band: .band24, channel: 1)
+        let other = makeNetwork(bssid: "AA:00:00:00:00:02", band: .band6, channel: 1, signal: -40)
+        let neighbors = SurveyChannelUtilization.neighbors(for: serving, in: [serving, other])
+        XCTAssertEqual(SurveyChannelUtilization.percent(channel: 1, neighbors: neighbors), 0)
+    }
+
     func testUnknownChannelRecordsNothing() {
         XCTAssertNil(
             SurveyChannelUtilization.percent(

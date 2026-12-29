@@ -7,6 +7,33 @@ final class RoamingAnalyzerTests: XCTestCase {
         return MonitorSample(network: network, at: Date(timeIntervalSince1970: seconds))
     }
 
+    @MainActor
+    func testFrozenWalkAndExportUseOnlyTheSelectedWindow() throws {
+        let session = RoamingTestSession()
+        let start = Date(timeIntervalSince1970: 100)
+        let readings = [
+            sample("before", rssi: -65, at: 99),
+            sample("first", rssi: -60, at: 100),
+            sample("second", rssi: -55, at: 103),
+            sample("after", rssi: -50, at: 106),
+        ]
+        session.startWalk(at: start)
+        let id = session.walkID
+        session.startWalk(at: start.addingTimeInterval(1))
+        XCTAssertEqual(session.walkID, id)
+        session.finish(samples: readings, events: [], connected: nil, visible: [], at: start.addingTimeInterval(5))
+        let frozen = try XCTUnwrap(session.frozen)
+        XCTAssertEqual(frozen.samples.map(\.bssid), ["first", "second"])
+        let text = session.reportText(samples: frozen.samples, assessment: nil)
+        XCTAssertTrue(text.contains("first → second"))
+        XCTAssertFalse(text.contains("before"))
+        XCTAssertFalse(text.contains("after"))
+        XCTAssertTrue(text.hasSuffix("—  —"))
+        session.useAllHistory()
+        XCTAssertNil(session.frozen)
+        XCTAssertEqual(session.window(readings, at: \.at), readings)
+    }
+
     func testCapabilityBitsComeFromInformationElements() {
         let network = makeNetwork(
             informationElements: [

@@ -22,6 +22,18 @@ final class SurveyBandComparisonTests: XCTestCase {
         XCTAssertFalse(summaries[2].hasData)
     }
 
+    func testLayerDistinguishesMissingNoiseFromZero() {
+        var zero = sample(rssi: -55, band: .band24)
+        zero.noiseDbm = 0
+        let missing = sample(rssi: -65, band: .band5)
+        let summaries = SurveyBandComparison.summaries(samples: [zero, missing], layer: .noise)
+        XCTAssertEqual(summaries[0].averageRSSI, 0)
+        XCTAssertNil(summaries[1].averageRSSI)
+        XCTAssertEqual(summaries[1].detail, String(localized: "No measurement"))
+        XCTAssertTrue(summaries[1].accessibilityPoints.isEmpty)
+        XCTAssertEqual(summaries[2].detail, String(localized: "No points"))
+    }
+
     func testEmptyBandSaysNoPoints() {
         let summaries = SurveyBandComparison.summaries(samples: [])
         XCTAssertEqual(summaries.count, 3)

@@ -43,7 +43,7 @@ struct ClientDetailView: View {
         AppSheetHeader(
             icon: "person.crop.circle",
             title: LocalizedStringKey(displayName),
-            subtitle: "Captured client \(observation.mac)"
+            subtitleText: String(localized: "Client") + " · " + observation.mac
         ) {
             Button("Close") { dismiss() }
         }
@@ -64,26 +64,25 @@ struct ClientDetailView: View {
                     columns: [GridItem(.flexible()), GridItem(.flexible())],
                     alignment: .leading, spacing: DesignToken.Spacing.small
                 ) {
-                    InspectorRow(verbatim: "SSID", network?.displaySSID ?? "—")
-                    InspectorRow(verbatim: "BSSID", bssid.isEmpty ? "—" : bssid)
-                    InspectorRow(verbatim: "Vendor", observation.vendor.isEmpty ? "Unknown" : observation.vendor)
-                    InspectorRow(verbatim: "Strongest RSSI", observation.rssi.map { "\($0) dBm" } ?? "—")
-                    InspectorRow(verbatim: "Frames", "\(observation.frames)")
+                    InspectorRow("SSID", network?.displaySSID ?? "—")
+                    InspectorRow("BSSID", bssid.isEmpty ? "—" : bssid)
                     InspectorRow(
-                        verbatim:
-                            "Retries",
+                        "Vendor", observation.vendor.isEmpty ? String(localized: "Unknown") : observation.vendor)
+                    InspectorRow("RSSI", observation.rssi.map { "\($0) dBm" } ?? "—")
+                    InspectorRow("Frames", "\(observation.frames)")
+                    InspectorRow(
+                        "Retries",
                         observation.frames > 0
                             ? "\(observation.retries) (\(Int((Double(observation.retries) / Double(observation.frames) * 100).rounded()))%)"
                             : "—")
-                    InspectorRow(verbatim: "Airtime", "\(observation.airtimeMicroseconds / 1000) ms")
+                    InspectorRow("Airtime", "\(observation.airtimeMicroseconds / 1000) ms")
                     InspectorRow(
-                        verbatim: "Probes",
+                        "Probes",
                         observation.probes.isEmpty ? "—" : observation.probes.joined(separator: ", "))
-                    InspectorRow(verbatim: "First seen", formatted(observation.firstSeen))
-                    InspectorRow(verbatim: "Last seen", formatted(observation.lastSeen))
+                    InspectorRow("First seen", formatted(observation.firstSeen))
+                    InspectorRow("Last seen", formatted(observation.lastSeen))
                     InspectorRow(
-                        verbatim:
-                            "Captured span",
+                        "Duration",
                         spanLabel(observation.firstSeen, observation.lastSeen))
                 }
             }
@@ -115,15 +114,22 @@ struct ClientDetailView: View {
                         columns: [GridItem(.flexible()), GridItem(.flexible())],
                         alignment: .leading, spacing: DesignToken.Spacing.small
                     ) {
-                        InspectorRow(verbatim: "PHY", capabilities.generationLabel)
+                        InspectorRow("PHY", capabilities.generationLabel)
                         InspectorRow(
                             verbatim:
                                 "MIMO",
                             capabilities.streams.map { "\($0)×\($0)" } ?? "Not advertised")
-                        InspectorRow(verbatim: "Basic rates", capabilities.ratesLabel ?? "—")
-                        InspectorRow(verbatim: "802.11r FT", capabilities.fastTransition ? "Yes" : "—")
-                        InspectorRow(verbatim: "PMF", capabilities.pmfCapable ? "Capable" : "—")
-                        InspectorRow(verbatim: "Source", capabilities.source.label)
+                        InspectorRow("Basic rates", capabilities.ratesLabel ?? "—")
+                            .help(capabilities.ratesLabel ?? "—")
+                        InspectorRow("802.11r FT", capabilities.fastTransition ? "Yes" : "—")
+                        InspectorRow("PMF", capabilities.pmfCapable ? "Capable" : "—")
+                        InspectorRow("Source", capabilities.source.label)
+                    }
+                    if let rates = capabilities.ratesLabel, rates.count > 24 {
+                        Text(verbatim: rates)
+                            .font(Theme.Typography.codeCaptionSmall)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
                     }
                     Text(capabilityFootnote(capabilities))
                         .font(.caption2)
@@ -176,15 +182,15 @@ struct ClientDetailView: View {
                             .monospacedDigit()
                             .foregroundColor(locatorTint)
                         VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                            Text(locator.state.proximity.label)
+                            Text(LocalizedStringKey(locator.state.proximity.label))
                                 .font(Theme.Typography.cardTitle)
                                 .foregroundColor(locatorTint)
                             if let trend = locator.state.trendLabel {
-                                Text("\(trend) · \(locator.state.sampleCount) samples")
+                                Text("\(trend) · \(locator.state.sampleCount) " + String(localized: "Samples"))
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             } else {
-                                Text("\(locator.state.sampleCount) samples")
+                                Text("\(locator.state.sampleCount) " + String(localized: "Samples"))
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             }
@@ -195,7 +201,7 @@ struct ClientDetailView: View {
                         Spacer(minLength: 0)
                     }
                     sparkline
-                    Text(locator.state.proximity.advice)
+                    Text(LocalizedStringKey(locator.state.proximity.advice))
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -209,7 +215,7 @@ struct ClientDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Divider()
-                    Text("Tracking \(bssid).")
+                    Text(String(format: String(localized: "Tracking %@."), bssid))
                         .font(.caption2.monospaced())
                         .foregroundColor(.secondary)
                     Text(

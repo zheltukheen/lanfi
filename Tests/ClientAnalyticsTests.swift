@@ -26,7 +26,9 @@ final class ClientAnalyticsTests: XCTestCase {
         XCTAssertEqual(snapshot.advertisedClients, 14)
         XCTAssertEqual(snapshot.busiestAccessPoints.map(\.ssid), ["Busy", "Quiet"])
         XCTAssertEqual(snapshot.busiestAccessPoints.first?.clients, 12)
-        XCTAssertEqual(snapshot.idleAccessPoints, 1)
+        XCTAssertEqual(snapshot.idleAccessPoints, 0)
+        XCTAssertEqual(snapshot.unknownAccessPoints, 1)
+        XCTAssertEqual(snapshot.reportingAccessPoints, 2)
         XCTAssertEqual(snapshot.accessPointCount, 3)
         XCTAssertTrue(snapshot.insights.contains { $0.contains("Busy") })
         XCTAssertTrue(snapshot.insights.contains { $0.contains("utilization") })
@@ -51,6 +53,32 @@ final class ClientAnalyticsTests: XCTestCase {
         XCTAssertEqual(snapshot.vendorMix.first, .init(value: "Acme", count: 3))
         XCTAssertEqual(snapshot.probeSSIDs.first(where: { $0.value == "Office" })?.count, 2)
         XCTAssertEqual(snapshot.probeSSIDs.first(where: { $0.value == "Guest" })?.count, 2)
+    }
+
+    func testZeroIsAnObservedCountAndMissingIsUnknown() {
+        let absent = ClientAnalyticsSnapshot.build(networks: [network("A")])
+        XCTAssertNil(absent.advertisedClientCount)
+        XCTAssertEqual(absent.unknownAccessPoints, 1)
+        XCTAssertEqual(absent.idleAccessPoints, 0)
+        let mixed = ClientAnalyticsSnapshot.build(networks: [network("A"), network("B", clients: 0)])
+        XCTAssertEqual(mixed.advertisedClientCount, 0)
+        XCTAssertEqual(mixed.reportingAccessPoints, 1)
+        XCTAssertEqual(mixed.idleAccessPoints, 1)
+        XCTAssertEqual(mixed.unknownAccessPoints, 1)
+        XCTAssertFalse(mixed.insights.contains { $0.contains("No access point advertises") })
+    }
+
+    func testClientAssociationUsesOnlyTheObservedBSSID() {
+        let networks = [network(""), network("A"), network("B")]
+        let unknown = ClientObservation(mac: "client", bssid: "", vendor: "", rssi: nil, frames: 1)
+        let known = ClientObservation(mac: "client", bssid: "b", vendor: "", rssi: nil, frames: 1)
+        XCTAssertNil(ClientAnalyticsSnapshot.network(for: unknown, in: networks))
+        XCTAssertEqual(ClientAnalyticsSnapshot.network(for: known, in: networks)?.bssid, "B")
+        XCTAssertNil(ClientAnalyticsSnapshot.network(for: known, in: [networks[1]]))
+        let mixed = ClientAnalyticsSnapshot.build(networks: networks, observations: [known, unknown])
+        XCTAssertEqual(mixed.capturedClients, 1)
+        XCTAssertEqual(mixed.capturedFrames, 2)
+        XCTAssertNil(mixed.advertisedClientCount)
     }
 
     func testEmptyInputExplainsMissingData() {

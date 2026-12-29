@@ -18,6 +18,9 @@ extension AnalyzerViewModel {
 
     func startScanningLoop() {
         timer?.invalidate()
+        #if DEBUG
+            if isDemoSeeded { return }
+        #endif
         let interval = currentScanInterval
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             Task { @MainActor in
@@ -50,9 +53,7 @@ extension AnalyzerViewModel {
     /// Invalidates any in-flight scan; completion of the old task will no
     /// longer publish rows, errors, timestamps or the scanning flag.
     func invalidateInFlightScan() {
-        scanGeneration &+= 1
-        activeScanTask?.cancel()
-        activeScanTask = nil
+        activeScan.invalidate()
         isScanning = false
     }
 
@@ -75,10 +76,8 @@ extension AnalyzerViewModel {
             passiveScan.refreshHardware()
             return
         }
-        if activeScanTask != nil {
-            scanGeneration &+= 1
-            pendingInterfaceRefresh = true
-            activeScanTask?.cancel()
+        if activeScan.isRunning {
+            activeScan.deferReplacement()
             return
         }
         invalidateInFlightScan()
@@ -116,7 +115,9 @@ extension AnalyzerViewModel {
             isLocationAuthorized = true
             let demo = DemoData.networks(seed: seed)
             persistentNetworks = Dictionary(uniqueKeysWithValues: demo.map { ($0.id, $0) })
-            let connected = DemoData.connectedNetwork(in: demo)
+            let connected =
+                CommandLine.arguments.contains("--demo-disconnected")
+                ? nil : DemoData.connectedNetwork(in: demo)
             currentConnectedBSSID = connected?.bssid
             connectedNetwork = connected
             selectedNetworkId = connected?.id
@@ -191,32 +192,27 @@ extension AnalyzerViewModel {
         #endif
         guard loadedSession == nil, passiveScan.mode == .active else { return }
         if origin == .automatic && isAutoScanPaused { return }
-        guard activeScanTask == nil, !isScanning else { return }
+        guard !activeScan.isRunning, !isScanning else { return }
         supportedChannels = SpectrumCapabilities.current()
-        let generation = scanGeneration
         let context = ScanContext(interfaceName: preferredScanInterfaceName)
         isScanning = true
-
-        activeScanTask = Task { [weak self] in
-            guard let self else { return }
-            do {
-                let outcome = try await self.scanner.scan(context: context)
-                if !Task.isCancelled {
-                    self.publishActiveOutcome(outcome, generation: generation)
-                }
-            } catch is CancellationError {
-                // Invalidated by session, mode or interface change.
-            } catch {
-                if !Task.isCancelled {
-                    self.publishActiveFailure(error, generation: generation)
-                }
+        activeScan.start(scanner: scanner, context: context) { [weak self] result in
+            guard let self, self.loadedSession == nil, self.passiveScan.mode == .active else { return }
+            switch result {
+            case .success(let outcome): self.publishActiveOutcome(outcome)
+            case .failure(let error): self.publishActiveFailure(error)
             }
-            self.finishScan(generation: generation)
+        } finish: { [weak self] replace in
+            guard let self else { return }
+            self.isScanning = false
+            if replace, self.loadedSession == nil, self.passiveScan.mode == .active {
+                self.startScanningLoop()
+                self.refresh(origin: .deferred)
+            }
         }
     }
 
-    private func publishActiveOutcome(_ outcome: ScanOutcome, generation: UInt64) {
-        guard scanGeneration == generation, loadedSession == nil else { return }
+    private func publishActiveOutcome(_ outcome: ScanOutcome) {
         #if DEBUG
             guard !isDemoSeeded else { return }
         #endif
@@ -230,8 +226,7 @@ extension AnalyzerViewModel {
         mergeNetworks(outcome.networks, at: outcome.finishedAt)
     }
 
-    private func publishActiveFailure(_ error: Error, generation: UInt64) {
-        guard scanGeneration == generation, loadedSession == nil else { return }
+    private func publishActiveFailure(_ error: Error) {
         if let wifiError = error as? WiFiError {
             switch wifiError {
             case .interfaceNotFound:
@@ -251,22 +246,6 @@ extension AnalyzerViewModel {
             errorMessage = error.localizedDescription
             scanHealth = .scanFailed(error.localizedDescription)
         }
-    }
-
-    private func finishScan(generation: UInt64) {
-        guard scanGeneration == generation else {
-            // A deferred interface refresh waits for the previous scan to end.
-            if pendingInterfaceRefresh, loadedSession == nil, passiveScan.mode == .active {
-                pendingInterfaceRefresh = false
-                isScanning = false
-                activeScanTask = nil
-                startScanningLoop()
-                refresh(origin: .deferred)
-            }
-            return
-        }
-        isScanning = false
-        activeScanTask = nil
     }
 
     // MARK: - Data Processing

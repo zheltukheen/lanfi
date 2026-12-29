@@ -23,7 +23,14 @@ final class DeviceShelfStore {
         file.load()?.devices ?? []
     }
 
-    func save(_ devices: [ShelfDevice]) {
-        file.save(Payload(version: 1, devices: devices))
+    /// Returns a message when the write failed; nil means the shelf landed.
+    @discardableResult
+    func save(_ devices: [ShelfDevice]) -> String? {
+        do {
+            try file.write(Payload(version: 1, devices: devices))
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
     }
 }

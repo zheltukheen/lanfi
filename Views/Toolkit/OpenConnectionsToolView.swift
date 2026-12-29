@@ -19,6 +19,8 @@ struct OpenConnectionsToolView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var notice: String?
+    @State private var selectedID: String?
+    @State private var lastRefreshedAt: Date?
     @State private var groupMode: SocketGroupMode = .socket
     @State private var expanded: Set<String> = []
     @State private var killTarget: KillTarget?
@@ -27,58 +29,35 @@ struct OpenConnectionsToolView: View {
 
     // MARK: Rows
 
-    private enum TableRow: Identifiable {
-        case group(ConnectionSocketGroup)
-        case connection(OpenConnection)
-
-        var id: String {
-            switch self {
-            case .group(let group): return "g|\(group.id)"
-            case .connection(let connection): return "c|\(connection.id)"
-            }
-        }
-    }
-
     private struct KillTarget: Identifiable {
         let id = UUID()
         let pids: [Int]
         let label: String
     }
 
-    private var filtered: [OpenConnection] {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return connections }
-        return connections.filter {
-            $0.process.localizedCaseInsensitiveContains(query)
-                || $0.remote.localizedCaseInsensitiveContains(query)
-                || $0.local.localizedCaseInsensitiveContains(query)
-                || String($0.pid).contains(query)
+    private var tablePresentation: ConnectionsTablePresentation {
+        ConnectionsTablePresentation(
+            connections: connections, query: search, mode: groupMode,
+            expanded: expanded, selectedID: selectedID, rules: rules.rules)
+    }
+
+    private var filtered: [OpenConnection] { tablePresentation.filtered }
+    private var groups: [ConnectionSocketGroup] { tablePresentation.groups }
+    private var tableRows: [ConnectionTableRow] { tablePresentation.rows }
+    private var matchingConnections: [OpenConnection] { tablePresentation.matchingConnections }
+    private var watchTone: StatusTone {
+        switch watchPresentation.state {
+        case .active: return .good
+        case .failed: return .bad
+        case .pending: return .warning
+        case .off: return .neutral
         }
     }
 
-    private var groups: [ConnectionSocketGroup] {
-        let rows = filtered
-        let grouped: [ConnectionSocketGroup]
-        switch groupMode {
-        case .socket: grouped = ConnectionGrouping.bySocket(rows)
-        case .process: grouped = ConnectionGrouping.byProcess(rows)
-        }
-        return grouped
-    }
-
-    private var tableRows: [TableRow] {
-        var rows: [TableRow] = []
-        for group in groups {
-            rows.append(.group(group))
-            if expanded.contains(group.id) {
-                rows.append(contentsOf: group.connections.map(TableRow.connection))
-            }
-        }
-        return rows
-    }
-
-    private var matchingConnections: [OpenConnection] {
-        ConnectionBlockRuleMatcher.matching(connections, rules: rules.rules)
+    private var watchPresentation: ListenerWatchPresentation {
+        ListenerWatchPresentation(
+            isWatching: watcher.isWatching, isSampling: watcher.isSampling,
+            lastSampleAt: watcher.lastSampleAt, errorMessage: watcher.errorMessage)
     }
 
     // MARK: Body
@@ -130,8 +109,9 @@ struct OpenConnectionsToolView: View {
         }
         .sheet(item: $ruleDraft) { draft in
             BlockRuleEditorSheet(draft: draft) { rule in
-                rules.add(rule)
+                if let error = rules.add(rule) { return error }
                 notice = ConnectionBlockRule.addedNotice(for: rule)
+                return nil
             }
         }
     }
@@ -198,21 +178,40 @@ struct OpenConnectionsToolView: View {
     }
 
     private var summary: some View {
-        AppCard {
+        let totals = tablePresentation.summary
+        return AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                Text(tablePresentation.scopeText)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                if let lastRefreshedAt {
+                    Text(
+                        String(
+                            format: String(
+                                localized: "Source: lsof (read-only) · updated %@ · not all sockets may be visible"),
+                            lastRefreshedAt.formatted(date: .omitted, time: .standard))
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                }
                 HStack(spacing: DesignToken.Spacing.large) {
-                    StatTile(value: "\(connections.count)", label: "Connections")
-                    StatTile(
-                        value: "\(OpenConnectionsParser.byProcess(connections).count)",
-                        label: "Processes", tint: AppPalette.info)
+                    StatTile(value: "\(totals.total)", label: "All sockets")
+                    StatTile(value: "\(totals.visible)", label: "Visible", tint: AppPalette.info)
+                    StatTile(value: "\(totals.selected)", label: "Selected", tint: AppPalette.ok)
                     StatTile(
                         value: "\(connections.filter(\.isListener).count)", label: "Listening",
                         tint: AppPalette.warning)
                     StatTile(
                         value: "\(connections.filter { $0.exposure.isLANReachable }.count)",
                         label: "Reachable", tint: AppPalette.danger)
+                    StatTile(
+                        value: "\(totals.unknown)", label: "Unknown exposure",
+                        tint: totals.unknown > 0 ? AppPalette.warning : .secondary)
                     Spacer()
                 }
+                Text(String(format: String(localized: "Unknown exposure rate: %@"), totals.unknownRateText))
+                    .font(.caption2)
+                    .foregroundColor(totals.unknown > 0 ? AppPalette.warning : .secondary)
                 if connections.isEmpty {
                     Text(
                         "No TCP connections were returned. lsof can hide other users' sockets without root; this screen never asks for a password."
@@ -248,6 +247,9 @@ struct OpenConnectionsToolView: View {
             columns: columns,
             rows: tableRows,
             initialKey: "process",
+            selection: Binding(
+                get: { tablePresentation.selectedRowID },
+                set: { selectedID = $0 }),
             grouping: AppTableGrouping(isSectionStart: { row in
                 if case .group = row { return true }
                 return false
@@ -259,7 +261,7 @@ struct OpenConnectionsToolView: View {
         .appTableSurface()
     }
 
-    private var columns: [AppTableColumn<TableRow>] {
+    private var columns: [AppTableColumn<ConnectionTableRow>] {
         [
             AppTableColumn(
                 id: "process", title: "Process", minWidth: 170,
@@ -321,7 +323,7 @@ struct OpenConnectionsToolView: View {
     }
 
     @ViewBuilder
-    private func processCell(_ row: TableRow) -> some View {
+    private func processCell(_ row: ConnectionTableRow) -> some View {
         switch row {
         case .group(let group):
             HStack(spacing: DesignToken.Spacing.micro) {
@@ -359,7 +361,7 @@ struct OpenConnectionsToolView: View {
     }
 
     @ViewBuilder
-    private func rowMenu(_ row: TableRow) -> some View {
+    private func rowMenu(_ row: ConnectionTableRow) -> some View {
         switch row {
         case .group(let group):
             Button(expanded.contains(group.id) ? "Collapse group" : "Expand group") {
@@ -414,7 +416,7 @@ struct OpenConnectionsToolView: View {
             ))
     }
 
-    private func activate(_ row: TableRow) {
+    private func activate(_ row: ConnectionTableRow) {
         guard case .group(let group) = row else { return }
         toggle(group.id)
     }
@@ -425,19 +427,19 @@ struct OpenConnectionsToolView: View {
 
     // MARK: Row helpers
 
-    private func primary(_ row: TableRow) -> OpenConnection? {
+    private func primary(_ row: ConnectionTableRow) -> OpenConnection? {
         switch row {
         case .group(let group): return group.connections.first
         case .connection(let connection): return connection
         }
     }
 
-    private func isGroup(_ row: TableRow) -> Bool {
+    private func isGroup(_ row: ConnectionTableRow) -> Bool {
         if case .group = row { return true }
         return false
     }
 
-    private func pidLabel(_ row: TableRow) -> String {
+    private func pidLabel(_ row: ConnectionTableRow) -> String {
         switch row {
         case .group(let group):
             let pids = Array(Set(group.connections.map(\.pid))).sorted()
@@ -450,7 +452,7 @@ struct OpenConnectionsToolView: View {
     /// P3.10: the bundled offline catalogue answers for the process; unknown
     /// names stay "Unknown service" and carry the raw name in the tooltip.
     @ViewBuilder
-    private func serviceLabel(_ row: TableRow) -> some View {
+    private func serviceLabel(_ row: ConnectionTableRow) -> some View {
         if let connection = primary(row) {
             let description = descriptions.description(forProcess: connection.process)
             Text(description.title)
@@ -464,7 +466,7 @@ struct OpenConnectionsToolView: View {
     }
 
     @ViewBuilder
-    private func exposureLabel(_ row: TableRow) -> some View {
+    private func exposureLabel(_ row: ConnectionTableRow) -> some View {
         if let connection = primary(row) {
             let exposure = connection.exposure
             Text(exposure.title)
@@ -497,6 +499,9 @@ struct OpenConnectionsToolView: View {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     HStack(spacing: DesignToken.Spacing.small) {
                         SectionLabel("Listener watch")
+                        StatusPill(
+                            text: watchPresentation.state.title,
+                            tone: watchTone)
                         if watcher.isSampling { ProgressView().controlSize(.mini) }
                         Spacer()
                         if let at = watcher.lastSampleAt {
@@ -517,6 +522,10 @@ struct OpenConnectionsToolView: View {
                         }
                     }
 
+                    Text(watchPresentation.sourceText)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let error = watcher.errorMessage {
                         Text(error)
                             .font(.caption2)
@@ -555,26 +564,26 @@ struct OpenConnectionsToolView: View {
         }
     }
 
-    private func processName(_ row: TableRow) -> String {
+    private func processName(_ row: ConnectionTableRow) -> String {
         switch row {
         case .group(let group): return group.displayProcess
         case .connection(let connection): return connection.process
         }
     }
 
-    private func pidValue(_ row: TableRow) -> Int {
+    private func pidValue(_ row: ConnectionTableRow) -> Int {
         switch row {
         case .group(let group): return group.connections.map(\.pid).min() ?? 0
         case .connection(let connection): return connection.pid
         }
     }
 
-    private func serviceTitle(_ row: TableRow) -> String {
+    private func serviceTitle(_ row: ConnectionTableRow) -> String {
         guard let connection = primary(row) else { return "" }
         return descriptions.description(forProcess: connection.process).title
     }
 
-    private func localText(_ row: TableRow) -> String {
+    private func localText(_ row: ConnectionTableRow) -> String {
         switch row {
         case .group(let group): return group.local
         case .connection(let connection): return connection.local
@@ -583,19 +592,19 @@ struct OpenConnectionsToolView: View {
 
     /// The protocol used to have its own column for a two-word value; it now
     /// prefixes the address, which is where it is actually read.
-    private func localDisplay(_ row: TableRow) -> String {
+    private func localDisplay(_ row: ConnectionTableRow) -> String {
         guard let connection = primary(row) else { return localText(row) }
         return "\(connection.protocolName) \(localText(row))"
     }
 
-    private func stateText(_ row: TableRow) -> String {
+    private func stateText(_ row: ConnectionTableRow) -> String {
         switch row {
         case .group(let group): return group.stateSummary
         case .connection(let connection): return connection.state
         }
     }
 
-    private func remoteLabel(_ row: TableRow) -> String {
+    private func remoteLabel(_ row: ConnectionTableRow) -> String {
         switch row {
         case .group(let group):
             let remote = group.remoteCount
@@ -605,7 +614,7 @@ struct OpenConnectionsToolView: View {
     }
 
     @ViewBuilder
-    private func stateLabel(_ row: TableRow) -> some View {
+    private func stateLabel(_ row: ConnectionTableRow) -> some View {
         switch row {
         case .group(let group):
             Text(group.stateSummary)
@@ -627,7 +636,7 @@ struct OpenConnectionsToolView: View {
         }
     }
 
-    private func prepareKill(_ row: TableRow) {
+    private func prepareKill(_ row: ConnectionTableRow) {
         let rows: [OpenConnection]
         let label: String
         switch row {
@@ -661,7 +670,7 @@ struct OpenConnectionsToolView: View {
     }
 
     @ViewBuilder
-    private func blockMenu(_ row: TableRow) -> some View {
+    private func blockMenu(_ row: ConnectionTableRow) -> some View {
         if let connection = primary(row) {
             RuleShieldMenu {
                 ruleActions(connection: connection)
@@ -679,6 +688,7 @@ struct OpenConnectionsToolView: View {
         do {
             connections = try await OpenConnectionsService.fetch(
                 includeListeners: includeListeners, includeUDP: includeUDP)
+            lastRefreshedAt = Date()
         } catch {
             errorMessage = String(
                 format: String(localized: "Could not refresh connections: %@"), error.localizedDescription)
@@ -687,24 +697,9 @@ struct OpenConnectionsToolView: View {
     }
 
     private func copy() {
-        let text = filtered.map {
-            "\($0.process)\t\($0.pid)\t\($0.user)\t\($0.transport)\t\($0.local)\t\($0.remote)\t\($0.state)\t\($0.exposure.title)"
-        }.joined(separator: "\n")
-        Clipboard.copy(text)
-    }
-}
-
-enum SocketGroupMode: String, CaseIterable, Identifiable {
-    case socket
-    case process
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .socket: return String(localized: "By socket")
-        case .process: return String(localized: "By application")
-        }
+        Clipboard.copy(
+            ConnectionsTablePresentation.copyText(
+                connections: filtered, selectedID: selectedID, scope: .visible))
     }
 }
 
@@ -750,14 +745,18 @@ struct BlockRuleEditorSheet: View {
     /// Identity of the rule being edited; nil when the sheet creates a new one.
     @State private var ruleID: UUID?
     @State private var createdAt: Date
-    let onSave: (ConnectionBlockRule) -> Void
+    @State private var isEnabled: Bool
+    @State private var applyError: String?
+    /// Returns a message when the store refused the rule; the sheet stays open.
+    let onSave: (ConnectionBlockRule) -> String?
 
-    init(draft: BlockRuleDraft, onSave: @escaping (ConnectionBlockRule) -> Void) {
+    init(draft: BlockRuleDraft, onSave: @escaping (ConnectionBlockRule) -> String?) {
         _scope = State(initialValue: draft.scope)
         _value = State(initialValue: draft.value)
         _note = State(initialValue: draft.note ?? "")
         _ruleID = State(initialValue: draft.ruleID)
         _createdAt = State(initialValue: draft.createdAt ?? Date())
+        _isEnabled = State(initialValue: draft.isEnabled)
         // Editing always starts from the manual editor, where the scope and
         // value can be changed; a new empty draft starts from the pickable
         // list, and a draft that already carries a value (a row's context menu)
@@ -768,6 +767,26 @@ struct BlockRuleEditorSheet: View {
     }
 
     private var isEditing: Bool { ruleID != nil }
+
+    @ViewBuilder
+    private var rulePreview: some View {
+        let preview = RuleEditorPreview(scope: scope, value: value)
+        AppCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                SectionLabel("Action preview")
+                Text("\(preview.scopeTitle): \(preview.value.isEmpty ? "—" : preview.value)")
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                Text(verbatim: "\(preview.templateTitle) · \(preview.templateDetail)")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Toggle("Rule enabled", isOn: $isEnabled)
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+            }
+        }
+    }
 
     private var trimmed: String { value.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -831,16 +850,27 @@ struct BlockRuleEditorSheet: View {
             TextField("Note (optional)", text: $note)
                 .textFieldStyle(.roundedBorder)
 
+            rulePreview
+
+            if let applyError {
+                ToolkitErrorBanner(message: applyError)
+            }
+
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button(isEditing ? LocalizedStringKey("Save") : LocalizedStringKey("Add rule")) {
-                    onSave(
-                        ConnectionBlockRule(
-                            id: ruleID ?? UUID(), scope: scope, value: trimmed,
-                            note: note.isEmpty ? nil : note, createdAt: createdAt))
-                    dismiss()
+                    let rule = ConnectionBlockRule(
+                        id: ruleID ?? UUID(), scope: scope, value: trimmed,
+                        note: note.isEmpty ? nil : note, createdAt: createdAt,
+                        isEnabled: isEnabled)
+                    if let error = onSave(rule) {
+                        applyError = error
+                    } else {
+                        applyError = nil
+                        dismiss()
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)

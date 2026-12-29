@@ -5,6 +5,11 @@ import LanFiCore
 struct SubnetToolView: View {
     @ObservedObject var model: SubnetToolModel
 
+    private var presentation: SubnetPresentation {
+        SubnetPresentation(
+            input: model.input, result: model.result, errorMessage: model.errorMessage)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
@@ -27,28 +32,34 @@ struct SubnetToolView: View {
             .appContentPadding()
         }
         .onAppear {
-            if model.result == nil && model.errorMessage == nil && !model.input.isEmpty { model.calculate() }
+            if model.result == nil && model.errorMessage == nil && !model.input.isEmpty {
+                model.calculate()
+            }
         }
     }
 
     private var controls: some View {
         ToolkitCard {
-            HStack(spacing: DesignToken.Spacing.compact) {
-                TextField("CIDR or IP + netmask", text: $model.input)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(maxWidth: 340)
-                    .onSubmit { model.calculate() }
-                AppButton("Calculate", tone: .primary) { model.calculate() }
-                AppButton("This Mac", tone: .secondary) { model.useCurrentNetwork() }
-                AppButton("Copy", tone: .secondary) { copy() }
-                    .disabled(model.result == nil)
-                Spacer()
-                if let subnet = model.result {
-                    StatusPill(
-                        text: String(
-                            format: String(localized: "%lld usable hosts"),
-                            subnet.usableHosts),
-                        tone: .good)
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
+                HStack(spacing: DesignToken.Spacing.compact) {
+                    TextField("CIDR or IP + netmask", text: $model.input)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(minWidth: 180, maxWidth: 340)
+                        .onSubmit { model.calculate() }
+                    AppButton("Calculate", tone: .primary) { model.calculate() }
+                    AppButton("This Mac", tone: .secondary) { model.useCurrentNetwork() }
+                }
+                HStack(spacing: DesignToken.Spacing.compact) {
+                    AppButton("Copy", tone: .secondary) { copy() }
+                        .disabled(model.result == nil)
+                    Spacer(minLength: 0)
+                    if model.result != nil {
+                        StatusPill(
+                            text: String(
+                                format: String(localized: "%lld usable hosts"),
+                                model.result?.usableHosts ?? 0),
+                            tone: .good)
+                    }
                 }
             }
         }
@@ -57,29 +68,31 @@ struct SubnetToolView: View {
     private func summary(_ subnet: SubnetInfo) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(subnet.cidr)
-                        .font(Theme.Typography.cidrValue)
-                    Spacer()
-                    Text("Usable range").font(.caption).foregroundColor(.secondary)
-                    Text(
-                        subnet.firstUsable == subnet.lastUsable
-                            ? subnet.firstUsable?.description ?? "—"
-                            : "\(subnet.firstUsable?.description ?? "—") – \(subnet.lastUsable?.description ?? "—")"
-                    )
-                    .font(.body.monospacedDigit())
-                    .textSelection(.enabled)
-
+                Text(presentation.cidrText)
+                    .font(Theme.Typography.cidrValue)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                    Text("Usable range")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text(presentation.usableRangeText)
+                        .font(.body.monospacedDigit())
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 130), spacing: DesignToken.Spacing.card)],
+                    columns: [
+                        GridItem(.adaptive(minimum: 160), spacing: DesignToken.Spacing.card)
+                    ],
                     alignment: .leading,
                     spacing: DesignToken.Spacing.compact
                 ) {
-                    ToolkitMetric(title: "Network", value: subnet.network.description)
-                    ToolkitMetric(title: "Broadcast", value: subnet.broadcast.description)
-                    ToolkitMetric(title: "Netmask", value: subnet.netmask.description)
-                    ToolkitMetric(title: "Wildcard", value: subnet.wildcard.description)
+                    ToolkitMetric(title: "Network", value: presentation.networkText)
+                    ToolkitMetric(title: "Broadcast", value: presentation.broadcastText)
+                    ToolkitMetric(title: "Netmask", value: presentation.netmaskText)
+                    ToolkitMetric(title: "Wildcard", value: presentation.wildcardText)
+                    ToolkitMetric(title: "Prefix length", value: presentation.prefixText)
+                    ToolkitMetric(title: "Total addresses", value: presentation.totalAddressesText)
                 }
             }
         }
@@ -89,42 +102,27 @@ struct SubnetToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Details")
-                InspectorRow("Total addresses", "\(subnet.totalAddresses)")
-                InspectorRow("Prefix length", "/\(subnet.prefixLength)")
-                InspectorRow("Network class", classLabel(subnet))
+                InspectorRow("First usable", subnet.firstUsable?.description ?? "—")
+                InspectorRow("Last usable", subnet.lastUsable?.description ?? "—")
+                InspectorRow("Total addresses", presentation.totalAddressesText)
+                InspectorRow("Usable hosts", presentation.usableHostsText)
+                InspectorRow("Prefix length", presentation.prefixText)
+                InspectorRow("Network class (historical)", presentation.networkClassText)
+                Text(presentation.classNote)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Divider()
-                Text(
-                    "A /31 is treated as a point-to-point link with two usable addresses; a /32 has one."
-                )
-                .font(.caption2)
-                .foregroundColor(.secondary)
+                Text(presentation.rangeNote)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-        }
-    }
-
-    private func classLabel(_ subnet: SubnetInfo) -> String {
-        let first = (subnet.network.value >> 24) & 0xff
-        switch first {
-        case 1...126: return "A"
-        case 128...191: return "B"
-        case 192...223: return "C"
-        case 224...239: return "D (multicast)"
-        case 240...255: return "E (reserved)"
-        default: return "—"
         }
     }
 
     private func copy() {
         guard let subnet = model.result else { return }
-        let text = """
-            LanFi subnet \(subnet.cidr)
-            Network: \(subnet.network)
-            Broadcast: \(subnet.broadcast)
-            Netmask: \(subnet.netmask)
-            Wildcard: \(subnet.wildcard)
-            Usable: \(subnet.firstUsable?.description ?? "—") – \(subnet.lastUsable?.description ?? "—")
-            Hosts: \(subnet.usableHosts)
-            """
-        Clipboard.copy(text)
+        Clipboard.copy(SubnetPresentation.copyText(for: subnet))
     }
 }

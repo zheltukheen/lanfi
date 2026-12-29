@@ -27,17 +27,26 @@ extension AnalyzerViewModel {
 
     /// G4: one column per decoded field, header is the stable key, so nothing
     /// the decoder understood is lost between the table and the file.
-    func exportDecodedFieldsCSV() {
-        guard !allNetworks.isEmpty else {
+    func exportDecodedFieldsCSV(networks: [NetworkModel]? = nil) {
+        let rows = networks ?? allNetworks
+        guard !rows.isEmpty else {
             presentError("There are no networks to export.")
             return
         }
         let exporter = DecodedFieldCSVExporter()
-        let rows = allNetworks
         presentSavePanel(
             defaultName: "LanFi-decoded-fields-\(Self.fileTimestamp()).csv",
             contentType: .commaSeparatedText,
             content: { exporter.make(networks: rows) }
+        )
+    }
+
+    func exportRawDataCSV(for network: NetworkModel) {
+        let suffix = network.bssid.isEmpty ? "network" : network.bssid.replacingOccurrences(of: ":", with: "-")
+        presentSavePanel(
+            defaultName: "LanFi-raw-\(suffix)-\(Self.fileTimestamp()).csv",
+            contentType: .commaSeparatedText,
+            content: { RawDataPresentation.exportCSV(for: network) }
         )
     }
 

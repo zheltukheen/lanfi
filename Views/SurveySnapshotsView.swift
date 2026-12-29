@@ -24,14 +24,14 @@ struct SurveySnapshotsView: View {
                 TextField("Name", text: $name)
                     .textFieldStyle(.roundedBorder)
                 Button("Save current") {
-                    survey.saveSnapshot(named: name)
-                    name = ""
+                    if survey.saveSnapshot(named: name) { name = "" }
                 }
                 .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .padding(DesignToken.Spacing.medium)
+            Text(survey.statusMessage).font(.caption).foregroundColor(.secondary)
             Divider()
-            if survey.snapshots.isEmpty {
+            if !survey.snapshots.contains(where: { $0.project.id == survey.project.id }) {
                 VStack(spacing: DesignToken.Spacing.small) {
                     Image(systemName: "clock.arrow.circlepath")
                         .font(Theme.Typography.emptyStateIconSmall)
@@ -44,7 +44,7 @@ struct SurveySnapshotsView: View {
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                        ForEach(survey.snapshots) { snapshot in
+                        ForEach(survey.snapshots.filter { $0.project.id == survey.project.id }) { snapshot in
                             row(snapshot)
                         }
                     }

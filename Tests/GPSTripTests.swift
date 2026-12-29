@@ -1,9 +1,68 @@
 import Foundation
+import MapKit
 import XCTest
 import LanFiCore
 
 final class GPSTripTests: XCTestCase {
     private let point = GeoPoint(latitude: 51.5075, longitude: -0.1278)
+
+    @MainActor
+    func testMapKitAnnotationsOnDetachedMap() throws {
+        let map = MKMapView(frame: .zero)
+        let bridge = GPSMapAnnotations()
+        let start = GeoPoint(latitude: 1, longitude: 1)
+        let east = GeoPoint(latitude: 1, longitude: 1.001)
+        var trip = GPSTrip(name: "Demo")
+        trip.record(bssid: "A", ssid: "Lab", rssi: -70, isOpen: false, band: "5GHz", channel: 36, at: start)
+        trip.record(bssid: "B", ssid: "Guest", rssi: -80, isOpen: true, band: "5GHz", channel: 36, at: start)
+        bridge.apply(
+            GPSMapChanges(previous: nil, current: trip, requestedFit: false), trip: trip, current: start, to: map)
+        let unchanged = try XCTUnwrap(bridge.pins["B"])
+        XCTAssertEqual(map.annotations.count, 3)
+        XCTAssertTrue(map.overlays.isEmpty)
+        let previous = trip
+        trip.record(bssid: "A", ssid: "Lab", rssi: -45, isOpen: true, band: "5GHz", channel: 36, at: east)
+        bridge.apply(
+            GPSMapChanges(previous: previous, current: trip, requestedFit: false), trip: trip, current: east, to: map)
+        let pins = map.annotations.compactMap { $0 as? GPSPinAnnotation }
+        XCTAssertEqual(pins.count, 2)
+        XCTAssertTrue(pins.contains { $0 === unchanged })
+        let moved = try XCTUnwrap(pins.first { $0.pin.id == "A" })
+        XCTAssertEqual(moved.coordinate.longitude, east.longitude)
+        XCTAssertEqual(moved.pin.rssi, -45)
+        XCTAssertTrue(moved.pin.isOpen)
+        XCTAssertEqual(map.annotations.compactMap { $0 as? CurrentPositionAnnotation }.map(\.point), [east])
+        XCTAssertEqual((map.overlays.first as? MKPolyline)?.pointCount, 2)
+        bridge.apply(GPSMapChanges(previous: trip, current: nil, requestedFit: false), trip: nil, current: nil, to: map)
+        XCTAssertTrue(map.annotations.isEmpty)
+        XCTAssertTrue(map.overlays.isEmpty)
+    }
+
+    func testMapUpdatesOnlyChangedPinsAndPreservesViewport() {
+        var trip = GPSTrip(name: "Demo")
+        trip.record(bssid: "A", ssid: "Office", rssi: -80, isOpen: false, band: "5GHz", channel: 36, at: point)
+        XCTAssertTrue(GPSMapChanges(previous: nil, current: trip, requestedFit: false).fit)
+        let old = trip
+        let east = GeoPoint(latitude: point.latitude, longitude: point.longitude + 0.001)
+        trip.record(bssid: "A", ssid: "Office", rssi: -60, isOpen: true, band: "5GHz", channel: 36, at: east)
+        let changes = GPSMapChanges(previous: old, current: trip, requestedFit: false)
+        XCTAssertEqual(changes.removed, ["A"])
+        XCTAssertEqual(changes.updated.first?.rssi, -60)
+        XCTAssertTrue(changes.trackChanged)
+        XCTAssertFalse(changes.fit)
+        XCTAssertTrue(GPSMapChanges(previous: trip, current: trip, requestedFit: true).fit)
+        XCTAssertFalse(GPSMapChanges(previous: trip, current: nil, requestedFit: true).fit)
+        let empty = GPSTrip(name: "Empty")
+        let cleared = GPSMapChanges(previous: trip, current: empty, requestedFit: false)
+        XCTAssertEqual(cleared.removed, ["A"])
+        XCTAssertFalse(cleared.fit)
+        var other = GPSTrip(name: "Other")
+        other.record(bssid: "B", ssid: "Lab", rssi: -55, isOpen: false, band: "5GHz", channel: 36, at: point)
+        other.record(bssid: "C", ssid: "Guest", rssi: -70, isOpen: true, band: "2.4GHz", channel: 1, at: east)
+        let switched = GPSMapChanges(previous: trip, current: other, requestedFit: false)
+        XCTAssertTrue(switched.fit)
+        XCTAssertEqual(Set(switched.updated.map(\.id)), ["B", "C"])
+    }
 
     func testStrongestObservationWinsPerBSSID() {
         var trip = GPSTrip(name: "Office")
@@ -89,6 +148,38 @@ final class GPSTripTests: XCTestCase {
 
 @MainActor
 final class GPSTripRecorderTests: XCTestCase {
+    @MainActor
+    func testFailedStopKeepsTripForRetry() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data().write(to: folder)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = GPSTripStore(url: folder.appendingPathComponent("trips.json"))
+        let recorder = GPSTripRecorder(store: store)
+        recorder.start(name: "Walk")
+        recorder.stop()
+        XCTAssertTrue(recorder.saveFailed)
+        XCTAssertNotNil(recorder.trips.first?.endedAt)
+        try FileManager.default.removeItem(at: folder)
+        XCTAssertTrue(recorder.save())
+        XCTAssertFalse(recorder.saveFailed)
+        XCTAssertEqual(store.load().first?.id, recorder.trips.first?.id)
+    }
+    @MainActor
+    func testTrackSurvivesWithoutNewNetworks() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = GPSTripStore(url: directory.appendingPathComponent("trips.json"))
+        let recorder = GPSTripRecorder(store: store, sampleInterval: 3600)
+        var point = GeoPoint(latitude: 1, longitude: 1)
+        recorder.location = { point }
+        recorder.start(name: "Fixture")
+        point = GeoPoint(latitude: 1, longitude: 1.001)
+        recorder.sampleNow()
+        recorder.stop()
+        XCTAssertEqual(store.load().first?.track.count, 2)
+        XCTAssertEqual(store.load().first?.pins.count, 0)
+    }
+
     func testRecordsOnlyWhileStartedAndStopsOnStop() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

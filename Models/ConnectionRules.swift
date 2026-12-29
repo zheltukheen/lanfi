@@ -139,8 +139,15 @@ final class ConnectionBlockRuleStore {
         file.load() ?? []
     }
 
-    func save(_ rules: [ConnectionBlockRule]) {
-        file.save(rules)
+    /// Returns a message when the write failed; nil means the rules landed.
+    @discardableResult
+    func save(_ rules: [ConnectionBlockRule]) -> String? {
+        do {
+            try file.write(rules)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
     }
 }
 
@@ -148,6 +155,12 @@ final class ConnectionBlockRuleStore {
 
 final class ConnectionRulesModel: ObservableObject {
     @Published private(set) var rules: [ConnectionBlockRule] = []
+    /// A rule that is being written right now. The row says pending instead of
+    /// showing the new state as active before the write succeeds.
+    @Published private(set) var pendingRuleIDs: Set<UUID> = []
+    /// Per-row apply errors shown on the same rule row.
+    @Published private(set) var rowErrors: [UUID: String] = [:]
+    @Published private(set) var lastError: String?
     private let store: ConnectionBlockRuleStore
 
     init(store: ConnectionBlockRuleStore = ConnectionBlockRuleStore()) {
@@ -155,38 +168,69 @@ final class ConnectionRulesModel: ObservableObject {
         rules = store.load()
     }
 
-    func add(_ rule: ConnectionBlockRule) {
+    @discardableResult
+    func add(_ rule: ConnectionBlockRule) -> String? {
         guard !rules.contains(where: { $0.scope == rule.scope && $0.value == rule.value })
-        else { return }
-        rules.append(rule)
-        persist()
+        else { return nil }
+        return commit(rules + [rule], affected: [rule.id])
     }
 
     /// Saves an edited rule in place, keeping its id and creation date, so a
-    /// changed scope or value does not read as a different rule.
-    func update(_ rule: ConnectionBlockRule) {
+    /// changed scope or value does not read as a different rule. A failed write
+    /// leaves the old rule in place and returns the error for that row.
+    @discardableResult
+    func update(_ rule: ConnectionBlockRule) -> String? {
         guard let index = rules.firstIndex(where: { $0.id == rule.id }) else {
-            add(rule)
-            return
+            return add(rule)
         }
-        rules[index] = rule
-        persist()
+        var next = rules
+        next[index] = rule
+        return commit(next, affected: [rule.id])
     }
 
-    func setEnabled(_ isEnabled: Bool, id: UUID) {
-        guard let index = rules.firstIndex(where: { $0.id == id }) else { return }
-        rules[index].isEnabled = isEnabled
-        persist()
+    @discardableResult
+    func setEnabled(_ isEnabled: Bool, id: UUID) -> String? {
+        guard let index = rules.firstIndex(where: { $0.id == id }) else { return nil }
+        var next = rules
+        next[index].isEnabled = isEnabled
+        return commit(next, affected: [id])
     }
 
-    func remove(id: UUID) {
-        rules.removeAll { $0.id == id }
-        persist()
+    @discardableResult
+    func remove(id: UUID) -> String? {
+        guard rules.contains(where: { $0.id == id }) else { return nil }
+        let next = rules.filter { $0.id != id }
+        return commit(next, affected: [id])
     }
 
-    func removeAll() {
-        rules = []
-        persist()
+    @discardableResult
+    func removeAll() -> String? {
+        guard !rules.isEmpty else { return nil }
+        let affected = Set(rules.map(\.id))
+        return commit([], affected: affected)
+    }
+
+    func clearRowError(_ id: UUID) {
+        rowErrors.removeValue(forKey: id)
+    }
+
+    /// Applies a change only after the store accepted it. A failed write rolls
+    /// the in-memory list back and keeps the error for the same rule row.
+    @discardableResult
+    private func commit(_ next: [ConnectionBlockRule], affected: Set<UUID>) -> String? {
+        pendingRuleIDs.formUnion(affected)
+        defer { pendingRuleIDs.subtract(affected) }
+        if let error = store.save(next) {
+            let message = String(
+                format: String(localized: "Could not save rules: %@"), error)
+            lastError = message
+            for id in affected { rowErrors[id] = message }
+            return message
+        }
+        rules = next
+        lastError = nil
+        for id in affected { rowErrors.removeValue(forKey: id) }
+        return nil
     }
 
     // MARK: Moving rules between machines
@@ -217,29 +261,34 @@ final class ConnectionRulesModel: ObservableObject {
             decoded = try JSONDecoder().decode([ConnectionBlockRule].self, from: data)
         }
         var result = ImportResult()
+        var next = rules
         for rule in decoded {
             let value = rule.value.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !value.isEmpty else { continue }
-            if let index = rules.firstIndex(where: {
+            if let index = next.firstIndex(where: {
                 $0.id == rule.id || ($0.scope == rule.scope && $0.value == rule.value)
             }) {
-                rules[index] = ConnectionBlockRule(
-                    id: rules[index].id, scope: rule.scope, value: value, note: rule.note,
-                    createdAt: rules[index].createdAt, isEnabled: rule.isEnabled)
+                next[index] = ConnectionBlockRule(
+                    id: next[index].id, scope: rule.scope, value: value, note: rule.note,
+                    createdAt: next[index].createdAt, isEnabled: rule.isEnabled)
                 result.updated += 1
             } else {
-                rules.append(
+                next.append(
                     ConnectionBlockRule(
                         id: rule.id, scope: rule.scope, value: value, note: rule.note,
                         createdAt: rule.createdAt, isEnabled: rule.isEnabled))
                 result.added += 1
             }
         }
-        persist()
+        let affected = Set(next.map(\.id))
+        if let error = commit(next, affected: affected) { throw RuleStoreError(message: error) }
         return result
     }
 
-    private func persist() { store.save(rules) }
+    struct RuleStoreError: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
 }
 
 // MARK: - Endpoint helpers

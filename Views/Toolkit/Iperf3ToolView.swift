@@ -8,6 +8,16 @@ struct Iperf3ToolView: View {
     @ObservedObject var model: Iperf3ToolModel
     @State private var showingClearHistory = false
 
+    private var presentation: Iperf3ToolPresentation {
+        Iperf3ToolPresentation(
+            host: model.host, portText: model.portText, direction: model.direction,
+            duration: model.duration, report: model.report, isRunning: model.isRunning,
+            isInstalled: model.isInstalled, isInstalling: model.isInstalling,
+            installSucceeded: model.installSucceeded, installOutput: model.installOutput,
+            errorMessage: model.errorMessage, history: model.history,
+            selectedHistoryID: model.selectedHistoryID)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
@@ -15,7 +25,7 @@ struct Iperf3ToolView: View {
                 if !model.isInstalled {
                     installHint
                 }
-                if let error = model.errorMessage, model.isInstalled {
+                if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
                 }
                 if let report = model.report {
@@ -86,10 +96,14 @@ struct Iperf3ToolView: View {
                         AppButton("Run", tone: .primary) { model.run() }
                     }
                     AppButton("Copy", tone: .secondary) { copy() }
-                        .disabled(model.report == nil)
+                        .disabled(presentation.exportText.isEmpty)
                     AppButton("Clear", tone: .quiet) { model.clear() }
-                        .disabled(model.report == nil && model.errorMessage == nil)
-                    StatusPill(text: statusText, tone: statusTone)
+                        .disabled(
+                            model.report == nil && model.errorMessage == nil
+                                && model.selectedHistoryID == nil)
+                    StatusPill(
+                        text: presentation.measurementStatusText,
+                        tone: measurementTone)
                 }
                 HStack(spacing: DesignToken.Spacing.card) {
                     Picker("Direction", selection: $model.direction) {
@@ -109,6 +123,16 @@ struct Iperf3ToolView: View {
                     .disabled(model.isRunning)
                     Spacer()
                 }
+                Text(
+                    verbatim: String(
+                        format: String(
+                            localized: "Editable endpoint: %@ · Last measured: %@ · %@"),
+                        presentation.editableEndpointText, presentation.measuredEndpointText,
+                        presentation.directionNote)
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
                 Text(
                     "Needs an iperf3 server on the target. Nothing is measured against a third-party speed-test service."
                 )
@@ -133,12 +157,10 @@ struct Iperf3ToolView: View {
                     .foregroundColor(.secondary)
                 }
                 Spacer()
+                StatusPill(text: presentation.installStatusText, tone: installTone)
                 if model.isInstalling {
                     ProgressView()
                         .controlSize(.small)
-                    Text("Installing…")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
                 } else {
                     AppButton(
                         model.installSucceeded == false ? "Try Again" : "Install iperf3",
@@ -172,37 +194,36 @@ struct Iperf3ToolView: View {
             in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
     }
 
-    private var statusText: String {
-        if model.isRunning { return String(localized: "Measuring…") }
-        guard let report = model.report else { return String(localized: "Ready") }
-        guard let headline = report.headlineMegabitsPerSecond else {
-            return String(localized: "Done")
+    private var measurementTone: StatusTone {
+        switch presentation.measurementPhase {
+        case .idle: return .neutral
+        case .running: return .running
+        case .done: return .good
+        case .failed: return .bad
         }
-        return ToolkitFormat.megabitsPerSecond(headline)
     }
 
-    private var statusTone: StatusTone {
-        if model.isRunning { return .running }
-        return model.report == nil ? .neutral : .good
+    private var installTone: StatusTone {
+        switch presentation.installPhase {
+        case .installed: return .good
+        case .missing: return .warning
+        case .installing: return .running
+        case .failed: return .bad
+        }
     }
 
     private func metrics(_ report: Iperf3Report) -> some View {
-        ToolkitCard {
+        let metrics = presentation.metrics ?? Iperf3MetricsPresentation(report: report)
+        return ToolkitCard {
             HStack(spacing: DesignToken.Spacing.sheet) {
                 ToolkitMetric(
-                    title: "Headline",
-                    value: ToolkitFormat.megabitsPerSecond(report.headlineMegabitsPerSecond),
+                    title: LocalizedStringKey(metrics.headlineTitle),
+                    value: metrics.headlineText,
                     tint: .accentColor)
-                ToolkitMetric(
-                    title: "Sent",
-                    value: ToolkitFormat.megabitsPerSecond(report.sentMegabitsPerSecond))
-                ToolkitMetric(
-                    title: "Received",
-                    value: ToolkitFormat.megabitsPerSecond(report.receivedMegabitsPerSecond))
-                ToolkitMetric(
-                    title: "Duration",
-                    value: report.durationSeconds.map { String(format: "%.0f s", $0) } ?? "—")
-                ToolkitMetric(title: "Server", value: "\(report.host):\(report.port)")
+                ToolkitMetric(title: "Sent", value: metrics.sentText)
+                ToolkitMetric(title: "Received", value: metrics.receivedText)
+                ToolkitMetric(title: "Duration", value: metrics.durationText)
+                ToolkitMetric(title: "Measured endpoint", value: metrics.endpointText)
             }
         }
     }
@@ -287,7 +308,8 @@ struct Iperf3ToolView: View {
                             .font(.caption.monospacedDigit())
                         },
                     ],
-                    rows: model.history, initialKey: "when", ascending: false
+                    rows: model.history, initialKey: "when", ascending: false,
+                    selection: $model.selectedHistoryID
                 )
                 .frame(height: min(CGFloat(model.history.count) * 26 + 40, 240))
             }
@@ -295,13 +317,8 @@ struct Iperf3ToolView: View {
     }
 
     private func copy() {
-        guard let report = model.report else { return }
-        let text = """
-            LanFi iperf3 \(report.host):\(report.port) (\(report.direction.title))
-            Headline: \(report.headlineMegabitsPerSecond.map { String(format: "%.1f Mbps", $0) } ?? "—")
-            Sent: \(report.sentMegabitsPerSecond.map { String(format: "%.1f Mbps", $0) } ?? "—")
-            Received: \(report.receivedMegabitsPerSecond.map { String(format: "%.1f Mbps", $0) } ?? "—")
-            """
+        let text = presentation.exportText
+        guard !text.isEmpty else { return }
         Clipboard.copy(text)
     }
 }

@@ -8,6 +8,7 @@ struct HARHostSummary: Identifiable, Equatable {
     let bytes: Int
     let averageMilliseconds: Double
     let slowestMilliseconds: Double
+    let timedRequests: Int
 
     var id: String { host }
 }
@@ -36,6 +37,7 @@ struct HARInsights: Equatable {
     let averageMilliseconds: Double
     let p95Milliseconds: Double
     let slowestMilliseconds: Double
+    let timedRequestCount: Int
     let slowest: [HAREntry]
     let hosts: [HARHostSummary]
     let statusCounts: [HARStatusBucket]
@@ -50,18 +52,25 @@ struct HARInsights: Equatable {
 enum HARTrafficAnalyzer {
     static func insights(for traffic: HARTraffic, slowestLimit: Int = 8) -> HARInsights {
         let entries = traffic.entries
-        let durations = entries.map(\.duration).sorted()
+        let timedEntries = entries.filter(\.hasRecordedTiming)
+        let durations = timedEntries.map(\.duration).sorted()
         let failures = entries.filter(\.isFailure)
         let cached = entries.filter(\.isFromCache)
 
-        var hostTotals: [String: (requests: Int, failures: Int, bytes: Int, total: Double, slowest: Double)] = [:]
+        var hostTotals:
+            [String: (
+                requests: Int, timed: Int, failures: Int, bytes: Int, total: Double, slowest: Double
+            )] = [:]
         for entry in entries {
-            var totals = hostTotals[entry.host] ?? (0, 0, 0, 0, 0)
+            var totals = hostTotals[entry.host] ?? (0, 0, 0, 0, 0, 0)
             totals.requests += 1
+            if entry.hasRecordedTiming {
+                totals.timed += 1
+                totals.total += entry.duration
+                totals.slowest = max(totals.slowest, entry.duration)
+            }
             if entry.isFailure { totals.failures += 1 }
             totals.bytes += entry.sizeBytes
-            totals.total += entry.duration
-            totals.slowest = max(totals.slowest, entry.duration)
             hostTotals[entry.host] = totals
         }
         let hosts =
@@ -70,8 +79,9 @@ enum HARTrafficAnalyzer {
                 HARHostSummary(
                     host: host, requests: totals.requests, failures: totals.failures,
                     bytes: totals.bytes,
-                    averageMilliseconds: totals.requests > 0 ? totals.total / Double(totals.requests) : 0,
-                    slowestMilliseconds: totals.slowest
+                    averageMilliseconds: totals.timed > 0 ? totals.total / Double(totals.timed) : 0,
+                    slowestMilliseconds: totals.slowest,
+                    timedRequests: totals.timed
                 )
             }
             .sorted { lhs, rhs in
@@ -107,9 +117,11 @@ enum HARTrafficAnalyzer {
             cachedCount: cached.count,
             transferBytes: entries.reduce(0) { $0 + $1.sizeBytes },
             contentBytes: entries.reduce(0) { $0 + $1.response.content.size },
-            averageMilliseconds: durations.isEmpty ? 0 : durations.reduce(0, +) / Double(durations.count),
+            averageMilliseconds: durations.isEmpty
+                ? 0 : durations.reduce(0, +) / Double(durations.count),
             p95Milliseconds: percentile(durations, fraction: 0.95),
             slowestMilliseconds: durations.last ?? 0,
+            timedRequestCount: timedEntries.count,
             slowest: entries.sorted { $0.duration > $1.duration }.prefix(slowestLimit).map { $0 },
             hosts: hosts,
             statusCounts: statusCounts.map { HARStatusBucket(code: $0.key, count: $0.value) }

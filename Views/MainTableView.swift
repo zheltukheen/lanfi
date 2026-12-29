@@ -27,13 +27,21 @@ struct MainTableView: View {
     @State private var inspectorDragOffset: CGFloat = 0
     @State private var bottomPanelDragOffset: CGFloat = 0
 
-    // Вычисляемые размеры с ограничениями (min/max)
-    var currentInspectorWidth: CGFloat {
-        max(250, min(500, CGFloat(storedInspectorWidth) - inspectorDragOffset))
+    /// Saved sizes are preferences. The actual frames are clamped to the
+    /// current window so the table, headers and panel workspace stay visible.
+    private func inspectorWidth(in containerWidth: CGFloat) -> CGFloat {
+        WorkspaceLayout.inspectorWidth(
+            preferred: CGFloat(storedInspectorWidth) - inspectorDragOffset,
+            containerWidth: containerWidth,
+            showInspector: uiState.showInspector
+        )
     }
 
-    var currentBottomPanelHeight: CGFloat {
-        max(150, min(600, CGFloat(storedBottomPanelHeight) - bottomPanelDragOffset))
+    private func bottomPanelHeight(in containerHeight: CGFloat) -> CGFloat {
+        WorkspaceLayout.bottomPanelHeight(
+            preferred: CGFloat(storedBottomPanelHeight) - bottomPanelDragOffset,
+            containerHeight: containerHeight
+        )
     }
 
     /// What the workspace should say instead of an empty table.
@@ -177,7 +185,8 @@ struct MainTableView: View {
                                     self.inspectorDragOffset = translation
                                 },
                                 onEnded: {
-                                    self.storedInspectorWidth = Double(self.currentInspectorWidth)
+                                    self.storedInspectorWidth = Double(
+                                        self.inspectorWidth(in: geo.size.width))
                                     self.inspectorDragOffset = 0
                                     self.isResizingPanels = false
                                 }
@@ -185,7 +194,7 @@ struct MainTableView: View {
                             .zIndex(10)
 
                             NetworkInspectorView(viewModel: viewModel)
-                                .frame(width: currentInspectorWidth)
+                                .frame(width: inspectorWidth(in: geo.size.width))
                                 .background(Theme.Surface.panel)
                                 .transition(.move(edge: .trailing))
                         }
@@ -202,7 +211,8 @@ struct MainTableView: View {
                             self.bottomPanelDragOffset = translation
                         },
                         onEnded: {
-                            self.storedBottomPanelHeight = Double(self.currentBottomPanelHeight)
+                            self.storedBottomPanelHeight = Double(
+                                self.bottomPanelHeight(in: geo.size.height))
                             self.bottomPanelDragOffset = 0
                             self.isResizingPanels = false
                         }
@@ -235,7 +245,7 @@ struct MainTableView: View {
                         }
                         .clipped()
                     }
-                    .frame(height: min(currentBottomPanelHeight, max(240, geo.size.height * 0.6)))
+                    .frame(height: bottomPanelHeight(in: geo.size.height))
                 }
             }
         }

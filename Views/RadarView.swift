@@ -63,7 +63,7 @@ struct RadarView: View {
                     .font(DesignToken.Typography.displayNumber)
                     .foregroundColor(tint)
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                    Text(locator.state.proximity.label)
+                    Text(LocalizedStringKey(locator.state.proximity.label))
                         .font(Theme.Typography.cardTitle)
                     if let trend = locator.state.trendLabel {
                         Text(trend)
@@ -74,7 +74,7 @@ struct RadarView: View {
                 Spacer()
             }
 
-            Text(locator.state.proximity.advice)
+            Text(LocalizedStringKey(locator.state.proximity.advice))
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

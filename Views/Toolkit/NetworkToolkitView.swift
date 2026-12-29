@@ -374,7 +374,7 @@ struct NetworkToolkitView: View {
         case .siteSurvey:
             SurveyView(analyzer: analyzer, survey: survey)
         case .gpsMap:
-            GPSMapToolView(analyzer: analyzer)
+            GPSMapToolView(analyzer: analyzer, recorder: toolkit.gpsRecorder, location: toolkit.gpsLocation)
         }
     }
 }

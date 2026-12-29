@@ -19,6 +19,7 @@ struct ProcessTrafficToolView: View {
     @State private var lastSampleAt: Date?
     @State private var errorMessage: String?
     @State private var notice: String?
+    @State private var selectedID: String?
     @State private var groupMode: TrafficGroupMode = .application
     @State private var expanded: Set<String> = []
     @State private var killTarget: KillTarget?
@@ -31,66 +32,35 @@ struct ProcessTrafficToolView: View {
         let label: String
     }
 
-    private enum TableRow: Identifiable {
-        case group(ProcessTrafficGroup)
-        case process(ProcessTrafficDelta)
-
-        var id: String {
-            switch self {
-            case .group(let group): return "g|\(group.id)"
-            case .process(let row): return "p|\(row.id)"
-            }
-        }
-    }
-
     // MARK: Grouping and sorting
 
-    private var filtered: [ProcessTrafficDelta] {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return rows }
-        return rows.filter {
-            $0.process.localizedCaseInsensitiveContains(query)
-                || String($0.pid).contains(query)
+    private var trafficPresentation: TrafficTablePresentation {
+        TrafficTablePresentation(
+            rows: rows, query: search, mode: groupMode, expanded: expanded,
+            selectedID: selectedID, rules: rules.rules
+        ) { pid in
+            ConnectionControlService.applicationName(for: pid)
         }
     }
 
-    private var groups: [ProcessTrafficGroup] {
-        let source = filtered
-        let grouped: [ProcessTrafficGroup]
-        switch groupMode {
-        case .application:
-            grouped = TrafficGrouping.byApplication(source) { pid in
-                ConnectionControlService.applicationName(for: pid)
-            }
-        case .process:
-            grouped = TrafficGrouping.byProcess(source)
+    private var filtered: [ProcessTrafficDelta] { trafficPresentation.filtered }
+    private var groups: [ProcessTrafficGroup] { trafficPresentation.groups }
+    private var tableRows: [TrafficTableRow] { trafficPresentation.tableRows }
+    private var matchingRows: [ProcessTrafficDelta] { trafficPresentation.matchingRows }
+    private var totalReceived: Double { trafficPresentation.totalReceived }
+    private var totalSent: Double { trafficPresentation.totalSent }
+    private var capturePresentation: TrafficCapturePresentation {
+        TrafficCapturePresentation(
+            enabled: enabled, isLoading: isLoading, lastSampleAt: lastSampleAt,
+            errorMessage: errorMessage)
+    }
+    private var captureTone: StatusTone {
+        switch capturePresentation.state {
+        case .off: return .neutral
+        case .pending: return .warning
+        case .active: return .good
+        case .failed: return .bad
         }
-        return grouped
-    }
-
-    private var tableRows: [TableRow] {
-        var result: [TableRow] = []
-        for group in groups {
-            result.append(.group(group))
-            if expanded.contains(group.id) {
-                result.append(contentsOf: group.rows.map(TableRow.process))
-            }
-        }
-        return result
-    }
-
-    private var matchingRows: [ProcessTrafficDelta] {
-        rows.filter {
-            ConnectionBlockRuleMatcher.matches(
-                process: $0.process, pid: $0.pid, rules: rules.rules)
-        }
-    }
-
-    private var totalReceived: Double {
-        rows.reduce(0) { $0 + $1.receivedBytesPerSecond }
-    }
-    private var totalSent: Double {
-        rows.reduce(0) { $0 + $1.sentBytesPerSecond }
     }
 
     // MARK: Body
@@ -158,8 +128,9 @@ struct ProcessTrafficToolView: View {
         }
         .sheet(item: $ruleDraft) { draft in
             BlockRuleEditorSheet(draft: draft) { rule in
-                rules.add(rule)
+                if let error = rules.add(rule) { return error }
                 notice = ConnectionBlockRule.addedNotice(for: rule)
+                return nil
             }
         }
     }
@@ -177,6 +148,12 @@ struct ProcessTrafficToolView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 Toggle("Enable process traffic", isOn: $enabled)
                     .toggleStyle(.switch)
+                Text(
+                    "nettop is read-only. macOS can hide processes owned by other users, and LanFi never asks for a password."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
                 Text("You can turn this off at any time; rates disappear immediately.")
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -217,6 +194,7 @@ struct ProcessTrafficToolView: View {
             .buttonStyle(.borderless)
             .help("Expand or collapse every group")
             .disabled(groups.isEmpty)
+            StatusPill(text: capturePresentation.state.title, tone: captureTone)
             if let lastSampleAt {
                 Text("Sampled \(lastSampleAt.formatted(date: .omitted, time: .standard))")
                     .font(.caption2)
@@ -232,15 +210,30 @@ struct ProcessTrafficToolView: View {
     }
 
     private var summary: some View {
-        AppCard {
+        let totals = trafficPresentation.summary
+        return AppCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Since the previous sample")
+                Text(trafficPresentation.scopeText)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                if let lastSampleAt {
+                    Text(
+                        String(
+                            format: String(
+                                localized: "Source: nettop (read-only) · current rate for the last sample at %@"),
+                            lastSampleAt.formatted(date: .omitted, time: .standard))
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                }
                 HStack(spacing: DesignToken.Spacing.large) {
-                    StatTile(value: "\(rows.count)", label: "Processes")
+                    StatTile(value: "\(totals.total)", label: "All processes")
+                    StatTile(value: "\(totals.visible)", label: "Visible", tint: AppPalette.info)
+                    StatTile(value: "\(totals.selected)", label: "Selected", tint: AppPalette.ok)
                     StatTile(
-                        value: "\(groups.count)",
-                        label: LocalizedStringKey(
-                            groupMode == .application ? "Apps" : "Process groups"))
+                        value: "\(totals.unknown)", label: "Unknown process rows",
+                        tint: totals.unknown > 0 ? AppPalette.warning : .secondary)
                     StatTile(
                         value: ProcessTrafficFormat.rate(totalReceived), label: "Download",
                         tint: AppPalette.info)
@@ -249,6 +242,9 @@ struct ProcessTrafficToolView: View {
                         tint: AppPalette.warning)
                     Spacer()
                 }
+                Text(String(format: String(localized: "Unknown process rate: %@"), totals.unknownRateText))
+                    .font(.caption2)
+                    .foregroundColor(totals.unknown > 0 ? AppPalette.warning : .secondary)
             }
         }
     }
@@ -286,7 +282,10 @@ struct ProcessTrafficToolView: View {
                         domainAttribution.exportCSV()
                     }
                 }
-                let summaries = domainAttribution.attribution.appSummaries()
+                let attributionPresentation = DomainAttributionPresentation(
+                    attribution: domainAttribution.attribution,
+                    unknownEndpoints: domainAttribution.unknownEndpoints)
+                let summaries = attributionPresentation.rows
                 if summaries.isEmpty {
                     Text(
                         "No domains attributed yet. Names come from a HAR opened on HTTP Traffic and from cached reverse DNS of the remote endpoints in the connection list; sampling runs while Process Traffic is on."
@@ -295,6 +294,9 @@ struct ProcessTrafficToolView: View {
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 } else {
+                    Text(attributionPresentation.sourceSummary)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                     ForEach(summaries, id: \.app) { entry in
                         HStack(spacing: DesignToken.Spacing.small) {
                             Text(entry.app).font(.caption).lineLimit(1)
@@ -304,6 +306,12 @@ struct ProcessTrafficToolView: View {
                                 .foregroundColor(.secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
+                            Text(entry.source?.title ?? String(localized: "Unknown source"))
+                                .font(.caption2)
+                                .foregroundColor(entry.isUncertain ? AppPalette.warning : .secondary)
+                                .help(
+                                    entry.source?.detail
+                                        ?? String(localized: "The source of this name is unknown."))
                             Text("\(entry.hits)")
                                 .font(.caption2.monospacedDigit())
                                 .foregroundColor(.secondary)
@@ -342,9 +350,18 @@ struct ProcessTrafficToolView: View {
                 } else {
                     HStack(spacing: DesignToken.Spacing.section) {
                         ToolkitMetric(
-                            title: "Today",
+                            title: "Today total (history, not current rate)",
                             value: TrafficByteFormat.string(domainHistory.todayTotal.total))
                         Spacer()
+                        if let recorded = domainHistory.lastRecordedAt {
+                            Text(
+                                String(
+                                    format: String(localized: "From HAR captures · last recorded %@"),
+                                    recorded.formatted(date: .omitted, time: .shortened))
+                            )
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                        }
                     }
                     ForEach(domainHistory.topDomainsToday, id: \.domain) { entry in
                         HStack(spacing: DesignToken.Spacing.small) {
@@ -390,9 +407,18 @@ struct ProcessTrafficToolView: View {
                 } else {
                     HStack(spacing: DesignToken.Spacing.section) {
                         ToolkitMetric(
-                            title: "Today",
+                            title: "Today total (history, not current rate)",
                             value: TrafficByteFormat.string(appHistory.todayTotal.total))
                         Spacer()
+                        if let sampled = appHistory.lastSampleAt {
+                            Text(
+                                String(
+                                    format: String(localized: "History sampled every 5 minutes · last %@"),
+                                    sampled.formatted(date: .omitted, time: .shortened))
+                            )
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                        }
                     }
                     ForEach(appHistory.topAppsToday, id: \.app) { entry in
                         HStack(spacing: DesignToken.Spacing.small) {
@@ -422,6 +448,9 @@ struct ProcessTrafficToolView: View {
             rows: tableRows,
             initialKey: "download",
             ascending: false,
+            selection: Binding(
+                get: { trafficPresentation.selectedRowID },
+                set: { selectedID = $0 }),
             grouping: AppTableGrouping(isSectionStart: { row in
                 if case .group = row { return true }
                 return false
@@ -433,7 +462,7 @@ struct ProcessTrafficToolView: View {
         .appTableSurface()
     }
 
-    private var columns: [AppTableColumn<TableRow>] {
+    private var columns: [AppTableColumn<TrafficTableRow>] {
         [
             AppTableColumn(
                 id: "process", title: "Process", minWidth: 170,
@@ -492,7 +521,7 @@ struct ProcessTrafficToolView: View {
     }
 
     @ViewBuilder
-    private func processCell(_ row: TableRow) -> some View {
+    private func processCell(_ row: TrafficTableRow) -> some View {
         switch row {
         case .group(let group):
             HStack(spacing: DesignToken.Spacing.micro) {
@@ -530,27 +559,27 @@ struct ProcessTrafficToolView: View {
         }
     }
 
-    private func processName(_ row: TableRow) -> String {
+    private func processName(_ row: TrafficTableRow) -> String {
         switch row {
         case .group(let group): return group.name
         case .process(let process): return process.process
         }
     }
 
-    private func pidValue(_ row: TableRow) -> Int {
+    private func pidValue(_ row: TrafficTableRow) -> Int {
         switch row {
         case .group(let group): return group.rows.map(\.pid).min() ?? 0
         case .process(let process): return process.pid
         }
     }
 
-    private func activate(_ row: TableRow) {
+    private func activate(_ row: TrafficTableRow) {
         guard case .group(let group) = row else { return }
         toggle(group.id)
     }
 
     @ViewBuilder
-    private func trafficRowMenu(_ row: TableRow) -> some View {
+    private func trafficRowMenu(_ row: TrafficTableRow) -> some View {
         switch row {
         case .group(let group):
             Button(expanded.contains(group.id) ? "Collapse group" : "Expand group") {
@@ -579,7 +608,7 @@ struct ProcessTrafficToolView: View {
     /// A right-click on any traffic row creates a rule without opening the
     /// shield submenu; the generic editor starts from the process and its PID.
     @ViewBuilder
-    private func ruleActions(_ row: TableRow) -> some View {
+    private func ruleActions(_ row: TrafficTableRow) -> some View {
         if let target = ruleTarget(row) {
             ConnectionRuleActions(
                 target: target, rules: rules,
@@ -588,7 +617,7 @@ struct ProcessTrafficToolView: View {
         }
     }
 
-    private func ruleTarget(_ row: TableRow) -> ConnectionRuleActionTarget? {
+    private func ruleTarget(_ row: TrafficTableRow) -> ConnectionRuleActionTarget? {
         switch row {
         case .group(let group):
             guard let first = group.rows.first else { return nil }
@@ -610,33 +639,33 @@ struct ProcessTrafficToolView: View {
 
     // MARK: Row helpers
 
-    private func isGroup(_ row: TableRow) -> Bool {
+    private func isGroup(_ row: TrafficTableRow) -> Bool {
         if case .group = row { return true }
         return false
     }
 
-    private func download(_ row: TableRow) -> Double {
+    private func download(_ row: TrafficTableRow) -> Double {
         switch row {
         case .group(let group): return group.receivedBytesPerSecond
         case .process(let process): return process.receivedBytesPerSecond
         }
     }
 
-    private func upload(_ row: TableRow) -> Double {
+    private func upload(_ row: TrafficTableRow) -> Double {
         switch row {
         case .group(let group): return group.sentBytesPerSecond
         case .process(let process): return process.sentBytesPerSecond
         }
     }
 
-    private func transferred(_ row: TableRow) -> UInt64 {
+    private func transferred(_ row: TrafficTableRow) -> UInt64 {
         switch row {
         case .group(let group): return group.totalBytes
         case .process(let process): return process.totalBytes
         }
     }
 
-    private func pidLabel(_ row: TableRow) -> String {
+    private func pidLabel(_ row: TrafficTableRow) -> String {
         switch row {
         case .group(let group):
             let pids = group.rows.map(\.pid).sorted()
@@ -654,7 +683,7 @@ struct ProcessTrafficToolView: View {
         }
     }
 
-    private func prepareKill(_ row: TableRow) {
+    private func prepareKill(_ row: TrafficTableRow) {
         switch row {
         case .group(let group):
             let pids = Array(Set(group.rows.map(\.pid))).sorted()
@@ -685,7 +714,7 @@ struct ProcessTrafficToolView: View {
     }
 
     @ViewBuilder
-    private func blockMenu(_ row: TableRow) -> some View {
+    private func blockMenu(_ row: TrafficTableRow) -> some View {
         if let target = ruleTarget(row) {
             RuleShieldMenu {
                 ConnectionRuleActions(
@@ -718,23 +747,8 @@ struct ProcessTrafficToolView: View {
     }
 
     private func copy() {
-        let text = filtered.map {
-            "\($0.process)\t\($0.pid)\t\(ProcessTrafficFormat.bytes($0.receivedBytes))\t\(ProcessTrafficFormat.bytes($0.sentBytes))"
-        }.joined(separator: "\n")
-        Clipboard.copy(text)
-    }
-}
-
-enum TrafficGroupMode: String, CaseIterable, Identifiable {
-    case application
-    case process
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .application: return String(localized: "By app")
-        case .process: return String(localized: "By process")
-        }
+        Clipboard.copy(
+            TrafficTablePresentation.copyText(
+                rows: filtered, selectedID: selectedID, scope: .visible))
     }
 }

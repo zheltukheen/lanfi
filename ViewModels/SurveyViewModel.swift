@@ -57,7 +57,10 @@ final class SurveyViewModel: ObservableObject {
         SurveySnapshotSummary(project: project)
     }
 
-    func saveSnapshot(named name: String) {
+    @discardableResult
+    func saveSnapshot(named name: String) -> Bool {
+        guard flushPendingSave() else { return false }
+        let previous = snapshots
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let snapshot = SurveySnapshot(
             name: trimmed.isEmpty ? project.name : trimmed, project: project)
@@ -65,21 +68,42 @@ final class SurveyViewModel: ObservableObject {
         if snapshots.count > SurveySnapshot.maximumCount {
             snapshots.removeLast(snapshots.count - SurveySnapshot.maximumCount)
         }
-        snapshotStore.save(snapshots)
+        guard persistSnapshots(previous) else { return false }
         statusMessage = String(
             format: String(localized: "Saved snapshot: %@"), snapshot.name)
+        return true
     }
 
     func restore(_ snapshot: SurveySnapshot) {
+        guard snapshot.project.id == project.id, flushPendingSave() else { return }
+        let previous = project
         project = snapshot.applying(to: project)
-        guard save() else { return }
+        guard save() else {
+            project = previous
+            return
+        }
         statusMessage = String(
             format: String(localized: "Restored snapshot: %@"), snapshot.name)
     }
 
     func deleteSnapshot(id: UUID) {
+        let previous = snapshots
         snapshots.removeAll { $0.id == id }
-        snapshotStore.save(snapshots)
+        _ = persistSnapshots(previous)
+    }
+
+    private func persistSnapshots(_ previous: [SurveySnapshot]) -> Bool {
+        #if DEBUG
+            if DemoData.isEnabled { return true }
+        #endif
+        do {
+            try snapshotStore.save(snapshots)
+            return true
+        } catch {
+            snapshots = previous
+            statusMessage = String(localized: "Could not save the snapshot")
+            return false
+        }
     }
 
     var floorPlanImage: NSImage? {
@@ -108,10 +132,11 @@ final class SurveyViewModel: ObservableObject {
         panel.title = String(localized: "Choose a floor plan")
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url,
-            let image = NSImage(contentsOf: url),
-            let data = pngData(for: image)
-        else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let image = NSImage(contentsOf: url), let data = pngData(for: image) else {
+            statusMessage = String(localized: "No floor plan loaded") + " · " + url.lastPathComponent
+            return
+        }
 
         if !project.samples.isEmpty || !project.walls.isEmpty || !project.obstacles.isEmpty
             || !project.accessPoints.isEmpty || project.planWidthMeters != nil
@@ -622,6 +647,9 @@ final class SurveyViewModel: ObservableObject {
         selectedAccessPointID: UUID? = nil, scaleOverride: HeatPalette.Scale? = nil
     ) {
         let panel = NSSavePanel()
+        #if DEBUG
+            if DemoData.isEnabled { panel.directoryURL = FileManager.default.temporaryDirectory }
+        #endif
         panel.title = String(localized: "Export survey report")
         panel.nameFieldStringValue = "LanFi-Survey-\(project.name).pdf"
         panel.allowedContentTypes = [.pdf]
@@ -826,9 +854,15 @@ final class SurveyViewModel: ObservableObject {
             pendingSave = nil
             saveFailed = false
             imageChanged = false
-            let demo = DemoData.surveyProject()
+            var demo =
+                CommandLine.arguments.contains("--demo-blank")
+                ? SurveyProject.new(name: "Demo") : DemoData.surveyProject()
+            if CommandLine.arguments.contains("--demo-missing-plan") {
+                demo.imageFileName = "Demo.png"
+            }
             project = demo
             projects = [demo]
+            snapshots = []
             floorPlanData = nil
             selectedNetwork = nil
             statusMessage = String(
@@ -849,6 +883,14 @@ final class SurveyViewModel: ObservableObject {
     }
 
     private func persist(_ floor: SurveyProject, imageData: Data? = nil) -> Bool {
+        #if DEBUG
+            if DemoData.isEnabled {
+                var catalog = SurveyCatalog(projects: projects)
+                catalog.upsert(floor)
+                projects = catalog.projects
+                return true
+            }
+        #endif
         do {
             let saved = try store.save(
                 floor, imageData: imageData, preservingImageNames: protectedImageNames)

@@ -26,11 +26,17 @@ struct SurveyMapSheet: View {
                     .keyboardShortcut(.cancelAction)
             }
 
-            SurveyTrackMap(
-                track: survey.gpsTrack,
-                samples: survey.samples,
-                current: location.coordinate
-            )
+            Group {
+                #if DEBUG
+                    if CommandLine.arguments.contains("--fixture-smoke") {
+                        Theme.Surface.panel
+                    } else {
+                        trackMap
+                    }
+                #else
+                    trackMap
+                #endif
+            }
             .frame(minHeight: 360)
             .accessibilityLabel(Text("Survey map"))
             .accessibilityValue(
@@ -94,6 +100,10 @@ struct SurveyMapSheet: View {
             }
         }
         .appSheet(width: DesignToken.Layout.sheetWidthWide, minHeight: 560)
+    }
+
+    private var trackMap: some View {
+        SurveyTrackMap(track: survey.gpsTrack, samples: survey.samples, current: location.coordinate)
     }
 
     private func tagLastSample() {

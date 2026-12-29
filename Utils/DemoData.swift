@@ -282,7 +282,8 @@ import LanFiCore
                             rssi: Int(-44 - fade),
                             ssid: ssid,
                             bssid: bssid,
-                            recordedAt: Date()
+                            recordedAt: Date(),
+                            band: row.isMultiple(of: 2) ? .band24 : .band5
                         ))
                 }
             }

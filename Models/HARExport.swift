@@ -40,7 +40,10 @@ enum HARExport {
                     field(entry.response.mimeType, redacted: false),
                     "\(entry.sizeBytes)",
                     "\(entry.response.content.size)",
-                    String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), entry.duration),
+                    entry.hasRecordedTiming
+                        ? String(
+                            format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), entry.duration)
+                        : "",
                     entry.isFromCache ? "yes" : "no",
                     entry.serverIP ?? "",
                 ]

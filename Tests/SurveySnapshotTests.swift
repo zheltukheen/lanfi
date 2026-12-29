@@ -16,7 +16,7 @@ final class SurveySnapshotTests: XCTestCase {
     private func sample(rssi: Int) -> SurveySample {
         SurveySample(
             id: UUID(), x: 0.5, y: 0.5, rssi: rssi, ssid: "S", bssid: "B",
-            recordedAt: Date(), band: .band5)
+            recordedAt: Date(timeIntervalSince1970: 1_700_000_000), band: .band5)
     }
 
     func testApplyingKeepsIdentityAndReplacesOverlays() {
@@ -35,7 +35,47 @@ final class SurveySnapshotTests: XCTestCase {
         XCTAssertEqual(restored.accessPoints, saved.accessPoints)
     }
 
-    func testStoreRoundTripsAndCaps() {
+    @MainActor
+    func testFailedSnapshotWritePreservesPreviousList() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SurveySnapshotStore(directory: directory)
+        let model = SurveyViewModel(store: SurveyStore(directory: directory), snapshotStore: store)
+        XCTAssertTrue(model.saveSnapshot(named: "Before"))
+        let previous = model.snapshots
+        let file = directory.appendingPathComponent("survey-snapshots.json")
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
+        XCTAssertFalse(model.saveSnapshot(named: "After"))
+        XCTAssertEqual(model.snapshots, previous)
+        model.deleteSnapshot(id: previous[0].id)
+        XCTAssertEqual(model.snapshots, previous)
+    }
+
+    @MainActor
+    func testRestoreAfterRestartAndFailedExport() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SurveyStore(directory: directory)
+        let snapshots = SurveySnapshotStore(directory: directory)
+        let original = project(samples: [sample(rssi: -55)])
+        _ = try store.save(original, imageData: nil)
+        let model = SurveyViewModel(store: store, snapshotStore: snapshots)
+        XCTAssertTrue(model.saveSnapshot(named: "Before"))
+        model.clearSamples()
+        let reopened = SurveyViewModel(store: store, snapshotStore: snapshots)
+        XCTAssertTrue(reopened.project.samples.isEmpty)
+        let saved = try XCTUnwrap(reopened.snapshots.first)
+        reopened.restore(saved)
+        XCTAssertEqual(reopened.project.samples, original.samples)
+        reopened.writeExport(Data([1]), to: directory, success: "Saved")
+        XCTAssertNotEqual(reopened.statusMessage, "Saved")
+        XCTAssertEqual(store.latestProject()?.samples, original.samples)
+        reopened.deleteSnapshot(id: saved.id)
+        XCTAssertTrue(snapshots.load().isEmpty)
+    }
+
+    func testStoreRoundTripsAndCaps() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("lanfi-snapshots-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -45,7 +85,7 @@ final class SurveySnapshotTests: XCTestCase {
                 name: "Run \(index)", savedAt: Date(timeIntervalSince1970: Double(index)),
                 project: project())
         }
-        store.save(snapshots)
+        try store.save(snapshots)
         let loaded = store.load()
         XCTAssertEqual(loaded.count, SurveySnapshot.maximumCount)
         XCTAssertEqual(loaded.first?.name, "Run 59")

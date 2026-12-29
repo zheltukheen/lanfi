@@ -16,10 +16,10 @@ final class SurveySnapshotStore {
         (file.load() ?? []).sorted { $0.savedAt > $1.savedAt }
     }
 
-    func save(_ snapshots: [SurveySnapshot]) {
+    func save(_ snapshots: [SurveySnapshot]) throws {
         let capped = Array(
             snapshots.sorted { $0.savedAt > $1.savedAt }.prefix(SurveySnapshot.maximumCount))
-        file.save(capped)
+        try file.write(capped)
     }
 
     func clear() {

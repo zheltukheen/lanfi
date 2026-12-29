@@ -38,7 +38,8 @@ final class DomainTrafficHistoryTests: XCTestCase {
                 content: HARContent(size: 0, compression: nil, mimeType: "text/html", text: nil, encoding: nil),
                 redirectURL: nil, transferSize: transferSize),
             timings: .empty,
-            isFromCache: false)
+            isFromCache: false,
+            hasRecordedTiming: true)
     }
 
     private func traffic(_ entries: [HAREntry]) -> HARTraffic {

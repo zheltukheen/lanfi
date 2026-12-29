@@ -14,7 +14,8 @@ final class Iperf3ToolModel: ObservableObject {
     @Published private(set) var isRunning = false
     @Published private(set) var savedServers: [Iperf3Server] = []
     @Published private(set) var history: [Iperf3Measurement] = []
-    @Published private(set) var executable: String? = Iperf3Runner.locate()
+    @Published var selectedHistoryID: UUID?
+    @Published private(set) var executable: String?
     @Published private(set) var isInstalling = false
     @Published private(set) var installSucceeded: Bool?
     @Published private(set) var installOutput: String?
@@ -23,6 +24,8 @@ final class Iperf3ToolModel: ObservableObject {
     private let historyStore: Iperf3HistoryStore
     private let runner: any Iperf3Running
     private let defaults: UserDefaults
+    private let executableProvider: () -> String?
+    private let installer: @Sendable () async -> ToolInstallResult
     private let serversKey = AppSettingsKey.iperf3Servers.rawValue
     private var task: Task<Void, Never>?
     /// Bumped on start and stop so a cancelled run cannot clear the state of
@@ -36,11 +39,18 @@ final class Iperf3ToolModel: ObservableObject {
     init(
         runner: any Iperf3Running = Iperf3Runner(),
         historyStore: Iperf3HistoryStore = Iperf3HistoryStore(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        executableProvider: @escaping () -> String? = { Iperf3Runner.locate() },
+        installer: @escaping @Sendable () async -> ToolInstallResult = {
+            await ToolInstaller.install(package: "iperf3")
+        }
     ) {
         self.runner = runner
         self.historyStore = historyStore
         self.defaults = defaults
+        self.executableProvider = executableProvider
+        self.installer = installer
+        self.executable = executableProvider()
         history = (try? historyStore.load()) ?? []
         if let data = defaults.data(forKey: serversKey),
             let servers = try? JSONDecoder().decode([Iperf3Server].self, from: data)
@@ -73,6 +83,7 @@ final class Iperf3ToolModel: ObservableObject {
 
     func clearHistory() {
         history = []
+        selectedHistoryID = nil
         historyStore.clear()
     }
 
@@ -89,9 +100,9 @@ final class Iperf3ToolModel: ObservableObject {
         let current = installID
         Task { [weak self] in
             guard let self else { return }
-            let result = await ToolInstaller.install(package: "iperf3")
+            let result = await self.installer()
             guard self.installID == current else { return }
-            self.executable = Iperf3Runner.locate()
+            self.executable = self.executableProvider()
             self.isInstalling = false
             self.installSucceeded = result.succeeded && self.executable != nil
             self.installOutput = result.message
@@ -148,6 +159,7 @@ final class Iperf3ToolModel: ObservableObject {
         guard let endpoint = resolveEndpoint() else { return }
         errorMessage = nil
         report = nil
+        selectedHistoryID = nil
         isRunning = true
         runID += 1
         let current = runID
@@ -189,6 +201,7 @@ final class Iperf3ToolModel: ObservableObject {
     func clear() {
         stop()
         report = nil
+        selectedHistoryID = nil
         errorMessage = nil
     }
 }

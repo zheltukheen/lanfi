@@ -22,7 +22,7 @@ import LanFiCore
             survey: SurveyViewModel,
             uptime: UptimeMonitor
         ) {
-            guard !didSchedule else { return }
+            guard !didSchedule, !CommandLine.arguments.contains("--fixture-smoke") else { return }
             let arguments = ProcessInfo.processInfo.arguments
             guard !arguments.contains("--ui-smoke") || arguments.contains("--demo") else { return }
 
@@ -39,6 +39,19 @@ import LanFiCore
                 analyzer.seedDemoData(seed: demoSeed ?? DemoData.defaultSeed)
                 survey.loadDemoProject()
                 uptime.loadDemoSnapshot()
+            }
+
+            if isDemo, let path = argument("--snapshot-bands", in: arguments) {
+                let size =
+                    argument("--window-size", in: arguments).flatMap(Self.size)
+                    ?? NSSize(width: 900, height: 620)
+                let layer: SurveyHeatLayer = arguments.contains("--noise") ? .noise : .signal
+                capture(
+                    SurveyBandComparisonView(
+                        project: survey.project, samples: survey.project.samples,
+                        floorPlan: nil, layer: layer, requirement: survey.requirement),
+                    size: size, to: path, label: "bands")
+                return
             }
 
             if let path = argument("--snapshot-survey", in: arguments) {

@@ -10,9 +10,9 @@ import LanFiCore
 struct KnownNetworksToolView: View {
     @ObservedObject var analyzer: AnalyzerViewModel
 
-    @State private var networks: [KnownNetwork] = []
+    @State private var snapshot: KnownNetworksService.Snapshot?
+    private var networks: [KnownNetwork] { snapshot?.networks ?? [] }
     @State private var isLoading = false
-    @State private var lastRead: Date?
     @State private var errorMessage: String?
     @State private var exportError: String?
     @State private var selectedSSID: String?
@@ -48,12 +48,17 @@ struct KnownNetworksToolView: View {
             if let errorMessage {
                 ToolkitErrorBanner(message: errorMessage)
                     .appContentPadding()
-                if let lastRead {
-                    Text(lastRead.formatted(date: .abbreviated, time: .standard))
-                        .font(.caption).foregroundColor(.secondary)
-                }
             }
-            if errorMessage != nil && networks.isEmpty {
+            if let snapshot {
+                HStack {
+                    Text("Last successful read")
+                    Text(verbatim: snapshot.interface)
+                    Text(snapshot.readAt.formatted(date: .abbreviated, time: .standard))
+                }
+                .font(.caption).foregroundColor(.secondary)
+                .padding(.horizontal, DesignToken.Spacing.card)
+            }
+            if errorMessage != nil && snapshot == nil {
                 Spacer()
             } else if isLoading && networks.isEmpty {
                 ProgressView("Loading…").frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -127,9 +132,11 @@ struct KnownNetworksToolView: View {
     /// One plain caption instead of five figures squeezed into a fixed-height
     /// toolbar, where the block used to overflow its row and lose the top gap.
     private var summaryLine: String {
+        guard snapshot != nil else { return String(localized: "Passwords are never read.") }
         var parts = [
             String(format: String(localized: "%lld saved"), summary.saved),
             String(format: String(localized: "%lld in range"), summary.inRange),
+            String(localized: "Visible networks") + " · " + String(summary.inRange + summary.unsavedVisible),
         ]
         if summary.insecure > 0 {
             parts.append(
@@ -220,14 +227,15 @@ struct KnownNetworksToolView: View {
         ResultHeader(
             title: Text(verbatim: row.ssid),
             subtitle: Text(
-                verbatim: row.isInRange
-                    ? "Saved in System Settings · \(row.bssidCount) BSSID\(row.bssidCount == 1 ? "" : "s") visible"
-                    : "Saved in System Settings · not visible in the current scan"),
+                verbatim: String(localized: "Saved") + " · "
+                    + (row.isInRange
+                        ? "\(row.bssidCount) BSSID"
+                        : String(localized: "Not visible in this scan"))),
             glyph: .symbol("wifi.router", .accentColor),
             showsCard: false,
             trailing: {
                 StatusPill(
-                    text: row.isInRange ? "In range" : "Not in range",
+                    text: row.isInRange ? String(localized: "In range") : String(localized: "Not in range"),
                     tone: row.isInRange ? .good : .neutral)
             }
         )
@@ -406,20 +414,24 @@ struct KnownNetworksToolView: View {
     }
 
     private func export() {
+        #if DEBUG
+            if DemoData.isEnabled, CommandLine.arguments.contains("--demo-export-failure") {
+                let missing = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                writeExport(to: missing.appendingPathComponent("report.csv"))
+                return
+            }
+        #endif
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.commaSeparatedText, .json]
         panel.nameFieldStringValue = "LanFi-known-networks.csv"
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let content: String
-        if url.pathExtension.lowercased() == "json" {
-            content = String(
-                decoding: KnownNetworksAnalysis.json(rows: visibleRows), as: UTF8.self)
-        } else {
-            content = KnownNetworksAnalysis.csv(rows: visibleRows)
-        }
+        writeExport(to: url)
+    }
+
+    private func writeExport(to url: URL) {
         do {
-            try content.write(to: url, atomically: true, encoding: .utf8)
+            try KnownNetworksService.export(visibleRows, to: url)
             exportError = nil
         } catch {
             exportError = String(
@@ -428,22 +440,29 @@ struct KnownNetworksToolView: View {
     }
 
     private func load() async {
+        #if DEBUG
+            if DemoData.isEnabled {
+                snapshot = KnownNetworksService.Snapshot(
+                    interface: "Demo", readAt: Date(),
+                    networks: [KnownNetwork(ssid: "Loft"), KnownNetwork(ssid: "Demo office")])
+                return
+            }
+        #endif
         guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
         do {
-            networks = try await Task.detached(priority: .userInitiated) {
+            snapshot = try await Task.detached(priority: .userInitiated) {
                 try KnownNetworksService().preferredNetworks()
             }.value
-            lastRead = Date()
         } catch {
             errorMessage = String(localized: "Could not read saved networks")
         }
     }
 }
 
-private struct KnownNetworkQRSheet: View {
+struct KnownNetworkQRSheet: View {
     let ssid: String
     let suggestedSecurity: WiFiQRPayload.Security
 
@@ -451,13 +470,14 @@ private struct KnownNetworkQRSheet: View {
     @State private var password = ""
     @State private var security: WiFiQRPayload.Security = .wpa
     @State private var didCopy = false
+    private var canShare: Bool { security == .open || !password.isEmpty }
 
     private var payload: String {
         WiFiQRPayload.string(ssid: ssid, password: password, security: security)
     }
 
     private var image: NSImage? {
-        QRCode.image(for: payload, scale: 10)
+        canShare ? QRCode.image(for: payload, scale: 10) : nil
     }
 
     var body: some View {
@@ -486,7 +506,7 @@ private struct KnownNetworkQRSheet: View {
                         .frame(width: 210)
                     }
                     field("Password") {
-                        SecureField("Network password", text: $password)
+                        SecureField("Password", text: $password)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 240)
                             .disabled(security == .open)
@@ -499,8 +519,8 @@ private struct KnownNetworkQRSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                     AppButton(
-                        didCopy ? "Copied" : "Copy payload",
-                        isEnabled: security == .open || !password.isEmpty
+                        didCopy ? "Copied" : "Copy as text",
+                        isEnabled: canShare
                     ) {
                         Clipboard.copy(payload)
                         didCopy = true
@@ -509,7 +529,11 @@ private struct KnownNetworkQRSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(spacing: DesignToken.Spacing.small) {
-                    if let image {
+                    if !canShare {
+                        Text("Password")
+                            .foregroundColor(.secondary)
+                            .frame(width: 220, height: 220)
+                    } else if let image {
                         Image(nsImage: image)
                             .interpolation(.none)
                             .resizable()
@@ -524,13 +548,13 @@ private struct KnownNetworkQRSheet: View {
                                     .font(.caption)
                                     .foregroundColor(.secondary))
                     }
-                    Text(payload)
-                        .font(DesignToken.Typography.codeSmall)
-                        .foregroundColor(.secondary)
-                        .lineLimit(2)
-                        .truncationMode(.middle)
-                        .frame(width: 220)
-                        .textSelection(.enabled)
+                    if let image {
+                        ShareLink(
+                            item: Image(nsImage: image), preview: SharePreview(ssid, image: Image(nsImage: image))
+                        ) {
+                            Label("Share QR Code", systemImage: "square.and.arrow.up")
+                        }
+                    }
                 }
             }
 
@@ -541,6 +565,9 @@ private struct KnownNetworkQRSheet: View {
             }
         }
         .appSheet(width: DesignToken.Layout.sheetWidth)
+        .onAppear { security = suggestedSecurity }
+        .onChange(of: security) { _ in didCopy = false }
+        .onChange(of: password) { _ in didCopy = false }
     }
 
     private func field<Content: View>(

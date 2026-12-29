@@ -151,6 +151,9 @@ struct SurveyView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if let name = survey.project.imageFileName, survey.floorPlanImage == nil {
+                ToolkitErrorBanner(message: String(localized: "No floor plan loaded") + " · " + name)
+            }
             HStack(spacing: 0) {
                 surveyInspector
                     .frame(width: DesignToken.Layout.inspectorWidth)
@@ -162,6 +165,13 @@ struct SurveyView: View {
         }
         .frame(minWidth: 980, minHeight: 620)
         .background(Theme.Surface.window)
+        .onExitCommand {
+            pendingWallStart = nil
+            calibrationPoints = []
+            roomPoints = []
+            cutoutPoints = []
+            zonePoints = []
+        }
         .onChange(of: heatLayer) { layer in
             // Until the new grid arrives the legend must not show the previous
             // layer's window with the new unit.
@@ -753,11 +763,12 @@ struct SurveyView: View {
                             renderer.drawCalibration(context: context, rect: zoomedSheet)
                         }
                         .allowsHitTesting(false)
-                        .task(id: request.key) {
+                        .task(id: survey.project.id.uuidString + request.key) {
                             // Build the grid once per request key on a background
                             // task. The previous streaming loop restarted on every
                             // key change and could end up publishing nothing, which
                             // left the plan without any heat at all.
+                            hoveredCell = nil
                             heatGrid = nil
                             heatBuildTask?.cancel()
                             let task = Task.detached(priority: .userInitiated) {
@@ -1098,10 +1109,9 @@ struct SurveyView: View {
     /// share airtime even when both read -45 dBm, which the level map cannot
     /// show. Nil when the serving radio's channel is unknown.
     private func coChannelNeighbors(for network: NetworkModel) -> Int? {
-        guard network.channel > 0 else { return nil }
-        return analyzer.allNetworks.filter {
-            $0.bssid != network.bssid && $0.channel == network.channel
-                && $0.signal >= SurveyHeatLayer.coChannelThresholdDbm
+        guard network.channel > 0, network.band != .unknown else { return nil }
+        return SurveyChannelUtilization.neighbors(for: network, in: analyzer.allNetworks).filter {
+            $0.channel == network.channel && $0.rssi >= SurveyHeatLayer.coChannelThresholdDbm
         }.count
     }
 
@@ -1109,9 +1119,8 @@ struct SurveyView: View {
     /// the same scan. The model lives in `SurveyChannelUtilization`, so the
     /// stored number and its tests read the same rule.
     private func channelUtilization(for network: NetworkModel) -> Int? {
-        let neighbors = analyzer.allNetworks
-            .filter { $0.bssid != network.bssid }
-            .map { SurveyChannelNeighbor(channel: $0.channel, rssi: $0.signal) }
+        guard network.band != .unknown else { return nil }
+        let neighbors = SurveyChannelUtilization.neighbors(for: network, in: analyzer.allNetworks)
         return SurveyChannelUtilization.percent(
             channel: network.channel, neighbors: neighbors)
     }
@@ -1202,13 +1211,11 @@ struct SurveyView: View {
         return Double(image.size.height / image.size.width)
     }
 
-    /// The drawable sheet. An imported floor plan keeps its own aspect ratio so
-    /// rooms are not distorted; a hand-drawn plan fills the whole pane, because
-    /// it is a metre grid rather than a photograph and used to sit in the middle
-    /// of the workspace as a square with empty bands on both sides.
+    /// Keep the same proportions on the canvas and in the report.
     private func fittedRect(in size: CGSize) -> CGRect {
-        SurveyHeatGeometry.fittedRect(
-            imageSize: survey.floorPlanImage?.size, in: CGRect(origin: .zero, size: size))
+        let meters = survey.project.planMeters()
+        let planSize = survey.floorPlanImage?.size ?? CGSize(width: meters.width, height: meters.height)
+        return SurveyHeatGeometry.fittedRect(imageSize: planSize, in: CGRect(origin: .zero, size: size))
     }
 
 }

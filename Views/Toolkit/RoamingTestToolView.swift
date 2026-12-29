@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import LanFiCore
 
@@ -8,6 +9,8 @@ struct RoamingTestToolView: View {
     @ObservedObject var analyzer: AnalyzerViewModel
     @ObservedObject private var session: RoamingTestSession
     @ObservedObject private var probe: RoamPingProbe
+    @State private var copyFailed = false
+    @State private var copied = false
 
     init(analyzer: AnalyzerViewModel) {
         self.analyzer = analyzer
@@ -16,40 +19,56 @@ struct RoamingTestToolView: View {
         _probe = ObservedObject(wrappedValue: session.probe)
     }
 
+    private var gateway: String? { session.frozen == nil ? probe.gateway : session.frozen?.gateway }
+
     private var walkStart: Date? { session.walkStart }
 
+    private var history: [MonitorSample] {
+        #if DEBUG
+            if DemoData.isEnabled, let start = walkStart {
+                return analyzer.allNetworks.prefix(2).map { MonitorSample(network: $0, at: start) }
+            }
+        #endif
+        return analyzer.monitor.samples
+    }
+
     private var samples: [MonitorSample] {
-        guard let walkStart else { return analyzer.monitor.samples }
-        return analyzer.monitor.samples.filter { $0.at >= walkStart }
+        session.frozen?.samples ?? session.window(history, at: \.at)
+    }
+
+    private var probes: [RoamProbeSample] {
+        session.frozen?.probes ?? session.window(probe.samples, at: \.at)
     }
 
     private var assessment: RoamingAssessment? {
         RoamingAnalyzer.assess(
-            connected: analyzer.connectedNetwork,
-            visible: analyzer.networks,
+            connected: session.frozen == nil ? analyzer.connectedNetwork : session.frozen?.connected,
+            visible: session.frozen?.visible ?? analyzer.allNetworks,
             samples: samples,
-            probes: probe.samples
+            probes: probes
         )
     }
 
     private var roamEvents: [MonitorEvent] {
-        let start = walkStart ?? .distantPast
-        return analyzer.monitor.events
-            .filter { ($0.kind == .roamed || $0.kind == .roamingFailure) && $0.at >= start }
-            .suffix(20)
+        let events = session.frozen?.events ?? session.window(analyzer.monitor.events, at: \.at)
+        return events.filter { $0.kind == .roamed || $0.kind == .roamingFailure }.suffix(20)
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                 controls
+                if copyFailed {
+                    ToolkitErrorBanner(message: String(localized: "Failed"))
+                } else if copied {
+                    Text("Copied").font(.caption).foregroundColor(.secondary)
+                }
                 if let assessment {
                     currentLink(assessment)
                     measuredImpact(assessment)
                     capabilities(assessment)
                     verdicts(assessment)
                     transitions(assessment)
-                    handoffLogView
                 } else {
                     ToolkitEmptyState(
                         icon: "wifi.slash",
@@ -58,6 +77,15 @@ struct RoamingTestToolView: View {
                             "Join a Wi-Fi network to see its roaming capabilities and BSSID transitions."
                     )
                 }
+                if assessment == nil, !samples.isEmpty {
+                    Label(
+                        String(localized: "History") + " · " + String(samples.count) + " "
+                            + String(localized: "Samples"),
+                        systemImage: "clock.arrow.circlepath"
+                    )
+                    .font(.caption).foregroundColor(.secondary)
+                }
+                handoffLogView
                 events
             }
             .appContentPadding()
@@ -65,37 +93,69 @@ struct RoamingTestToolView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: DesignToken.Spacing.compact) {
-            if let walkStart {
-                StatusPill(
-                    text: "Walk test since \(walkStart.formatted(date: .omitted, time: .shortened))",
-                    tone: .running)
-            }
-            if let gateway = probe.gateway {
-                Text("\(gateway) · \(probe.samples.count) probes")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundColor(.secondary)
-            }
-            Spacer()
-            AppButton(
-                probe.isRunning ? "Stop Loss Probe" : "Start Loss Probe",
-                systemImage: probe.isRunning ? "stop.circle" : "waveform.path.ecg",
-                tone: probe.isRunning ? .quiet : .secondary
-            ) {
-                if probe.isRunning {
-                    probe.stop()
-                } else {
-                    probe.start()
+        VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+            HStack(spacing: DesignToken.Spacing.compact) {
+                if let walkStart {
+                    let start = walkStart.formatted(date: .abbreviated, time: .standard)
+                    let end = session.frozen?.end.formatted(date: .abbreviated, time: .standard)
+                    StatusPill(
+                        text: end.map { start + " – " + $0 } ?? start, tone: session.walking ? .running : .neutral)
+                }
+                Text(String(localized: "Samples") + " · " + String(samples.count))
+                    .font(.caption).foregroundColor(.secondary)
+                if let gateway {
+                    Text(verbatim: gateway + " · " + String(localized: "Probes") + " · " + String(probes.count))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundColor(.secondary)
                 }
             }
-            AppButton("Start Walk Test", systemImage: "figure.walk") {
-                session.startWalk()
-            }
-            AppButton(
-                "Use all history", systemImage: "clock.arrow.circlepath", tone: .quiet,
-                isEnabled: walkStart != nil
-            ) {
-                session.useAllHistory()
+            HStack(spacing: DesignToken.Spacing.compact) {
+                AppButton("Copy as text", systemImage: "doc.on.doc", isEnabled: !samples.isEmpty) {
+                    let report = session.reportText(samples: samples, assessment: assessment)
+                    #if DEBUG
+                        if DemoData.isEnabled {
+                            let pasteboard = NSPasteboard.withUniqueName()
+                            defer { pasteboard.releaseGlobally() }
+                            copied =
+                                Clipboard.copy(report, to: pasteboard)
+                                && pasteboard.string(forType: .string) == report
+                            copyFailed = !copied
+                            return
+                        }
+                    #endif
+                    copied = Clipboard.copy(report)
+                    copyFailed = !copied
+                }
+                AppButton(
+                    probe.isRunning ? "Stop Loss Probe" : "Start Loss Probe",
+                    systemImage: probe.isRunning ? "stop.circle" : "waveform.path.ecg",
+                    tone: probe.isRunning ? .quiet : .secondary
+                ) {
+                    if probe.isRunning {
+                        probe.stop()
+                    } else {
+                        probe.start()
+                    }
+                }
+                AppButton(session.walking ? "Stop" : "Start Walk Test", systemImage: "figure.walk") {
+                    copied = false
+                    copyFailed = false
+                    if session.walking {
+                        session.finish(
+                            samples: history, events: analyzer.monitor.events,
+                            connected: analyzer.connectedNetwork, visible: analyzer.allNetworks)
+                    } else {
+                        session.startWalk()
+                    }
+                }
+                AppButton(
+                    "Use all history", systemImage: "clock.arrow.circlepath", tone: .quiet,
+                    isEnabled: walkStart != nil && !session.walking
+                ) {
+                    copied = false
+                    copyFailed = false
+                    session.useAllHistory()
+                }
             }
         }
     }
@@ -106,18 +166,19 @@ struct RoamingTestToolView: View {
             subtitle: Text(verbatim: assessment.bssid),
             glyph: .symbol("wifi", AppPalette.quality(quality(for: assessment.rssi))),
             details: {
-                Text("\(assessment.rssi) dBm · \(samples.count) samples in window")
+                Text(verbatim: "\(assessment.rssi) dBm")
                     .font(.caption2)
                     .foregroundColor(.secondary)
             },
             trailing: {
                 VStack(alignment: .trailing, spacing: DesignToken.Spacing.tight) {
                     StatusPill(
-                        text: assessment.failureCount == 0
-                            ? "No failed roams" : "\(assessment.failureCount) failed roams",
-                        tone: assessment.failureCount == 0 ? .good : .bad)
+                        text: assessment.transitions.isEmpty
+                            ? String(localized: "No transitions recorded")
+                            : String(localized: "Recorded failures") + " · " + String(assessment.failureCount),
+                        tone: assessment.failureCount == 0 ? .neutral : .bad)
                     if let last = assessment.lastRoamAt {
-                        Text("Last roam \(last.formatted(.relative(presentation: .named)))")
+                        Text(last.formatted(date: .abbreviated, time: .standard))
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
@@ -133,10 +194,12 @@ struct RoamingTestToolView: View {
                     SectionLabel("Measured roam impact")
                     Spacer()
                     StatusPill(
-                        text: probe.isRunning ? "Probing \(probe.gateway ?? "gateway")" : "Probe off",
-                        tone: probe.isRunning ? .running : .neutral)
+                        text: session.frozen != nil
+                            ? String(localized: "History")
+                            : probe.isRunning ? "Probing \(probe.gateway ?? "gateway")" : "Probe off",
+                        tone: session.frozen == nil && probe.isRunning ? .running : .neutral)
                 }
-                if let gateway = probe.gateway {
+                if let gateway {
                     HStack(spacing: DesignToken.Spacing.section) {
                         ToolkitMetric(
                             title: "Gateway", value: gateway)
@@ -145,11 +208,13 @@ struct RoamingTestToolView: View {
                             value: averageLoss(assessment).map {
                                 String(format: "%.0f%%", $0)
                             } ?? "—",
-                            tint: (averageLoss(assessment) ?? 0) > 0 ? AppPalette.warning : AppPalette.ok)
+                            tint: averageLoss(assessment).map { $0 > 0 ? AppPalette.warning : AppPalette.ok }
+                                ?? .secondary)
                         ToolkitMetric(
                             title: "Reconnect",
                             value: worstReconnect(assessment).map { "\($0) ms" } ?? "—",
-                            tint: (worstReconnect(assessment) ?? 0) > 1_000 ? AppPalette.warning : AppPalette.ok)
+                            tint: worstReconnect(assessment).map { $0 > 1_000 ? AppPalette.warning : AppPalette.ok }
+                                ?? .secondary)
                         ToolkitMetric(
                             title: "Roams measured",
                             value: "\(assessment.impacts.count)")
@@ -161,11 +226,9 @@ struct RoamingTestToolView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
                 } else {
-                    Text(
-                        "No default gateway was found, so a loss probe cannot run. Connect to a network with a router first."
-                    )
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+                    Text("Not measured")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
             }
         }
@@ -185,7 +248,7 @@ struct RoamingTestToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
-                    SectionLabel("Fast roaming")
+                    SectionLabel("Advertised capabilities")
                     Spacer()
                     StatusPill(
                         text: assessment.capabilities.summary,
@@ -313,7 +376,7 @@ struct RoamingTestToolView: View {
                                     .foregroundColor((reconnect ?? 0) > 1_000 ? AppPalette.warning : .secondary)
                             },
                         ],
-                        rows: Array(assessment.transitions.prefix(20)),
+                        rows: Array(assessment.transitions.suffix(20)),
                         initialKey: "when", ascending: false
                     )
                     .frame(

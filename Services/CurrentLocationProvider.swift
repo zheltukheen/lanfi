@@ -16,6 +16,27 @@ final class CurrentLocationProvider: NSObject, ObservableObject, CLLocationManag
     @Published private(set) var isRequesting = false
 
     private let manager = CLLocationManager()
+    private var tracking = false
+    private var fixTime: Date?
+
+    var recentCoordinate: GeoPoint? {
+        guard let fixTime, abs(fixTime.timeIntervalSinceNow) <= 30 else { return nil }
+        return coordinate
+    }
+
+    @MainActor func startTracking() {
+        tracking = true
+        coordinate = nil
+        fixTime = nil
+        beginRequest()
+    }
+
+    @MainActor func stopTracking() {
+        tracking = false
+        accessCancellable = nil
+        manager.stopUpdatingLocation()
+        isRequesting = false
+    }
     private var accessCancellable: AnyCancellable?
 
     override init() {
@@ -59,7 +80,7 @@ final class CurrentLocationProvider: NSObject, ObservableObject, CLLocationManag
     private func requestSystemFix() {
         accessCancellable = nil
         isRequesting = true
-        manager.requestLocation()
+        if tracking { manager.startUpdatingLocation() } else { manager.requestLocation() }
     }
 
     // CLLocationManager delivers these on the run loop where it was created,
@@ -71,6 +92,13 @@ final class CurrentLocationProvider: NSObject, ObservableObject, CLLocationManag
         let accuracy = location.horizontalAccuracy
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
+            guard accuracy >= 0, abs(location.timestamp.timeIntervalSinceNow) <= 30 else {
+                coordinate = nil
+                isRequesting = false
+                statusDescription = String(localized: "Location unavailable")
+                return
+            }
+            fixTime = location.timestamp
             coordinate = point
             isRequesting = false
             statusDescription = String(
@@ -83,6 +111,7 @@ final class CurrentLocationProvider: NSObject, ObservableObject, CLLocationManag
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             isRequesting = false
+            coordinate = nil
             if isUnknown {
                 statusDescription = String(localized: "Location is temporarily unavailable")
                 return
@@ -100,6 +129,7 @@ final class CurrentLocationProvider: NSObject, ObservableObject, CLLocationManag
             case .authorized, .authorizedAlways:
                 statusDescription = String(localized: "Location allowed")
             case .denied, .restricted:
+                coordinate = nil
                 statusDescription = String(localized: "Location denied — enable it in Settings")
             default:
                 statusDescription = String(localized: "Waiting for location permission")

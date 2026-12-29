@@ -11,7 +11,9 @@ final class ToolkitViewModel: ObservableObject {
         didSet {
             guard history.current != oldValue.current else { return }
             #if DEBUG
-                guard !CommandLine.arguments.contains("--ui-smoke"), !CommandLine.arguments.contains("--demo") else {
+                guard !CommandLine.arguments.contains("--fixture-smoke"), !CommandLine.arguments.contains("--ui-smoke"),
+                    !CommandLine.arguments.contains("--demo")
+                else {
                     return
                 }
             #endif
@@ -22,6 +24,17 @@ final class ToolkitViewModel: ObservableObject {
     private static let selectionKey = AppSettingsKey.toolkitSelection.rawValue
 
     let connectionRules = ConnectionRulesModel()
+    lazy var gpsRecorder: GPSTripRecorder = {
+        #if DEBUG
+            if DemoData.isEnabled {
+                let directory = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("LanFi-Demo-GPS", isDirectory: true)
+                return GPSTripRecorder(store: GPSTripStore(url: directory.appendingPathComponent("trips.json")))
+            }
+        #endif
+        return GPSTripRecorder()
+    }()
+    lazy var gpsLocation = CurrentLocationProvider()
     let ping = PingToolModel()
     let dns = DNSToolModel()
     let dnsPropagation = DNSPropagationToolModel()
@@ -43,6 +56,9 @@ final class ToolkitViewModel: ObservableObject {
     let nat = NATToolModel()
 
     init() {
+        #if DEBUG
+            if CommandLine.arguments.contains("--fixture-smoke") { return }
+        #endif
         if let raw = UserDefaults.standard.string(forKey: Self.selectionKey) {
             // 5.0.1 removed the duplicate "Wi-Fi Networks" item; it opened the
             // same screen as the analyzer, so old selections map onto it.

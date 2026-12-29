@@ -113,7 +113,7 @@ final class SurveySVGExporterTests: XCTestCase {
             grid: layers.grid, scale: layers.scale,
             options: SurveySVGOptions(size: size))
         XCTAssertTrue(signal.contains("Signal:"))
-        XCTAssertTrue(signal.contains("walls/rooms applied"))
+        XCTAssertTrue(signal.contains(String(localized: "· walls/rooms applied")))
 
         let phy = SurveySVGExporter.svg(
             project: project, samples: project.samples, floorPlanPNG: nil,

@@ -11,6 +11,14 @@ struct HTTPTrafficToolView: View {
     @ObservedObject var model: HTTPTrafficToolModel
     @StateObject private var descriptions = ServiceDescriptionResolver.shared
 
+    private var presentation: HTTPTrafficPresentation {
+        HTTPTrafficPresentation(
+            traffic: model.traffic, fileName: model.fileName, isLoading: model.isLoading,
+            errorMessage: model.errorMessage, search: model.search, hostFilter: model.hostFilter,
+            statusFilter: model.statusFilter, redactExports: model.redactExports,
+            selectedEntryID: model.selectedEntryID)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
@@ -66,14 +74,26 @@ struct HTTPTrafficToolView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack(spacing: DesignToken.Spacing.compact) {
                     AppButton("Open HAR…", tone: .primary) { open() }
-                    if !model.fileName.isEmpty {
-                        Text(model.fileName)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                    Spacer()
+                    Text(presentation.fileNameText)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: DesignToken.Spacing.small)
+                    Text(presentation.scopeText)
+                        .font(.caption2.monospacedDigit())
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: true, vertical: false)
+                    AppButton("Clear", tone: .quiet) { model.clear() }
+                        .disabled(model.traffic == nil)
+                }
+                HStack(spacing: DesignToken.Spacing.compact) {
+                    Text(presentation.exportScopeText)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .lineLimit(2)
+                    Spacer(minLength: DesignToken.Spacing.small)
+                    redactToggle
                     AppButton(
                         model.isFiltered ? "Markdown Report (filtered)…" : "Markdown Report…",
                         isEnabled: model.traffic != nil && !model.isLoading
@@ -86,18 +106,16 @@ struct HTTPTrafficToolView: View {
                         isEnabled: model.traffic != nil && !model.isLoading
                             && !model.entries.isEmpty
                     ) { exportCSV() }
-                    AppButton("Clear", tone: .quiet) { model.clear() }
-                        .disabled(model.traffic == nil)
                 }
-                // Filters collapse to two rows when the detail column is narrow
-                // instead of squeezing the search field or the pickers.
+                Text(presentation.redactionText)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                // Search, status and host stay in one filter block.
                 ViewThatFits(in: .horizontal) {
                     filterRowWide
                     VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
-                        HStack(spacing: DesignToken.Spacing.compact) {
-                            searchField
-                            redactToggle
-                        }
+                        searchField
                         HStack(spacing: DesignToken.Spacing.compact) {
                             statusPicker
                             hostPicker
@@ -115,7 +133,6 @@ struct HTTPTrafficToolView: View {
             statusPicker
             hostPicker
             Spacer(minLength: DesignToken.Spacing.small)
-            redactToggle
         }
     }
 
@@ -169,16 +186,10 @@ struct HTTPTrafficToolView: View {
                     tint: insights.failureCount > 0 ? AppPalette.danger : .primary)
                 ToolkitMetric(
                     title: "Transferred", value: HARTrafficAnalyzer.bytes(insights.transferBytes))
-                ToolkitMetric(
-                    title: "Average", value: HAREntry.milliseconds(insights.averageMilliseconds))
-                ToolkitMetric(title: "p95", value: HAREntry.milliseconds(insights.p95Milliseconds))
+                ToolkitMetric(title: "Average", value: presentation.averageText)
+                ToolkitMetric(title: "p95", value: presentation.p95Text)
                 ToolkitMetric(title: "Cached", value: "\(insights.cachedCount)")
-                ToolkitMetric(
-                    title: "Slowest phase",
-                    value: insights.slowestPhase.map {
-                        "\($0.name) · \(HAREntry.milliseconds($0.milliseconds))"
-                    } ?? "—"
-                )
+                ToolkitMetric(title: "Slowest phase", value: presentation.slowestPhaseText)
             }
         }
     }
@@ -193,9 +204,14 @@ struct HTTPTrafficToolView: View {
                         id: "status", title: "Status", minWidth: 56,
                         value: { .number($0.response.status) }
                     ) { entry in
-                        Text(entry.statusLabel)
-                            .font(.caption.monospaced())
-                            .foregroundColor(statusColor(entry))
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                            Text(entry.statusLabel)
+                                .font(.caption.monospaced().weight(.semibold))
+                                .foregroundColor(statusColor(entry))
+                            Text(HARStatusClass(entry).title)
+                                .font(.caption2)
+                                .foregroundColor(.primary)
+                        }
                     },
                     AppTableColumn(
                         id: "method", title: "Method", minWidth: 64,
@@ -258,7 +274,7 @@ struct HTTPTrafficToolView: View {
 
     private var inspectorColumn: some View {
         Group {
-            if let entry = model.selectedEntry {
+            if let entry = presentation.selectedEntry {
                 inspector(entry)
             } else {
                 ToolkitCard {
@@ -282,16 +298,26 @@ struct HTTPTrafficToolView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     HStack {
-                        Text("\(entry.request.method) \(entry.statusLabel)")
-                            .font(Theme.Typography.cardTitle)
-                            .foregroundColor(statusColor(entry))
+                        VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
+                            Text("\(entry.request.method) \(entry.statusLabel)")
+                                .font(Theme.Typography.cardTitle)
+                                .foregroundColor(statusColor(entry))
+                            Text(HARStatusClass(entry).title)
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
                         Spacer()
-                        AppButton("Copy cURL", tone: .quiet) { copyCurl(entry) }
+                        VStack(alignment: .trailing, spacing: DesignToken.Spacing.hairline) {
+                            AppButton("Copy cURL", tone: .quiet) { copyCurl(entry) }
+                            Text(presentation.redactionBadge)
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
                     }
                     Text(entry.request.url)
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
-                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                     serviceRow(entry.host)
                     Text(
                         "\(HARTrafficAnalyzer.bytes(entry.sizeBytes)) transferred · "
@@ -308,15 +334,19 @@ struct HTTPTrafficToolView: View {
 
                     Divider()
                     SectionLabel("Timings")
-                    if entry.timings.phases.isEmpty {
-                        Text("No phase timings in this entry.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    } else {
-                        let maxMilliseconds = entry.timings.phases.map(\.milliseconds).max() ?? 1
-                        ForEach(Array(entry.timings.phases.enumerated()), id: \.offset) { item in
-                            timingRow(item.element, maxMilliseconds: maxMilliseconds)
-                        }
+                    let timingRows = HTTPTrafficPresentation.timingRows(for: entry)
+                    let maxMilliseconds = HTTPTrafficPresentation.maxRecordedMilliseconds(
+                        in: timingRows)
+                    Text(
+                        verbatim: String(
+                            format: String(
+                                localized: "Total time: %@ · timings come from the archive"),
+                            HTTPTrafficPresentation.totalTimingText(for: entry))
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    ForEach(timingRows) { row in
+                        timingRow(row, maxMilliseconds: maxMilliseconds)
                     }
 
                     if !entry.request.query.isEmpty {
@@ -329,6 +359,7 @@ struct HTTPTrafficToolView: View {
                             Text("\(item.name) = \(item.value)")
                                 .font(.caption2.monospaced())
                                 .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 
@@ -340,7 +371,7 @@ struct HTTPTrafficToolView: View {
                         Text(model.redactExports ? HARRedaction.body(body) : body)
                             .font(.caption2.monospaced())
                             .textSelection(.enabled)
-                            .lineLimit(6)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     Divider()
@@ -384,20 +415,24 @@ struct HTTPTrafficToolView: View {
         Clipboard.copy(text)
     }
 
-    private func timingRow(_ phase: (name: String, milliseconds: Double), maxMilliseconds: Double) -> some View {
+    private func timingRow(_ row: HARTimingRow, maxMilliseconds: Double) -> some View {
         HStack(spacing: DesignToken.Spacing.small) {
-            Text(phase.name)
+            Text(row.name)
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .frame(width: 58, alignment: .leading)
-            Capsule()
-                .fill(Color.accentColor.opacity(0.7))
-                .frame(
-                    width: max(2, CGFloat(phase.milliseconds / max(1, maxMilliseconds)) * 120),
-                    height: 5
-                )
-            Text(HAREntry.milliseconds(phase.milliseconds))
-                .font(.caption2.monospaced())
+            if let fraction = row.barFraction(maxMilliseconds: maxMilliseconds) {
+                Capsule()
+                    .fill(Color.accentColor.opacity(0.7))
+                    .frame(width: max(2, CGFloat(fraction) * 120), height: 5)
+            } else {
+                Text("not recorded")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .frame(width: 120, alignment: .leading)
+            }
+            Text(row.valueText)
+                .font(.caption2.monospacedDigit())
                 .foregroundColor(.secondary)
         }
     }
@@ -413,7 +448,7 @@ struct HTTPTrafficToolView: View {
                 Text("\(item.element.name): \(item.element.value)")
                     .font(.caption2.monospaced())
                     .textSelection(.enabled)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -448,7 +483,7 @@ struct HTTPTrafficToolView: View {
                             .font(.caption2)
                             .foregroundColor(.secondary)
                             .frame(width: 74, alignment: .trailing)
-                        Text(HAREntry.milliseconds(host.averageMilliseconds))
+                        Text(host.timedRequests > 0 ? HAREntry.milliseconds(host.averageMilliseconds) : "—")
                             .font(.caption2)
                             .foregroundColor(.secondary)
                             .frame(width: 62, alignment: .trailing)

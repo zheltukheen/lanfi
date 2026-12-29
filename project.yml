@@ -75,8 +75,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ru.zheltukheen.LanFi
-        MARKETING_VERSION: "5.20.1"
-        CURRENT_PROJECT_VERSION: "137"
+        MARKETING_VERSION: "5.21.0"
+        CURRENT_PROJECT_VERSION: "138"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: Info.plist
     info:
@@ -135,6 +135,7 @@ targets:
     sources:
       - Tests
       - Views/TableSorting.swift
+      - Views/Toolkit/GPSMapAnnotations.swift
       - ViewModels/Toolkit/SubnetToolModel.swift
       - ViewModels/SurveyViewModel.swift
       - ViewModels/DiagnosticsViewModel.swift
@@ -151,6 +152,9 @@ targets:
       - ViewModels/Toolkit/WiFiCallingToolModel.swift
       - ViewModels/Toolkit/VisualTracerouteToolModel.swift
       - ViewModels/Toolkit/SpeedTestToolModel.swift
+      - ViewModels/NetworkMonitorModel.swift
+      - ViewModels/DeviceShelfViewModel.swift
+      - ViewModels/Toolkit/LANScannerToolModel.swift
       - CLI
     dependencies:
       - package: LanFiCore

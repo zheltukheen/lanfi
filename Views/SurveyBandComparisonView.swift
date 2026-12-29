@@ -32,17 +32,23 @@ struct SurveyBandComparisonView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        let scale = layer.scale(
+            from: samples.compactMap { sample in
+                guard sample.band != nil else { return nil }
+                return SurveyHeatLayer.measuredValue(sample, layer: layer, requirement: requirement)
+            })
+        return VStack(spacing: 0) {
             AppSheetHeader(
                 icon: "chart.bar.doc.horizontal",
                 title: "Compare bands",
-                subtitle: "The same walk split into 2.4, 5 and 6 GHz."
+                subtitleText: "\(project.name) · \(layer.title) · \(String(localized: "Measured"))"
             ) {
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
             HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
-                ForEach(SurveyBandComparison.summaries(samples: samples)) { summary in
+                ForEach(SurveyBandComparison.summaries(samples: samples, layer: layer, requirement: requirement)) {
+                    summary in
                     SurveyBandPanel(
                         summary: summary,
                         bandSamples: summary.scope.filter(samples),
@@ -53,7 +59,8 @@ struct SurveyBandComparisonView: View {
                         radiusMeters: radiusMeters,
                         planWidth: planMeters.width,
                         planHeight: planMeters.height,
-                        planAspect: planAspect)
+                        planAspect: planAspect,
+                        scale: scale)
                 }
             }
             .padding(DesignToken.Spacing.medium)
@@ -80,9 +87,9 @@ private struct SurveyBandPanel: View {
     let planWidth: Double
     let planHeight: Double
     let planAspect: CGFloat
+    let scale: HeatPalette.Scale
 
     @State private var grid: SurveyHeatGrid?
-    @State private var scale = HeatPalette.Scale.standard
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
@@ -118,7 +125,7 @@ private struct SurveyBandPanel: View {
                             roomPoints: [],
                             cutoutPoints: [],
                             calibrationPoints: [])
-                        if let grid {
+                        if let grid, summary.averageRSSI != nil {
                             renderer.drawHeatGrid(
                                 context: context, rect: rect, grid: grid, scale: scale,
                                 opacity: 0.5, confidenceRadiusMeters: radiusMeters)
@@ -127,7 +134,10 @@ private struct SurveyBandPanel: View {
                         renderer.drawRooms(context: context, rect: rect)
                         renderer.drawCutouts(context: context, rect: rect)
                         renderer.drawAccessPoints(context: context, rect: rect)
-                        for sample in bandSamples {
+                        for sample in bandSamples
+                        where SurveyHeatLayer.measuredValue(
+                            sample, layer: layer, requirement: requirement) != nil
+                        {
                             let point = CGPoint(
                                 x: rect.minX + sample.x * rect.width,
                                 y: rect.minY + sample.y * rect.height)
@@ -156,7 +166,7 @@ private struct SurveyBandPanel: View {
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityChartDescriptor(
-                        SurveyBandDescriptor(summary: summary, layer: layer)
+                        SurveyBandDescriptor(summary: summary, layer: layer, scale: scale)
                     )
                     .accessibilityLabel(
                         String(
@@ -164,8 +174,8 @@ private struct SurveyBandPanel: View {
                             summary.scope.title, summary.sampleCount)
                     )
                     .accessibilityValue(summary.detail)
-                    if summary.sampleCount == 0 {
-                        Text("No points on this band")
+                    if summary.averageRSSI == nil {
+                        Text(summary.sampleCount == 0 ? String(localized: "No points on this band") : summary.detail)
                             .font(.caption)
                             .foregroundColor(.secondary)
                             .padding(DesignToken.Spacing.small)
@@ -179,11 +189,7 @@ private struct SurveyBandPanel: View {
                     }.value
                     guard !Task.isCancelled else { return }
                     grid = built
-                    scale = layer.scale(
-                        from: bandSamples.compactMap {
-                            SurveyHeatLayer.measuredValue(
-                                $0, layer: layer, requirement: requirement)
-                        })
+
                 }
             }
             .aspectRatio(1 / max(planAspect, 0.01), contentMode: .fit)
@@ -236,12 +242,13 @@ private struct SurveyBandPanel: View {
 private struct SurveyBandDescriptor: AXChartDescriptorRepresentable {
     let summary: SurveyBandSummary
     let layer: SurveyHeatLayer
+    let scale: HeatPalette.Scale
 
     func makeChartDescriptor() -> AXChartDescriptor {
         let points = summary.accessibilityPoints
         let yAxis = AXNumericDataAxisDescriptor(
             title: layer.unit,
-            range: -100...(-20),
+            range: scale.lower...scale.upper,
             gridlinePositions: []
         ) { value in "\(Int(value.rounded())) \(layer.unit)" }
         let xAxis = AXNumericDataAxisDescriptor(

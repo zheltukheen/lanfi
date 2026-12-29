@@ -5,6 +5,13 @@ import SwiftUI
 /// public STUN servers from one socket.
 struct NATToolView: View {
     @ObservedObject var model: NATToolModel
+    @State private var selectedProbeID: String?
+
+    private var presentation: NATReportPresentation {
+        NATReportPresentation(
+            report: model.report, isRunning: model.isRunning, errorMessage: model.errorMessage,
+            selectedProbeID: selectedProbeID)
+    }
 
     var body: some View {
         ScrollView {
@@ -43,7 +50,7 @@ struct NATToolView: View {
                     .disabled(model.report == nil)
                 AppButton("Clear", tone: .quiet) { model.clear() }
                     .disabled(model.report == nil && model.errorMessage == nil)
-                Spacer()
+                Spacer(minLength: 0)
             }
         }
     }
@@ -54,21 +61,47 @@ struct NATToolView: View {
                 HStack {
                     SectionLabel("Result")
                     Spacer()
-                    StatusPill(text: report.verdict.title, tone: tone(for: report.verdict))
+                    StatusPill(text: presentation.verdictTitle, tone: tone(for: report.verdict))
                 }
-                Text(report.verdict.detail)
+                Text(presentation.verdictDetail)
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Divider()
-                HStack(alignment: .top, spacing: DesignToken.Spacing.section) {
-                    fact("Local address", report.localEndpoint.label)
-                    fact("External address", report.externalEndpoint?.label ?? "—")
-                    fact("Mapping", report.mapping.label)
-                    fact("Filtering", report.filtering.label)
-                    fact("Port preserved", report.portPreserved ? "Yes" : "No")
-                    Spacer(minLength: 0)
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Text(presentation.coverageText)
+                        .font(.caption2.monospacedDigit())
+                        .foregroundColor(.secondary)
+                    StatusPill(
+                        text: coverageLabel(presentation.coverage),
+                        tone: coverageTone(presentation.coverage))
                 }
+                Text(presentation.coverageNote)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Divider()
+                LazyVGrid(
+                    columns: [
+                        GridItem(.adaptive(minimum: 170), spacing: DesignToken.Spacing.section)
+                    ],
+                    alignment: .leading,
+                    spacing: DesignToken.Spacing.small
+                ) {
+                    fact("Local address", report.localEndpoint.label)
+                    fact("External address", presentation.externalEndpointText)
+                    fact("Mapping", presentation.mappingText)
+                    fact("Filtering", presentation.filteringText)
+                    fact("Port preserved", presentation.portPreservedText)
+                }
+                Divider()
+                Text(presentation.filteringNote)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(presentation.observationNote)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -85,31 +118,44 @@ struct NATToolView: View {
                     columns: [
                         AppTableColumn(
                             id: "server", title: String(localized: "Server"), minWidth: 220,
-                            value: { .text($0.server.label) }
-                        ) { probe in
-                            Text(probe.server.label)
+                            value: { .text($0.probe.server.label) }
+                        ) { row in
+                            Text(row.probe.server.label)
                                 .font(.caption.monospaced())
                         },
                         AppTableColumn(
                             id: "mapped", title: String(localized: "Mapped to"), minWidth: 220,
-                            value: { .text($0.answerText) }
-                        ) { probe in
-                            Text(probe.answerText)
+                            value: { .text($0.probe.answerText) }
+                        ) { row in
+                            Text(row.probe.answerText)
                                 .font(.caption.monospaced())
-                                .foregroundColor(probe.failure == nil ? .primary : .secondary)
+                                .foregroundColor(row.probe.failure == nil ? .primary : .secondary)
                         },
                         AppTableColumn(
                             id: "time", title: String(localized: "Time"), minWidth: 70,
-                            value: { .number($0.milliseconds ?? 0) }
-                        ) { probe in
-                            Text(probe.milliseconds.map { "\($0) ms" } ?? "—")
+                            value: { .number($0.probe.milliseconds ?? 0) }
+                        ) { row in
+                            Text(row.probe.milliseconds.map { "\($0) ms" } ?? "—")
                                 .font(.caption.monospacedDigit())
                                 .foregroundColor(.secondary)
                         },
                     ],
-                    rows: report.probes, initialKey: "server"
+                    rows: presentation.probeRows,
+                    initialKey: "server",
+                    selection: Binding(
+                        get: { presentation.selectedRowID },
+                        set: { selectedProbeID = $0 }),
+                    rowMenu: { row in
+                        Button("Copy") {
+                            Clipboard.copy(
+                                NATReportPresentation.copyText(
+                                    report: report, selectedProbeID: row.id, scope: .selected(row.id)))
+                        }
+                    }
                 )
-                .frame(height: ToolkitTableHeight.rows(report.probes.count, row: 26, header: 40))
+                .frame(
+                    height: ToolkitTableHeight.rows(
+                        presentation.probeRows.count, row: 26, header: 40))
             }
         }
     }
@@ -132,6 +178,24 @@ struct NATToolView: View {
         case .symmetric: return .warning
         case .blocked: return .bad
         case .unknown: return .neutral
+        }
+    }
+
+    private func coverageLabel(_ coverage: NATReportCoverage?) -> String {
+        switch coverage {
+        case .complete: return String(localized: "Complete")
+        case .partial: return String(localized: "Partial result")
+        case .unavailable: return String(localized: "Unavailable")
+        case nil: return String(localized: "Unknown")
+        }
+    }
+
+    private func coverageTone(_ coverage: NATReportCoverage?) -> StatusTone {
+        switch coverage {
+        case .complete: return .good
+        case .partial: return .warning
+        case .unavailable: return .bad
+        case nil: return .neutral
         }
     }
 }

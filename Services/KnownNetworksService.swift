@@ -7,11 +7,28 @@ import LanFiCore
 /// `networksetup -listpreferredwirelessnetworks` is a documented, public utility
 /// that prints names only — no passwords, no Keychain access, no private APIs.
 struct KnownNetworksService {
-    func preferredNetworks(interfaceName: String? = nil) throws -> [KnownNetwork] {
+    struct Snapshot: Equatable {
+        let interface: String
+        let readAt: Date
+        let networks: [KnownNetwork]
+    }
+
+    func preferredNetworks(
+        interfaceName: String? = nil,
+        run: (String, [String]) throws -> ChildProcessIO.Result = ChildProcessIO.run
+    ) throws -> Snapshot {
         let name = interfaceName ?? CWWiFiClient.shared().interface()?.interfaceName ?? "en0"
-        let result = try ChildProcessIO.run(
+        let result = try run(
             "/usr/sbin/networksetup", ["-listpreferredwirelessnetworks", name])
-        return try Self.parse(result)
+        return Snapshot(interface: name, readAt: Date(), networks: try Self.parse(result))
+    }
+
+    static func export(_ rows: [KnownNetworkRow], to url: URL) throws {
+        let data =
+            url.pathExtension.lowercased() == "json"
+            ? KnownNetworksAnalysis.json(rows: rows)
+            : Data(KnownNetworksAnalysis.csv(rows: rows).utf8)
+        try data.write(to: url, options: .atomic)
     }
 
     static func parse(_ result: ChildProcessIO.Result) throws -> [KnownNetwork] {

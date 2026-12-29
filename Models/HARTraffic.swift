@@ -75,6 +75,9 @@ struct HAREntry: Identifiable, Equatable {
     let response: HARResponse
     let timings: HARTimings
     let isFromCache: Bool
+    /// False when the archive recorded neither a `time` value nor any timing
+    /// phase. A missing time must not be displayed as a zero-millisecond request.
+    let hasRecordedTiming: Bool
 
     private var components: URLComponents? { URLComponents(string: request.url) }
 
@@ -100,7 +103,10 @@ struct HAREntry: Identifiable, Equatable {
 
     var sizeBytes: Int { max(0, response.transferSize) }
 
-    var durationLabel: String { Self.milliseconds(duration) }
+    var durationLabel: String {
+        guard hasRecordedTiming else { return "—" }
+        return Self.milliseconds(duration)
+    }
 
     var startedLabel: String {
         guard let started else { return "—" }
@@ -251,16 +257,18 @@ enum HARParser {
             (cacheObject?["beforeRequest"] as? [String: Any]) != nil
             || (cacheObject?["afterRequest"] as? [String: Any]) != nil
 
+        let recordedDuration = duration(raw["time"])
         return HAREntry(
             id: "\(index)-\(url)",
             started: date(raw["startedDateTime"]),
-            duration: duration(raw["time"]) ?? timings.total,
+            duration: recordedDuration ?? timings.total,
             serverIP: raw["serverIPAddress"] as? String,
             connection: raw["connection"] as? String,
             request: request,
             response: response,
             timings: timings,
-            isFromCache: isFromCache
+            isFromCache: isFromCache,
+            hasRecordedTiming: recordedDuration != nil || !timings.phases.isEmpty
         )
     }
 

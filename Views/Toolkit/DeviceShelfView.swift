@@ -34,6 +34,15 @@ struct DeviceShelfView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 controlShelf
+                if let notice = model.notice {
+                    AppBanner(
+                        Text(notice.text),
+                        tone: bannerTone(notice.tone),
+                        icon: notice.tone == .error ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
+                        actions: {
+                            AppButton("Dismiss", tone: .quiet) { model.dismissNotice() }
+                        })
+                }
                 if model.devices.isEmpty {
                     ToolkitCard {
                         ToolkitEmptyState(
@@ -154,6 +163,7 @@ struct DeviceShelfView: View {
                         title: "Warranty", value: "\(model.warrantyAttentionCount)",
                         tint: model.warrantyAttentionCount > 0 ? AppPalette.warning : .primary)
                     Spacer()
+                    saveStatePill
                     if let merged = model.lastMergedAt {
                         Text(
                             String(
@@ -169,6 +179,25 @@ struct DeviceShelfView: View {
                     }
                 }
             }
+        }
+    }
+
+    private func bannerTone(_ tone: DeviceShelfNotice.Tone) -> BannerTone {
+        switch tone {
+        case .info: return .info
+        case .success: return .success
+        case .error: return .danger
+        }
+    }
+
+    private var saveStatePill: some View {
+        switch model.saveState {
+        case .saved:
+            return StatusPill(text: String(localized: "Saved"), tone: .good)
+        case .unsaved:
+            return StatusPill(text: String(localized: "Unsaved changes"), tone: .warning)
+        case .failed:
+            return StatusPill(text: String(localized: "Not saved"), tone: .bad)
         }
     }
 
@@ -624,6 +653,7 @@ struct DeviceShelfView: View {
                         .onChange(of: notesDraft) { value in
                             model.setNotes(value, for: device.id)
                         }
+                        .help(String(localized: "Notes are saved to the shelf as you type."))
 
                     if !device.events.isEmpty {
                         Divider()
@@ -798,12 +828,13 @@ struct DeviceShelfView: View {
     }
 
     private func saveLabelPNG(_ tag: String) {
-        guard let data = DeviceLabelPDF.png(for: tag) else { return }
+        guard let device = model.selectedDevice else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(tag).png"
         panel.allowedContentTypes = [.png]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? data.write(to: url, options: .atomic)
+        let result = model.saveExport(.labelPNG(id: device.id), to: url)
+        if !result.succeeded { showingQR = false }
     }
 
     private func exportLabels() {
@@ -812,7 +843,7 @@ struct DeviceShelfView: View {
         panel.nameFieldStringValue = "lanfi-device-labels.pdf"
         panel.allowedContentTypes = [.pdf]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? DeviceLabelPDF.data(for: model.devices).write(to: url, options: .atomic)
+        model.saveExport(.labelsPDF, to: url)
     }
 
     /// Typing an alias writes the shelf JSON, so debounce it instead of
@@ -820,6 +851,9 @@ struct DeviceShelfView: View {
     private func scheduleAliasSave() {
         guard let id = model.selectedID else { return }
         let value = aliasDraft
+        if value != (model.selectedDevice?.alias ?? "") {
+            model.markDraftUnsaved()
+        }
         aliasSaveTask?.cancel()
         aliasSaveTask = Task {
             try? await Task.sleep(nanoseconds: 600_000_000)
@@ -847,8 +881,7 @@ struct DeviceShelfView: View {
         panel.nameFieldStringValue = kind == .csv ? "lanfi-devices.csv" : "lanfi-devices.json"
         panel.allowedContentTypes = kind == .csv ? [.commaSeparatedText] : [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let text = kind == .csv ? model.csv : model.json
-        try? text.write(to: url, atomically: true, encoding: .utf8)
+        model.saveExport(kind == .csv ? .csv : .json, to: url)
     }
 
     private func copyToPasteboard() {

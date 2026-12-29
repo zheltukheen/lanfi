@@ -1,8 +1,141 @@
 # Changelog
 
+## Unreleased
+
+## 5.21.0 — 2026-12-29
+
+### Wi-Fi and diagnostics
+
+- Switching Wi-Fi interfaces during a scan now queues only the last choice. A cancelled scan cannot replace the current results or consume the next request.
+- Back and Forward restore tool tabs. Diagnostics, DNS, Ping, traceroute and speed tests keep results tied to the original request and discard late replies after cancellation.
+- Network Monitor distinguishes an empty result from a failed read and preserves the last successful data. Exports use the active tab and filters.
+- The analyzer and tool inspectors distinguish unavailable measurements from zeroes. The first-run buttons and empty controller setup are easier to read.
+
+### Site surveys and GPS
+
+- Compare bands on a common scale. Signal and noise use their own readings, with separate messages for missing measurements and empty bands.
+- Restore snapshots on the current floor, keep the last saved version after a write failure, and see an explicit warning for missing floor plan images.
+- PDF reports include metric grids for blank plans, measurement scope and localized legends. Channel estimates distinguish Wi-Fi bands.
+- GPS trips retain the map position during updates. Follow stops when you pan, and Fit Trip restores the full route. Failed saves can be retried.
+
+### Roaming, security and clients
+
+- Walk tests keep the same time window across navigation and copy the stopped interval as text.
+- Known Networks reports the last successful read, distinguishes missing data from a failed read and creates guest QR codes using only the password you enter.
+- Security Watch groups checks by source and shows partial evidence and failures. Client Analytics separates advertised counts from observed frames.
+
 ## 5.20.1 — 2026-12-28
 
 ### Fixed
+- **Wi-Fi Analyzer layout and inspector stay truthful at any window size.**
+  The inspector width and bottom panel height are clamped to the current
+  window, so the table, headers and panel workspace remain visible and saved
+  sizes no longer overflow. Inspector fields without measured data now read
+  "Unknown" instead of "No" or a dash, country is always shown, and a vanished
+  selection is stated explicitly. Raw Data now has a decoded-field column and
+  a CSV export for the selected network with full raw hex, including unknown
+  and malformed information elements. New strings are in all seven locales.
+- **Advanced Tools keeps each console and reports real process results.**
+  Switching tools no longer resets the console: arguments, output, previous
+  result and a running task stay with the tool, and a second Run is rejected
+  while one is active. Each form shows the full purpose, tool availability,
+  status and time of the previous result, with Stop for an active run, a
+  bounded scrolling output pane, and a visible error when Save fails. The
+  runner drains stdout and stderr concurrently during the child run, so large
+  output no longer blocks on a full pipe. Exit status, launch failure, timeout
+  and cancellation are separate results; timeout and cancellation keep partial
+  output. Catalog descriptions and hints are localized, and external links
+  explain what LinkLiar and Wireshark do. New strings are in all seven locales.
+- **HTTP Traffic and iperf3 show their exact scope and state.**
+  HTTP Traffic now names the open file, total and visible request counts, and
+  what both exports include. Status cells carry words (Success, Client error,
+  Server error and so on) beside the code, so they read without colour. The
+  inspector follows only visible rows; a filter change cannot leave a foreign
+  request behind. Missing timing phases read as "—" and a missing entry time
+  is no longer shown as zero or counted as zero in averages; recorded zero
+  stays zero. Long URLs, headers and bodies wrap and scroll, and the redaction
+  state is visible next to exports and Copy cURL. A cancelled older load can no
+  longer change the current error or loading state. iperf3 separates the
+  editable endpoint from the last measured one, labels Upload, Download and
+  Bidirectional headlines, shows "—" for missing optional metrics, and keeps
+  install state apart from measurement state. History rows are selectable and
+  Copy follows the selected measurement; failed executables and unavailable
+  installs report their own state. New strings are in all seven locales.
+- **Port Scan, Subnet Calculator and NAT Test state exactly what they observe.**
+  Port Scan rows now keep TCP and UDP apart by a protocol-qualified ID, label
+  each state in words, report empty/loading/partial/complete/failed phases, and
+  copy only the visible or selected scope. Its controls wrap into rows, the
+  inspector follows the selected row and shows the full Detail, and an empty
+  selection explains itself. Path Check stays an alias of the same screen.
+  Subnet Calculator presents CIDR as the main result, shows the mask, prefix,
+  network, broadcast, first/last usable and full address count without
+  truncation, uses the special /31 and /32 wording, and marks Network class as
+  a historical label. Invalid input clears the old result, and This Mac uses an
+  injected interface report. NAT Test separates complete, partial and
+  unavailable results, shows the public endpoint or its unknown state, never
+  turns a missing answer into a port-preserved "No", notes that filtering was
+  not probed, and says the result describes UDP mapping, not network security.
+  Probe selection and report/probe/selected copy are scoped. New strings are in
+  all seven locales.
+- **Connections keeps socket, traffic and rule scope explicit.**
+  Sockets and Traffic now share pure table presentations with stable row IDs:
+  process groups keep their children through sorting, a filter that hides a
+  child also hides its selection, and a reused PID cannot select another
+  process. Summaries separate total, visible and selected rows, count unknown
+  exposure or unknown process rows with a non-zero rate when they exist, and
+  copy only the chosen visible or selected scope. Both tabs show their source,
+  timestamp and read-only permission text; Traffic labels opt-in/watcher states
+  and explicitly marks history totals as history, not current rates. Domain
+  attribution names its source (HAR hint, reverse DNS or unknown) and shows
+  uncertainty. Rules roll back on a failed save, keep the error on the same
+  rule row, never show a failed enable/update as active, and preview the
+  advisory action before an explicit Save; context-menu actions open that
+  editor instead of applying immediately. New strings are in all seven locales.
+- **LAN Scanner, Device Shelf and Switch Port Lookup show the exact result they hold.**
+  The scanner now separates idle, scanning, loaded, empty and failed states,
+  shows its interface, subnet and scan time, and keeps a failed scan's error
+  apart from the last saved scan on disk. Selection follows the stable device
+  ID, a missing row cannot fall back to another device, service details are
+  bound to the selected device and cleared on a new scan, and the switch sheet
+  keeps the device it was opened for. The Device Shelf reports saved, unsaved
+  and failed writes instead of ignoring them, keeps a hidden row out of the
+  inspector, moves from a scanned device or asset tag to the exact entry, and
+  reports every label/export failure. Switch Port Lookup distinguishes idle,
+  reading, unavailable, empty forwarding table, no MAC, not found and found;
+  a partial or missing VLAN, port name or uplink is stated explicitly, and a
+  read failure never shows the previous port as found. New strings are in all
+  seven locales.
+- **Uptime Monitor and Route Monitor keep their selection, period and target context.**
+  Uptime targets now show pending, up, down, stale and paused states with the
+  last check time, and the selected target, period and edit selection live on
+  the shared monitor so they survive switching tools. The chosen period filters
+  both the latency chart and the metrics; a period with no checks shows no
+  values instead of zeroes, and the labels name the period. An empty target list
+  has an Add button, and removing targets rolls back and reports the error when
+  the store write fails, so no target disappears without being saved. Route
+  Monitor names the active target separately from the draft target, shows the
+  actual window and duration of the stored samples, and marks missing cells and
+  an unknown loss value separately from zero. Its event list is labelled with
+  the target whose events it holds, Stop keeps the series, a new run clears it,
+  and thresholds and notification policy are saved per app with an injectable
+  store for tests. New strings are in all seven locales.
+- **Network Monitor keeps every tab's read state, source and scope separate.**
+  Each of the eight tabs now has a generation token, so a late refresh cannot
+  replace a newer result. A failed read keeps the previous successful data and
+  its date next to the error, and an empty list or empty state is shown only
+  after a read that succeeded. Every card names its source and last read time;
+  Overview shows the traffic ledger date, and Reset warns that every day and
+  interface is cleared. DHCP leases show active, renewal-soon, expired,
+  infinite and unknown states against the ledger read time, with missing fields
+  left explicit; DHCP policy, lease and IPv6 stay separate cards. Proxy and MTU
+  are independent, and the MTU result keeps the tested target even if the field
+  changes. Router services show responded, partial, none-responded and unknown
+  outcomes; Bonjour separates observed, empty, denied and failed, and duplicate
+  service IDs no longer collide in the list. The TCP/IP stack marks an unknown
+  delta and a counter reset, and neighbors are grouped by interface so the same
+  address on two interfaces stays distinct. Copy and Export now cover the active
+  tab only, including Overview, with its own title, source and dates. New
+  strings are in all seven locales.
 - Back and Forward restore the selected tab in Connections, Network Monitor, Speed Test and LAN Scanner.
 - Site Survey keeps the selected radio and its recorded samples when the radio disappears. A missing radio cannot silently be replaced by another access point.
 - Clean builds of the test target no longer require an existing application module.

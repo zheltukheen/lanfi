@@ -9,6 +9,7 @@ final class GPSTripRecorder: ObservableObject {
     @Published private(set) var trips: [GPSTrip] = []
     @Published private(set) var activeTripID: UUID?
     @Published var selectedTripID: UUID?
+    @Published private(set) var saveFailed = false
     @Published private(set) var isRecording = false
     @Published private(set) var statusMessage = String(
         localized: "Idle. Nothing is recorded until you start a trip.")
@@ -71,10 +72,10 @@ final class GPSTripRecorder: ObservableObject {
         }
         activeTripID = nil
         isRecording = false
-        save()
         statusMessage = String(
             format: String(localized: "Stopped. %lld networks pinned."),
             trips.first(where: { $0.id == id })?.pins.count ?? 0)
+        save()
     }
 
     /// One sample at the current location. Public so the screen can take a
@@ -84,6 +85,9 @@ final class GPSTripRecorder: ObservableObject {
             let index = trips.firstIndex(where: { $0.id == id }),
             let point = location()
         else { return }
+        if trips[index].track.last.map({ GeoMath.distanceMeters($0, point) >= 1 }) ?? true {
+            trips[index].track.append(point)
+        }
         let scan = networks()
         for network in scan where !network.bssid.isEmpty {
             let security = network.security.lowercased()
@@ -105,18 +109,27 @@ final class GPSTripRecorder: ObservableObject {
         if id == activeTripID {
             stop()
         }
+        let previous = trips
         trips.removeAll { $0.id == id }
+        guard save() else { trips = previous; return }
         if selectedTripID == id {
             selectedTripID = trips.last?.id
         }
-        save()
     }
 
     func select(_ id: UUID?) {
         selectedTripID = id
     }
 
-    func save() {
-        try? store.save(trips)
+    @discardableResult
+    func save() -> Bool {
+        do {
+            try store.save(trips)
+            saveFailed = false
+            return true
+        } catch {
+            saveFailed = true
+            return false
+        }
     }
 }

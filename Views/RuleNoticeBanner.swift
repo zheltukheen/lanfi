@@ -17,28 +17,32 @@ struct ConnectionRuleActions: View {
                     note: target.note))
         }
         Divider()
-        Button("Block application “\(target.application)”") {
-            add(.application, target.application)
+        Button("Block application “\(target.application)”…") {
+            propose(.application, target.application)
         }
-        Button("Block process “\(target.process)”") { add(.process, target.process) }
+        Button("Block process “\(target.process)”…") { propose(.process, target.process) }
         if let pid = target.pid {
-            Button("Block PID \(pid)") { add(.pid, "\(pid)") }
+            Button("Block PID \(pid)…") { propose(.pid, "\(pid)") }
         }
         if let port = target.port {
-            Button("Block port \(port)") { add(.port, port) }
+            Button("Block port \(port)…") { propose(.port, port) }
         }
         if let host = target.host {
-            Button("Block host \(host)") { add(.remoteHost, host) }
+            Button("Block host \(host)…") { propose(.remoteHost, host) }
         }
         if let user = target.user {
-            Button("Block user “\(user)”") { add(.user, user) }
+            Button("Block user “\(user)”…") { propose(.user, user) }
         }
     }
 
-    private func add(_ scope: BlockRuleScope, _ value: String) {
-        let rule = ConnectionBlockRule(scope: scope, value: value)
-        rules.add(rule)
-        onNotice(ConnectionBlockRule.addedNotice(for: rule))
+    /// A context-menu action opens the editor with the value filled in. The
+    /// rule is written only after the explicit Save in that sheet, and the
+    /// sheet stays open with the error when the store refuses the write.
+    private func propose(_ scope: BlockRuleScope, _ value: String) {
+        onDraft(
+            BlockRuleDraft(
+                scope: scope, value: value,
+                note: target.note.isEmpty ? nil : target.note))
     }
 }
 

@@ -81,6 +81,26 @@ final class NetworkBaselineTests: XCTestCase {
         XCTAssertTrue(service.pending.isEmpty)
     }
 
+    func testFailedResetPreservesVisibleBaselineAndPendingEntries() throws {
+        let (store, url) = store()
+        let service = NetworkBaselineService(store: store, postsEvents: false)
+        service.observe([network("AA:00:00:00:00:01")])
+        service.observe([network("AA:00:00:00:00:02")])
+        let previous = service.pending
+        try FileManager.default.removeItem(at: url)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        service.reset()
+        XCTAssertNotNil(service.saveError)
+        XCTAssertTrue(service.isSeeded)
+        XCTAssertEqual(service.knownCount, 1)
+        XCTAssertEqual(service.pending, previous)
+        try FileManager.default.removeItem(at: url)
+        service.reset()
+        XCTAssertNil(service.saveError)
+        XCTAssertFalse(service.isSeeded)
+        XCTAssertTrue(service.pending.isEmpty)
+    }
+
     func testPendingSurvivesARelaunch() {
         let (store, _) = store()
         let first = NetworkBaselineService(store: store, postsEvents: false)

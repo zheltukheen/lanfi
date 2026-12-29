@@ -363,7 +363,7 @@ private final class SurveyReportView: NSView {
         NSColor.white.setFill()
         bounds.fill()
 
-        let title = "LanFi Site Survey — \(project.reportTitle ?? project.name)"
+        let title = "LanFi · \(String(localized: "Site Survey")) — \(project.reportTitle ?? project.name)"
         title.draw(
             at: NSPoint(x: 28, y: bounds.height - 42),
             withAttributes: [
@@ -371,26 +371,54 @@ private final class SurveyReportView: NSView {
                 .foregroundColor: NSColor.black,
             ]
         )
-        let subtitle =
-            "\(networkName) · \(heatLayer.title) · \(samples.count) samples · \(project.walls.count) walls · \(project.updatedAt.formatted(date: .abbreviated, time: .shortened))"
+        let scope = String(
+            format: String(localized: "%lld samples, %lld walls, %@"),
+            samples.count, project.walls.count, networkName)
+        let source = predictive ? String(localized: "Predictive") : String(localized: "Measured")
+        let subtitle = [
+            project.name, source, heatLayer.title, scope,
+            project.updatedAt.formatted(date: .abbreviated, time: .shortened),
+        ].joined(separator: " · ")
         subtitle.draw(
             at: NSPoint(x: 28, y: bounds.height - 62),
             withAttributes: [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.darkGray]
         )
 
         let planRect = NSRect(x: 28, y: 72, width: bounds.width - 56, height: bounds.height - 150)
-        let fitted = SurveyHeatGeometry.fittedRect(imageSize: image?.size, in: planRect)
+        let blank = image == nil && project.imageFileName == nil && project.planWidthMeters != nil
+        let size = image?.size ?? (blank ? CGSize(width: planMeters.width, height: planMeters.height) : nil)
+        let fitted = SurveyHeatGeometry.fittedRect(imageSize: size, in: planRect)
         if let image {
             image.draw(
                 in: fitted, from: .zero, operation: .copy, fraction: 1, respectFlipped: true,
                 hints: nil)
         } else {
             NSColor(calibratedWhite: 0.95, alpha: 1).setFill()
-            planRect.fill()
-            "No floor plan".draw(
-                at: NSPoint(x: planRect.midX - 40, y: planRect.midY),
-                withAttributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.gray]
-            )
+            fitted.fill()
+            if blank {
+                let grid = NSBezierPath()
+                for col in 0...min(200, Int(planMeters.width)) {
+                    let x = fitted.minX + fitted.width * Double(col) / planMeters.width
+                    grid.move(to: NSPoint(x: x, y: fitted.minY))
+                    grid.line(to: NSPoint(x: x, y: fitted.maxY))
+                }
+                for row in 0...min(200, Int(planMeters.height)) {
+                    let y = fitted.minY + fitted.height * Double(row) / planMeters.height
+                    grid.move(to: NSPoint(x: fitted.minX, y: y))
+                    grid.line(to: NSPoint(x: fitted.maxX, y: y))
+                }
+                NSColor.lightGray.setStroke()
+                grid.lineWidth = 0.4
+                grid.stroke()
+                String(format: "%.1f × %.1f m", planMeters.width, planMeters.height).draw(
+                    at: NSPoint(x: fitted.minX, y: fitted.maxY + 2),
+                    withAttributes: [.font: NSFont.systemFont(ofSize: 9), .foregroundColor: NSColor.darkGray])
+            } else {
+                String(localized: "No floor plan loaded").draw(
+                    at: NSPoint(x: planRect.midX - 40, y: planRect.midY),
+                    withAttributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.gray]
+                )
+            }
         }
 
         let grid = makeGrid(in: fitted)
@@ -569,7 +597,7 @@ private final class SurveyReportView: NSView {
         case .ramp:
             var line = "\(heatLayer.title): \(Int(scale.lower)) → \(Int(scale.upper))"
             if !heatLayer.unit.isEmpty { line += " \(heatLayer.unit)" }
-            if heatLayer.appliesWallLoss { line += " · walls/rooms applied" }
+            if heatLayer.appliesWallLoss { line += " " + String(localized: "· walls/rooms applied") }
             return line
         }
     }

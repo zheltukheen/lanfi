@@ -5,19 +5,9 @@ import LanFiCore
 
 struct UptimeToolView: View {
     @ObservedObject var monitor: UptimeMonitor
-    @State private var selectedID: UUID?
-    @State private var showingAdd = false
-    @State private var period: UptimePeriod = .day
-    @State private var isEditing = false
-    @State private var selectedIDs: Set<UUID> = []
     @State private var pendingRemoval: [UptimeTarget] = []
 
-    private var selectedTarget: UptimeTarget? {
-        if let selectedID, let target = monitor.targets.first(where: { $0.id == selectedID }) {
-            return target
-        }
-        return monitor.targets.first
-    }
+    private var selectedTarget: UptimeTarget? { monitor.selectedTarget }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -27,22 +17,13 @@ struct UptimeToolView: View {
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .sheet(isPresented: $showingAdd) {
+        .sheet(isPresented: $monitor.isAddingTarget) {
             UptimeAddTargetView { name, address, kind, interval in
                 monitor.add(name: name, address: address, kind: kind, intervalMinutes: interval)
             }
         }
-        .onAppear {
-            if selectedID == nil { selectedID = monitor.targets.first?.id }
-        }
-        .onChange(of: monitor.targets) { targets in
-            let ids = Set(targets.map(\.id))
-            selectedIDs.formIntersection(ids)
-            if let selectedID, !ids.contains(selectedID) {
-                self.selectedID = targets.first?.id
-            }
-            if targets.isEmpty { isEditing = false }
-        }
+        .onAppear { monitor.ensureSelection() }
+        .onChange(of: monitor.targets) { _ in monitor.ensureSelection() }
         .confirmationDialog(
             removalTitle,
             isPresented: Binding(
@@ -79,25 +60,7 @@ struct UptimeToolView: View {
     private func remove(_ targets: [UptimeTarget]) {
         let ids = Set(targets.map(\.id))
         monitor.remove(ids: ids)
-        selectedIDs.subtract(ids)
-        if let selectedID, ids.contains(selectedID) {
-            self.selectedID = monitor.targets.first?.id
-        }
         pendingRemoval = []
-        if monitor.targets.isEmpty { isEditing = false }
-    }
-
-    private func toggleEditing() {
-        isEditing.toggle()
-        selectedIDs.removeAll()
-    }
-
-    private func toggleSelection(_ target: UptimeTarget) {
-        if selectedIDs.contains(target.id) {
-            selectedIDs.remove(target.id)
-        } else {
-            selectedIDs.insert(target.id)
-        }
     }
 
     private var targetList: some View {
@@ -107,29 +70,49 @@ struct UptimeToolView: View {
                     .font(.caption.bold())
                 Spacer()
                 if !monitor.targets.isEmpty {
-                    Button(isEditing ? String(localized: "Done") : String(localized: "Edit")) {
-                        toggleEditing()
+                    Button(
+                        monitor.isEditingTargets
+                            ? String(localized: "Done") : String(localized: "Edit")
+                    ) {
+                        monitor.toggleEditing()
                     }
                     .buttonStyle(.borderless)
                     .font(.caption)
                     .accessibilityLabel(
-                        isEditing
+                        monitor.isEditingTargets
                             ? String(localized: "Finish editing targets")
                             : String(localized: "Edit targets"))
                 }
                 AppIconButton(systemImage: "plus", label: "Add a target") {
-                    showingAdd = true
+                    monitor.isAddingTarget = true
                 }
                 .accessibilityLabel("Add an uptime target")
             }
             .padding(.horizontal, DesignToken.Spacing.medium)
             .padding(.top, DesignToken.Spacing.card)
 
-            if monitor.targets.isEmpty {
-                Text("Add a website or server to watch.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+            if let error = monitor.errorMessage {
+                ToolkitErrorBanner(message: error)
                     .padding(.horizontal, DesignToken.Spacing.medium)
+            }
+            if let result = monitor.lastRemovalResult {
+                Text(verbatim: result.message)
+                    .font(.caption2)
+                    .foregroundColor(result.succeeded ? .secondary : AppPalette.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, DesignToken.Spacing.medium)
+            }
+
+            if monitor.targets.isEmpty {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                    Text("Add a website or server to watch.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    AppButton("Add Target", systemImage: "plus", tone: .primary) {
+                        monitor.isAddingTarget = true
+                    }
+                }
+                .padding(.horizontal, DesignToken.Spacing.medium)
             } else {
                 ScrollView {
                     VStack(spacing: DesignToken.Spacing.hairline) {
@@ -142,25 +125,26 @@ struct UptimeToolView: View {
             }
 
             Divider()
-            if isEditing {
+            if monitor.isEditingTargets {
                 HStack(spacing: DesignToken.Spacing.small) {
                     Text(
                         String(
-                            format: String(localized: "%lld selected"), selectedIDs.count)
+                            format: String(localized: "%lld selected"),
+                            monitor.selectedTargetIDs.count)
                     )
                     .font(.caption)
                     .foregroundColor(.secondary)
                     Spacer()
                     Button(role: .destructive) {
                         pendingRemoval = monitor.targets.filter {
-                            selectedIDs.contains($0.id)
+                            monitor.selectedTargetIDs.contains($0.id)
                         }
                     } label: {
                         Label("Delete", systemImage: "trash")
                             .font(.caption)
                     }
                     .buttonStyle(.borderless)
-                    .disabled(selectedIDs.isEmpty)
+                    .disabled(monitor.selectedTargetIDs.isEmpty)
                 }
                 .padding(.horizontal, DesignToken.Spacing.medium)
                 .padding(.bottom, DesignToken.Spacing.medium)
@@ -180,19 +164,22 @@ struct UptimeToolView: View {
 
     private func targetRow(_ target: UptimeTarget) -> some View {
         let state = monitor.state(for: target)
-        let isMarked = selectedIDs.contains(target.id)
+        let condition = monitor.condition(for: target)
+        let isMarked = monitor.selectedTargetIDs.contains(target.id)
+        let lastTime =
+            state.lastCheck?.at.formatted(date: .omitted, time: .shortened) ?? "—"
         return AppListRow(
-            statusColor: tone(for: state.isUp).color,
+            statusColor: tone(for: condition).color,
             title: target.name,
             subtitle: target.address,
-            trailingText: state.uptimePercent.map { String(format: "%.1f%%", $0) },
-            isSelected: isEditing ? isMarked : selectedTarget?.id == target.id,
-            isMarked: isEditing ? isMarked : nil
+            trailingText: "\(condition.label) · \(lastTime)",
+            isSelected: monitor.isEditingTargets ? isMarked : selectedTarget?.id == target.id,
+            isMarked: monitor.isEditingTargets ? isMarked : nil
         ) {
-            if isEditing {
-                toggleSelection(target)
+            if monitor.isEditingTargets {
+                monitor.toggleSelection(target.id)
             } else {
-                selectedID = target.id
+                monitor.select(target.id)
             }
         }
         .contextMenu {
@@ -225,7 +212,7 @@ struct UptimeToolView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
                     targetHeader(target, state: state)
-                    metrics(state)
+                    metrics(target, state: state)
                     chartCard(target, state: state)
                     checksTable(state)
                 }
@@ -242,10 +229,11 @@ struct UptimeToolView: View {
     }
 
     private func targetHeader(_ target: UptimeTarget, state: UptimeTargetState) -> some View {
-        ResultHeader(
+        let condition = monitor.condition(for: target)
+        return ResultHeader(
             title: Text(verbatim: target.name),
             subtitle: Text(verbatim: target.address),
-            glyph: .symbol(target.kindIcon, tone(for: state.isUp).color),
+            glyph: .symbol(target.kindIcon, tone(for: condition).color),
             details: {
                 if let detail = state.lastCheck?.detail {
                     Text(verbatim: detail)
@@ -256,9 +244,8 @@ struct UptimeToolView: View {
             trailing: {
                 VStack(alignment: .trailing, spacing: DesignToken.Spacing.micro) {
                     StatusPill(
-                        text: state.isUp.map { $0 ? String(localized: "Up") : String(localized: "Down") }
-                            ?? String(localized: "No checks"),
-                        tone: tone(for: state.isUp))
+                        text: condition.label,
+                        tone: tone(for: condition))
                     Toggle(
                         "Enabled",
                         isOn: Binding(
@@ -274,43 +261,54 @@ struct UptimeToolView: View {
         )
     }
 
-    private func metrics(_ state: UptimeTargetState) -> some View {
-        ToolkitCard {
-            HStack(spacing: DesignToken.Spacing.sheet) {
-                ToolkitMetric(
-                    title: "Uptime",
-                    value: state.uptimePercent.map { String(format: "%.2f%%", $0) } ?? "—",
-                    tint: (state.uptimePercent ?? 100) >= 99 ? AppPalette.ok : AppPalette.warning)
-                ToolkitMetric(
-                    title: "Average latency",
-                    value: ToolkitFormat.milliseconds(state.averageLatencyMilliseconds))
-                ToolkitMetric(title: "Outages", value: "\(state.outageCount)")
-                ToolkitMetric(title: "Checks", value: "\(state.checks.count)")
-                ToolkitMetric(
-                    title: "Last check",
-                    value: state.lastCheck?.at.formatted(date: .omitted, time: .shortened)
-                        ?? "—")
-                Spacer()
-                AppButton(
-                    "Check Now", systemImage: "arrow.clockwise",
-                    isEnabled: !monitor.isChecking
-                ) {
-                    Task { await monitor.checkNow(state.target.id) }
+    private func metrics(_ target: UptimeTarget, state: UptimeTargetState) -> some View {
+        let summary = monitor.periodSummary(for: target)
+        return ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.sheet) {
+                    ToolkitMetric(
+                        title: LocalizedStringKey(summary.uptimeTitle),
+                        value: summary.uptimePercent.map { String(format: "%.2f%%", $0) } ?? "—",
+                        tint: summary.uptimePercent == nil
+                            ? .secondary
+                            : (summary.uptimePercent ?? 0) >= 99 ? AppPalette.ok : AppPalette.warning)
+                    ToolkitMetric(
+                        title: LocalizedStringKey(summary.averageLatencyTitle),
+                        value: ToolkitFormat.milliseconds(summary.averageLatencyMilliseconds))
+                    ToolkitMetric(
+                        title: LocalizedStringKey(summary.outagesTitle),
+                        value: summary.outageCount.map(String.init) ?? "—")
+                    ToolkitMetric(
+                        title: LocalizedStringKey(summary.checksTitle),
+                        value: "\(summary.checks.count)")
+                    ToolkitMetric(
+                        title: "Last check",
+                        value: summary.lastCheck?.at.formatted(date: .omitted, time: .shortened)
+                            ?? "—")
+                    Spacer()
+                    AppButton(
+                        "Check Now", systemImage: "arrow.clockwise",
+                        isEnabled: !monitor.isChecking
+                    ) {
+                        Task { await monitor.checkNow(state.target.id) }
+                    }
+                    .fixedSize()
                 }
-                .fixedSize()
+                Text("Uptime, latency, outages and checks use the selected period.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
             }
         }
     }
 
     private func chartCard(_ target: UptimeTarget, state: UptimeTargetState) -> some View {
-        let cutoff = Date().addingTimeInterval(-period.seconds)
-        let checks = state.checks.filter { $0.at >= cutoff }
+        let checks = monitor.periodSummary(for: target).checks
         return ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack {
                     SectionLabel("Latency")
                     Spacer()
-                    Picker("Period", selection: $period) {
+                    Picker("Period", selection: $monitor.period) {
                         ForEach(UptimePeriod.allCases) { period in
                             Text(period.title).tag(period)
                         }
@@ -384,6 +382,13 @@ struct UptimeToolView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     SectionLabel("Recent checks")
+                    Text(
+                        String(
+                            format: String(localized: "All stored checks: %lld"),
+                            state.checks.count)
+                    )
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
                     Spacer()
                     Button(role: .destructive) {
                         pendingRemoval = [state.target]
@@ -460,32 +465,12 @@ struct UptimeToolView: View {
         }
     }
 
-    private func tone(for isUp: Bool?) -> StatusTone {
-        guard let isUp else { return .neutral }
-        return isUp ? .good : .bad
-    }
-}
-
-enum UptimePeriod: String, CaseIterable, Identifiable {
-    case day
-    case week
-    case month
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .day: return String(localized: "Day")
-        case .week: return String(localized: "Week")
-        case .month: return String(localized: "Month")
-        }
-    }
-
-    var seconds: TimeInterval {
-        switch self {
-        case .day: return 24 * 60 * 60
-        case .week: return 7 * 24 * 60 * 60
-        case .month: return 30 * 24 * 60 * 60
+    private func tone(for condition: UptimeCondition) -> StatusTone {
+        switch condition {
+        case .up: return .good
+        case .down: return .bad
+        case .stale: return .warning
+        case .pending, .paused: return .neutral
         }
     }
 }

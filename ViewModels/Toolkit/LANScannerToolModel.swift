@@ -9,6 +9,11 @@ final class LANScannerToolModel: ObservableObject {
     @Published private(set) var result: LANScanResult?
     @Published private(set) var isScanning = false
     @Published var errorMessage: String?
+    @Published var selectedID: String?
+    @Published var activeSheet: LANScannerSheet?
+    @Published private(set) var serviceDetails: [String: [UInt16: String]] = [:]
+    @Published private(set) var savedResult: LANScanResult?
+    @Published private(set) var savedError: String?
     @Published private(set) var newMACs: Set<String> = []
     /// Every device seen before, with its authorization flag. Empty until the
     /// first guarded scan seeds it.
@@ -35,14 +40,22 @@ final class LANScannerToolModel: ObservableObject {
 
     private static let guardKey = AppSettingsKey.lanGuardEnabled.rawValue
     private let defaults = UserDefaults.standard
-    private let guardStore = LANGuardStore()
+    private let guardStore: LANGuardStore
+    private let historyStore: LANScanHistoryStore
     private let notifier: any UserNotifying
     private var task: Task<Void, Never>?
 
-    init(notifier: any UserNotifying = SystemUserNotifier()) {
+    init(
+        notifier: any UserNotifying = SystemUserNotifier(),
+        guardStore: LANGuardStore = LANGuardStore(),
+        historyStore: LANScanHistoryStore = LANScanHistoryStore()
+    ) {
         self.notifier = notifier
+        self.guardStore = guardStore
+        self.historyStore = historyStore
         inventory = guardStore.loadState()
         guardEnabled = defaults.bool(forKey: Self.guardKey)
+        savedResult = historyStore.load()
     }
 
     var devices: [LANDevice] { result?.devices ?? [] }
@@ -77,7 +90,7 @@ final class LANScannerToolModel: ObservableObject {
                 let scan = try await LANScannerService().scan(
                     knownMACs: known, guardEnabled: guarding)
                 if Task.isCancelled { return }
-                self.result = scan
+                self.accept(scan)
                 self.applyGuard(scan)
             } catch {
                 self.errorMessage = error.localizedDescription
@@ -93,11 +106,75 @@ final class LANScannerToolModel: ObservableObject {
         isScanning = false
     }
 
+    /// Shows a finished scan, keeps the selected stable ID when it still
+    /// exists, and stores the result as the last saved scan.
+    func accept(_ scan: LANScanResult) {
+        result = scan
+        serviceDetails.removeAll()
+        if selectedID == nil || !scan.devices.contains(where: { $0.id == selectedID }) {
+            selectedID = scan.devices.first?.id
+        }
+        if case .switchLookup(let device) = activeSheet,
+            !scan.devices.contains(where: { $0.id == device.id })
+        {
+            activeSheet = nil
+        }
+        if historyStore.save(scan) {
+            savedResult = scan
+            savedError = nil
+        } else {
+            savedError = String(
+                format: String(localized: "Could not save the last scan: %@"),
+                historyStore.lastError ?? String(localized: "The file could not be written."))
+        }
+    }
+
     func clear() {
         stop()
         result = nil
+        selectedID = nil
+        serviceDetails.removeAll()
+        activeSheet = nil
         newMACs = []
         errorMessage = nil
+    }
+
+    var selectedDevice: LANDevice? {
+        guard let selectedID else { return nil }
+        return devices.first { $0.id == selectedID }
+    }
+
+    func select(_ id: String?) {
+        guard let id else { selectedID = nil; return }
+        guard devices.contains(where: { $0.id == id }) else { return }
+        selectedID = id
+    }
+
+    func openDiscover() { activeSheet = .discover }
+
+    func openSwitchLookup() {
+        guard let device = selectedDevice else { return }
+        activeSheet = .switchLookup(device)
+    }
+
+    func closeSheet() { activeSheet = nil }
+
+    /// Only the selected device gets service details, keyed by its stable ID.
+    func detail(for device: LANDevice, port: UInt16) -> String? {
+        guard selectedDevice?.id == device.id else { return nil }
+        return serviceDetails[device.id]?[port] ?? device.banners[port]
+    }
+
+    func setServiceDetails(_ details: [UInt16: String], for deviceID: String) {
+        guard devices.contains(where: { $0.id == deviceID }) else { return }
+        serviceDetails[deviceID] = details
+    }
+
+    var presentation: LANScannerPresentation {
+        LANScannerPresentation(
+            result: result, savedResult: savedResult, savedAt: savedResult?.scannedAt,
+            isScanning: isScanning, errorMessage: errorMessage, savedError: savedError,
+            selectedID: selectedID)
     }
 
     // MARK: - Inventory
@@ -159,6 +236,10 @@ final class LANScannerToolModel: ObservableObject {
         switchInventory = inventory
         switchHost = host
         switchPath = path
+    }
+
+    func device(id: String) -> LANDevice? {
+        devices.first { $0.id == id }
     }
 
     func clearSwitchInventory() {

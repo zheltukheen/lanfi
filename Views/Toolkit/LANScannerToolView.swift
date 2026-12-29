@@ -5,13 +5,11 @@ import SwiftUI
 struct LANScannerToolView: View {
     @ObservedObject var model: LANScannerToolModel
     @ObservedObject var toolkit: ToolkitViewModel
-    @State private var selectedID: String?
-    @State private var showingDiscover = false
-    @State private var serviceDetails: [String: [UInt16: String]] = [:]
     @State private var detectingDeviceID: String?
     @State private var terminalError: String?
-    @State private var showingSwitchLookup = false
     @AppStorage(AppSettingsKey.lanScannerTab.rawValue) private var storedTab = 0
+
+    private var presentation: LANScannerPresentation { model.presentation }
 
     private var tabRaw: Int {
         get {
@@ -60,6 +58,9 @@ struct LANScannerToolView: View {
         }
         .onAppear {
             if toolkit.currentSubroute == nil { toolkit.setSubroute(tabRaw == 1 ? "devices" : "scan") }
+            #if DEBUG
+                if DemoData.isEnabled { return }
+            #endif
             LocalNetworkAccess.request()
             applyPendingShelfLink()
         }
@@ -67,26 +68,26 @@ struct LANScannerToolView: View {
             applyPendingShelfLink()
         }
         .onChange(of: model.result) { result in
-            // A new scan replaces the device list, so cached service banners
-            // from the previous scan would belong to stale IPs.
-            serviceDetails.removeAll()
-            if selectedID == nil
-                || result?.devices.contains(where: { $0.id == selectedID }) != true
-            {
-                selectedID = result?.devices.first?.id
-            }
+            // The model clears old service details and reconciles the stable
+            // selection. The shelf gets the same saved fixture scan.
             if let result {
                 shelf.merge(result)
             }
         }
-        .sheet(isPresented: $showingDiscover) {
-            LiveClientDiscoveryView()
-        }
-        .sheet(isPresented: $showingSwitchLookup) {
-            SwitchPortLookupView(
-                device: selectedDevice, gateway: model.result?.gateway
-            ) { path, inventory, host in
-                model.applySwitchPath(path, inventory: inventory, host: host)
+        .sheet(
+            item: Binding(
+                get: { model.activeSheet },
+                set: { if $0 == nil { model.closeSheet() } })
+        ) { sheet in
+            switch sheet {
+            case .discover:
+                LiveClientDiscoveryView()
+            case .switchLookup(let device):
+                SwitchPortLookupView(
+                    device: device, gateway: model.result?.gateway
+                ) { path, inventory, host in
+                    model.applySwitchPath(path, inventory: inventory, host: host)
+                }
             }
         }
     }
@@ -97,9 +98,13 @@ struct LANScannerToolView: View {
         guard let tag = DeviceShelfLink.pendingTag else { return }
         DeviceShelfLink.pendingTag = nil
         tabRaw = 1
-        if let device = shelf.device(assetTag: tag) {
-            shelf.selectedID = device.id
-        }
+        shelf.reveal(assetTag: tag)
+    }
+
+    /// Moves from the selected scan row to the same saved shelf entry.
+    private func openOnShelf(_ device: LANDevice) {
+        shelf.reveal(device)
+        tabRaw = 1
     }
 
     private var scanContent: some View {
@@ -112,25 +117,49 @@ struct LANScannerToolView: View {
                 if let terminalError {
                     ToolkitErrorBanner(message: terminalError)
                 }
+                if let savedError = presentation.savedError {
+                    ToolkitErrorBanner(message: savedError)
+                }
                 if !model.newMACs.isEmpty {
                     newDevicesBanner
                 }
+                if presentation.showsPreviousResult {
+                    AppBanner(
+                        Text("The rows below are the previous result while the current scan is not finished."),
+                        tone: .warning, icon: "clock.arrow.circlepath")
+                }
                 if let result = model.result {
-                    summary(result)
-                    isolationCard(result)
-                    trustSummary
-                    HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
-                        devicesTable(result)
-                        inspector(result)
-                            .frame(width: 240)
+                    if !result.devices.isEmpty {
+                        summary(result)
+                        isolationCard(result)
+                        trustSummary
+                        HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
+                            devicesTable(result)
+                            inspector(result)
+                                .frame(width: 240)
+                        }
+                    } else {
+                        emptyResult(result)
                     }
-                } else if !model.isScanning {
+                } else if model.isScanning {
+                    ToolkitCard {
+                        HStack(spacing: DesignToken.Spacing.small) {
+                            ProgressView().controlSize(.small)
+                            Text("Scanning the network…")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                } else {
                     ToolkitEmptyState(
                         icon: "desktopcomputer",
                         title: "Find the devices on this network",
                         message:
                             "ARP plus a fast ICMP sweep, TCP probes, Bonjour, SSDP/UPnP and reverse DNS. LanFi fills in names, models, services and roles, not just addresses. Network Guard remembers known devices and flags new ones."
                     )
+                }
+                if presentation.showsSavedResult, let savedSummary = presentation.savedSummary {
+                    savedScanCard(savedSummary)
                 }
             }
             .appContentPadding()
@@ -161,19 +190,48 @@ struct LANScannerToolView: View {
         }
     }
 
-    private var statusText: String {
-        if model.isScanning { return String(localized: "Scanning…") }
-        guard let result = model.result else { return String(localized: "Ready") }
-        let open = result.devices.reduce(0) { $0 + $1.openPorts.count }
-        return String(
-            format: String(localized: "%lld devices · %lld open ports"),
-            result.devices.count, open)
-    }
+    private var statusText: String { presentation.statusText }
 
     private var statusTone: StatusTone {
-        if model.isScanning { return .running }
-        guard let result = model.result else { return .neutral }
-        return result.devices.isEmpty ? .warning : .good
+        switch presentation.phase {
+        case .scanning: return .running
+        case .failed: return .bad
+        case .idle: return .neutral
+        case .empty: return .warning
+        case .loaded: return .good
+        }
+    }
+
+    private func emptyResult(_ result: LANScanResult) -> some View {
+        ToolkitCard {
+            ToolkitEmptyState(
+                icon: "wifi.slash",
+                title: "No devices answered",
+                message:
+                    "The scan finished but returned no devices. Check Local Network access and that this Mac is connected to the network."
+            )
+            if let line = presentation.contextLine {
+                Text(line)
+                    .font(.caption2.monospaced())
+                    .foregroundColor(.secondary)
+                    .textSelection(.enabled)
+            }
+        }
+    }
+
+    private func savedScanCard(_ summary: String) -> some View {
+        ToolkitCard {
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
+                SectionLabel("Last saved scan")
+                Text(summary)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .textSelection(.enabled)
+                Text("This saved result is separate from the scan above and keeps its own time and subnet.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
     }
 
     private var newDevicesBanner: some View {
@@ -191,6 +249,12 @@ struct LANScannerToolView: View {
     private func summary(_ result: LANScanResult) -> some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                if let line = presentation.contextLine {
+                    Text(line)
+                        .font(.caption2.monospaced())
+                        .foregroundColor(.secondary)
+                        .textSelection(.enabled)
+                }
                 HStack(spacing: DesignToken.Spacing.sheet) {
                     ToolkitMetric(title: "Devices", value: "\(result.devices.count)")
                     ToolkitMetric(
@@ -366,9 +430,16 @@ struct LANScannerToolView: View {
                 HStack {
                     SectionLabel("Devices")
                     Spacer()
-                    Text(result.subnet)
-                        .font(.caption2.monospaced())
-                        .foregroundColor(.secondary)
+                    Text(
+                        "\(result.interfaceName) · \(result.subnet) · \(result.scannedAt.formatted(date: .abbreviated, time: .shortened))"
+                    )
+                    .font(.caption2.monospaced())
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .textSelection(.enabled)
+                    .help(
+                        "\(result.interfaceName) · \(result.subnet) · \(result.scannedAt.formatted(date: .abbreviated, time: .shortened))"
+                    )
                 }
                 .padding(.horizontal, DesignToken.Spacing.card)
                 .padding(.top, DesignToken.Spacing.medium)
@@ -376,12 +447,14 @@ struct LANScannerToolView: View {
 
                 AppTable(
                     columns: lanColumns, rows: result.devices, initialKey: "ip",
-                    selection: $selectedID,
+                    selection: Binding(
+                        get: { model.selectedID },
+                        set: { model.select($0) }),
                     copyText: { scanDetails($0, subnet: result.subnet) }
                 )
                 .frame(height: ToolkitTableHeight.rows(result.devices.count, row: 26))
                 .contextMenu {
-                    if let device = result.devices.first(where: { $0.id == selectedID }) {
+                    if let device = model.selectedDevice {
                         Button("Copy name") { copyText(device.displayName) }
                         Button("Copy IP address") { copyText(device.ip) }
                         Button("Copy details") { copyText(scanDetails(device, subnet: result.subnet)) }
@@ -422,9 +495,7 @@ struct LANScannerToolView: View {
 
     /// Columns come from `LANSort`, so the table header and the sort values
     /// stay one list; only the cell drawing lives here.
-    private var selectedDevice: LANDevice? {
-        model.devices.first { $0.id == selectedID } ?? model.devices.first
-    }
+    private var selectedDevice: LANDevice? { model.selectedDevice }
 
     private var lanColumns: [AppTableColumn<LANDevice>] {
         LANSort.columns.map { column in
@@ -473,9 +544,13 @@ struct LANScannerToolView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .lineLimit(1)
+                .help(device.hostname ?? "—")
+                .textSelection(.enabled)
         case "ip":
             Text(device.ip)
                 .font(.caption.monospaced())
+                .help(device.ip)
+                .textSelection(.enabled)
         case "type":
             Text(device.kindLabel)
                 .font(.caption)
@@ -534,7 +609,7 @@ struct LANScannerToolView: View {
     }
 
     private func inspector(_ result: LANScanResult) -> some View {
-        let device = result.devices.first { $0.id == selectedID } ?? result.devices.first
+        let device = selectedDevice
         return ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 SectionLabel("Device")
@@ -544,6 +619,7 @@ struct LANScannerToolView: View {
                     Text(device.ip)
                         .font(.caption.monospaced())
                         .foregroundColor(.secondary)
+                        .textSelection(.enabled)
                     if device.isGateway {
                         AppBadge(
                             text: String(localized: "Gateway"), color: .accentColor, style: .pill,
@@ -618,10 +694,11 @@ struct LANScannerToolView: View {
                                         .foregroundColor(.secondary)
                                     Spacer()
                                 }
-                                if let detail = serviceDetails[device.id]?[port] ?? device.banners[port] {
+                                if let detail = model.detail(for: device, port: port) {
                                     Text(detail)
                                         .font(.caption2.monospaced())
                                         .foregroundColor(.secondary)
+                                        .textSelection(.enabled)
                                 }
                             }
                         }
@@ -669,15 +746,23 @@ struct LANScannerToolView: View {
                 }
                 Divider()
                 AppButton(
+                    "Show on shelf", systemImage: "square.stack.3d.up", tone: .quiet
+                ) {
+                    if let device { openOnShelf(device) }
+                }
+                .disabled(device == nil)
+                Divider()
+                AppButton(
                     "Locate on switch…", systemImage: "switch.2", tone: .quiet
                 ) {
-                    showingSwitchLookup = true
+                    model.openSwitchLookup()
                 }
+                .disabled(device == nil)
                 Divider()
                 AppButton(
                     "Discover Wi-Fi clients…", systemImage: "person.3", tone: .quiet
                 ) {
-                    showingDiscover = true
+                    model.openDiscover()
                 }
                 Text("Frame-level Wi-Fi clients use monitor capture; this scanner uses ARP, Bonjour and TCP.")
                     .font(.caption2)
@@ -709,7 +794,7 @@ struct LANScannerToolView: View {
                     if let banner { detected[port] = banner }
                 }
             }
-            serviceDetails[device.id] = detected
+            model.setServiceDetails(detected, for: device.id)
             detectingDeviceID = nil
         }
     }

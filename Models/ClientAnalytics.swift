@@ -87,6 +87,9 @@ struct ClientAnalyticsSnapshot: Equatable {
     let averageCapturedRSSI: Int?
     let busiestAccessPoints: [AccessPointLoad]
     let idleAccessPoints: Int
+    let unknownAccessPoints: Int
+    var advertisedClientCount: Int? { reportingAccessPoints == 0 ? nil : advertisedClients }
+    var reportingAccessPoints: Int { accessPointCount - unknownAccessPoints }
     let vendorMix: [ValueCount]
     let probeSSIDs: [ValueCount]
     /// Per-client airtime and retry accounting, busiest first.
@@ -96,13 +99,21 @@ struct ClientAnalyticsSnapshot: Equatable {
     let channelAirtime: [ChannelAirtimeEntry]
     let insights: [String]
 
+    /// Only an explicit BSSID associates a frame with a radio. A missing
+    /// identifier must never match an anonymous entry from the scan.
+    static func network(for observation: ClientObservation, in networks: [NetworkModel]) -> NetworkModel? {
+        guard !observation.bssid.isEmpty else { return nil }
+        return networks.first { $0.bssid.caseInsensitiveCompare(observation.bssid) == .orderedSame }
+    }
+
     static func build(
         networks: [NetworkModel], observations: [ClientObservation] = [],
         channelAirtime: [ChannelAirtimeEntry] = []
     ) -> ClientAnalyticsSnapshot {
+        let unknown = networks.filter { $0.clients == nil && $0.stations == nil }.count
         let loads =
             networks
-            .filter { ($0.clients ?? 0) > 0 || ($0.stations ?? 0) > 0 }
+            .filter { ($0.clients ?? $0.stations ?? 0) > 0 }
             .map { network in
                 AccessPointLoad(
                     bssid: network.bssid,
@@ -187,7 +198,7 @@ struct ClientAnalyticsSnapshot: Equatable {
         var insights: [String] = []
         if loads.isEmpty && networks.isEmpty {
             insights.append("No Wi-Fi scan data yet. Run a scan in the Wi-Fi Analyzer.")
-        } else if loads.isEmpty {
+        } else if unknown == networks.count {
             insights.append(
                 "No access point advertises its client count. CoreWLAN exposes this only when the AP includes it in beacons."
             )
@@ -254,7 +265,8 @@ struct ClientAnalyticsSnapshot: Equatable {
             capturedFrames: frames,
             averageCapturedRSSI: average(rssiValues),
             busiestAccessPoints: loads,
-            idleAccessPoints: max(0, networks.count - loads.count),
+            idleAccessPoints: networks.count - loads.count - unknown,
+            unknownAccessPoints: unknown,
             vendorMix: vendors,
             probeSSIDs: probes,
             clientLoads: clientLoads,

@@ -17,6 +17,7 @@ final class HTTPTrafficToolModel: ObservableObject {
     @Published var selectedEntryID: String?
 
     private var task: Task<Void, Never>?
+    private var loadID = 0
 
     /// The loaded capture narrowed to the visible table rows. Metrics and both
     /// exports read this same scope so they cannot disagree.
@@ -74,6 +75,8 @@ final class HTTPTrafficToolModel: ObservableObject {
         resetFilters()
         isLoading = true
         errorMessage = nil
+        loadID += 1
+        let current = loadID
         let task = Task { [weak self] in
             guard let self else { return }
             do {
@@ -81,7 +84,7 @@ final class HTTPTrafficToolModel: ObservableObject {
                 let parsed = try await Task.detached(priority: .userInitiated) {
                     try HARParser.parse(data: data)
                 }.value
-                if Task.isCancelled { return }
+                guard !Task.isCancelled, self.loadID == current else { return }
                 self.traffic = parsed
                 // The HAR contributes host names only (server IP → host); no
                 // URL, path or payload is kept. The index lets reverse-DNS
@@ -96,8 +99,10 @@ final class HTTPTrafficToolModel: ObservableObject {
                     self.errorMessage = String(localized: "This HAR archive contains no requests.")
                 }
             } catch {
+                guard !Task.isCancelled, self.loadID == current else { return }
                 self.errorMessage = error.localizedDescription
             }
+            guard self.loadID == current else { return }
             self.isLoading = false
             self.task = nil
         }
@@ -106,6 +111,7 @@ final class HTTPTrafficToolModel: ObservableObject {
     }
 
     func clear() {
+        loadID += 1
         task?.cancel()
         task = nil
         resetLoadedCapture()

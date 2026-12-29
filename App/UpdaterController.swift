@@ -5,9 +5,9 @@ import SwiftUI
 final class UpdaterController: ObservableObject {
     private let controller: SPUStandardUpdaterController
 
-    init() {
+    init(startAutomatically: Bool = true) {
         controller = SPUStandardUpdaterController(
-            startingUpdater: true,
+            startingUpdater: startAutomatically,
             updaterDelegate: nil,
             userDriverDelegate: nil
         )

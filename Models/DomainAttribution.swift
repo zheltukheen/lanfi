@@ -5,9 +5,31 @@ import LanFiCore
 /// no query string, no payload, no cookie. Names come from a HAR the user
 /// opened in LanFi (`serverIPAddress` → `host`) or from cached reverse DNS of
 /// the remote endpoints in `lsof`, never from packet contents.
+enum DomainAttributionSource: String, Codable, Sendable {
+    case harHint
+    case reverseDNS
+
+    var title: String {
+        switch self {
+        case .harHint: return String(localized: "HAR hint")
+        case .reverseDNS: return String(localized: "Reverse DNS")
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .harHint:
+            return String(localized: "A host name from a HAR archive you opened; it is a hint, not a live lookup.")
+        case .reverseDNS:
+            return String(localized: "A cached reverse DNS answer for the remote address; it may be stale or missing.")
+        }
+    }
+}
+
 struct DomainObservation: Codable, Equatable, Sendable {
     var hits: Int
     var lastSeen: Date
+    var source: DomainAttributionSource? = nil
 }
 
 struct AppDomainAttribution: Codable, Equatable, Sendable {
@@ -18,12 +40,15 @@ struct AppDomainAttribution: Codable, Equatable, Sendable {
     static let empty = AppDomainAttribution()
     static let retentionDays = 7
 
-    mutating func record(app: String, domain: String, at date: Date = Date()) {
+    mutating func record(
+        app: String, domain: String, at date: Date = Date(), source: DomainAttributionSource? = nil
+    ) {
         guard let domain = DomainAttributionRules.normalize(domain) else { return }
         var observations = apps[app] ?? [:]
         var observation = observations[domain] ?? DomainObservation(hits: 0, lastSeen: date)
         observation.hits += 1
         observation.lastSeen = date
+        if let source { observation.source = source }
         observations[domain] = observation
         apps[app] = observations
         updatedAt = date

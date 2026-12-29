@@ -31,6 +31,9 @@ struct InterfacesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 header
+                if let error = interfaces.errorMessage {
+                    ToolkitErrorBanner(message: error)
+                }
                 if !interfaces.hasScanned {
                     ProgressView().accessibilityLabel("Scanning…")
                         .frame(maxWidth: .infinity)

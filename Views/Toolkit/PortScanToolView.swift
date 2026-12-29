@@ -4,46 +4,62 @@ import LanFiCore
 
 struct PortScanToolView: View {
     @ObservedObject var model: PortScanToolModel
+    @State private var selectedID: String?
 
-    private func portColumns(suffix: String) -> [AppTableColumn<PortScanResult>] {
+    private var presentation: PortScanPresentation {
+        PortScanPresentation(
+            host: model.host, portSpec: model.portSpec, tcpResults: model.results,
+            udpResults: model.udpResults, isRunning: model.isRunning,
+            totalPorts: model.totalPorts, errorMessage: model.errorMessage,
+            selectedID: selectedID)
+    }
+
+    private func portColumns(transport: PortProtocol) -> [AppTableColumn<PortScanRow>] {
         [
             AppTableColumn(
                 id: "port", title: "Port", minWidth: 76,
-                value: { .number(Int($0.port)) }
-            ) { result in
-                Text("\(result.port)/\(suffix)")
+                value: { .number(Int($0.result.port)) }
+            ) { row in
+                Text(row.portLabel)
                     .font(.caption.monospacedDigit())
             },
             AppTableColumn(
+                id: "protocol", title: "Protocol", minWidth: 70,
+                value: { .text($0.transport.title) }
+            ) { row in
+                Text(row.transport.title)
+                    .font(.caption.monospaced())
+            },
+            AppTableColumn(
                 id: "service", title: "Service", minWidth: 90,
-                value: { .text($0.service) }
-            ) { result in
-                Text(result.service ?? "—")
+                value: { .text($0.serviceText) }
+            ) { row in
+                Text(row.serviceText)
                     .font(.caption)
             },
             AppTableColumn(
                 id: "state", title: "State", minWidth: 80,
-                value: { .text($0.state.label) }
-            ) { result in
+                value: { .text($0.stateName) }
+            ) { row in
                 HStack(spacing: DesignToken.Spacing.tight) {
-                    ToolkitStateDot(state: result.state)
-                    Text(result.state.label)
+                    ToolkitStateDot(state: row.result.state)
+                    Text(row.stateName)
                         .font(.caption)
                 }
             },
             AppTableColumn(
                 id: "response", title: "Response", minWidth: 80,
-                value: { .number($0.responseMilliseconds) }
-            ) { result in
-                Text(ToolkitFormat.milliseconds(result.responseMilliseconds))
+                value: { .number($0.result.responseMilliseconds) }
+            ) { row in
+                Text(row.responseText)
                     .font(.caption.monospacedDigit())
                     .foregroundColor(.secondary)
             },
             AppTableColumn(
                 id: "detail", title: "Detail", minWidth: 160,
-                value: { .text($0.detail) }
-            ) { result in
-                Text(result.detail ?? "")
+                value: { .text($0.detailText) }
+            ) { row in
+                Text(row.detailText)
                     .font(.caption2)
                     .foregroundColor(.secondary)
                     .lineLimit(1)
@@ -58,7 +74,7 @@ struct PortScanToolView: View {
                 if let error = model.errorMessage {
                     ToolkitErrorBanner(message: error)
                 }
-                if !model.results.isEmpty {
+                if !model.results.isEmpty || !model.udpResults.isEmpty {
                     summary
                     HStack(alignment: .top, spacing: DesignToken.Spacing.card) {
                         resultsTable
@@ -68,7 +84,7 @@ struct PortScanToolView: View {
                     if !model.udpResults.isEmpty {
                         udpTable
                     }
-                } else if !model.isRunning {
+                } else if !model.isRunning, model.errorMessage == nil {
                     ToolkitEmptyState(
                         icon: "square.grid.3x3",
                         title: "Check open ports",
@@ -86,11 +102,11 @@ struct PortScanToolView: View {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
                 HStack(spacing: DesignToken.Spacing.compact) {
                     ToolTargetField(
-                        text: $model.host, maxWidth: 190, isRunning: model.isRunning,
+                        text: $model.host, maxWidth: 220, isRunning: model.isRunning,
                         onSubmit: { model.run() })
                     TextField("21-23,80,443", text: $model.portSpec)
                         .textFieldStyle(.roundedBorder)
-                        .frame(minWidth: 220, maxWidth: 380)
+                        .frame(minWidth: 140, maxWidth: 380)
                         .layoutPriority(1)
                     Menu("Presets") {
                         ForEach(PortPreset.allCases) { preset in
@@ -98,13 +114,19 @@ struct PortScanToolView: View {
                         }
                     }
                     .appMenuStyle()
-                    Spacer()
+                }
+                HStack(spacing: DesignToken.Spacing.compact) {
                     if model.isRunning {
                         AppButton("Stop", tone: .secondary) { model.stop() }
                     } else {
                         AppButton("Scan", tone: .primary) { model.run() }
                     }
-                    StatusPill(text: statusText, tone: statusTone)
+                    StatusPill(text: presentation.statusText, tone: statusTone)
+                    Spacer(minLength: 0)
+                    AppButton("Copy", tone: .secondary) { copy() }
+                        .disabled(presentation.visibleRows.isEmpty)
+                    AppButton("Clear", tone: .quiet) { model.clear() }
+                        .disabled(presentation.visibleRows.isEmpty)
                 }
                 if model.isRunning, model.totalPorts > 0 {
                     ProgressView(
@@ -132,15 +154,14 @@ struct PortScanToolView: View {
                         .font(.caption)
                     }
                     .fixedSize()
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: DesignToken.Spacing.card) {
                     Toggle("Detect service versions", isOn: $model.detectServices)
                         .font(.caption)
                     Toggle("Also UDP (10 ports)", isOn: $model.includeUDP)
                         .font(.caption)
-                    Spacer()
-                    AppButton("Copy", tone: .secondary) { copy() }
-                        .disabled(model.results.isEmpty)
-                    AppButton("Clear", tone: .quiet) { model.clear() }
-                        .disabled(model.results.isEmpty)
+                    Spacer(minLength: 0)
                 }
                 Text(
                     model.includeUDP
@@ -153,38 +174,33 @@ struct PortScanToolView: View {
         }
     }
 
-    private var statusText: String {
-        if model.isRunning {
-            if model.totalPorts > 0 {
-                return String(
-                    format: String(localized: "Scanning %lld/%lld"),
-                    model.results.count, model.totalPorts)
-            }
-            return String(localized: "Scanning…")
-        }
-        guard !model.results.isEmpty else { return String(localized: "Ready") }
-        return String(
-            format: String(localized: "%lld/%lld open"), model.openCount,
-            max(model.results.count, 1))
-    }
-
     private var statusTone: StatusTone {
-        if model.isRunning { return .running }
-        guard !model.results.isEmpty else { return .neutral }
-        return model.openCount > 0 ? .good : .warning
+        switch presentation.phase {
+        case .empty: return .neutral
+        case .loading, .partial: return .running
+        case .failed: return .bad
+        case .complete: return presentation.openCount > 0 ? .good : .warning
+        }
     }
 
     private var summary: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                 HStack(spacing: DesignToken.Spacing.sheet) {
-                    ToolkitMetric(title: "Open port", value: "\(model.openCount)", tint: AppPalette.ok)
-                    ToolkitMetric(title: "Closed", value: "\(model.closedCount)", tint: AppPalette.danger)
-                    ToolkitMetric(title: "Filtered", value: "\(model.filteredCount)", tint: AppPalette.warning)
-                    ToolkitMetric(title: "Scanned", value: "\(model.results.count)")
+                    ToolkitMetric(
+                        title: "Open port", value: "\(presentation.openCount)",
+                        tint: AppPalette.ok)
+                    ToolkitMetric(
+                        title: "Closed", value: "\(presentation.closedCount)",
+                        tint: AppPalette.danger)
+                    ToolkitMetric(
+                        title: "Filtered", value: "\(presentation.filteredCount)",
+                        tint: AppPalette.warning)
+                    ToolkitMetric(
+                        title: "Scanned", value: "\(model.results.count)")
                     ToolkitMetric(title: "Host", value: model.host)
                 }
-                if model.results.count > 5, model.openCount == model.results.count {
+                if presentation.warnsEveryPortOpen {
                     Label(
                         "Every probed port accepted a connection. A transparent proxy or captive portal may be intercepting traffic.",
                         systemImage: "exclamationmark.triangle.fill"
@@ -200,7 +216,7 @@ struct PortScanToolView: View {
         ToolkitCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    SectionLabel("Ports")
+                    SectionLabel("TCP")
                     Spacer()
                     Text(model.portSpec)
                         .font(.caption2.monospaced())
@@ -212,12 +228,24 @@ struct PortScanToolView: View {
                 .padding(.bottom, DesignToken.Spacing.tight)
 
                 AppTable(
-                    columns: portColumns(suffix: "tcp"), rows: model.results,
-                    initialKey: "port"
+                    columns: portColumns(transport: .tcp),
+                    rows: presentation.tcpRows,
+                    initialKey: "port",
+                    selection: Binding(
+                        get: { presentation.selectedRowID },
+                        set: { selectedID = $0 }),
+                    rowMenu: { row in
+                        Button("Copy") {
+                            Clipboard.copy(
+                                PortScanPresentation.copyText(
+                                    host: presentation.host, rows: presentation.visibleRows,
+                                    selectedID: row.id, scope: .selected(row.id)))
+                        }
+                    }
                 )
                 .frame(
                     height: ToolkitTableHeight.rows(
-                        model.results.count, row: 28, header: 42, minimum: 220,
+                        presentation.tcpRows.count, row: 28, header: 42, minimum: 220,
                         maximum: 560))
             }
         }
@@ -226,38 +254,36 @@ struct PortScanToolView: View {
     private var inspector: some View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                SectionLabel("Open port")
-                if model.openCount == 0 {
-                    Text("No open ports in this scan.")
+                SectionLabel("Selected port")
+                if let row = presentation.selectedRow {
+                    Text(row.portLabel)
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                    InspectorRow("Protocol", row.transport.title)
+                    InspectorRow("Service", row.serviceText)
+                    InspectorRow("State", row.stateName)
+                    InspectorRow("Response", row.responseText)
+                    if !row.detailText.isEmpty {
+                        Text("Detail")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                        Text(row.detailText)
+                            .font(.caption2.monospaced())
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
+                } else {
+                    Text("Select a row to inspect its details.")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                } else {
-                    ForEach(model.results.filter { $0.state == .open }) { result in
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("\(result.port)/tcp")
-                                .font(.caption.monospacedDigit().weight(.semibold))
-                            VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                                Text(result.service ?? "")
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                                if let detail = result.detail {
-                                    Text(detail)
-                                        .font(.caption2.monospaced())
-                                        .foregroundColor(.secondary)
-                                        .lineLimit(1)
-                                }
-                            }
-                            Spacer()
-                            Text(ToolkitFormat.milliseconds(result.responseMilliseconds))
-                                .font(.caption2.monospacedDigit())
-                                .foregroundColor(.secondary)
-                        }
-                    }
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Divider()
-                Text("A closed port answered with a refusal; a filtered port did not answer before the timeout.")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+                Text(
+                    "A closed port answered with a refusal; a filtered port did not answer before the timeout."
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
                 Text(
                     "A transparent proxy can accept every connection; this scan reports the TCP handshake, not the service behind it."
                 )
@@ -281,24 +307,30 @@ struct PortScanToolView: View {
                 .padding(.top, DesignToken.Spacing.medium)
                 .padding(.bottom, DesignToken.Spacing.tight)
                 AppTable(
-                    columns: portColumns(suffix: "udp"), rows: model.udpResults,
-                    initialKey: "port"
+                    columns: portColumns(transport: .udp),
+                    rows: presentation.udpRows,
+                    initialKey: "port",
+                    selection: Binding(
+                        get: { presentation.selectedRowID },
+                        set: { selectedID = $0 }),
+                    rowMenu: { row in
+                        Button("Copy") {
+                            Clipboard.copy(
+                                PortScanPresentation.copyText(
+                                    host: presentation.host, rows: presentation.visibleRows,
+                                    selectedID: row.id, scope: .selected(row.id)))
+                        }
+                    }
                 )
                 .frame(
                     height: ToolkitTableHeight.rows(
-                        model.udpResults.count, row: 28, header: 42, minimum: 170,
+                        presentation.udpRows.count, row: 28, header: 42, minimum: 170,
                         maximum: 320))
             }
         }
     }
 
     private func copy() {
-        var lines = ["LanFi port scan \(model.host)", ""]
-        for result in model.results {
-            lines.append(
-                "\(result.port)/tcp\t\(result.service ?? "-")\t\(result.state.rawValue)\t\(ToolkitFormat.milliseconds(result.responseMilliseconds))"
-            )
-        }
-        Clipboard.copy(lines: lines)
+        Clipboard.copy(presentation.copyText)
     }
 }

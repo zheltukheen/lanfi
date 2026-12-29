@@ -182,6 +182,12 @@ final class UptimeMonitor: ObservableObject {
     @Published private(set) var checks: [UptimeCheck] = []
     @Published private(set) var isChecking = false
     @Published var errorMessage: String?
+    @Published var selectedTargetID: UUID?
+    @Published var period: UptimePeriod = .day
+    @Published var isAddingTarget = false
+    @Published private(set) var isEditingTargets = false
+    @Published private(set) var selectedTargetIDs: Set<UUID> = []
+    @Published private(set) var lastRemovalResult: UptimeRemovalResult?
 
     private let store: UptimeStore
     private let checker: any UptimeChecking
@@ -205,7 +211,57 @@ final class UptimeMonitor: ObservableObject {
             targets = UptimeTarget.starterTargets
             save()
         }
+        selectedTargetID = targets.first?.id
         if startAutomatically { start() }
+    }
+
+    var selectedTarget: UptimeTarget? {
+        if let selectedTargetID,
+            let target = targets.first(where: { $0.id == selectedTargetID })
+        {
+            return target
+        }
+        return targets.first
+    }
+
+    /// Keeps the selected ID when that target still exists; otherwise selects
+    /// the first target. The state lives on the shared monitor, so leaving and
+    /// returning to the tab does not reset the list or detail selection.
+    func ensureSelection() {
+        if let selectedTargetID, targets.contains(where: { $0.id == selectedTargetID }) {
+            return
+        }
+        selectedTargetID = targets.first?.id
+    }
+
+    func condition(for target: UptimeTarget, now: Date = Date()) -> UptimeCondition {
+        UptimeConditionResolver.condition(
+            target: target, lastCheck: state(for: target).lastCheck, now: now)
+    }
+
+    func periodSummary(
+        for target: UptimeTarget, period: UptimePeriod? = nil, now: Date = Date()
+    ) -> UptimePeriodSummary {
+        UptimePeriodSummary(
+            checks: state(for: target).checks, period: period ?? self.period, now: now)
+    }
+
+    func select(_ id: UUID) {
+        guard targets.contains(where: { $0.id == id }) else { return }
+        selectedTargetID = id
+    }
+
+    func toggleEditing() {
+        isEditingTargets.toggle()
+        selectedTargetIDs.removeAll()
+    }
+
+    func toggleSelection(_ id: UUID) {
+        if selectedTargetIDs.contains(id) {
+            selectedTargetIDs.remove(id)
+        } else {
+            selectedTargetIDs.insert(id)
+        }
     }
 
     var downTargets: [UptimeTarget] {
@@ -246,6 +302,7 @@ final class UptimeMonitor: ObservableObject {
 
     func add(_ target: UptimeTarget, checkImmediately: Bool = true) {
         targets.append(target)
+        if selectedTargetID == nil { selectedTargetID = target.id }
         save()
         if checkImmediately {
             Task { await self.checkNow(target.id) }
@@ -271,12 +328,43 @@ final class UptimeMonitor: ObservableObject {
     }
 
     /// Removes several targets and their check history in one save, so clearing
-    /// a selection does not rewrite the store once per row.
-    func remove(ids: Set<UUID>) {
-        guard !ids.isEmpty else { return }
+    /// a selection does not rewrite the store once per row. A failed save rolls
+    /// the removal back and reports the error, so the list never claims a delete
+    /// that did not land on disk.
+    @discardableResult
+    func remove(ids: Set<UUID>) -> UptimeRemovalResult {
+        let affected = targets.filter { ids.contains($0.id) }
+        guard !ids.isEmpty, !affected.isEmpty else {
+            let result = UptimeRemovalResult(requested: 0, removed: 0, errorMessage: nil)
+            lastRemovalResult = result
+            return result
+        }
+        let oldTargets = targets
+        let oldChecks = checks
         targets.removeAll { ids.contains($0.id) }
         checks.removeAll { ids.contains($0.targetID) }
-        save()
+        guard save() else {
+            targets = oldTargets
+            checks = oldChecks
+            let message = String(
+                format: String(localized: "Could not remove targets: %@"),
+                store.lastError?.localizedDescription ?? String(localized: "The store could not be written.")
+            )
+            errorMessage = message
+            let result = UptimeRemovalResult(
+                requested: affected.count, removed: 0, errorMessage: message)
+            lastRemovalResult = result
+            return result
+        }
+        selectedTargetIDs.subtract(ids)
+        if let selectedTargetID, ids.contains(selectedTargetID) {
+            self.selectedTargetID = targets.first?.id
+        }
+        if targets.isEmpty { isEditingTargets = false }
+        let result = UptimeRemovalResult(
+            requested: affected.count, removed: affected.count, errorMessage: nil)
+        lastRemovalResult = result
+        return result
     }
 
     func setEnabled(_ enabled: Bool, for target: UptimeTarget) {
@@ -383,8 +471,16 @@ final class UptimeMonitor: ObservableObject {
         }
     #endif
 
-    private func save() {
-        store.save(UptimeStoreSnapshot(targets: targets, checks: checks))
+    @discardableResult
+    private func save() -> Bool {
+        let saved = store.save(UptimeStoreSnapshot(targets: targets, checks: checks))
+        if !saved {
+            errorMessage = String(
+                format: String(localized: "Could not save uptime data: %@"),
+                store.lastError?.localizedDescription ?? String(localized: "The store could not be written.")
+            )
+        }
+        return saved
     }
 
     private func trimChecks(now: Date) {

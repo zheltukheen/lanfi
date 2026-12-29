@@ -23,6 +23,16 @@ struct RouteMonitorToolView: View {
                     summary
                     heatmapCard
                 }
+                if presentation.isShowingAnotherTargetThanDraft {
+                    Text(
+                        String(
+                            format: String(localized: "Results shown are for %@, not the draft target %@."),
+                            monitor.target, presentation.draftTarget)
+                    )
+                    .font(.caption2)
+                    .foregroundColor(AppPalette.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
                 settingsCard
                 eventsCard
             }
@@ -107,25 +117,42 @@ struct RouteMonitorToolView: View {
         return monitor.samples.isEmpty ? .neutral : .good
     }
 
+    private var presentation: RouteMonitorPresentation {
+        RouteMonitorPresentation(
+            activeTarget: monitor.target, draftTarget: host, samples: monitor.samples)
+    }
+
     // MARK: - Summary
 
     private var summary: some View {
-        let stats = RouteHopStatistics.compute(samples: monitor.samples)
-        let latest = monitor.samples.last
-        let worstLoss = stats.map(\.lossPercent).max() ?? 0
+        let summary = presentation
         return ToolkitCard {
-            HStack(spacing: DesignToken.Spacing.large) {
-                ToolkitMetric(title: "Target", value: monitor.target)
-                ToolkitMetric(title: "Samples", value: "\(monitor.samples.count)/\(RouteMonitor.windowCapacity)")
-                ToolkitMetric(title: "Hops", value: "\(stats.count)")
-                ToolkitMetric(
-                    title: "Latest latency",
-                    value: ToolkitFormat.milliseconds(latest?.destinationLatencyMilliseconds))
-                ToolkitMetric(
-                    title: "Loss over window",
-                    value: String(format: "%.0f%%", worstLoss),
-                    tint: worstLoss >= monitor.settings.lossThresholdPercent
-                        ? AppPalette.warning : .primary)
+            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                HStack(spacing: DesignToken.Spacing.large) {
+                    ToolkitMetric(
+                        title: "Target",
+                        value: summary.activeTarget.isEmpty ? "—" : summary.activeTarget)
+                    ToolkitMetric(
+                        title: "Samples",
+                        value: "\(summary.samples.count)/\(RouteMonitor.windowCapacity)")
+                    ToolkitMetric(title: "Hops", value: "\(summary.stats.count)")
+                    ToolkitMetric(
+                        title: "Latest latency",
+                        value: ToolkitFormat.milliseconds(summary.latestLatencyMilliseconds))
+                    ToolkitMetric(
+                        title: "Loss over window",
+                        value: summary.worstLossPercent.map { String(format: "%.0f%%", $0) } ?? "—",
+                        tint: (summary.worstLossPercent ?? 0) >= monitor.settings.lossThresholdPercent
+                            ? AppPalette.warning : .primary)
+                }
+                if let window = summary.windowText {
+                    Text(verbatim: window)
+                        .font(.caption2.monospacedDigit())
+                        .foregroundColor(.secondary)
+                }
+                Text("The window and its actual duration come from the stored samples of the active target.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
             }
         }
     }
@@ -138,13 +165,21 @@ struct RouteMonitorToolView: View {
                 HStack(spacing: DesignToken.Spacing.small) {
                     SectionLabel("Per-hop heatmap")
                     Spacer()
-                    legend(color: AppPalette.ok, text: "Fast")
-                    legend(color: AppPalette.warning, text: "Slow")
-                    legend(color: AppPalette.danger, text: "No reply")
+                    ForEach(presentation.legend) { entry in
+                        legend(color: legendColor(entry.kind), text: entry.label)
+                    }
                 }
                 RouteHeatmapChart(samples: monitor.samples, settings: monitor.settings)
                 Text(
-                    "Time runs left to right, hops top to bottom. Green is below half the latency threshold, orange is above it, and red is a missed reply."
+                    String(
+                        format: String(localized: "Latency threshold: %lld ms · Loss threshold: %lld%%"),
+                        Int(monitor.settings.latencyThresholdMilliseconds),
+                        Int(monitor.settings.lossThresholdPercent))
+                )
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                Text(
+                    "Time runs left to right, hops top to bottom. Green is below half the latency threshold, orange is above it, red is a missed reply, and a pale cell is a missing sample (unknown, not zero)."
                 )
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -152,12 +187,21 @@ struct RouteMonitorToolView: View {
         }
     }
 
-    private func legend(color: Color, text: LocalizedStringKey) -> some View {
+    private func legendColor(_ kind: RouteLegendEntry.Kind) -> Color {
+        switch kind {
+        case .fast: return AppPalette.ok
+        case .slow: return AppPalette.warning
+        case .noReply: return AppPalette.danger
+        case .unknown: return Color.gray.opacity(0.35)
+        }
+    }
+
+    private func legend(color: Color, text: String) -> some View {
         HStack(spacing: DesignToken.Spacing.tight) {
             RoundedRectangle(cornerRadius: Theme.Radius.tiny)
                 .fill(color)
                 .frame(width: 10, height: 8)
-            Text(text)
+            Text(verbatim: text)
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
@@ -203,6 +247,9 @@ struct RouteMonitorToolView: View {
                 )
                 .font(.caption2)
                 .foregroundColor(.secondary)
+                Text("Thresholds and notifications are saved for the whole app and stay when you leave this screen.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
             }
         }
     }
@@ -216,7 +263,17 @@ struct RouteMonitorToolView: View {
         if !changes.isEmpty || !crossings.isEmpty {
             ToolkitCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                    SectionLabel("Route events")
+                    HStack(spacing: DesignToken.Spacing.small) {
+                        SectionLabel("Route events")
+                        Spacer()
+                        Text(
+                            String(
+                                format: String(localized: "Events for %@"),
+                                monitor.eventTarget ?? monitor.target)
+                        )
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    }
                     ForEach(changes) { change in
                         eventRow(
                             icon: "arrow.triangle.branch",
@@ -337,12 +394,15 @@ private struct RouteHeatmapChart: View {
 
             for (column, sample) in samples.enumerated() {
                 for (row, hop) in hops.enumerated() {
-                    guard let value = sample.hop(hop) else { continue }
                     let rect = CGRect(
                         x: plot.minX + CGFloat(column) * columnWidth,
                         y: plot.minY + CGFloat(row) * rowHeight,
                         width: max(1, columnWidth - 0.5),
                         height: max(1, rowHeight - 0.5))
+                    guard let value = sample.hop(hop) else {
+                        context.fill(Path(rect), with: .color(Color.gray.opacity(0.18)))
+                        continue
+                    }
                     let color =
                         value.didReply
                         ? latencyColor(value.latencyMilliseconds ?? 0)

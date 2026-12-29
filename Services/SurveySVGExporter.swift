@@ -271,7 +271,7 @@ enum SurveySVGExporter {
             var text =
                 "\(options.layer.title): \(Int(scale.lower)) → \(Int(scale.upper))"
             if !options.layer.unit.isEmpty { text += " \(options.layer.unit)" }
-            if options.layer.appliesWallLoss { text += " · walls/rooms applied" }
+            if options.layer.appliesWallLoss { text += " " + String(localized: "· walls/rooms applied") }
             return text
         }
     }

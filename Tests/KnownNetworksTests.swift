@@ -7,6 +7,31 @@ final class KnownNetworksInsightsTests: XCTestCase {
         XCTAssertTrue(try KnownNetworksService.parse(.init(status: 0, stdout: Data())).isEmpty)
     }
 
+    func testSnapshotIsScopedToRequestedInterface() throws {
+        for name in ["en0", "en7"] {
+            let snapshot = try KnownNetworksService().preferredNetworks(interfaceName: name) { _, args in
+                XCTAssertEqual(args.last, name)
+                return .init(status: 0, stdout: Data("Preferred networks on \(name):\n    Office\n".utf8))
+            }
+            XCTAssertEqual(snapshot.interface, name)
+            XCTAssertEqual(snapshot.networks.map(\.ssid), ["Office"])
+        }
+    }
+
+    func testFailedExportIsReported() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let rows = KnownNetworksAnalysis.rows(saved: saved, visible: visible())
+        XCTAssertThrowsError(try KnownNetworksService.export(rows, to: url.appendingPathComponent("report.csv")))
+    }
+
+    func testGuestPayloadUsesOnlySuppliedPassword() {
+        let name = String(repeating: "a", count: 30) + ";:"
+        let payload = WiFiQRPayload.string(ssid: name, password: "fixture;123", security: .wpa)
+        XCTAssertTrue(payload.contains("P:fixture\\;123"))
+        XCTAssertTrue(payload.contains("\\;\\:"))
+        XCTAssertFalse(WiFiQRPayload.string(ssid: name, password: "fixture;123", security: .open).contains("fixture"))
+    }
+
     private let saved = [
         KnownNetwork(ssid: "Home"),
         KnownNetwork(ssid: "Cafe"),

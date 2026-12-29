@@ -87,11 +87,11 @@ struct FirstRunView: View {
                 .buttonStyle(.bordered)
 
                 Spacer()
-
-                Text("You can change this later in System Settings → Privacy & Security.")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
             }
+            Text("You can change this later in System Settings → Privacy & Security.")
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(DesignToken.Spacing.section)
         .frame(width: 560)

@@ -4,6 +4,7 @@ final class UptimeStore {
     private let file: LocalJSONFile<UptimeStoreSnapshot>
     private let retention: TimeInterval
     private let maximumChecks: Int
+    private(set) var lastError: LocalJSONFileError?
 
     init(
         directory: URL? = nil,
@@ -21,8 +22,16 @@ final class UptimeStore {
         return trim(snapshot, now: now)
     }
 
-    func save(_ snapshot: UptimeStoreSnapshot, now: Date = Date()) {
-        file.save(trim(snapshot, now: now))
+    @discardableResult
+    func save(_ snapshot: UptimeStoreSnapshot, now: Date = Date()) -> Bool {
+        do {
+            try file.write(trim(snapshot, now: now))
+            lastError = nil
+            return true
+        } catch {
+            lastError = (error as? LocalJSONFileError) ?? .writeFailed(error.localizedDescription)
+            return false
+        }
     }
 
     func clear() {

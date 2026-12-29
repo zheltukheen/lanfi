@@ -2,12 +2,13 @@ import AppKit
 import SwiftUI
 import LanFiCore
 
-/// P1.3 Client analytics. Beacon client counts are always available; the
+/// P1.3 Client analytics. Beacon client counts are optional; the
 /// frame-level table needs a short monitor capture, which macOS often denies on
 /// built-in adapters, so the screen works with either source alone.
 struct ClientAnalyticsToolView: View {
     @ObservedObject var analyzer: AnalyzerViewModel
 
+    @State private var capturedAt: Date?
     @State private var observations: [ClientObservation] = []
     @State private var channelAirtime: [ChannelAirtimeEntry] = []
 
@@ -35,6 +36,11 @@ struct ClientAnalyticsToolView: View {
                 }
                 if !observations.isEmpty {
                     clientTable
+                } else if capturedAt != nil {
+                    Text(
+                        "No client frames yet. Built-in Apple adapters often deliver zero monitor frames; use an external adapter."
+                    )
+                    .font(.caption).foregroundColor(.secondary)
                 }
                 insights
             }
@@ -43,11 +49,29 @@ struct ClientAnalyticsToolView: View {
         .sheet(item: $selectedClient) { client in
             ClientDetailView(
                 observation: client,
-                network: analyzer.allNetworks.first {
-                    $0.bssid.caseInsensitiveCompare(client.bssid) == .orderedSame
-                })
+                network: ClientAnalyticsSnapshot.network(for: client, in: analyzer.allNetworks))
+        }
+        .onChange(of: selectedClient) { client in
+            if client == nil { selection = nil }
         }
         .onAppear {
+            #if DEBUG
+                if DemoData.isEnabled && CommandLine.arguments.contains("--demo-clients") {
+                    guard
+                        let network = analyzer.allNetworks.filter({ $0.ssid == "Loft" }).max(by: {
+                            $0.signal < $1.signal
+                        })
+                    else { return }
+                    capturedAt = Date()
+                    observations = [
+                        ClientObservation(
+                            mac: "02:00:00:00:00:01", bssid: network.bssid, vendor: "Demo",
+                            rssi: -55, frames: 12, retries: 2, airtimeMicroseconds: 5400,
+                            firstSeen: capturedAt, lastSeen: capturedAt)
+                    ]
+                    return
+                }
+            #endif
             interfaces = LiveCaptureService.interfaceNames()
             if interfaces.contains("en0") {
                 selectedInterface = "en0"
@@ -62,14 +86,25 @@ struct ClientAnalyticsToolView: View {
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     SectionLabel("Advertised clients")
+                    if let archived = analyzer.loadedSession {
+                        Text(
+                            verbatim: archived.displayName + " · "
+                                + archived.createdAt.formatted(date: .abbreviated, time: .standard)
+                        )
+                        .font(.caption).foregroundColor(.secondary)
+                    } else if let date = analyzer.lastScanDate {
+                        Text(date.formatted(date: .abbreviated, time: .standard)).font(.caption).foregroundColor(
+                            .secondary)
+                    }
                     HStack(spacing: DesignToken.Spacing.large) {
                         StatTile(
-                            value: "\(snapshot.advertisedClients)", label: "Across APs")
+                            value: snapshot.advertisedClientCount.map(String.init) ?? "—",
+                            label: "Across APs")
                         StatTile(
-                            value: "\(snapshot.busiestAccessPoints.count)",
+                            value: "\(snapshot.reportingAccessPoints)/\(snapshot.accessPointCount)",
                             label: "Reporting APs", tint: AppPalette.info)
                         StatTile(
-                            value: "\(snapshot.idleAccessPoints)", label: "Silent APs",
+                            value: "\(snapshot.unknownAccessPoints)", label: "Unknown",
                             tint: AppPalette.muted)
                     }
                 }
@@ -77,11 +112,24 @@ struct ClientAnalyticsToolView: View {
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     SectionLabel("Captured frames")
+                    if let capturedAt {
+                        Text(
+                            verbatim: selectedInterface + " · "
+                                + capturedAt.formatted(date: .abbreviated, time: .standard)
+                        )
+                        .font(.caption).foregroundColor(.secondary)
+                    } else if isCapturing {
+                        Text("Running").font(.caption).foregroundColor(.secondary)
+                    } else if captureError != nil {
+                        Text("Failed").font(.caption).foregroundColor(.secondary)
+                    } else {
+                        Text("No capture loaded").font(.caption).foregroundColor(.secondary)
+                    }
                     HStack(spacing: DesignToken.Spacing.large) {
                         StatTile(
-                            value: "\(snapshot.capturedClients)", label: "Unique clients",
+                            value: capturedAt == nil ? "—" : "\(snapshot.capturedClients)", label: "Unique clients",
                             tint: AppPalette.ok)
-                        StatTile(value: "\(snapshot.capturedFrames)", label: "Frames")
+                        StatTile(value: capturedAt == nil ? "—" : "\(snapshot.capturedFrames)", label: "Frames")
                         StatTile(
                             value: snapshot.averageCapturedRSSI.map { "\($0) dBm" } ?? "—",
                             label: "Avg RSSI", tint: AppPalette.warning)
@@ -99,6 +147,7 @@ struct ClientAnalyticsToolView: View {
                         ForEach(interfaces, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
+                    .disabled(isCapturing || capturedAt != nil)
                     .frame(width: DesignToken.Layout.controlWidthComfortable)
                     AppButton(
                         isCapturing ? "Capturing…" : "Capture 10 s of client frames",
@@ -108,8 +157,12 @@ struct ClientAnalyticsToolView: View {
                         capture()
                     }
                     Spacer()
-                    if !observations.isEmpty || !channelAirtime.isEmpty {
+                    if capturedAt != nil || captureError != nil {
                         AppButton("Clear capture", tone: .quiet) {
+                            captureError = nil
+                            capturedAt = nil
+                            selectedClient = nil
+                            selection = nil
                             observations = []
                             channelAirtime = []
                         }
@@ -121,6 +174,9 @@ struct ClientAnalyticsToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                if interfaces.isEmpty {
+                    Text("No interfaces found").font(.caption).foregroundColor(.secondary)
+                }
                 if let captureError {
                     Text(captureError).font(.caption).foregroundColor(AppPalette.danger)
                 }
@@ -136,14 +192,18 @@ struct ClientAnalyticsToolView: View {
                 Spacer()
             }
             if snapshot.busiestAccessPoints.isEmpty {
-                Text("No access point advertised a client count in this scan.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .appContentPadding()
-                    .background(
-                        DesignToken.Surface.subtleFill,
-                        in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
+                Text(
+                    snapshot.reportingAccessPoints == 0
+                        ? String(localized: "No access point advertised a client count in this scan.")
+                        : String(localized: "Clients") + " · 0"
+                )
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .appContentPadding()
+                .background(
+                    DesignToken.Surface.subtleFill,
+                    in: RoundedRectangle(cornerRadius: DesignToken.Radius.control))
             } else {
                 AppTable(
                     columns: [
@@ -317,6 +377,7 @@ struct ClientAnalyticsToolView: View {
                         value: { _ in .text("") }
                     ) { row in
                         Button {
+                            selection = row.id
                             selectedClient = row
                         } label: {
                             Image(systemName: "info.circle")
@@ -354,7 +415,7 @@ struct ClientAnalyticsToolView: View {
                     }
                 }
                 if snapshot.insights.isEmpty {
-                    Text("Client counts look normal for this scan.")
+                    Text("No records")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -366,6 +427,9 @@ struct ClientAnalyticsToolView: View {
         guard !isCapturing else { return }
         isCapturing = true
         captureError = nil
+        capturedAt = nil
+        selection = nil
+        selectedClient = nil
         observations = []
         channelAirtime = []
         let url = FileManager.default.temporaryDirectory
@@ -383,6 +447,7 @@ struct ClientAnalyticsToolView: View {
                 }.value
                 await MainActor.run {
                     isCapturing = false
+                    capturedAt = clients.compactMap(\.lastSeen).max() ?? Date()
                     channelAirtime = airtime
                     observations = clients.map { client in
                         ClientObservation(
@@ -398,10 +463,6 @@ struct ClientAnalyticsToolView: View {
                             lastSeen: client.lastSeen,
                             capabilities: client.capabilities
                         )
-                    }
-                    if observations.isEmpty {
-                        captureError =
-                            "Capture contained no client frames. Try an external adapter in monitor mode."
                     }
                 }
             } catch {

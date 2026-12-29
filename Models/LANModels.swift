@@ -74,7 +74,7 @@ enum LANSubnet {
     }
 }
 
-struct LANDevice: Identifiable, Equatable, Sendable {
+struct LANDevice: Identifiable, Equatable, Sendable, Codable {
     let ip: String
     let mac: String?
     let vendor: String?

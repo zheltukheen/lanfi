@@ -156,6 +156,24 @@ enum GPSTripExport {
 
 /// Named trips persist as one JSON file in Application Support. The store is
 /// injected in tests so nothing touches the real support folder.
+struct GPSMapChanges {
+    let removed: Set<String>
+    let updated: [GPSNetworkPin]
+    let trackChanged: Bool
+    let fit: Bool
+
+    init(previous: GPSTrip?, current: GPSTrip?, requestedFit: Bool) {
+        let old = Dictionary((previous?.pins ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        let new = Dictionary((current?.pins ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        removed = Set(old.keys.filter { old[$0] != new[$0] })
+        updated = new.values.filter { old[$0.id] != $0 }
+        trackChanged = previous?.track != current?.track
+        let wasEmpty = old.isEmpty && (previous?.track.isEmpty ?? true)
+        let hasPoints = !new.isEmpty || current?.track.isEmpty == false
+        fit = hasPoints && (requestedFit || previous?.id != current?.id || wasEmpty)
+    }
+}
+
 struct GPSTripStore {
     let url: URL
 

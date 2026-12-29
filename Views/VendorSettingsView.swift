@@ -19,7 +19,26 @@ struct SettingsView: View {
         SettingsContract.section(rawValue: storedSection)
     }
 
+    private let fixtureSection: SettingsSection?
+
+    init(fixtureSection: SettingsSection? = nil) {
+        self.fixtureSection = fixtureSection
+    }
+
     var body: some View {
+        if let fixtureSection {
+            page(fixtureSection)
+                .frame(
+                    minWidth: DesignToken.Layout.settingsDetailMinWidth, minHeight: DesignToken.Layout.settingsHeight
+                )
+                .appTableDensity()
+                .background(Theme.Surface.window)
+        } else {
+            settings
+        }
+    }
+
+    private var settings: some View {
         NavigationSplitView {
             List(selection: selection) {
                 Section("Application") {
@@ -66,6 +85,11 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var detail: some View {
+        page(section)
+    }
+
+    @ViewBuilder
+    private func page(_ section: SettingsSection) -> some View {
         switch section {
         case .general: GeneralSettingsPage()
         case .alerts: AlertSettingsView()

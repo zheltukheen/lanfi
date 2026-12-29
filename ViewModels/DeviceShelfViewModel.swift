@@ -31,11 +31,13 @@ final class DeviceShelfViewModel: ObservableObject {
     }
 
     @Published private(set) var devices: [ShelfDevice] = []
-    @Published var searchText = ""
-    @Published var filter: Filter = .all
+    @Published var searchText = "" { didSet { reconcileSelection() } }
+    @Published var filter: Filter = .all { didSet { reconcileSelection() } }
     @Published var selectedID: String?
     @Published private(set) var lastScanSubnet: String?
     @Published private(set) var lastMergedAt: Date?
+    @Published private(set) var saveState: DeviceShelfSaveState = .saved
+    @Published var notice: DeviceShelfNotice?
 
     private let store: DeviceShelfStore
 
@@ -71,8 +73,69 @@ final class DeviceShelfViewModel: ObservableObject {
         }
     }
 
+    /// The inspector never shows a row hidden by the current filter.
     var selectedDevice: ShelfDevice? {
-        devices.first { $0.id == selectedID }
+        guard let selectedID else { return nil }
+        return filteredDevices.first { $0.id == selectedID }
+    }
+
+    /// Keeps selection inside the visible list after a filter or search change.
+    func reconcileSelection() {
+        let visible = filteredDevices
+        if let selectedID, visible.contains(where: { $0.id == selectedID }) { return }
+        selectedID = visible.first?.id
+    }
+
+    func markDraftUnsaved() {
+        if saveState == .saved { saveState = .unsaved }
+    }
+
+    func dismissNotice() { notice = nil }
+
+    @discardableResult
+    private func persist() -> Bool {
+        if let error = store.save(devices) {
+            saveState = .failed(error)
+            return false
+        }
+        saveState = .saved
+        return true
+    }
+
+    /// Selects the saved shelf entry for a scanned device and resets the
+    /// filter so the row is visible. A missing entry gets an explicit notice.
+    @discardableResult
+    func reveal(_ device: LANDevice) -> Bool {
+        guard let id = DeviceShelfTransition.targetID(for: device, in: devices) else {
+            notice = DeviceShelfNotice(
+                text: String(
+                    format: String(localized: "%@ is not on the shelf yet. Run a scan to add it."),
+                    device.displayName),
+                tone: .error)
+            return false
+        }
+        filter = .all
+        searchText = ""
+        selectedID = id
+        return true
+    }
+
+    /// Opens a `lanfi://device/<tag>` link. A tag that is not on this shelf
+    /// says so instead of silently staying on another device.
+    @discardableResult
+    func reveal(assetTag: String) -> Bool {
+        if let device = device(assetTag: assetTag) {
+            filter = .all
+            searchText = ""
+            selectedID = device.id
+            return true
+        }
+        notice = DeviceShelfNotice(
+            text: String(
+                format: String(localized: "No device on this shelf has the asset tag %@."),
+                assetTag),
+            tone: .error)
+        return false
     }
 
     var onlineCount: Int { devices.filter(\.isOnline).count }
@@ -100,7 +163,7 @@ final class DeviceShelfViewModel: ObservableObject {
             devices[index].assetTag = DeviceShelfAsset.newTag()
             changed = true
         }
-        if changed { store.save(devices) }
+        if changed { persist() }
     }
 
     // MARK: - Scanning
@@ -109,10 +172,19 @@ final class DeviceShelfViewModel: ObservableObject {
         devices = DeviceShelfMerger.merge(devices, scan: scan)
         lastScanSubnet = scan.subnet
         lastMergedAt = scan.scannedAt
-        store.save(devices)
-        if selectedID == nil || !devices.contains(where: { $0.id == selectedID }) {
-            selectedID = filteredDevices.first?.id ?? devices.first?.id
+        if !persist() {
+            notice = DeviceShelfNotice(
+                text: String(
+                    format: String(localized: "Could not save the shelf: %@"),
+                    lastStoreError),
+                tone: .error)
         }
+        reconcileSelection()
+    }
+
+    private var lastStoreError: String {
+        if case .failed(let message) = saveState { return message }
+        return String(localized: "The shelf file could not be written.")
     }
 
     func reload() {
@@ -161,7 +233,13 @@ final class DeviceShelfViewModel: ObservableObject {
     func forget(_ id: String) {
         devices.removeAll { $0.id == id }
         if selectedID == id { selectedID = filteredDevices.first?.id }
-        store.save(devices)
+        if !persist() {
+            notice = DeviceShelfNotice(
+                text: String(
+                    format: String(localized: "Could not save the shelf: %@"),
+                    lastStoreError),
+                tone: .error)
+        }
     }
 
     func clearAll() {
@@ -169,16 +247,76 @@ final class DeviceShelfViewModel: ObservableObject {
         selectedID = nil
         lastScanSubnet = nil
         lastMergedAt = nil
-        store.save(devices)
+        if !persist() {
+            notice = DeviceShelfNotice(
+                text: String(
+                    format: String(localized: "Could not save the shelf: %@"),
+                    lastStoreError),
+                tone: .error)
+        }
     }
 
     private func update(_ id: String, _ change: (inout ShelfDevice) -> Void) {
         guard let index = devices.firstIndex(where: { $0.id == id }) else { return }
         change(&devices[index])
-        store.save(devices)
+        if !persist() {
+            notice = DeviceShelfNotice(
+                text: String(
+                    format: String(localized: "Could not save the shelf: %@"),
+                    lastStoreError),
+                tone: .error)
+        }
     }
 
     // MARK: - Export
+
+    /// Writes one export and returns the exact result for the banner. A failed
+    /// write is reported, never swallowed.
+    func saveExport(_ format: DeviceShelfExportFormat, to url: URL) -> DeviceShelfExportResult {
+        let data: Data
+        switch format {
+        case .csv:
+            data = Data(csv.utf8)
+        case .json:
+            data = Data(json.utf8)
+        case .labelsPDF:
+            guard !devices.isEmpty else {
+                return exportFailure(
+                    String(localized: "There are no devices to export labels for."))
+            }
+            let pdf = DeviceLabelPDF.data(for: devices)
+            guard !pdf.isEmpty else {
+                return exportFailure(String(localized: "Could not create the label PDF."))
+            }
+            data = pdf
+        case .labelPNG(let id):
+            guard let device = device(id: id), let tag = device.assetTag,
+                let png = DeviceLabelPDF.png(for: tag)
+            else {
+                return exportFailure(String(localized: "Could not create the label image."))
+            }
+            data = png
+        }
+        do {
+            try data.write(to: url, options: .atomic)
+            let result = DeviceShelfExportResult(
+                succeeded: true,
+                message: String(format: String(localized: "Saved %@"), url.lastPathComponent))
+            notice = DeviceShelfNotice(text: result.message, tone: .success)
+            return result
+        } catch {
+            let result = exportFailure(
+                String(
+                    format: String(localized: "Could not write %@: %@"),
+                    url.lastPathComponent, error.localizedDescription))
+            return result
+        }
+    }
+
+    private func exportFailure(_ message: String) -> DeviceShelfExportResult {
+        notice = DeviceShelfNotice(text: message, tone: .error)
+        return DeviceShelfExportResult(succeeded: false, message: message)
+    }
 
     var csv: String {
         var rows = [Self.csvHeader]

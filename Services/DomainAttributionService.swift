@@ -19,6 +19,7 @@ final class DomainAttributionModel: ObservableObject {
     @Published private(set) var attribution: AppDomainAttribution = .empty
     @Published private(set) var isSampling = false
     @Published private(set) var lastSampleAt: Date?
+    @Published private(set) var unknownEndpoints = 0
 
     private let poller = RepeatingTimer()
     private var isSampleInFlight = false
@@ -88,12 +89,18 @@ final class DomainAttributionModel: ObservableObject {
                 else { continue }
                 addressesByApp[connection.process, default: []].insert(address)
             }
+            var unknown = 0
             for (app, addresses) in addressesByApp {
                 for address in addresses {
-                    guard let domain = await domain(for: address) else { continue }
-                    attribution.record(app: app, domain: domain)
+                    guard let resolved = await domainResult(for: address) else {
+                        unknown += 1
+                        continue
+                    }
+                    attribution.record(
+                        app: app, domain: resolved.domain, source: resolved.source)
                 }
             }
+            unknownEndpoints = unknown
             if let cutoff = Calendar.current.date(
                 byAdding: .day, value: -AppDomainAttribution.retentionDays, to: Date())
             {
@@ -124,17 +131,27 @@ final class DomainAttributionModel: ObservableObject {
     // MARK: - Resolution
 
     func domain(for address: String) async -> String? {
-        if let cached = reverseCache[address] { return cached }
+        await domainResult(for: address)?.domain
+    }
+
+    func domainResult(for address: String) async -> (domain: String, source: DomainAttributionSource)? {
+        if let cached = reverseCache[address] {
+            guard let cached else { return nil }
+            let source: DomainAttributionSource =
+                httpIndex[address].flatMap(DomainAttributionRules.normalize) == cached ? .harHint : .reverseDNS
+            return (cached, source)
+        }
         if let known = httpIndex[address], let domain = DomainAttributionRules.normalize(known) {
             reverseCache[address] = domain
-            return domain
+            return (domain, .harHint)
         }
         let resolved = await Task.detached(priority: .utility) {
             Self.reverseDNS(address)
         }.value
         let domain = resolved.flatMap(DomainAttributionRules.normalize)
         reverseCache[address] = domain
-        return domain
+        guard let domain else { return nil }
+        return (domain, .reverseDNS)
     }
 
     nonisolated static func reverseDNS(_ address: String) -> String? {

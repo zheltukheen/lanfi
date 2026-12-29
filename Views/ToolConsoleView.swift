@@ -4,12 +4,21 @@ import UniformTypeIdentifiers
 struct ToolConsoleView: View {
     let toolID: String
     /// Owned by `ToolConsoleStore`, so switching the picker or leaving Advanced
-    /// Tools keeps arguments, output and a running task.
+    /// Tools keeps arguments, output, previous result and a running task.
     @ObservedObject private var model: ToolConsoleModel
 
     init(toolID: String) {
         self.toolID = toolID
         _model = ObservedObject(wrappedValue: ToolConsoleStore.shared.model(for: toolID))
+    }
+
+    private var presentation: ToolConsolePresentation {
+        ToolConsolePresentation(
+            tool: model.tool, executable: model.executable, arguments: model.arguments,
+            output: model.output, running: model.running, startedAt: model.startedAt,
+            finishedAt: model.finishedAt, lastResult: model.lastResult,
+            isInstalling: model.isInstalling, installSucceeded: model.installSucceeded,
+            installOutput: model.installOutput, errorMessage: model.errorMessage)
     }
 
     var body: some View {
@@ -28,48 +37,67 @@ struct ToolConsoleView: View {
                     .help("Toggle full screen")
                     .accessibilityLabel("Toggle full screen")
                 }
-                Text(tool.description).font(.caption).foregroundColor(.secondary)
+                Text(tool.description)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if model.executable == nil {
                     installBanner(tool)
                 }
-                HStack {
-                    Text(model.executable ?? String(localized: "Not found"))
-                        .font(.caption.monospaced()).lineLimit(1)
-                    Spacer()
-                    AppButton(
-                        "Run", tone: .primary, isBusy: model.running,
-                        isEnabled: !(model.running || model.executable == nil)
-                    ) { model.run() }
+                HStack(spacing: DesignToken.Spacing.small) {
+                    Text(presentation.availabilityText)
+                        .font(.caption.monospaced())
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: DesignToken.Spacing.small)
+                    StatusPill(text: presentation.statusText, tone: statusTone)
+                    Text(presentation.lastResultText)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
                 }
-                TextField("Arguments", text: $model.arguments)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.caption.monospaced())
+                if !presentation.statusDetailText.isEmpty {
+                    Text(presentation.statusDetailText)
+                        .font(.caption2)
+                        .foregroundColor(AppPalette.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+                HStack(spacing: DesignToken.Spacing.compact) {
+                    if model.running {
+                        AppButton("Stop", tone: .secondary) { model.stop() }
+                    } else {
+                        AppButton(
+                            "Run", tone: .primary, isBusy: false,
+                            isEnabled: presentation.isAvailable
+                        ) { model.run() }
+                    }
+                    TextField("Arguments", text: $model.arguments)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.caption.monospaced())
+                        .disabled(model.running)
+                }
                 HStack {
                     AppButton(
-                        "Copy output", tone: .quiet, isEnabled: !model.output.isEmpty
+                        "Copy output", tone: .quiet, isEnabled: presentation.canCopyOrSave
                     ) {
                         Clipboard.copy(model.output)
                     }
-                    AppButton("Save…", tone: .quiet, isEnabled: !model.output.isEmpty) { save() }
+                    AppButton("Save…", tone: .quiet, isEnabled: presentation.canCopyOrSave) { save() }
                     Spacer()
-                    if let startedAt = model.startedAt {
-                        Text(
-                            String(
-                                format: String(localized: "Last run %@"),
-                                startedAt.formatted(date: .omitted, time: .standard))
-                        )
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                    }
                 }
                 .controlSize(.small)
+                if let error = model.errorMessage {
+                    ToolkitErrorBanner(message: error)
+                }
                 ScrollView {
-                    Text(model.output.isEmpty ? "Run the tool to see output." : model.output)
+                    Text(presentation.outputText)
                         .font(Theme.Typography.codeCaption)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                         .padding(DesignToken.Spacing.small)
                 }
+                .frame(minHeight: 220, maxHeight: 360)
                 .background(Theme.Surface.card)
                 .clipShape(RoundedRectangle(cornerRadius: DesignToken.Radius.control))
             } else {
@@ -77,7 +105,17 @@ struct ToolConsoleView: View {
             }
         }
         .padding(DesignToken.Spacing.large)
-        .frame(minWidth: 800, minHeight: 520)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private var statusTone: StatusTone {
+        switch presentation.status {
+        case .idle, .cancelled: return .neutral
+        case .running: return .running
+        case .completed(let exitCode): return exitCode == 0 ? .good : .warning
+        case .timedOut: return .warning
+        case .launchFailed: return .bad
+        }
     }
 
     @ViewBuilder
@@ -93,6 +131,7 @@ struct ToolConsoleView: View {
                         Text(hint)
                             .font(.caption2)
                             .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
                     }
                 }
@@ -130,6 +169,6 @@ struct ToolConsoleView: View {
         panel.nameFieldStringValue = "LanFi-\(toolID).txt"
         panel.allowedContentTypes = [.plainText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? model.output.write(to: url, atomically: true, encoding: .utf8)
+        model.saveOutput(to: url)
     }
 }

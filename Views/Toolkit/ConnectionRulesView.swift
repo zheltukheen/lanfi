@@ -40,6 +40,10 @@ struct ConnectionRulesView: View {
                 fileMenu
             }
 
+            if let lastError = rules.lastError {
+                ToolkitErrorBanner(message: lastError)
+            }
+
             AppCard {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
                     HStack(spacing: DesignToken.Spacing.small) {
@@ -77,8 +81,12 @@ struct ConnectionRulesView: View {
                                 Toggle(
                                     "",
                                     isOn: Binding(
-                                        get: { rule.isEnabled },
-                                        set: { rules.setEnabled($0, id: rule.id) })
+                                        get: { !rules.pendingRuleIDs.contains(rule.id) && rule.isEnabled },
+                                        set: { newValue in
+                                            if let error = rules.setEnabled(newValue, id: rule.id) {
+                                                notice = error
+                                            }
+                                        })
                                 )
                                 .toggleStyle(.switch)
                                 .controlSize(.mini)
@@ -132,6 +140,18 @@ struct ConnectionRulesView: View {
                                 .help("Delete this rule")
                                 .accessibilityLabel("Delete this rule")
                             }
+                            if rules.pendingRuleIDs.contains(rule.id) {
+                                Text("Applying…")
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                            }
+                            if let error = rules.rowErrors[rule.id] {
+                                Text(error)
+                                    .font(.caption2)
+                                    .foregroundColor(AppPalette.danger)
+                                    .textSelection(.enabled)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                 }
@@ -144,7 +164,9 @@ struct ConnectionRulesView: View {
             isPresented: $showingRemoveAllConfirm,
             titleVisibility: .visible
         ) {
-            Button("Remove all", role: .destructive) { rules.removeAll() }
+            Button("Remove all", role: .destructive) {
+                if let error = rules.removeAll() { notice = error }
+            }
             Button("Cancel", role: .cancel) {}
         }
         .confirmationDialog(
@@ -156,8 +178,11 @@ struct ConnectionRulesView: View {
             presenting: rulePendingDeletion
         ) { id in
             Button("Delete", role: .destructive) {
-                rules.remove(id: id)
-                rulePendingDeletion = nil
+                if let error = rules.remove(id: id) {
+                    notice = error
+                } else {
+                    rulePendingDeletion = nil
+                }
             }
             Button("Cancel", role: .cancel) { rulePendingDeletion = nil }
         } message: { _ in
@@ -167,13 +192,16 @@ struct ConnectionRulesView: View {
         }
         .sheet(item: $editor) { draft in
             BlockRuleEditorSheet(draft: draft) { rule in
+                let error: String?
                 if draft.ruleID == nil {
-                    rules.add(rule)
+                    error = rules.add(rule)
                 } else {
-                    rules.update(rule)
+                    error = rules.update(rule)
                 }
+                if let error { return error }
                 notice = nil
                 Task { await refreshSuggestions() }
+                return nil
             }
         }
         .task { await refreshSuggestions() }
@@ -198,8 +226,11 @@ struct ConnectionRulesView: View {
                     HStack(spacing: DesignToken.Spacing.tight) {
                         ForEach(suggestions) { target in
                             Button {
-                                rules.add(target.rule)
-                                notice = ConnectionBlockRule.addedNotice(for: target.rule)
+                                if let error = rules.add(target.rule) {
+                                    notice = error
+                                } else {
+                                    notice = ConnectionBlockRule.addedNotice(for: target.rule)
+                                }
                             } label: {
                                 HStack(spacing: DesignToken.Spacing.tight) {
                                     Image(systemName: "plus.circle")

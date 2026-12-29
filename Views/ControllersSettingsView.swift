@@ -12,6 +12,34 @@ struct ControllersSettingsView: View {
     private var selected: ControllerAccount? { accounts.first { $0.id == selectedID } }
 
     var body: some View {
+        Group {
+            if accounts.isEmpty {
+                VStack(spacing: DesignToken.Spacing.medium) {
+                    Text("Add a UniFi or Meraki controller account.")
+                        .foregroundColor(.secondary)
+                    Button("Add controller") { showingEditor = true }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                accountsView
+            }
+        }
+        .sheet(isPresented: $showingEditor) {
+            ControllerEditor { account, token in
+                accounts.append(account)
+                ControllerKeychain.save(token, for: account.id)
+                ControllerAccountStore().save(accounts)
+                selectedID = account.id
+            }
+        }
+        .onChange(of: selectedID) { _ in
+            errorMessage = nil
+            aps = []
+            connectionState = .idle
+        }
+    }
+
+    private var accountsView: some View {
         HSplitView {
             VStack {
                 List(selection: $selectedID) {
@@ -124,19 +152,6 @@ struct ControllersSettingsView: View {
                 }
             }
             .padding(DesignToken.Spacing.compact)
-        }
-        .sheet(isPresented: $showingEditor) {
-            ControllerEditor { account, token in
-                accounts.append(account)
-                ControllerKeychain.save(token, for: account.id)
-                ControllerAccountStore().save(accounts)
-                selectedID = account.id
-            }
-        }
-        .onChange(of: selectedID) { _ in
-            errorMessage = nil
-            aps = []
-            connectionState = .idle
         }
     }
 

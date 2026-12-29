@@ -21,6 +21,11 @@ enum SurveyChannelUtilization {
     /// The level at which one neighbour takes its whole share.
     static let fullShareDbm = -70
 
+    static func neighbors(for network: NetworkModel, in networks: [NetworkModel]) -> [SurveyChannelNeighbor] {
+        networks.filter { $0.band == network.band && $0.bssid != network.bssid }
+            .map { SurveyChannelNeighbor(channel: $0.channel, rssi: $0.signal) }
+    }
+
     /// Load in percent, clamped to 100. Nil when the serving channel is unknown
     /// (channel 0), because then no neighbour can be matched to it. A channel
     /// with no neighbour records 0, not nil: the scan did look.

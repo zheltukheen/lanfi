@@ -36,6 +36,13 @@ struct SwitchPortLookupView: View {
         _onlyThisDevice = State(initialValue: device?.mac != nil)
     }
 
+    private var presentation: SwitchLookupPresentation {
+        SwitchLookupPresentation(
+            device: device, host: host, inventory: inventory, path: path,
+            errorMessage: errorMessage, isReading: isReading,
+            onlyThisDevice: onlyThisDevice)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.large) {
             AppSheetHeader(
@@ -52,8 +59,26 @@ struct SwitchPortLookupView: View {
                     if let errorMessage {
                         ToolkitErrorBanner(message: errorMessage)
                     }
-                    if let inventory {
-                        resultCard(inventory)
+                    switch presentation.outcome {
+                    case .idle, .unavailable:
+                        EmptyView()
+                    case .reading:
+                        HStack(spacing: DesignToken.Spacing.small) {
+                            ProgressView().controlSize(.small)
+                            Text("Reading the switch…")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    case .emptyForwardingTable:
+                        AppCard {
+                            Text(
+                                "The switch answered, but its forwarding table is empty. It has not learned any MAC addresses yet."
+                            )
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        }
+                    case .noDevice, .noMAC, .notFound, .found:
+                        resultCard(presentation)
                     }
                 }
             }
@@ -147,67 +172,111 @@ struct SwitchPortLookupView: View {
         }
     }
 
-    private func resultCard(_ inventory: SwitchInventory) -> some View {
-        let bridge = inventory.bridge
-        let match = device.flatMap { device -> SwitchPortEntry? in
-            guard let mac = device.mac else { return nil }
-            return bridge.port(forMAC: mac)
-        }
-        let rows = filteredPorts(inventory)
-        return AppCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                HStack {
-                    SectionLabel("Forwarding table")
-                    Spacer()
-                    StatusPill(
-                        text: String(
-                            format: String(localized: "%lld ports · %lld VLANs"),
-                            bridge.ports.count, bridge.vlanNames.count), tone: .good)
-                }
-                if let device {
-                    if let match {
-                        Text(
-                            String(
-                                format: String(localized: "Learned on %@"),
-                                locationLine(match, in: inventory))
-                        )
-                        .font(.callout.weight(.semibold))
-                        if let uplink = inventory.uplinkDescription(for: match) {
+    private func resultCard(_ presentation: SwitchLookupPresentation) -> some View {
+        guard let inventory else { return AnyView(EmptyView()) }
+        let rows = presentation.entries
+        return AnyView(
+            AppCard {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
+                    HStack {
+                        SectionLabel("Forwarding table")
+                        Spacer()
+                        StatusPill(
+                            text: presentation.forwardingSummary ?? "—",
+                            tone: forwardingTone(presentation.outcome))
+                    }
+                    switch presentation.outcome {
+                    case .found(let details):
+                        Text(details.headline)
+                            .font(.callout.weight(.semibold))
+                            .textSelection(.enabled)
+                        if let vlan = details.entry.vlan {
+                            Text(
+                                String(
+                                    format: String(localized: "VLAN: %lld"), vlan)
+                            )
+                            .font(.caption)
+                        } else {
+                            Text("VLAN: —")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        if details.entry.vlan == nil || details.vlanName == nil {
+                            Text("The switch did not report a VLAN name.")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+                        if let uplink = details.uplink {
                             Text(String(format: String(localized: "Uplink: %@"), uplink))
                                 .font(.caption)
-                            if let neighbour = inventory.neighbour(
-                                forLocalPort: match.interfaceIndex ?? match.bridgePort),
-                                let detail = neighbour.detail
-                            {
-                                Text(detail)
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                                    .textSelection(.enabled)
-                            }
+                        } else {
+                            Text("Uplink: — (no LLDP neighbour reported)")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+                        if let neighbour = details.neighbourDetail {
+                            Text(neighbour)
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                                .textSelection(.enabled)
+                        }
+                        ForEach(details.notes, id: \.self) { note in
+                            Text(note)
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         followUplinkRow
-                    } else if device.mac != nil {
+                        Toggle("Only this device", isOn: $onlyThisDevice)
+                            .toggleStyle(.switch)
+                            .controlSize(.small)
+                    case .notFound(let host):
                         Text(
-                            "Not in this switch's forwarding table. It may be behind another switch, on Wi-Fi, or silent right now."
+                            host.map {
+                                String(
+                                    format: String(
+                                        localized:
+                                            "Not in the forwarding table of %@. It may be behind another switch, on Wi-Fi, or silent right now."
+                                    ), $0)
+                            }
+                                ?? String(
+                                    localized:
+                                        "Not in this switch's forwarding table. It may be behind another switch, on Wi-Fi, or silent right now."
+                                )
                         )
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    } else {
+                    case .noMAC:
                         Text("This device has no MAC address, so it cannot be placed on a port.")
                             .font(.caption)
                             .foregroundColor(.secondary)
+                    case .noDevice:
+                        Text("No device is selected, so there is no MAC address to look up.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    default:
+                        EmptyView()
+                    }
+                    if rows.isEmpty {
+                        Text("No forwarding entry matches this device.")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    } else {
+                        AppTable(
+                            columns: columns(inventory), rows: rows, initialKey: "port"
+                        )
+                        .frame(height: ToolkitTableHeight.rows(rows.count, row: 26))
                     }
                 }
-                if match != nil {
-                    Toggle("Only this device", isOn: $onlyThisDevice)
-                        .toggleStyle(.switch)
-                        .controlSize(.small)
-                }
-                AppTable(
-                    columns: columns(inventory), rows: rows, initialKey: "port"
-                )
-                .frame(height: ToolkitTableHeight.rows(rows.count, row: 26))
-            }
+            })
+    }
+
+    private func forwardingTone(_ outcome: SwitchLookupOutcome) -> StatusTone {
+        switch outcome {
+        case .found: return .good
+        case .unavailable: return .bad
+        case .emptyForwardingTable, .notFound, .noMAC, .noDevice: return .warning
+        default: return .neutral
         }
     }
 
@@ -243,14 +312,6 @@ struct SwitchPortLookupView: View {
                 }
             }
         }
-    }
-
-    private func filteredPorts(_ inventory: SwitchInventory) -> [SwitchPortEntry] {
-        guard onlyThisDevice, let mac = device?.mac,
-            let key = BridgeMIB.normalizedMAC(mac)
-        else { return inventory.bridge.ports }
-        let matches = inventory.bridge.ports.filter { $0.mac == key }
-        return matches.isEmpty ? inventory.bridge.ports : matches
     }
 
     private func columns(_ inventory: SwitchInventory) -> [AppTableColumn<SwitchPortEntry>] {
@@ -291,18 +352,6 @@ struct SwitchPortLookupView: View {
         ]
     }
 
-    private func locationLine(_ entry: SwitchPortEntry, in inventory: SwitchInventory) -> String {
-        var parts = [entry.portLabel]
-        if let vlan = entry.vlan {
-            if let name = inventory.bridge.vlanName(vlan) {
-                parts.append("VLAN \(vlan) · \(name)")
-            } else {
-                parts.append("VLAN \(vlan)")
-            }
-        }
-        return parts.joined(separator: " · ")
-    }
-
     private var v3Credentials: SNMPv3Credentials {
         SNMPv3Credentials(
             userName: v3User, securityLevel: v3Level, authProtocol: v3Auth,
@@ -321,6 +370,8 @@ struct SwitchPortLookupView: View {
     private func read(after previous: SwitchPath? = nil) {
         guard !isReading else { return }
         errorMessage = nil
+        inventory = nil
+        path = previous
         let address = host.trimmingCharacters(in: .whitespaces)
         if useV3, let problem = v3Credentials.problem {
             errorMessage = problem
@@ -346,6 +397,8 @@ struct SwitchPortLookupView: View {
                 path = updated
                 onResult(updated, read, address)
             } catch {
+                inventory = nil
+                path = nil
                 errorMessage = String(format: String(localized: "Lookup failed: %@"), error.localizedDescription)
             }
             isReading = false

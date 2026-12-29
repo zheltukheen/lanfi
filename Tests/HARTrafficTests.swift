@@ -147,7 +147,8 @@ final class HARExportTests: XCTestCase {
             request: HARRequest(
                 method: "GET", url: "https://x.test/it's", httpVersion: "HTTP/1.1",
                 headers: [], query: [], cookies: [], postData: nil),
-            response: entry.response, timings: entry.timings, isFromCache: false)
+            response: entry.response, timings: entry.timings, isFromCache: false,
+            hasRecordedTiming: entry.hasRecordedTiming)
         let command = HARExport.curl(for: entry, redacted: false)
         XCTAssertTrue(command.contains("'https://x.test/it'\\''s'"))
     }

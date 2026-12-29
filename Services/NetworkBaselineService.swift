@@ -12,6 +12,7 @@ import Foundation
 final class NetworkBaselineService: ObservableObject {
     static let shared = NetworkBaselineService()
 
+    @Published private(set) var saveError: String?
     @Published private(set) var pending: [NetworkBaselineEntry] = []
     @Published private(set) var knownCount = 0
     @Published private(set) var seededAt: Date?
@@ -59,8 +60,7 @@ final class NetworkBaselineService: ObservableObject {
                 guard !bssid.isEmpty else { continue }
                 seeded.baseline[bssid] = entry(for: network, at: now)
             }
-            state = seeded
-            persist()
+            persist(seeded)
             return
         }
 
@@ -70,6 +70,7 @@ final class NetworkBaselineService: ObservableObject {
         for entry in fresh {
             updated.pending[entry.bssid] = entry
         }
+        guard persist(updated) else { return }
         // One event per scan: the alert policy allows one banner per kind per
         // cooldown, so posting one per BSSID would only hide the rest.
         if postsEvents {
@@ -84,8 +85,6 @@ final class NetworkBaselineService: ObservableObject {
                 ),
                 bssid: fresh.count == 1 ? fresh[0].bssid : "")
         }
-        state = updated
-        persist()
     }
 
     /// Moves every pending BSSID into the known baseline.
@@ -100,8 +99,7 @@ final class NetworkBaselineService: ObservableObject {
         }
         updated.pending.removeAll()
         updated.seededAt = updated.seededAt ?? now
-        state = updated
-        persist()
+        persist(updated)
     }
 
     /// Forgets everything. The next scan seeds a fresh baseline silently.
@@ -109,8 +107,7 @@ final class NetworkBaselineService: ObservableObject {
         #if DEBUG
             if demoOverride { return }
         #endif
-        state = .empty
-        persist()
+        persist(.empty)
     }
 
     private func entry(for network: NetworkModel, at date: Date) -> NetworkBaselineEntry {
@@ -123,9 +120,18 @@ final class NetworkBaselineService: ObservableObject {
             firstSeen: date)
     }
 
-    private func persist() {
-        publish(state)
-        try? store.save(state)
+    @discardableResult
+    private func persist(_ next: NetworkBaselineState) -> Bool {
+        do {
+            try store.save(next)
+            state = next
+            publish(next)
+            saveError = nil
+            return true
+        } catch {
+            saveError = error.localizedDescription
+            return false
+        }
     }
 
     private func publish(_ state: NetworkBaselineState) {

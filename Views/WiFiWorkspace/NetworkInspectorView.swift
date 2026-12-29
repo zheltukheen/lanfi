@@ -233,12 +233,14 @@ struct NetworkInspectorView: View {
                                 columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading,
                                 spacing: DesignToken.Spacing.medium
                             ) {
-                                DetailRow(label: "Channel", value: "\(network.channel)")
+                                DetailRow(label: "Channel", value: InspectorValuePresentation.channel(network))
                                 DetailRow(label: "Band", value: network.bandLabel)
                                 DetailRow(
                                     label: "Width",
-                                    value: network.channelWidthLabel == "-" ? "-" : "\(network.channelWidthLabel) MHz")
-                                DetailRow(label: "Generation", value: network.generationLabel)
+                                    value: InspectorValuePresentation.channelWidth(network))
+                                DetailRow(
+                                    label: "Generation",
+                                    value: InspectorValuePresentation.generation(network))
                                 if LegacyWiFiDetector.flag(network) {
                                     DetailRow(
                                         label: "Legacy 802.11b",
@@ -246,7 +248,7 @@ struct NetworkInspectorView: View {
                                 }
                                 DetailRow(
                                     label: "Max Rate",
-                                    value: network.maxRateLabel == "-" ? "-" : "\(network.maxRateLabel) Mbit/s")
+                                    value: InspectorValuePresentation.maxRate(network))
                                 DetailRow(label: "Vendor", value: network.vendor)
                                 DetailRow(label: "Mode", value: network.mode)
                                 if let noise = network.noise {
@@ -261,8 +263,9 @@ struct NetworkInspectorView: View {
                                         value: String(format: "%.1f%% of airtime", overhead))
                                 }
 
-                                // Безопасное разворачивание
-                                DetailRow(label: "Streams", value: network.streams.map { "\($0)" } ?? "-")
+                                DetailRow(
+                                    label: "Streams",
+                                    value: InspectorValuePresentation.streams(network))
                             }
                             .padding(.vertical, DesignToken.Spacing.small)
                             .padding(.horizontal, DesignToken.Spacing.compact)
@@ -275,17 +278,19 @@ struct NetworkInspectorView: View {
                                 spacing: DesignToken.Spacing.medium
                             ) {
                                 DetailRow(label: "Protocol", value: network.security)
-                                DetailRow(label: "Protection Mode", value: network.protectionMode ?? "Unknown")
-                                DetailRow(label: "WPS", value: network.wps ?? "N/A")
+                                DetailRow(
+                                    label: "Protection Mode",
+                                    value: InspectorValuePresentation.protectionMode(network))
+                                DetailRow(label: "WPS", value: InspectorValuePresentation.wps(network))
                                 DetailRow(
                                     label: "Fast Transition (802.11r)",
-                                    value: network.fastTransition == true ? "Yes" : "No")
+                                    value: InspectorValuePresentation.fastTransition(network.fastTransition))
                                 if let beacon = network.beaconInterval {
                                     DetailRow(label: "Beacon Interval", value: "\(beacon) ms")
                                 }
-                                if let cc = network.countryCode {
-                                    DetailRow(label: "Country Code", value: cc)
-                                }
+                                DetailRow(
+                                    label: "Country Code",
+                                    value: InspectorValuePresentation.country(network.countryCode))
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, DesignToken.Spacing.small)
@@ -315,8 +320,13 @@ struct NetworkInspectorView: View {
                         Image(systemName: "wifi.circle")
                             .font(Theme.Typography.emptyStateIcon)
                             .foregroundColor(Theme.Surface.emptyStateGlyph)
-                        Text("Select a network to view details")
-                            .foregroundColor(.secondary)
+                        Text(
+                            viewModel.selectedNetworkId == nil
+                                ? "Select a network to view details"
+                                : "The selected network is no longer visible. Select another network."
+                        )
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
                         Spacer()
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
