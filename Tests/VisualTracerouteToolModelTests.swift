@@ -1,3 +1,4 @@
+import Combine
 import LanFiCore
 import XCTest
 
@@ -92,16 +93,22 @@ final class VisualTracerouteToolModelTests: XCTestCase {
 
     private actor GeoGate {
         private(set) var started = 0
-        private var continuation: CheckedContinuation<GeoIPReport, Never>?
+        private let responses: AsyncStream<GeoIPReport>
+        private let continuation: AsyncStream<GeoIPReport>.Continuation
 
-        func wait() async -> GeoIPReport {
+        init() {
+            (responses, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
+        }
+
+        func wait() async throws -> GeoIPReport {
             started += 1
-            return await withCheckedContinuation { continuation = $0 }
+            var iterator = responses.makeAsyncIterator()
+            guard let report = await iterator.next() else { throw CancellationError() }
+            return report
         }
 
         func open(_ report: GeoIPReport) {
-            continuation?.resume(returning: report)
-            continuation = nil
+            continuation.yield(report)
         }
     }
 
@@ -126,7 +133,7 @@ final class VisualTracerouteToolModelTests: XCTestCase {
         let gate = GeoGate()
         let older = makeGeo(query: "203.0.113.10", ip: "203.0.113.10", city: "Old City")
         let model = VisualTracerouteToolModel(runner: runner) { query in
-            if query == "203.0.113.10" { return await gate.wait() }
+            if query == "203.0.113.10" { return try await gate.wait() }
             return makeGeo(query: query, ip: query ?? "198.51.100.1")
         }
 
@@ -262,25 +269,38 @@ final class VisualTracerouteToolModelTests: XCTestCase {
         XCTAssertTrue(lines[3].hasPrefix("2\t203.0.113.2"))
     }
 
+    func testGeoResponseCanArriveBeforeLookupStarts() async throws {
+        let gate = GeoGate()
+        let report = makeGeo(query: "203.0.113.10", ip: "203.0.113.10", city: "Resolved")
+        await gate.open(report)
+        let received = try await gate.wait()
+        XCTAssertEqual(received.ip, report.ip)
+    }
+
     func testLastLocatedHopStaysVisibleUntilLookupsFinish() async {
         let runner = ScriptedStreamingRunner()
         let gate = GeoGate()
         let resolved = makeGeo(query: "203.0.113.10", ip: "203.0.113.10", city: "Resolved")
         let model = VisualTracerouteToolModel(runner: runner) { query in
-            if query == "203.0.113.10" { return await gate.wait() }
+            if query == "203.0.113.10" { return try await gate.wait() }
             return makeGeo(query: query, ip: query ?? "198.51.100.1")
         }
         runner.enqueue([
             makeHop(1, "10.0.0.1", ms: 4),
             makeHop(2, "203.0.113.10", ms: 18),
         ])
+        let (phases, continuation) = AsyncStream<VisualTracerouteToolModel.Phase>.makeStream()
+        let subscription = model.$phase.sink { continuation.yield($0) }
+        defer { subscription.cancel() }
+        var iterator = phases.makeAsyncIterator()
         model.run()
-        await waitUntil { model.phase == .enriching }
+        while let phase = await iterator.next(), phase != .enriching {}
         XCTAssertEqual(model.currentAddress, "203.0.113.10")
         XCTAssertNil(model.lastLocatedHop)
 
         await gate.open(resolved)
-        await waitUntil { model.phase == .idle && model.lastLocatedHop?.id == 2 }
+        while let phase = await iterator.next(), phase != .idle {}
+        XCTAssertEqual(model.lastLocatedHop?.id, 2)
         XCTAssertEqual(model.lastLocatedText, "Resolved, Country · 203.0.113.10")
     }
 

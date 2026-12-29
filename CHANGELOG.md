@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 5.21.1 — 2026-12-29
+
+- Stabilized the Visual Traceroute release test when a location result arrives before the lookup starts. This release includes the changes listed below for 5.21.0.
+
 ## 5.21.0 — 2026-12-29
 
 ### Wi-Fi and diagnostics
