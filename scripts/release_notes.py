@@ -134,7 +134,7 @@ def main() -> int:
     # Sections are newest first, so everything before the target was written
     # after it. Stop at the version that was already published on its own.
     carried: list[dict[str, str]] = []
-    for section in sections[index + 1 :]:
+    for section in sections[index + 1 :] if since else []:
         if since and section["version"] == since:
             break
         carried.append(section)
