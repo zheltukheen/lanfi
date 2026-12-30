@@ -1,6 +1,6 @@
 cask "lanfi" do
   version "5.21.2"
-  sha256 "a5fefe4aa5769b9738498a8f05eace27e1880491348547e4df3ee886e2b6dae9"
+  sha256 "25811832ab8764ce902da55675ea4ac7361c76c9cd197c1f28e77bbbf3fcb840"
 
   url "https://github.com/zheltukheen/lanfi/releases/download/v#{version}/LanFi.dmg"
   name "LanFi"
