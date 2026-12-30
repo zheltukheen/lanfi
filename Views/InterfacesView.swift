@@ -87,6 +87,9 @@ struct InterfacesView: View {
         }
         .background(Theme.Surface.panel)
         .task {
+            #if DEBUG
+                if DemoData.isEnabled { return }
+            #endif
             if !interfaces.hasScanned || interfaces.autoRefresh {
                 await interfaces.refresh()
             }

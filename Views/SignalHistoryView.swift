@@ -29,7 +29,7 @@ struct SignalHistoryView: View {
     var body: some View {
         let isPercent = viewModel.signalDisplayMode == .percent
         // Noise has no percent representation, so percent mode stays signal-only.
-        let mode: HistoryChartMode = isPercent ? .signal : chartMode
+        let mode = effectiveMode
 
         // 1. Вычисляем пределы по оси X
         let chartNetworks = viewModel.chartNetworks
@@ -47,7 +47,7 @@ struct SignalHistoryView: View {
             mode.showsNoise
             ? chartNetworks.flatMap { (viewModel.noiseHistory[$0.id] ?? []).compactMap { $0 } }
             : []
-        let observed = signalObserved + noiseObserved
+        let observed = (mode.showsSignal ? signalObserved : []) + noiseObserved
         let observedMin = observed.min() ?? Int(minDbm)
         let observedMax = observed.max() ?? Int(maxDbm)
         let span = max(12, observedMax - observedMin)
@@ -72,18 +72,20 @@ struct SignalHistoryView: View {
                     let color = viewModel.colorFor(networkId: network.id)
 
                     // Рисуем линию и заливку
-                    ForEach(Array(history.enumerated()), id: \.offset) { index, signal in
-                        SignalTrace(
-                            x: .value("Time", index),
-                            y: .value("Signal", isPercent ? viewModel.convertToPercent(signal) : Double(signal)),
-                            yBase: .value("Base", minDomain),
-                            traceID: network.id,  // ID сети для правильного цвета линий
-                            color: color,
-                            isSelected: isSelected,
-                            interpolation: .stepEnd
-                        )
-                    }
+                    if mode.showsSignal {
+                        ForEach(Array(history.enumerated()), id: \.offset) { index, signal in
+                            SignalTrace(
+                                x: .value("Time", index),
+                                y: .value("Signal", isPercent ? viewModel.convertToPercent(signal) : Double(signal)),
+                                yBase: .value("Base", minDomain),
+                                traceID: network.id,  // ID сети для правильного цвета линий
+                                color: color,
+                                isSelected: isSelected,
+                                interpolation: .stepEnd
+                            )
+                        }
 
+                    }
                     // Noise floor for the same samples: dashed and dimmed so it
                     // never competes with the signal trace.
                     if mode.showsNoise,
@@ -97,7 +99,7 @@ struct SignalHistoryView: View {
                                     series: .value("ID", "noise-\(network.id)")
                                 )
                                 .foregroundStyle(
-                                    ChartStyle.noiseColor.opacity(ChartStyle.noiseOpacity)
+                                    ChartStyle.noiseColor.opacity(isSelected ? 1 : ChartStyle.noiseOpacity)
                                 )
                                 .lineStyle(ChartStyle.noiseStroke)
                                 .interpolationMethod(.stepEnd)
@@ -105,18 +107,18 @@ struct SignalHistoryView: View {
                         }
                     }
 
-                    // Рисуем подпись жестко справа
-                    if let lastSignal = history.last {
+                    // Labels at nearby levels overlap, especially on the noise floor.
+                    if isSelected, let lastValue = values(for: network.id, at: history.count - 1).first {
                         PointMark(
                             x: .value("RightEdge", xDomainMax),
-                            y: .value("Signal", isPercent ? viewModel.convertToPercent(lastSignal) : Double(lastSignal))
+                            y: .value("Value", isPercent ? viewModel.convertToPercent(lastValue) : Double(lastValue))
                         )
                         .symbolSize(0)
                         .annotation(position: .leading, alignment: .leading, spacing: DesignToken.Spacing.tight) {
                             Text(network.displayName)
                                 .font(.caption2)
-                                .fontWeight(isSelected ? .bold : .regular)
-                                .foregroundColor(isSelected ? color : .gray)
+                                .fontWeight(.bold)
+                                .foregroundColor(mode == .noise ? ChartStyle.noiseColor : color)
                                 .lineLimit(1)
                                 .fixedSize()
                         }
@@ -197,6 +199,13 @@ struct SignalHistoryView: View {
         .padding(.bottom, DesignToken.Spacing.compact)
         .padding(.leading, DesignToken.Spacing.medium)
         .padding(.trailing, DesignToken.Spacing.large)
+        .overlay {
+            if observed.isEmpty {
+                AppEmptyState(icon: "clock.arrow.circlepath", title: Text("No samples yet"))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.Surface.panel)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             HStack(spacing: DesignToken.Spacing.micro) {
                 Picker("History mode", selection: $chartModeRaw) {
@@ -263,14 +272,16 @@ struct SignalHistoryView: View {
                 series: chartNetworks.flatMap { network -> [SignalSeries] in
                     guard let history = viewModel.signalHistory[network.id], !history.isEmpty
                     else { return [] }
-                    var series = [
-                        SignalSeries(
-                            name: network.displayName,
-                            values: history.map {
-                                isPercent ? viewModel.convertToPercent($0) : Double($0)
-                            }
-                        )
-                    ]
+                    var series: [SignalSeries] = []
+                    if mode.showsSignal {
+                        series.append(
+                            SignalSeries(
+                                name: network.displayName,
+                                values: history.map {
+                                    isPercent ? viewModel.convertToPercent($0) : Double($0)
+                                }
+                            ))
+                    }
                     if mode.showsNoise, let noise = viewModel.noiseHistory[network.id] {
                         let values = noise.compactMap { $0 }.map(Double.init)
                         if !values.isEmpty {
@@ -295,8 +306,10 @@ struct SignalHistoryView: View {
         .accessibilityLabel("Signal history for \(chartNetworks.count) networks")
         .accessibilityValue(
             viewModel.selectedNetworkId.flatMap { id in
-                viewModel.signalHistory[id]?.last.map {
-                    "\(viewModel.networks.first { $0.id == id }?.displaySSID ?? "selected network"): \($0) dBm"
+                guard let count = viewModel.signalHistory[id]?.count else { return nil }
+                return values(for: id, at: count - 1).first.map {
+                    let value = isPercent ? "\(Int(viewModel.convertToPercent($0)))%" : "\($0) dBm"
+                    return "\(viewModel.networks.first { $0.id == id }?.displaySSID ?? "selected network"): \(value)"
                 }
             } ?? "No network selected"
         )
@@ -319,22 +332,15 @@ struct SignalHistoryView: View {
                 }
 
             if let selectedId = viewModel.selectedNetworkId,
-                let history = viewModel.signalHistory[selectedId],
-                idx >= 0 && idx < history.count
+                let value = values(for: selectedId, at: idx).first
             {
-
-                let signal = history[idx]
-                let val = isPercent ? viewModel.convertToPercent(signal) : Double(signal)
-                let color = viewModel.colorFor(networkId: selectedId)
-                let noise: Int? = {
-                    guard let samples = viewModel.noiseHistory[selectedId], idx < samples.count
-                    else { return nil }
-                    return samples[idx]
-                }()
+                let val = isPercent ? viewModel.convertToPercent(value) : Double(value)
+                let color = effectiveMode == .noise ? ChartStyle.noiseColor : viewModel.colorFor(networkId: selectedId)
+                let noise = effectiveMode == .both ? noiseSample(for: selectedId, at: idx) : nil
 
                 PointMark(
                     x: .value("Cursor", idx),
-                    y: .value("Signal", val)
+                    y: .value("Value", val)
                 )
                 .symbol {
                     Circle()
@@ -344,7 +350,7 @@ struct SignalHistoryView: View {
                 }
                 .annotation(position: .topLeading, spacing: 0) {
                     VStack(alignment: .leading, spacing: DesignToken.Spacing.hairline) {
-                        Text(isPercent ? "\(Int(val))%" : "\(signal) dBm")
+                        Text(isPercent ? "\(Int(val))%" : "\(value) dBm")
                             .font(ChartStyle.axisLabelFont.bold())
                             .foregroundStyle(color)
                         if let noise {
@@ -361,6 +367,20 @@ struct SignalHistoryView: View {
     }
 
     // MARK: - Interaction Logic
+
+    private var effectiveMode: HistoryChartMode {
+        viewModel.signalDisplayMode == .percent ? .signal : chartMode
+    }
+
+    private func noiseSample(for id: String, at index: Int) -> Int? {
+        guard let samples = viewModel.noiseHistory[id], samples.indices.contains(index) else { return nil }
+        return samples[index]
+    }
+
+    private func values(for id: String, at index: Int) -> [Int] {
+        guard let signal = viewModel.signalHistory[id], signal.indices.contains(index) else { return [] }
+        return effectiveMode.visibleValues(signal: signal[index], noise: noiseSample(for: id, at: index))
+    }
 
     private func updateCursor(at location: CGPoint, proxy: ChartProxy, maxDataPoints: Int) {
         guard let index = proxy.value(atX: location.x, as: Int.self) else { return }
@@ -382,13 +402,9 @@ struct SignalHistoryView: View {
         var minDiff: Double = Double.greatestFiniteMagnitude
         let tolerance = isPercent ? 20.0 : 15.0  // Зона чувствительности клика
 
-        for network in viewModel.networks {
-            if let history = viewModel.signalHistory[network.id],
-                clamped >= 0, clamped < history.count
-            {
-
-                let rawSignal = history[clamped]
-                let plotValue = isPercent ? viewModel.convertToPercent(rawSignal) : Double(rawSignal)
+        for network in viewModel.chartNetworks {
+            for value in values(for: network.id, at: clamped) {
+                let plotValue = isPercent ? viewModel.convertToPercent(value) : Double(value)
                 let diff = abs(cursorYValue - plotValue)
 
                 // Если кликнули близко к линии

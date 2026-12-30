@@ -14,27 +14,29 @@ struct RawDataView: View {
             if viewModel.selectedNetworkIds.count > 1 {
                 MultiNetworkComparisonView(viewModel: viewModel)
             } else if let network = viewModel.selectedNetwork {
-                ZStack(alignment: .topTrailing) {
-                    RawDataTableView(
-                        rows: RawDataPresentation.rows(for: network), expandedIds: $expandedRows
-                    )
-                    .onChange(of: viewModel.selectedNetworkId) { _ in
-                        expandedRows.removeAll()
-                    }
-                    HStack(spacing: DesignToken.Spacing.small) {
-                        Button {
-                            viewModel.exportRawDataCSV(for: network)
-                        } label: {
-                            Label("Export CSV", systemImage: "square.and.arrow.up")
+                let rows = RawDataPresentation.rows(for: network)
+                if rows.isEmpty {
+                    AppEmptyState(icon: "list.bullet.rectangle", title: Text("No records"))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    VStack(spacing: 0) {
+                        ToolkitHeaderBar {
+                            Text(verbatim: network.displaySSID)
+                                .lineLimit(1)
+                        } trailing: {
+                            Button {
+                                viewModel.exportRawDataCSV(for: network)
+                            } label: {
+                                Label("Export CSV", systemImage: "square.and.arrow.up")
+                            }
+                            Button {
+                                Clipboard.copy(RawDataPresentation.copyText(for: network))
+                            } label: {
+                                Label("Copy All IEs", systemImage: "doc.on.doc")
+                            }
                         }
-                        Button {
-                            Clipboard.copy(RawDataPresentation.copyText(for: network))
-                        } label: {
-                            Label("Copy All IEs", systemImage: "doc.on.doc")
-                        }
+                        RawDataTableView(rows: rows, expandedIds: $expandedRows)
                     }
-                    .controlSize(.small)
-                    .padding(DesignToken.Spacing.small)
                 }
             } else {
                 AppEmptyState(

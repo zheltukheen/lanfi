@@ -30,20 +30,14 @@ struct TracerouteTabsView: View {
                             toolkit.select(route.tool)
                         }))
             } trailing: {
-                HStack(spacing: DesignToken.Spacing.compact) {
-                    Text(tab == .trace ? visual.routeHost : mtr.host)
-                        .font(.caption2.monospaced())
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                    AppIconButton(
-                        systemImage: "doc.on.doc",
-                        label: "Copy the active result as text",
-                        tint: .secondary
-                    ) {
-                        copyActiveResult()
-                    }
-                    .disabled(!canCopy)
+                AppIconButton(
+                    systemImage: "doc.on.doc",
+                    label: "Copy the active result as text",
+                    tint: .secondary
+                ) {
+                    copyActiveResult()
                 }
+                .disabled(!canCopy)
             }
 
             switch tab {

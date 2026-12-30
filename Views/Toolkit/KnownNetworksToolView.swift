@@ -99,8 +99,12 @@ struct KnownNetworksToolView: View {
 
     private var headerBar: some View {
         ToolkitHeaderBar(
-            title: "Known networks",
-            subtitle: Text(summaryLine),
+            content: {
+                Text(summaryLine)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+            },
             trailing: {
                 HStack(spacing: DesignToken.Spacing.small) {
                     Picker("Filter", selection: $filter) {

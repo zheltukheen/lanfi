@@ -20,11 +20,15 @@ struct LANScannerToolView: View {
             }
         }
         nonmutating set {
-            storedTab = newValue
+            #if DEBUG
+                if !DemoData.isEnabled { storedTab = newValue }
+            #else
+                storedTab = newValue
+            #endif
             toolkit.select(.lanScanner, subroute: newValue == 1 ? "devices" : "scan")
         }
     }
-    @StateObject private var shelf = DeviceShelfViewModel()
+    @ObservedObject var shelf: DeviceShelfViewModel
 
     private var tabSelection: Binding<String> {
         Binding(
@@ -42,12 +46,6 @@ struct LANScannerToolView: View {
                     ],
                     selection: tabSelection
                 )
-                Text(
-                    "The shelf keeps every device, its name, ports, availability and history across scans."
-                )
-                .font(.caption2)
-                .foregroundColor(.secondary)
-                .lineLimit(1)
             }
 
             if tabRaw == 0 {

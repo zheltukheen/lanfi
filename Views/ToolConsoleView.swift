@@ -25,9 +25,8 @@ struct ToolConsoleView: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.compact) {
             if let tool = model.tool {
                 HStack {
-                    Label(tool.title, systemImage: tool.icon).font(Theme.Typography.heading)
-                    Spacer()
                     Text(tool.category).font(.caption).foregroundColor(.secondary)
+                    Spacer()
                     Button {
                         NSApp.keyWindow?.toggleFullScreen(nil)
                     } label: {

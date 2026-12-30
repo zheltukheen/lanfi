@@ -6,7 +6,10 @@ struct InternetCheckToolView: View {
     @ObservedObject var diagnostics: DiagnosticsViewModel
     @ObservedObject var speedTest: SpeedTestToolModel
     @StateObject private var portalDoctor = CaptivePortalDoctorModel()
-    @State private var mode: DiagnosticsRunMode = .quick
+    @ObservedObject var toolkit: ToolkitViewModel
+    private var mode: DiagnosticsRunMode {
+        DiagnosticsRunMode(rawValue: toolkit.currentSubroute ?? "") ?? .quick
+    }
     @State private var showAllChecks = false
     /// The report whose portal diagnosis this screen is showing, so a selected
     /// history row never displays the diagnosis of another run.
@@ -236,7 +239,13 @@ struct InternetCheckToolView: View {
         ToolkitCard {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
                 HStack(spacing: DesignToken.Spacing.compact) {
-                    Picker("Mode", selection: $mode) {
+                    Picker(
+                        "Mode",
+                        selection: Binding(
+                            get: { mode },
+                            set: { toolkit.select(.internetCheck, subroute: $0 == .full ? $0.rawValue : nil) }
+                        )
+                    ) {
                         ForEach(DiagnosticsRunMode.allCases) { mode in
                             Text(mode.title).tag(mode)
                         }

@@ -12,10 +12,6 @@ final class DNSToolModel: ObservableObject {
     @Published var type: DNSRecordType = .a
     @Published var resolverChoice = "cloudflare"
     @Published var customResolver = "1.1.1.1"
-    /// Panel visibility lives in the model so the alias/back route keeps the
-    /// chosen records scope and the open benchmark or resolver panel.
-    @Published var showsBenchmark = false
-    @Published var showsResolverSwitch = false
     @Published private(set) var result: DNSLookupResult?
     @Published private(set) var mailReport: DNSMailReport?
     @Published private(set) var isRunning = false
@@ -111,9 +107,12 @@ final class DNSToolModel: ObservableObject {
             return activeResult == nil ? nil : .lookup
         case .mail:
             return activeMailReport == nil ? nil : .mailAuthentication
-        case .reports:
-            return activeMailReport == nil ? nil : .mailReport
         }
+    }
+
+    var mailReportDocument: DNSCopyDocument? {
+        guard tab == .mail, let report = activeMailReport else { return nil }
+        return DNSMailCopy.document(report: report, scope: .mailReport)
     }
 
     var copyDocument: DNSCopyDocument? {
@@ -138,7 +137,7 @@ final class DNSToolModel: ObservableObject {
     func run() {
         switch tab {
         case .records: runRecords()
-        case .mail, .reports: runMail()
+        case .mail: runMail()
         }
     }
 

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 5.21.2 — 2026-12-30
+
+- Combined mail checks and reports in DNS, router and Bonjour checks in Network Monitor, and columns and colors in Table settings.
+- Fixed DNS restoration across network services and made failed restores retryable.
+- Fixed noise-only charts, overlapping labels and empty Wi-Fi panels. Moved socket and traffic tables above secondary details.
+- Preserved monitor and device selection across navigation and improved cancellation and stale-result handling.
+- Expanded demo coverage and disabled automatic background checks in demo mode.
+
 ## 5.21.1 — 2026-12-29
 
 - Stabilized the Visual Traceroute release test when a location result arrives before the lookup starts. This release includes the changes listed below for 5.21.0.

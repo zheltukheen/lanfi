@@ -486,6 +486,7 @@
 "Alerts" = "Alertes";
 "Hardware" = "Matériel";
 "Colors" = "Couleurs";
+"Table" = "Tableau";
 "Columns" = "Colonnes";
 "Custom filters" = "Filtres personnalisés";
 "Combine field conditions with all/any logic, or apply automatic rules." = "Combinez les conditions de champs avec la logique tout/au moins un, ou appliquez des règles automatiques.";

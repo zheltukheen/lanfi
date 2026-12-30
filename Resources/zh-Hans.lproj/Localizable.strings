@@ -486,6 +486,7 @@
 "Alerts" = "提醒";
 "Hardware" = "硬件";
 "Colors" = "颜色";
+"Table" = "表格";
 "Columns" = "列";
 "Custom filters" = "自定义筛选";
 "Combine field conditions with all/any logic, or apply automatic rules." = "用“全部/任一”逻辑组合字段条件，或应用自动规则。";

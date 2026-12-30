@@ -522,6 +522,7 @@
 "Alerts" = "Уведомления";
 "Hardware" = "Оборудование";
 "Colors" = "Цвета";
+"Table" = "Таблица";
 "Columns" = "Колонки";
 "Custom filters" = "Пользовательские фильтры";
 "Combine field conditions with all/any logic, or apply automatic rules." = "Комбинируйте условия по полям через all/any или применяйте автофильтры.";

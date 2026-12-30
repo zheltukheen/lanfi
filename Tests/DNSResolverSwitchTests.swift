@@ -83,6 +83,33 @@ final class DNSResolverSwitchTests: XCTestCase {
 
 @MainActor
 final class DNSResolverSwitchModelTests: XCTestCase {
+    func testOlderServiceReplyCannotUnlockNewSelectionOrReuseOldPreview() async {
+        let service = FakeResolverSwitchService(current: ["A": ["192.0.2.1"]])
+        let model = DNSResolverSwitchModel(service: service)
+        await model.load()
+        model.prepare(servers: ["192.0.2.9"], name: "Preview")
+        XCTAssertNotNil(model.pendingPlan)
+        let (requests, pending) = AsyncStream<CheckedContinuation<[String], Never>>.makeStream()
+        var iterator = requests.makeAsyncIterator()
+        service.pendingReads = pending
+        let first = Task { await model.selectService("B") }
+        let b = await iterator.next()
+        let second = Task { await model.selectService("C") }
+        let c = await iterator.next()
+        b?.resume(returning: ["192.0.2.2"])
+        await first.value
+        XCTAssertTrue(model.isWorking)
+        XCTAssertNil(model.pendingPlan)
+        model.prepare(servers: ["192.0.2.9"], name: "Preview")
+        XCTAssertNil(model.pendingPlan)
+        c?.resume(returning: ["192.0.2.3"])
+        await second.value
+        XCTAssertFalse(model.isWorking)
+        XCTAssertEqual(model.selectedService, "C")
+        XCTAssertEqual(model.currentServers, ["192.0.2.3"])
+        XCTAssertEqual(service.applyCalls, 0)
+    }
+
     func testCancelClosesThePreviewWithoutChangingAnything() async {
         let service = FakeResolverSwitchService(current: ["Wi-Fi": []])
         let model = DNSResolverSwitchModel(service: service)
@@ -196,17 +223,39 @@ final class DNSResolverSwitchModelTests: XCTestCase {
         }
     }
 
-    func testRevertRestoresTheBackupAndReadsBackTheServers() async {
+    func testFailedRestoreClosesPreviewAndAllowsRetry() async {
         let service = FakeResolverSwitchService(current: ["Wi-Fi": ["1.1.1.1"]])
+        service.backupValue = DNSResolverBackup(service: "Wi-Fi", servers: [], savedAt: Date())
+        let model = DNSResolverSwitchModel(service: service)
+        await model.load()
+        service.revertError = DNSResolverSwitchService.SwitchError.commandFailed("denied")
+        await model.prepareRevert()
+        await model.apply()
+        XCTAssertNil(model.pendingPlan)
+        XCTAssertFalse(model.pendingApply)
+        XCTAssertNotNil(model.errorMessage)
+        XCTAssertNotNil(model.backup)
+        service.revertError = nil
+        await model.prepareRevert()
+        await model.apply()
+        XCTAssertNil(model.backup)
+        XCTAssertEqual(service.revertCalls, 2)
+    }
+
+    func testRevertRestoresTheBackupAndReadsBackTheServers() async {
+        let service = FakeResolverSwitchService(current: ["Ethernet": ["192.0.2.1"], "Wi-Fi": ["1.1.1.1"]])
         service.backupValue = DNSResolverBackup(
             service: "Wi-Fi", servers: [], savedAt: Date(timeIntervalSince1970: 0))
         let model = DNSResolverSwitchModel(service: service)
         await model.load()
         service.revertResultServers = []
 
-        model.prepareRevert()
-        XCTAssertNotNil(model.pendingPlan)
-        await model.revert()
+        XCTAssertEqual(model.selectedService, "Ethernet")
+        await model.prepareRevert()
+        XCTAssertEqual(model.pendingPlan?.service, "Wi-Fi")
+        XCTAssertEqual(model.pendingPlan?.currentServers, ["1.1.1.1"])
+        await model.apply()
+        XCTAssertEqual(service.applyCalls, 0)
 
         XCTAssertEqual(service.revertCalls, 1)
         XCTAssertEqual(model.currentServers, [])
@@ -229,6 +278,7 @@ private final class FakeResolverSwitchService: DNSResolverSwitching, @unchecked 
     var revertError: Error?
     var applyResultServers: [String]?
     var revertResultServers: [String]?
+    var pendingReads: AsyncStream<CheckedContinuation<[String], Never>>.Continuation?
     var failCurrentServers = false
     private(set) var applyCalls = 0
     private(set) var revertCalls = 0
@@ -246,6 +296,9 @@ private final class FakeResolverSwitchService: DNSResolverSwitching, @unchecked 
     }
 
     func currentServers(service: String) async throws -> [String] {
+        if let pendingReads {
+            return await withCheckedContinuation { pendingReads.yield($0) }
+        }
         lock.lock()
         defer { lock.unlock() }
         currentReadCalls += 1

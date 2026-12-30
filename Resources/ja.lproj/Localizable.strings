@@ -488,6 +488,7 @@
 "Alerts" = "アラート";
 "Hardware" = "ハードウェア";
 "Colors" = "カラー";
+"Table" = "表";
 "Columns" = "列";
 "Custom filters" = "カスタムフィルター";
 "Combine field conditions with all/any logic, or apply automatic rules." = "フィールド条件をすべて/任意のロジックと組み合わせるか、自動ルールを適用します。";

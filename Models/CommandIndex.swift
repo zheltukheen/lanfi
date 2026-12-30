@@ -5,6 +5,10 @@ enum WiFiPanel: Int, CaseIterable {
     case overview = 0, profile = 1, rawData = 3, allBands = 9
     case spectrum = 4, history = 5, monitor = 8, capture = 7
 
+    static let displayOrder: [WiFiPanel] = [
+        .overview, .allBands, .spectrum, .history, .monitor, .profile, .rawData, .capture,
+    ]
+
     var title: String {
         switch self {
         case .overview: return String(localized: "Overview")
@@ -147,7 +151,7 @@ enum CommandIndex {
 
     /// Panels of the Wi-Fi workspace, with the bottom-tab index each one uses.
     private static var workspaceItems: [CommandItem] {
-        WiFiPanel.allCases.map { panel in
+        WiFiPanel.displayOrder.map { panel in
             CommandItem(
                 id: "workspace.\(panel.rawValue)",
                 title: panel.title,

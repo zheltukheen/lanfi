@@ -40,7 +40,12 @@ struct PassiveScanSheet: View {
             footer
         }
         .appSheet(width: DesignToken.Layout.sheetWidthWide, minHeight: 580)
-        .onAppear { scan.refreshHardware() }
+        .onAppear {
+            #if DEBUG
+                if DemoData.isEnabled { return }
+            #endif
+            scan.refreshHardware()
+        }
     }
 
     // MARK: - Support
@@ -275,7 +280,7 @@ struct PassiveScanSheet: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                 } else {
-                    Button(scan.isRunning ? "Listening…" : "Start passive scan") {
+                    Button(scan.isRunning ? "Listening…" : "Start scanning") {
                         scan.start()
                     }
                     .buttonStyle(.borderedProminent)

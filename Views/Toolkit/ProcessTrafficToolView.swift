@@ -85,18 +85,16 @@ struct ProcessTrafficToolView: View {
                 }
                 if enabled {
                     summary
-                    // Two secondary cards side by side instead of a long stack
-                    // before the table the tab exists for.
-                    HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
-                        appHistoryCard
-                        domainAttributionCard
-                    }
-                    domainHistoryCard
                     if !filtered.isEmpty {
                         table
                     } else if errorMessage == nil {
                         ToolkitTableEmptyState(search: $search, isLoading: isLoading, title: "No process traffic")
                     }
+                    HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
+                        appHistoryCard
+                        domainAttributionCard
+                    }
+                    domainHistoryCard
                 } else {
                     consentCard
                 }
@@ -105,6 +103,9 @@ struct ProcessTrafficToolView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task(id: enabled) {
+            #if DEBUG
+                if DemoData.isEnabled { return }
+            #endif
             guard enabled else {
                 rows = []
                 return

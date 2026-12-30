@@ -1,5 +1,6 @@
 #if DEBUG
     import AppKit
+    import LanFiCore
     import SwiftUI
 
     /// Headless UI smoke test: builds the real toolkit view, selects every
@@ -9,7 +10,7 @@
     /// itself exits non-zero.
     @MainActor
     enum AppUISmoke {
-        private struct EmptySecrets: SecretStoring {
+        struct EmptySecrets: SecretStoring {
             func value(for account: String) -> String? { nil }
             func save(_ value: String, for account: String) {}
             func delete(for account: String) {}
@@ -30,14 +31,19 @@
             let diagnostics = DiagnosticsViewModel()
             diagnostics.loadDemoReport()
             let toolkit = ToolkitViewModel()
+            let suite = "LanFi.fixture." + UUID().uuidString
+            guard let defaults = UserDefaults(suiteName: suite) else { exit(2) }
+            let uiState = AppUIState()
+            let uptime = UptimeMonitor(startAutomatically: false)
             let host = NSHostingView(
                 rootView: NetworkToolkitView(toolkit: toolkit)
                     .environmentObject(diagnostics)
                     .environmentObject(InterfacesViewModel())
-                    .environmentObject(UptimeMonitor())
+                    .environmentObject(uptime)
                     .environmentObject(analyzer)
                     .environmentObject(survey)
-                    .environmentObject(AppUIState()))
+                    .environmentObject(uiState)
+                    .defaultAppStorage(defaults))
             var records: [[String: Any]] = []
             func check<V: View>(_ name: String, _ view: NSHostingView<V>, valid: Bool) {
                 let size = name.hasPrefix("dialog-") ? view.fittingSize : size
@@ -51,6 +57,8 @@
                     window.orderOut(nil)
                     window.contentView = nil
                 }
+                view.layoutSubtreeIfNeeded()
+                window.displayIfNeeded()
                 view.layoutSubtreeIfNeeded()
                 window.displayIfNeeded()
                 view.displayIfNeeded()
@@ -78,6 +86,31 @@
             }
             if !CommandLine.arguments.contains("--dialogs-only") {
                 for tool in ToolboxTool.allCases { visit(tool) }
+                visit(.lanScanner, "scan")
+                visit(.internetCheck, "full")
+                toolkit.select(.wifiCalling)
+                toolkit.wifiCalling.useCustom = true
+                check("wifiCalling-custom", host, valid: toolkit.wifiCalling.useCustom)
+                toolkit.wifiCalling.useCustom = false
+                toolkit.select(.uptimeMonitor)
+                for period in UptimePeriod.allCases {
+                    uptime.period = period
+                    check("uptime-" + period.rawValue, host, valid: uptime.period == period)
+                }
+                for tool in ToolCatalog.all { visit(.advancedTools, tool.id) }
+                toolkit.select(.ping)
+                toolkit.ping.transport = .tcp
+                toolkit.ping.continuous = true
+                check("ping-tcp-continuous", host, valid: toolkit.ping.transport == .tcp && toolkit.ping.continuous)
+                toolkit.ping.transport = .icmp
+                toolkit.ping.continuous = false
+                toolkit.select(.portScan)
+                toolkit.portScan.includeUDP = true
+                check("portScan-udp", host, valid: toolkit.portScan.includeUDP)
+                toolkit.portScan.includeUDP = false
+                for section in DNSSection.allCases where section.visit.subroute != nil {
+                    visit(.dnsLookup, section.visit.subroute)
+                }
                 toolkit.select(.ping)
                 toolkit.ping.host = ""
                 toolkit.ping.run()
@@ -100,6 +133,24 @@
                 analyzer.resumeLiveScan()
                 check("wifi-live", host, valid: !analyzer.isSessionMode && analyzer.annotations == live)
                 analyzer.seedDemoData()
+                for panel in WiFiPanel.displayOrder {
+                    uiState.selectedBottomTab = panel.rawValue
+                    check(
+                        "wifi-panel-" + String(panel.rawValue), host,
+                        valid: toolkit.selection == .wifiAnalyzer && uiState.selectedBottomTab == panel.rawValue)
+                }
+                uiState.selectedBottomTab = WiFiPanel.history.rawValue
+                for network in analyzer.chartNetworks {
+                    analyzer.history.record(network, maxPoints: 2)
+                    analyzer.history.record(network, maxPoints: 2)
+                }
+                for mode in HistoryChartMode.allCases {
+                    defaults.set(mode.rawValue, forKey: AppSettingsKey.historyChartMode.rawValue)
+                    check(
+                        "wifi-history-" + mode.rawValue, host,
+                        valid: !analyzer.signalHistory.isEmpty
+                            && uiState.selectedBottomTab == WiFiPanel.history.rawValue)
+                }
                 for tab in NetworkMonitorTab.allCases { visit(.networkMonitor, tab.rawValue) }
                 visit(.openConnections, "rules")
                 visit(.lanScanner, "devices")
@@ -117,10 +168,42 @@
             func dialog<V: View>(_ name: String, _ content: V) {
                 check(name, NSHostingView(rootView: content.background(Theme.Surface.window)), valid: true)
             }
+            dialog("dialog-uptime", UptimeAddTargetView { _, _, _, _ in false })
+            dialog("dialog-switch", SwitchPortLookupView(device: nil, gateway: nil) { _, _, _ in })
+            dialog("dialog-clients", LiveClientDiscoveryView())
+            dialog(
+                "dialog-rule",
+                BlockRuleEditorSheet(
+                    draft: BlockRuleDraft(scope: .remoteHost, value: "example.com")
+                ) { _ in nil })
+            for source in BlockRuleEditorSheet.Source.allCases where source != .custom {
+                dialog(
+                    "dialog-rule-" + source.rawValue,
+                    BlockRuleEditorSheet(
+                        draft: BlockRuleDraft(scope: .process, value: ""), source: source
+                    ) { _ in nil })
+            }
+            let dns = DNSToolView(
+                model: toolkit.dns, propagation: toolkit.dnsPropagation, benchmark: toolkit.dnsBenchmark,
+                resolverSwitch: toolkit.dnsResolverSwitch, toolkit: toolkit)
+            dialog(
+                "dialog-dns",
+                dns.confirmationSheet(
+                    DNSResolverPlan(
+                        service: "Wi-Fi", currentServers: [], newServers: ["192.0.2.1"], resolverName: "Demo")))
             dialog("dialog-survey-report", SurveyReportSettingsView(survey: survey))
             dialog("dialog-survey-floors", MultiFloorSurveyView(survey: survey))
             dialog("dialog-survey-blank", BlankPlanSheet(survey: survey))
             dialog("dialog-survey-planning", SurveyPlanningView(survey: survey))
+            dialog("dialog-survey-active", SurveyPlanningView(survey: survey, tab: "active"))
+            for mode in ScanMode.allCases {
+                analyzer.passiveScan.selectMode(mode)
+                dialog("dialog-scan-" + mode.rawValue, PassiveScanSheet(scan: analyzer.passiveScan))
+            }
+            analyzer.passiveScan.selectMode(.active)
+            dialog("dialog-spectrum", HardwareSpectrumView())
+            dialog("dialog-offline", OfflineCaptureView(monitor: analyzer.monitor))
+            dialog("dialog-sensors", RemoteSensorsView())
             dialog("dialog-survey-map", SurveyMapSheet(survey: survey))
             dialog(
                 "dialog-survey-bands",
@@ -137,6 +220,7 @@
                 let data = try? JSONSerialization.data(
                     withJSONObject: records, options: [.prettyPrinted, .sortedKeys])
             else { exit(2) }
+            defaults.removePersistentDomain(forName: suite)
             print(String(decoding: data, as: UTF8.self))
             exit(records.allSatisfy { $0["passed"] as? Bool == true } ? 0 : 1)
         }

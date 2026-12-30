@@ -9,87 +9,75 @@ struct DNSToolView: View {
     @ObservedObject var resolverSwitch: DNSResolverSwitchModel
     @ObservedObject var toolkit: ToolkitViewModel
 
-    private var isPropagation: Bool { toolkit.selection == .dnsPropagation }
+    private var section: DNSSection { DNSSection(visit: toolkit.history.current) }
+
+    private var isPropagation: Bool { section == .propagation }
+
+    private func select(_ next: DNSSection) {
+        let visit = next.visit
+        toolkit.select(visit.tool, subroute: visit.subroute)
+        synchronizeSection()
+    }
+
+    private func synchronizeSection() {
+        if let tab = section.lookupTab { model.tab = tab }
+        if isPropagation { syncPropagationHost() }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             ToolkitHeaderBar {
                 AppTabBar(
                     items: [
-                        .init(
-                            id: ToolboxTool.dnsLookup.rawValue, title: "Lookup",
-                            icon: "magnifyingglass"),
-                        .init(
-                            id: ToolboxTool.dnsPropagation.rawValue, title: "Propagation",
-                            icon: "globe"),
+                        .init(id: DNSSection.records.rawValue, title: "Records", icon: "list.bullet"),
+                        .init(id: DNSSection.mail.rawValue, title: "Mail", icon: "envelope"),
+                        .init(id: DNSSection.propagation.rawValue, title: "Propagation", icon: "globe"),
+                        .init(id: DNSSection.benchmark.rawValue, title: "Resolver benchmark", icon: "speedometer"),
+                        .init(id: DNSSection.resolver.rawValue, title: "System resolver", icon: "gearshape"),
                     ],
                     selection: Binding(
-                        get: { toolkit.selection.rawValue },
-                        set: {
-                            toolkit.select($0 == ToolboxTool.dnsPropagation.rawValue ? .dnsPropagation : .dnsLookup)
-                        }))
+                        get: { section.rawValue },
+                        set: { if let next = DNSSection(rawValue: $0) { select(next) } }))
             } trailing: {
-                if !isPropagation {
-                    Button {
-                        model.showsBenchmark.toggle()
-                    } label: {
-                        Label(
-                            "Resolver benchmark",
-                            systemImage: model.showsBenchmark ? "chevron.up" : "chevron.down")
-                    }
-                    .controlSize(.small)
-                    if benchmark.isRunning { ProgressView().controlSize(.small) }
-                    Button {
-                        model.showsResolverSwitch.toggle()
-                    } label: {
-                        Label(
-                            "System resolver",
-                            systemImage: model.showsResolverSwitch ? "chevron.up" : "chevron.down")
-                    }
-                    .controlSize(.small)
-                    if resolverSwitch.isWorking { ProgressView().controlSize(.small) }
+                if model.isRunning || model.isComparing || benchmark.isRunning || resolverSwitch.isWorking {
+                    ProgressView().controlSize(.small)
                 }
             }
-
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
-                    if !isPropagation {
+                    switch section {
+                    case .records, .mail:
                         controls
-                        if let error = model.errorMessage {
-                            ToolkitErrorBanner(message: error)
-                        }
-                        if model.showsBenchmark {
-                            benchmarkCard
-                        }
-                        if model.showsResolverSwitch {
-                            resolverSwitchCard.task { await resolverSwitch.load() }
-                        }
-                        switch model.tab {
-                        case .records:
+                        if let error = model.errorMessage { ToolkitErrorBanner(message: error) }
+                        if section == .records {
                             recordsContent
-                        case .mail:
+                        } else {
                             mailContent
-                        case .reports:
-                            reportsContent
                         }
-                    } else {
+                    case .propagation:
                         DNSPropagationToolView(model: propagation, embedded: true)
+                    case .benchmark:
+                        benchmarkCard
+                    case .resolver:
+                        resolverSwitchCard.task {
+                            #if DEBUG
+                                if DemoData.isEnabled { return }
+                            #endif
+                            await resolverSwitch.load()
+                        }
                     }
                 }
                 .appContentPadding()
             }
         }
-        .onAppear {
-            syncPropagationHost()
-        }
+        .onAppear { synchronizeSection() }
+        .onChange(of: section) { _ in synchronizeSection() }
         .sheet(item: $resolverSwitch.pendingPlan) { plan in
             confirmationSheet(plan)
         }
         .onChange(of: model.host) { _ in syncPropagationHost() }
         .onChange(of: propagation.host) { _ in
-            if isPropagation, propagation.host != model.host {
-                model.host = propagation.host
-            }
+            if isPropagation, propagation.host != model.host { model.host = propagation.host }
         }
     }
 
@@ -108,14 +96,6 @@ struct DNSToolView: View {
                     ToolTargetField(
                         text: $model.host, placeholder: "Domain",
                         isRunning: model.isRunning, onSubmit: { model.run() })
-                    Picker("Mode", selection: $model.tab) {
-                        ForEach(DNSLookupTab.allCases) { tab in
-                            Text(tab.title).tag(tab)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: DesignToken.Layout.controlWidthWide)
                     Spacer(minLength: 0)
                 }
                 // Row 2: query options above the action row, so the primary
@@ -162,8 +142,18 @@ struct DNSToolView: View {
                         AppButton("Compare", tone: .secondary) { model.compare() }
                             .disabled(model.isComparing || model.isRunning)
                     }
-                    AppButton("Copy", tone: .secondary) { copy() }
+                    if section == .mail {
+                        Menu("Copy") {
+                            Button("Mail") { copy() }
+                            Button("Report") {
+                                if let document = model.mailReportDocument { Clipboard.copy(document.text) }
+                            }
+                        }
                         .disabled(!hasResult)
+                    } else {
+                        AppButton("Copy", tone: .secondary) { copy() }
+                            .disabled(!hasResult)
+                    }
                     AppButton("Clear", tone: .quiet) { model.clear() }
                         .disabled(!hasResult && model.errorMessage == nil)
                     Spacer(minLength: DesignToken.Spacing.small)
@@ -286,9 +276,9 @@ struct DNSToolView: View {
                 cell: { row in
                     if row.canSwitch {
                         Button("Use…") {
-                            model.showsResolverSwitch = true
                             Task {
                                 await resolverSwitch.load()
+                                select(.resolver)
                                 resolverSwitch.prepare(
                                     servers: row.switchServers, name: row.name)
                             }
@@ -342,8 +332,10 @@ struct DNSToolView: View {
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
                     Spacer()
-                    AppButton("Revert to previous…", isEnabled: resolverSwitch.backup != nil) {
-                        resolverSwitch.prepareRevert()
+                    AppButton(
+                        "Revert to previous…", isEnabled: resolverSwitch.backup != nil && !resolverSwitch.isWorking
+                    ) {
+                        Task { await resolverSwitch.prepareRevert() }
                     }
                     AppButton("Refresh", tone: .quiet) {
                         Task { await resolverSwitch.load() }
@@ -377,7 +369,7 @@ struct DNSToolView: View {
         }
     }
 
-    private func confirmationSheet(_ plan: DNSResolverPlan) -> some View {
+    func confirmationSheet(_ plan: DNSResolverPlan) -> some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             HStack(spacing: DesignToken.Spacing.small) {
                 Image(systemName: "network.badge.shield.half.filled")
@@ -433,7 +425,6 @@ struct DNSToolView: View {
         switch model.tab {
         case .records: return String(localized: "Look Up")
         case .mail: return String(localized: "Check")
-        case .reports: return String(localized: "Report")
         }
     }
 
@@ -447,9 +438,6 @@ struct DNSToolView: View {
             return String(
                 localized:
                     "Checks MX, SPF, DMARC and common DKIM selectors; every query goes to the selected resolver.")
-        case .reports:
-            return String(
-                localized: "Turns the mail checks into a short posture report you can copy.")
         }
     }
 
@@ -468,7 +456,7 @@ struct DNSToolView: View {
             return String(
                 format: String(localized: "%lld records · %lld ms"), result.records.count,
                 result.milliseconds)
-        case .mail, .reports:
+        case .mail:
             guard let report = model.activeMailReport else { return String(localized: "Ready") }
             return "\(report.passedChecks)/4"
         }
@@ -483,7 +471,7 @@ struct DNSToolView: View {
             }
             guard let result = model.activeResult else { return .neutral }
             return result.records.isEmpty ? .warning : .good
-        case .mail, .reports:
+        case .mail:
             guard let report = model.activeMailReport else { return .neutral }
             return report.issues.isEmpty ? .good : .warning
         }
@@ -800,6 +788,7 @@ struct DNSToolView: View {
     @ViewBuilder
     private var mailContent: some View {
         if let report = model.activeMailReport {
+            reportHeader(report)
             mailSummary(report)
             HStack(alignment: .top, spacing: DesignToken.Spacing.medium) {
                 mxCard(report)
@@ -821,10 +810,6 @@ struct DNSToolView: View {
     private func mailSummary(_ report: DNSMailReport) -> some View {
         ToolkitCard {
             HStack(spacing: DesignToken.Layout.contentPadding) {
-                ToolkitMetric(
-                    title: "Checks",
-                    value: "\(report.passedChecks)/4",
-                    tint: report.passedChecks == 4 ? AppPalette.ok : AppPalette.warning)
                 ToolkitMetric(title: "MX records", value: "\(report.mx.count)")
                 ToolkitMetric(
                     title: "DMARC",
@@ -907,24 +892,6 @@ struct DNSToolView: View {
 
     // MARK: - Reports
 
-    @ViewBuilder
-    private var reportsContent: some View {
-        if let report = model.activeMailReport {
-            reportHeader(report)
-            reportChecks(report)
-            if !report.issues.isEmpty {
-                issuesCard(report)
-            }
-        } else if !model.isRunning, model.errorMessage == nil {
-            ToolkitEmptyState(
-                icon: "doc.text.magnifyingglass",
-                title: "Build a mail report",
-                message:
-                    "Runs the MX/SPF/DMARC/DKIM checks and turns them into a short, copyable report."
-            )
-        }
-    }
-
     private func reportHeader(_ report: DNSMailReport) -> some View {
         ResultHeader(
             title: Text(verbatim: report.domain),
@@ -943,31 +910,6 @@ struct DNSToolView: View {
                 .foregroundColor(.secondary)
             }
         )
-    }
-
-    private func reportChecks(_ report: DNSMailReport) -> some View {
-        ToolkitCard {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.small) {
-                SectionLabel("Checks")
-                reportRow("MX", report.hasMX)
-                reportRow("SPF", report.hasSPF)
-                reportRow("DMARC", report.hasDMARC)
-                reportRow("DKIM", report.hasDKIM)
-            }
-        }
-    }
-
-    private func reportRow(_ title: String, _ passed: Bool) -> some View {
-        HStack(spacing: DesignToken.Spacing.small) {
-            Image(systemName: passed ? "checkmark.circle.fill" : "xmark.circle.fill")
-                .foregroundColor(passed ? AppPalette.ok : AppPalette.warning)
-            Text(title)
-                .font(Theme.Typography.bodyText)
-            Spacer()
-            Text(passed ? String(localized: "Pass") : String(localized: "Missing"))
-                .font(.caption)
-                .foregroundColor(passed ? .secondary : AppPalette.warning)
-        }
     }
 
     // MARK: - Shared

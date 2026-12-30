@@ -17,6 +17,23 @@ final class InterfacesViewModel: ObservableObject {
         report.generatedAt.formatted(date: .omitted, time: .standard)
     }
 
+    init() {
+        #if DEBUG
+            if DemoData.isEnabled {
+                let wifi = SystemInterface(
+                    bsdName: "en0", displayName: "Wi-Fi", kind: .wifi, isUp: true, isRunning: true,
+                    isPrimary: true, macAddress: nil, mtu: 1500, linkSpeedMbps: 866,
+                    ipv4: [], ipv6: [], rxBytes: 12_000_000, txBytes: 800_000,
+                    rxPackets: 9000, txPackets: 1200, rxErrors: 0, txErrors: 0,
+                    ssid: "Loft", bssid: nil, rssi: -46, security: "WPA3",
+                    dnsServers: ["192.0.2.1"], router: "192.0.2.1")
+                report = InterfacesReport(
+                    generatedAt: Date(timeIntervalSince1970: 1_700_000_000),
+                    interfaces: [wifi], primaryInterface: wifi.id, dnsServers: wifi.dnsServers, router: wifi.router)
+            }
+        #endif
+    }
+
     func refresh() async {
         guard !isScanning else { return }
         isScanning = true

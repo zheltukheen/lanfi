@@ -487,6 +487,7 @@
 "Alerts" = "Alerts";
 "Hardware" = "Hardware";
 "Colors" = "Colors";
+"Table" = "Table";
 "Columns" = "Columns";
 "Custom filters" = "Custom filters";
 "Combine field conditions with all/any logic, or apply automatic rules." = "Combine field conditions with all/any logic, or apply automatic rules.";

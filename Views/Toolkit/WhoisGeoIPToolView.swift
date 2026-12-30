@@ -45,17 +45,17 @@ struct WhoisGeoIPToolView: View {
                     subresultHeader(
                         title: "GeoIP", state: presentation.geoState,
                         source: geo.resultSource, checkedAt: presentation.geoCheckedAt)
-                    GeoIPToolView(model: geo, showsControls: false)
+                    GeoIPToolView(model: geo)
                 } else {
                     subresultHeader(
                         title: "Whois", state: presentation.whoisState,
                         source: whois.resultSource, checkedAt: presentation.whoisCheckedAt)
-                    WhoisToolView(model: whois, showsControls: false)
+                    WhoisToolView(model: whois)
                     Divider()
                     subresultHeader(
                         title: "GeoIP", state: presentation.geoState,
                         source: geo.resultSource, checkedAt: presentation.geoCheckedAt)
-                    GeoIPToolView(model: geo, showsControls: false)
+                    GeoIPToolView(model: geo)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -107,16 +107,13 @@ struct WhoisGeoIPToolView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
             Spacer()
-            Text(verbatim: "Source: \(source)")
+            (Text("Source") + Text(verbatim: " · " + source))
                 .font(.caption2.monospaced())
                 .foregroundColor(.secondary)
             if let checkedAt {
-                Text(
-                    verbatim:
-                        "Checked: \(checkedAt.formatted(date: .abbreviated, time: .shortened))"
-                )
-                .font(.caption2)
-                .foregroundColor(.secondary)
+                (Text("Checked") + Text(verbatim: " · " + checkedAt.formatted(date: .abbreviated, time: .shortened)))
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
             }
         }
     }

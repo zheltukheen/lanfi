@@ -7,7 +7,7 @@ struct NetworkMonitorToolView: View {
     @ObservedObject var interfaces: InterfacesViewModel
     @ObservedObject var toolkit: ToolkitViewModel
     @StateObject private var accounting = TrafficAccounting.shared
-    @StateObject private var monitor = NetworkMonitorModel()
+    @ObservedObject var monitor: NetworkMonitorModel
     private var tab: NetworkMonitorTab {
         if let raw = toolkit.currentSubroute, let tab = NetworkMonitorTab(rawValue: raw) { return tab }
         return ProcessInfo.processInfo.arguments.contains("--routes") ? .routes : .overview
@@ -56,11 +56,7 @@ struct NetworkMonitorToolView: View {
                             title: "Proxy & MTU", icon: "lock.shield"),
                         .init(
                             id: NetworkMonitorTab.router.rawValue,
-                            title: "Router services",
-                            icon: "dot.radiowaves.left.and.right"),
-                        .init(
-                            id: NetworkMonitorTab.bonjour.rawValue,
-                            title: "Bonjour services", icon: "bonjour"),
+                            title: "Services", icon: "bonjour"),
                         .init(
                             id: NetworkMonitorTab.stack.rawValue,
                             title: "TCP/IP stack", icon: "waveform.path.ecg"),
@@ -155,10 +151,8 @@ struct NetworkMonitorToolView: View {
                 configurationContent
             case .path:
                 pathContent
-            case .router:
-                routerContent
-            case .bonjour:
-                bonjourContent
+            case .router, .bonjour:
+                servicesContent
             case .stack:
                 stackContent
             case .neighbors:
@@ -189,21 +183,19 @@ struct NetworkMonitorToolView: View {
         }
     }
 
-    private var routerContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
-                routerCard
+    private var servicesContent: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
+                    routerCard.id(NetworkMonitorTab.router)
+                    bonjourCard.id(NetworkMonitorTab.bonjour)
+                }
+                .padding(DesignToken.Spacing.card)
             }
-            .padding(DesignToken.Spacing.card)
-        }
-    }
-
-    private var bonjourContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignToken.Spacing.card) {
-                bonjourCard
+            .onAppear {
+                if tab == .bonjour { proxy.scrollTo(tab, anchor: .top) }
             }
-            .padding(DesignToken.Spacing.card)
+            .onChange(of: tab) { selected in proxy.scrollTo(selected, anchor: .top) }
         }
     }
 
@@ -1174,7 +1166,8 @@ struct NetworkMonitorToolView: View {
     }
 
     private var isTabBusy: Bool {
-        monitor.isBusy(for: tab)
+        if tab == .router || tab == .bonjour { return isCheckingRouter || isCheckingBonjour }
+        return monitor.isBusy(for: tab)
     }
 
     private func copyCurrentReport(_ text: String) {
@@ -1268,141 +1261,11 @@ struct NetworkMonitorToolView: View {
     /// Plain-text report for the current tab, built only from data already on
     /// screen. Nothing here triggers a new probe.
     private var currentTabReportText: String? {
-        monitor.reportText(for: tab, interfaces: interfaces.report, traffic: accounting.ledger)
-    }
-
-    private var legacyTabReportText: String? {
-        switch tab {
-        case .overview:
-            return nil
-        default:
-            break
+        let sections: [NetworkMonitorTab] = tab == .router || tab == .bonjour ? [.router, .bonjour] : [tab]
+        let reports = sections.compactMap {
+            monitor.reportText(for: $0, interfaces: interfaces.report, traffic: accounting.ledger)
         }
-        return legacyTabReportTextBody
-    }
-
-    private var legacyTabReportTextBody: String? {
-        switch tab {
-        case .overview:
-            return nil
-        case .routes:
-            guard !routes.isEmpty else { return nil }
-            var lines = [
-                String(localized: "Routes") + ": \(routes.count)",
-                String(localized: "Default route") + ": \(defaultRoute?.gateway ?? "—")",
-                String(localized: "Primary interface") + ": \(interfaces.report.primaryInterface ?? "—")",
-                "",
-            ]
-            for route in routes {
-                lines.append(
-                    "\(route.destination)\t\(route.gateway)\t\(route.flags)\t\(route.interface)")
-            }
-            return lines.joined(separator: "\n")
-        case .configuration:
-            var lines: [String] = []
-            if let ledger {
-                lines.append(String(localized: "DHCP lease and DNS"))
-                lines.append(checkedLine(ledger.generatedAt))
-                for lease in ledger.leases {
-                    lines.append(
-                        "\(lease.displayName) [\(lease.interfaceName ?? "—")]: \(leaseSummary(lease))")
-                }
-                lines.append(
-                    String(
-                        format: String(localized: "Offered DNS: %@"),
-                        leaseDNSText(ledger.leases)))
-                lines.append(contentsOf: DHCPDNSLedgerAnalyzer.findings(for: ledger).map(\.text))
-                lines.append("")
-            }
-            if let ipv6Report {
-                lines.append(String(localized: "IPv6 reality check"))
-                lines.append(contentsOf: ipv6Report.findings.map(\.text))
-            }
-            if let report = dhcpAuditReport {
-                lines.append(String(localized: "DHCP policy check"))
-                lines.append(contentsOf: report.findings.map(\.text))
-                lines.append(report.caveat)
-            }
-            return lines.isEmpty ? nil : lines.joined(separator: "\n")
-        case .path:
-            var lines: [String] = []
-            if let report = proxyReport {
-                lines.append(String(localized: "System proxy and PAC"))
-                lines.append(checkedLine(report.generatedAt))
-                lines.append(report.settings.summary)
-                lines.append(contentsOf: report.findings.map(\.text))
-                lines.append(report.caveat)
-                lines.append("")
-            }
-            if let report = mtuReport {
-                lines.append(String(localized: "Path MTU (IPv4)"))
-                lines.append(checkedLine(report.testedAt))
-                lines.append(
-                    "\(report.environment.targetHost) → \(report.environment.targetIPv4 ?? "—") · \(report.environment.interfaceName ?? "—") · \(report.environment.localMTU.map(String.init) ?? "—")"
-                )
-                lines.append(contentsOf: report.findings.map(\.text))
-                if !report.probes.isEmpty {
-                    lines.append(
-                        report.probes.map { "\($0.packetSize) → \(mtuProbeLabel($0.kind))" }
-                            .joined(separator: " · "))
-                }
-                lines.append(report.caveat)
-            }
-            return lines.isEmpty ? nil : lines.joined(separator: "\n")
-        case .router:
-            guard let report = routerReport else { return nil }
-            var lines = [String(localized: "Router services"), checkedLine(report.generatedAt)]
-            lines.append(
-                "\(String(localized: "Gateway")): \(report.gateway ?? "—")")
-            lines.append(
-                "\(String(localized: "UPnP IGD")): \(report.igd?.displayName ?? "—")")
-            lines.append(
-                "\(String(localized: "NAT-PMP external IPv4")): \(report.natPMP.externalIPv4 ?? "—")")
-            lines.append(contentsOf: report.findings.map(\.text))
-            for mapping in report.igd?.portMappings ?? [] {
-                lines.append(mappingLine(mapping))
-            }
-            lines.append(report.caveat)
-            return lines.joined(separator: "\n")
-        case .bonjour:
-            guard let report = bonjourReport else { return nil }
-            var lines = [
-                String(localized: "Bonjour services"), checkedLine(report.generatedAt),
-                "\(String(localized: "Services")): \(report.services.count) · \(String(localized: "Types")): \(report.typesObserved)",
-            ]
-            for service in report.services {
-                lines.append(
-                    "\(service.type) \(service.name) [\(service.interfaceLabel)]"
-                        + (service.txtPreview.isEmpty ? "" : " TXT: \(service.txtPreview)"))
-            }
-            lines.append(contentsOf: report.findings.map(\.text))
-            lines.append(report.caveat)
-            return lines.joined(separator: "\n")
-        case .stack:
-            guard let report = stackReport else { return nil }
-            var lines = [String(localized: "TCP/IP stack"), checkedLine(report.currentAt)]
-            lines.append(
-                "\(String(localized: "Interface")): \(report.interfaceName ?? "—")")
-            lines.append(
-                report.findings.map(\.text).joined(separator: "\n"))
-            lines.append(report.caveat)
-            return lines.joined(separator: "\n")
-        case .neighbors:
-            guard let report = neighborReport else { return nil }
-            var lines = [String(localized: "Neighbors"), checkedLine(report.generatedAt)]
-            lines.append(contentsOf: report.findings.map(\.text))
-            for entry in report.entries {
-                lines.append(
-                    "\(entry.ip)\t\(entry.mac ?? "—")\t\(entry.interface ?? "—")\t\(entry.state ?? "—")")
-            }
-            lines.append(report.caveat)
-            return lines.joined(separator: "\n")
-        }
-    }
-
-    private func leaseDNSText(_ leases: [DHCPLeaseSnapshot]) -> String {
-        let servers = Array(Set(leases.flatMap(\.offeredDNSServers))).sorted()
-        return servers.isEmpty ? String(localized: "not supplied") : servers.joined(separator: ", ")
+        return reports.isEmpty ? nil : reports.joined(separator: "\n\n")
     }
 
     private var routesContent: some View {
@@ -1429,7 +1292,7 @@ struct NetworkMonitorToolView: View {
 
     private var tabSelection: Binding<String> {
         Binding(
-            get: { tab.rawValue },
+            get: { tab == .bonjour ? NetworkMonitorTab.router.rawValue : tab.rawValue },
             set: { raw in toolkit.select(.networkMonitor, subroute: raw) })
     }
 

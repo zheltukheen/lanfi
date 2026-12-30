@@ -49,15 +49,22 @@ final class ToolkitViewModel: ObservableObject {
     let ssl = SSLToolModel()
     let subnet = SubnetToolModel()
     let lanScanner = LANScannerToolModel()
+    lazy var deviceShelf = DeviceShelfViewModel()
     let iperf3 = Iperf3ToolModel()
     let wifiCalling = WiFiCallingToolModel()
-    let speedTest = SpeedTestToolModel()
+    let speedTest: SpeedTestToolModel = {
+        #if DEBUG
+            if DemoData.isEnabled { return SpeedTestToolModel(schedulerEnabled: false) }
+        #endif
+        return SpeedTestToolModel()
+    }()
     let httpTraffic = HTTPTrafficToolModel()
     let nat = NATToolModel()
+    let networkMonitor = NetworkMonitorModel()
 
     init() {
         #if DEBUG
-            if CommandLine.arguments.contains("--fixture-smoke") { return }
+            if CommandLine.arguments.contains("--fixture-smoke") || CommandLine.arguments.contains("--demo") { return }
         #endif
         if let raw = UserDefaults.standard.string(forKey: Self.selectionKey) {
             // 5.0.1 removed the duplicate "Wi-Fi Networks" item; it opened the

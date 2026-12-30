@@ -475,7 +475,7 @@ struct UptimeToolView: View {
     }
 }
 
-private struct UptimeAddTargetView: View {
+struct UptimeAddTargetView: View {
     @Environment(\.dismiss) private var dismiss
     let onAdd: (String, String, UptimeTargetKind, Int) -> Bool
 

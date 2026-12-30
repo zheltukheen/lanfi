@@ -79,17 +79,20 @@ struct OpenConnectionsToolView: View {
                     ruleBanner
                 }
                 summary
-                watcherCard
                 if !filtered.isEmpty {
                     table
                 } else if errorMessage == nil {
                     ToolkitTableEmptyState(search: $search, isLoading: isLoading, title: "No open connections")
                 }
+                watcherCard
             }
             .appContentPadding()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task {
+            #if DEBUG
+                if DemoData.isEnabled { return }
+            #endif
             watcher.restoreFromSettings()
             await refresh()
         }
@@ -750,7 +753,7 @@ struct BlockRuleEditorSheet: View {
     /// Returns a message when the store refused the rule; the sheet stays open.
     let onSave: (ConnectionBlockRule) -> String?
 
-    init(draft: BlockRuleDraft, onSave: @escaping (ConnectionBlockRule) -> String?) {
+    init(draft: BlockRuleDraft, source: Source? = nil, onSave: @escaping (ConnectionBlockRule) -> String?) {
         _scope = State(initialValue: draft.scope)
         _value = State(initialValue: draft.value)
         _note = State(initialValue: draft.note ?? "")
@@ -762,7 +765,7 @@ struct BlockRuleEditorSheet: View {
         // list, and a draft that already carries a value (a row's context menu)
         // keeps the manual editor.
         _source = State(
-            initialValue: draft.ruleID != nil || !draft.value.isEmpty ? .custom : .running)
+            initialValue: source ?? (draft.ruleID != nil || !draft.value.isEmpty ? .custom : .running))
         self.onSave = onSave
     }
 
@@ -806,7 +809,7 @@ struct BlockRuleEditorSheet: View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             AppSheetHeader(
                 icon: "nosign",
-                title: isEditing ? "Edit block rule" : "New block rule",
+                title: isEditing ? "Edit block rule" : "Add rule",
                 subtitle: LocalizedStringKey(RuleEnforcement.advisory.summary)
             ) {
                 RuleEnforcementBadge(enforcement: RuleEnforcement.advisory)
@@ -878,14 +881,22 @@ struct BlockRuleEditorSheet: View {
             }
         }
         .appSheet(width: DesignToken.Layout.sheetWidthCompact)
-        .task { await loadTargets() }
+        .task {
+            #if DEBUG
+                if DemoData.isEnabled {
+                    isLoadingTargets = false
+                    return
+                }
+            #endif
+            await loadTargets()
+        }
     }
 
     private var targetList: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
             AppSearchField(
                 placeholder: source == .running
-                    ? "Search running processes" : "Search applications",
+                    ? "Search running processes" : "Search installed apps",
                 text: $search)
             Group {
                 if isLoadingTargets {

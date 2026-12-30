@@ -204,7 +204,12 @@ struct ConnectionRulesView: View {
                 return nil
             }
         }
-        .task { await refreshSuggestions() }
+        .task {
+            #if DEBUG
+                if DemoData.isEnabled { return }
+            #endif
+            await refreshSuggestions()
+        }
         .onChange(of: rules.rules) { _ in Task { await refreshSuggestions() } }
     }
 

@@ -70,7 +70,7 @@ struct GPSMapToolView: View {
     /// The same header strip every toolkit screen uses: controls on the left,
     /// export on the right, one height and one inset.
     private var headerBar: some View {
-        ToolkitHeaderBar(title: "GPS map") {
+        ToolkitHeaderBar {
             HStack(spacing: DesignToken.Spacing.small) {
                 Group {
                     if let active = recorder.activeTrip {

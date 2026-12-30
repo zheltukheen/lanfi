@@ -11,17 +11,24 @@ final class NATToolModel: ObservableObject {
     @Published private(set) var isRunning = false
     @Published var errorMessage: String?
 
+    private let runner: @Sendable ([STUNEndpoint]) async -> NATReport
+
+    init(runner: @escaping @Sendable ([STUNEndpoint]) async -> NATReport = { await STUNTester(servers: $0).run() }) {
+        self.runner = runner
+    }
+
     private var task: Task<Void, Never>?
     private var runID = 0
 
     /// Runs the session against the typed server first, then the other built-in
     /// one, so the mapping can be compared without asking the user for two
     /// addresses.
-    func run() {
-        guard !isRunning else { return }
+    @discardableResult
+    func run() -> Task<Void, Never>? {
+        guard !isRunning else { return nil }
         guard let primary = STUNEndpoint.parse(server) else {
             errorMessage = STUNError.invalidServer.localizedDescription
-            return
+            return nil
         }
         errorMessage = nil
         report = nil
@@ -29,8 +36,9 @@ final class NATToolModel: ObservableObject {
         let servers = [primary] + STUNEndpoint.builtIn.filter { $0.address != primary.address }
         runID += 1
         let current = runID
+        let runner = self.runner
         task = Task { [weak self] in
-            let result = await STUNTester(servers: servers).run()
+            let result = await runner(servers)
             guard let self else { return }
             guard !Task.isCancelled, self.runID == current else { return }
             self.report = result
@@ -38,6 +46,7 @@ final class NATToolModel: ObservableObject {
             self.isRunning = false
             self.task = nil
         }
+        return task
     }
 
     func stop() {

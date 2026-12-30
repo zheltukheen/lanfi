@@ -15,29 +15,22 @@ struct WiFiCallingToolView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignToken.Spacing.section) {
-                pageHeader
                 form
                 if model.resultCarrier != nil || !model.results.isEmpty || model.checkedAt != nil {
                     resultCard
+                } else if !model.isChecking, model.errorMessage == nil {
+                    ToolkitEmptyState(
+                        icon: "phone.badge.waveform",
+                        title: "Check ePDG",
+                        message:
+                            "Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested."
+                    )
                 }
                 footer
             }
-            .padding(DesignToken.Spacing.section)
-            .frame(maxWidth: 720, alignment: .leading)
+            .appContentPadding()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var pageHeader: some View {
-        VStack(alignment: .leading, spacing: DesignToken.Spacing.tight) {
-            Text("Wi-Fi Calling").font(Theme.Typography.pageTitle)
-            Text(
-                "Checks whether this network resolves your carrier's ePDG — the gateway Wi-Fi Calling connects to. A blocked lookup is usually split-horizon DNS, a VPN or a firewall; call quality is not tested."
-            )
-            .font(.caption)
-            .foregroundColor(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
     private var form: some View {
@@ -80,22 +73,24 @@ struct WiFiCallingToolView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: DesignToken.Spacing.small) {
-                Button(model.isChecking ? "Checking…" : "Check ePDG") { model.check() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(model.isChecking || model.carrier == nil || model.carrierProblem != nil)
-                if model.isChecking { ProgressView().controlSize(.small) }
-                if model.resultCarrier != nil {
-                    Button("Copy") {
-                        Clipboard.copy(WiFiCallingCopy.document(for: presentation).text)
-                    }
-                    .buttonStyle(.bordered)
+                if model.isChecking {
+                    AppButton("Stop", tone: .secondary) { model.clearResults() }
+                } else {
+                    AppButton("Check ePDG", tone: .primary) { model.check() }
+                        .disabled(model.carrier == nil || model.carrierProblem != nil)
                 }
+                AppButton("Copy", tone: .secondary) {
+                    Clipboard.copy(WiFiCallingCopy.document(for: presentation).text)
+                }
+                .disabled(model.resultCarrier == nil)
+                Spacer()
             }
             if let errorMessage = model.errorMessage {
                 Text(errorMessage).font(.caption).foregroundColor(AppPalette.danger)
             }
         }
         .padding(DesignToken.Spacing.card)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .appCardSurface()
     }
 

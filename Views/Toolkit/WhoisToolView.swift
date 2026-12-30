@@ -4,26 +4,8 @@ import LanFiCore
 
 struct WhoisToolView: View {
     @ObservedObject var model: WhoisToolModel
-    /// False when the merged Whois & GeoIP screen owns the query field and the
-    /// scroll view; the results are then stacked into its page.
-    var showsControls = true
 
     var body: some View {
-        if showsControls {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
-                    controls
-                    results
-                }
-                .appContentPadding()
-            }
-        } else {
-            results
-        }
-    }
-
-    @ViewBuilder
-    private var results: some View {
         VStack(alignment: .leading, spacing: DesignToken.Spacing.medium) {
             if let error = model.errorMessage {
                 ToolkitErrorBanner(message: error)
@@ -35,48 +17,8 @@ struct WhoisToolView: View {
                 if !WhoisRecordPresentation.longLines(for: report).isEmpty {
                     longValueDetails(report)
                 }
-            } else if !model.isRunning, showsControls {
-                ToolkitEmptyState(
-                    icon: "doc.text.magnifyingglass",
-                    title: "Look up a domain",
-                    message:
-                        "Reads the registration over RDAP: registrar, statuses, dates, nameservers and events. No Terminal."
-                )
             }
         }
-    }
-
-    private var controls: some View {
-        ToolkitCard {
-            HStack(spacing: DesignToken.Spacing.compact) {
-                ToolTargetField(
-                    text: $model.query, placeholder: "Domain or IP",
-                    isRunning: model.isRunning, onSubmit: { model.run() }
-                )
-                .textFieldStyle(.roundedBorder)
-                .frame(maxWidth: 300)
-                AppButton("Look Up", tone: .primary) { model.run() }
-                    .disabled(model.isRunning)
-                AppButton("Copy", tone: .secondary) { copy() }
-                    .disabled(model.report == nil)
-                AppButton("Clear", tone: .quiet) { model.clear() }
-                    .disabled(model.report == nil)
-                Spacer()
-                StatusPill(text: statusText, tone: statusTone)
-            }
-        }
-    }
-
-    private var statusText: String {
-        if model.isRunning { return String(localized: "Looking up…") }
-        guard let report = model.report else { return String(localized: "Ready") }
-        return String(
-            format: String(localized: "%lld statuses"), report.statuses.count)
-    }
-
-    private var statusTone: StatusTone {
-        if model.isRunning { return .running }
-        return model.report == nil ? .neutral : .good
     }
 
     private func resultHeader(_ report: WhoisReport) -> some View {
@@ -122,12 +64,6 @@ struct WhoisToolView: View {
                 InspectorRow("Registered", date: report.registrationDate)
                 InspectorRow("Expires", date: report.expirationDate)
                 InspectorRow("Last changed", date: report.lastChangedDate)
-                Divider()
-                LabeledContent("Source", value: model.resultSource)
-                LabeledContent(
-                    "Checked",
-                    value: model.checkedAt?.formatted(date: .abbreviated, time: .shortened) ?? "—"
-                )
                 Divider()
                 SectionLabel("Nameservers")
                 if report.nameservers.isEmpty {

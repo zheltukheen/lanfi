@@ -6,7 +6,7 @@ struct SurveyPlanningView: View {
     @ObservedObject var survey: SurveyViewModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var tab = "plan"
+    @State var tab = "plan"
     @State private var widthText = "20"
     @State private var heightText = "12"
     @State private var targetRSSI = -65.0

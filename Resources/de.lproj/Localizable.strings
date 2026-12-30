@@ -486,6 +486,7 @@
 "Alerts" = "Meldungen";
 "Hardware" = "Hardware";
 "Colors" = "Farben";
+"Table" = "Tabelle";
 "Columns" = "Spalten";
 "Custom filters" = "Benutzerdefinierte Filter";
 "Combine field conditions with all/any logic, or apply automatic rules." = "Feldbedingungen mit Alle-/Beliebig-Logik kombinieren oder automatische Regeln anwenden.";

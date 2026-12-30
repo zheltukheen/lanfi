@@ -23,6 +23,9 @@ final class AppUIState: ObservableObject {
     private static let tabLayoutVersion = 5
 
     init() {
+        #if DEBUG
+            if DemoData.isEnabled { return }
+        #endif
         let defaults = UserDefaults.standard
         if defaults.object(forKey: AppSettingsKey.showInspector.rawValue) != nil {
             showInspector = defaults.bool(forKey: AppSettingsKey.showInspector.rawValue)
@@ -56,6 +59,9 @@ final class AppUIState: ObservableObject {
     }
 
     private func store() {
+        #if DEBUG
+            if DemoData.isEnabled { return }
+        #endif
         let defaults = UserDefaults.standard
         defaults.set(showInspector, forKey: AppSettingsKey.showInspector.rawValue)
         defaults.set(selectedBottomTab, forKey: AppSettingsKey.bottomTab.rawValue)

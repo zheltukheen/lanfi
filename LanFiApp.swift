@@ -45,6 +45,14 @@ final class LanFiAppDelegate: NSObject, NSApplicationDelegate {
 struct LanFiApp: App {
     @NSApplicationDelegateAdaptor(LanFiAppDelegate.self) private var appDelegate
 
+    private static var isDemo: Bool {
+        #if DEBUG
+            return CommandLine.arguments.contains("--demo")
+        #else
+            return false
+        #endif
+    }
+
     init() {
         Task.detached(priority: .utility) {
             OUIParser.preload()
@@ -55,12 +63,19 @@ struct LanFiApp: App {
     @StateObject private var viewModel = AnalyzerViewModel()
     @StateObject private var uiState = AppUIState()
     @StateObject private var diagnostics = DiagnosticsViewModel()
-    @StateObject private var updater = UpdaterController()
+    @StateObject private var updater = UpdaterController(startAutomatically: !isDemo)
     @StateObject private var survey = SurveyViewModel()
     @StateObject private var interfaces = InterfacesViewModel()
     @StateObject private var toolkit = ToolkitViewModel()
-    @StateObject private var uptime = UptimeMonitor()
-    @StateObject private var unattendedChecks = UnattendedCheckService()
+    @StateObject private var uptime = UptimeMonitor(startAutomatically: !isDemo)
+    @StateObject private var unattendedChecks: UnattendedCheckService = {
+        #if DEBUG
+            if isDemo {
+                return UnattendedCheckService(secrets: AppUISmoke.EmptySecrets(), startAutomatically: false)
+            }
+        #endif
+        return UnattendedCheckService()
+    }()
     @StateObject private var meter = MenuBarMeterModel.shared
     /// The one place that asks for Location Services. The request fires at
     /// launch and the answer is visible to every screen.
@@ -115,6 +130,7 @@ struct LanFiApp: App {
                         .background(WindowCloseGuard { survey.prepareForExit() })
                         .onAppear {
                             appDelegate.survey = survey
+                            guard !Self.isDemo else { return }
                             access.start()
                             meter.start()
                             connectivity.start()
@@ -158,6 +174,7 @@ struct LanFiApp: App {
                             NSApp.activate(ignoringOtherApps: true)
                         }
                         .onChange(of: scenePhase) { newPhase in
+                            guard !Self.isDemo else { return }
                             if newPhase == .active {
                                 // ИСПРАВЛЕНО: Вызываем публичный метод ViewModel
                                 viewModel.checkLocationAuthorization()

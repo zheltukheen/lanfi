@@ -3,6 +3,14 @@ import XCTest
 final class WorkspaceStateTests: XCTestCase {
     // MARK: - History chart mode
 
+    func testChartSelectionUsesOnlyVisibleMeasurements() {
+        XCTAssertEqual(HistoryChartMode.noise.visibleValues(signal: -48, noise: -92), [-92])
+        XCTAssertEqual(HistoryChartMode.noise.visibleValues(signal: -48, noise: nil), [])
+        XCTAssertEqual(HistoryChartMode.signal.visibleValues(signal: -48, noise: -92), [-48])
+        XCTAssertEqual(HistoryChartMode.both.visibleValues(signal: -48, noise: -92), [-48, -92])
+        XCTAssertEqual(HistoryChartMode.both.visibleValues(signal: -48, noise: nil), [-48])
+    }
+
     func testHistoryChartModeFlags() {
         XCTAssertTrue(HistoryChartMode.signal.showsSignal)
         XCTAssertFalse(HistoryChartMode.signal.showsNoise)

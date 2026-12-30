@@ -5,7 +5,7 @@ struct BottomPanelTabs: View {
 
     var body: some View {
         AppTabBar(
-            items: WiFiPanel.allCases.map { panel in
+            items: WiFiPanel.displayOrder.map { panel in
                 .init(
                     id: String(panel.rawValue), title: LocalizedStringKey(panel.title),
                     icon: panel.icon)

@@ -243,11 +243,10 @@ final class DNSToolModelTests: XCTestCase {
         XCTAssertTrue(model.copyDocument?.text.contains("LanFi mail authentication") == true)
         XCTAssertTrue(model.copyDocument?.text.contains("No MX") == true)
 
-        model.tab = .reports
-        XCTAssertEqual(model.copyScope, .mailReport)
-        XCTAssertEqual(model.copyDocument?.scope, .mailReport)
-        XCTAssertEqual(model.copyDocument?.lineCount, 9)
-        XCTAssertTrue(model.copyDocument?.text.contains("LanFi mail report example.com") == true)
+        XCTAssertEqual(model.mailReportDocument?.scope, .mailReport)
+        XCTAssertEqual(model.mailReportDocument?.lineCount, 9)
+        XCTAssertTrue(model.mailReportDocument?.text.contains("LanFi mail report example.com") == true)
+        XCTAssertEqual(model.copyScope, .mailAuthentication)
 
         model.host = "other.example"
         XCTAssertNil(model.activeMailReport)
@@ -256,8 +255,10 @@ final class DNSToolModelTests: XCTestCase {
         XCTAssertNotNil(model.activeMailReport)
         model.resolverChoice = "google"
         XCTAssertNil(model.activeMailReport, "a report from Cloudflare is not shown as Google")
+        XCTAssertNil(model.mailReportDocument)
         model.resolverChoice = "cloudflare"
-        XCTAssertEqual(model.copyScope, .mailReport)
+        XCTAssertEqual(model.mailReportDocument?.scope, .mailReport)
+        XCTAssertEqual(model.copyScope, .mailAuthentication)
     }
 
     func testStaleMailResultAfterHostEditIsDropped() async {
@@ -284,25 +285,20 @@ final class DNSToolModelTests: XCTestCase {
         XCTAssertEqual(model.mailReport?.domain, "other.example")
     }
 
-    func testRecordsTabAndPanelScopeSurviveAliasAndBack() {
+    func testDNSSectionsUseHistoryAndPreservePropagationAlias() {
         var history = ToolHistory(.dnsLookup)
-        let model = DNSToolModel()
-        model.tab = .records
-        model.showsBenchmark = true
-        model.showsResolverSwitch = true
-        model.host = "example.com"
-        model.type = .aaaa
-
-        history.visit(.dnsPropagation)
-        XCTAssertEqual(history.current.tool, .dnsPropagation)
-        history.goBack()
-        XCTAssertEqual(history.current.tool, .dnsLookup)
-
-        XCTAssertEqual(model.tab, .records)
-        XCTAssertTrue(model.showsBenchmark)
-        XCTAssertTrue(model.showsResolverSwitch)
-        XCTAssertEqual(model.host, "example.com")
-        XCTAssertEqual(model.type, .aaaa)
+        for section in DNSSection.allCases {
+            let visit = section.visit
+            history.visit(visit.tool, subroute: visit.subroute)
+            XCTAssertEqual(DNSSection(visit: history.current), section)
+        }
+        for section in DNSSection.allCases.dropLast().reversed() {
+            history.goBack()
+            XCTAssertEqual(DNSSection(visit: history.current), section)
+        }
+        XCTAssertEqual(DNSSection.propagation.visit.tool, .dnsPropagation)
+        XCTAssertEqual(DNSSection(visit: ToolVisit(tool: .dnsLookup, subroute: "reports")), .mail)
+        XCTAssertEqual(DNSSection(visit: ToolVisit(tool: .dnsLookup, subroute: "invalid")), .records)
     }
 }
 

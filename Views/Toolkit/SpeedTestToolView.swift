@@ -26,11 +26,18 @@ struct SpeedTestToolView: View {
                         get: { tab.rawValue },
                         set: { tab = SpeedTestTab(rawValue: $0) ?? tab }))
             } trailing: {
-                StatusPill(text: statusText, tone: statusTone)
+                if tab == .result || model.isRunning {
+                    StatusPill(text: statusText, tone: statusTone)
+                } else {
+                    AppButton("Run Test", tone: .primary) {
+                        tab = .result
+                        model.run()
+                    }
+                }
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.card) {
-                    controls
+                    if tab == .result || model.isRunning { controls }
                     if model.isRunning {
                         ToolkitStatusLine(
                             text: String(localized: "Testing…"),
@@ -41,13 +48,13 @@ struct SpeedTestToolView: View {
                                     "networkQuality measures download, upload, latency and responsiveness in one pass of up to 20 seconds."
                             ))
                     }
-                    if let error = model.errorMessage {
+                    if tab == .result, let error = model.errorMessage {
                         ToolkitErrorBanner(message: error)
                     }
-                    if let historyMessage = model.historyMessage {
+                    if tab == .history, let historyMessage = model.historyMessage {
                         ToolkitErrorBanner(message: historyMessage)
                     }
-                    if let historyNotice = model.historyNotice {
+                    if tab == .history, let historyNotice = model.historyNotice {
                         HStack(spacing: DesignToken.Spacing.tight) {
                             Image(systemName: "checkmark.circle.fill")
                                 .foregroundColor(AppPalette.ok)

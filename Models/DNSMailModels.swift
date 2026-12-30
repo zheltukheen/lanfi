@@ -1,7 +1,7 @@
 import Foundation
 
 enum DNSLookupTab: String, CaseIterable, Identifiable, Sendable {
-    case records, mail, reports
+    case records, mail
 
     var id: String { rawValue }
 
@@ -9,9 +9,36 @@ enum DNSLookupTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .records: return String(localized: "Records")
         case .mail: return String(localized: "Mail")
-        case .reports: return String(localized: "Reports")
         }
     }
+}
+
+/// One navigation level for DNS. Preserve the propagation alias for saved
+/// destinations, while the remaining screens use DNS Lookup subroutes.
+enum DNSSection: String, CaseIterable {
+    case records, mail, propagation, benchmark, resolver
+
+    init(visit: ToolVisit) {
+        if visit.tool == .dnsPropagation {
+            self = .propagation
+        } else if visit.subroute == "reports" {
+            self = .mail
+        } else if let raw = visit.subroute, let section = DNSSection(rawValue: raw), section != .propagation {
+            self = section
+        } else {
+            self = .records
+        }
+    }
+
+    var visit: ToolVisit {
+        switch self {
+        case .records: return ToolVisit(tool: .dnsLookup)
+        case .propagation: return ToolVisit(tool: .dnsPropagation)
+        default: return ToolVisit(tool: .dnsLookup, subroute: rawValue)
+        }
+    }
+
+    var lookupTab: DNSLookupTab? { DNSLookupTab(rawValue: rawValue) }
 }
 
 struct DMARCPolicy: Equatable, Sendable {

@@ -45,7 +45,7 @@ struct NetworkToolkitView: View {
             VStack(spacing: 0) {
                 // The overview already includes the permission in its list of issues.
                 // Show the banner only for tools that depend on Wi-Fi identifiers.
-                if !access.isAuthorized && Self.locationDependentTools.contains(toolkit.selection) {
+                if !access.isAuthorized && Self.locationDependentTools.contains(toolkit.selection) && !isDemo {
                     LocationAccessBanner(access: access)
                 }
                 if !isWorkspaceTool {
@@ -102,6 +102,14 @@ struct NetworkToolkitView: View {
 
     /// The Wi-Fi workspace brings its own toolbar, so it does not need the
     /// generic tool header above it.
+    private var isDemo: Bool {
+        #if DEBUG
+            return DemoData.isEnabled
+        #else
+            return false
+        #endif
+    }
+
     private var isWorkspaceTool: Bool {
         toolkit.selection.screen == .wifiAnalyzer
     }
@@ -318,7 +326,7 @@ struct NetworkToolkitView: View {
                 toolkit: toolkit, meter: meter, speedTest: toolkit.speedTest, selectedBand: $overviewBand,
                 selectedChannel: $overviewChannel)
         case .internetCheck:
-            InternetCheckToolView(diagnostics: diagnostics, speedTest: toolkit.speedTest)
+            InternetCheckToolView(diagnostics: diagnostics, speedTest: toolkit.speedTest, toolkit: toolkit)
         case .ping:
             PingToolView(model: toolkit.ping)
         case .visualTraceroute:
@@ -346,13 +354,13 @@ struct NetworkToolkitView: View {
         case .subnetCalculator:
             SubnetToolView(model: toolkit.subnet)
         case .networkMonitor:
-            NetworkMonitorToolView(interfaces: interfaces, toolkit: toolkit)
+            NetworkMonitorToolView(interfaces: interfaces, toolkit: toolkit, monitor: toolkit.networkMonitor)
         case .uptimeMonitor:
             UptimeToolView(monitor: uptime)
         case .routeMonitor:
             RouteMonitorToolView(monitor: RouteMonitor.shared)
         case .lanScanner:
-            LANScannerToolView(model: toolkit.lanScanner, toolkit: toolkit)
+            LANScannerToolView(model: toolkit.lanScanner, toolkit: toolkit, shelf: toolkit.deviceShelf)
         case .iperf3:
             Iperf3ToolView(model: toolkit.iperf3)
         case .httpTraffic:
@@ -360,7 +368,7 @@ struct NetworkToolkitView: View {
         case .connections:
             ConnectionsToolView(toolkit: toolkit)
         case .advancedTools:
-            AdvancedToolsToolView()
+            AdvancedToolsToolView(toolkit: toolkit)
         case .wifiAnalyzer:
             WiFiAnalyzerToolView()
         case .roamingTest:

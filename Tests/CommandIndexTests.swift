@@ -78,6 +78,8 @@ final class CommandIndexTests: XCTestCase {
 
     func testPanelNamesAndStoredIdentifiersStayInSync() {
         XCTAssertEqual(WiFiPanel.allCases.map(\.rawValue), [0, 1, 3, 9, 4, 5, 8, 7])
+        XCTAssertEqual(Set(WiFiPanel.displayOrder), Set(WiFiPanel.allCases))
+        XCTAssertEqual(WiFiPanel.displayOrder.count, WiFiPanel.allCases.count)
         for panel in WiFiPanel.allCases {
             let item = CommandIndex.all.first { $0.destination == .wifiTab(panel.rawValue) }
             XCTAssertEqual(item?.title, panel.title)

@@ -15,18 +15,27 @@ final class TracerouteToolModel: ObservableObject {
     @Published private(set) var isRunning = false
     @Published var errorMessage: String?
 
+    private let runner: any TracerouteRunning
+    private let targets: AnalysisTarget
+
+    init(runner: any TracerouteRunning = SystemTracerouteRunner(), targets: AnalysisTarget? = nil) {
+        self.runner = runner
+        self.targets = targets ?? .shared
+    }
+
     private var task: Task<Void, Never>?
     /// Bumped on start and stop so a cancelled run cannot clear the state of
     /// the run that replaced it.
     private var runID = 0
 
-    func run() {
-        guard !isRunning else { return }
+    @discardableResult
+    func run() -> Task<Void, Never>? {
+        guard !isRunning else { return nil }
         guard let target = ToolTarget.parse(host) else {
             errorMessage = String(localized: "Enter a host name or address.")
-            return
+            return nil
         }
-        AnalysisTarget.shared.remember(target.display)
+        targets.remember(target.display)
         errorMessage = nil
         result = nil
         isRunning = true
@@ -39,7 +48,7 @@ final class TracerouteToolModel: ObservableObject {
         task = Task { [weak self] in
             guard let self else { return }
             do {
-                let report = try await SystemTracerouteRunner().trace(
+                let report = try await self.runner.trace(
                     host: target.host, maxHops: hops, waitSeconds: wait,
                     probes: probeCount, resolveNames: resolve)
                 guard !Task.isCancelled, self.runID == current else { return }
@@ -54,6 +63,7 @@ final class TracerouteToolModel: ObservableObject {
             self.isRunning = false
             self.task = nil
         }
+        return task
     }
 
     func stop() {

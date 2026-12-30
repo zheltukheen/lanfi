@@ -128,7 +128,7 @@ struct LanFiCommands: Commands {
                     set: { showPanel($0) }
                 )
             ) {
-                ForEach(WiFiPanel.allCases, id: \.rawValue) { panel in
+                ForEach(WiFiPanel.displayOrder, id: \.rawValue) { panel in
                     Text(panel.title).tag(panel.rawValue)
                 }
             }

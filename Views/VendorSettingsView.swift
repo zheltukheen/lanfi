@@ -13,7 +13,11 @@ struct SettingsView: View {
     @AppStorage(AppSettingsKey.settingsSection.rawValue) private var storedSection = SettingsSection.general.rawValue
     @ObservedObject private var router = SettingsRouter.shared
 
-    private var selection: Binding<String> { $storedSection }
+    private var selection: Binding<String> {
+        Binding(
+            get: { section == .colors ? SettingsSection.columns.rawValue : section.rawValue },
+            set: { if $0 != selection.wrappedValue { storedSection = $0 } })
+    }
 
     private var section: SettingsSection {
         SettingsContract.section(rawValue: storedSection)
@@ -45,7 +49,7 @@ struct SettingsView: View {
                     rows([.general, .alerts, .wifi, .privacy, .openSource])
                 }
                 Section("Analysis") {
-                    rows([.vendors, .colors, .columns, .diagnostics, .hardware, .toolkit])
+                    rows([.vendors, .columns, .diagnostics, .hardware, .toolkit])
                 }
                 Section("Integrations") {
                     rows([.automation, .controllers, .mcp])
@@ -78,7 +82,7 @@ struct SettingsView: View {
 
     private func rows(_ sections: [SettingsSection]) -> some View {
         ForEach(sections) { item in
-            Label(item.title, systemImage: item.icon)
+            Label(item == .columns ? String(localized: "Table") : item.title, systemImage: item.icon)
                 .tag(item.rawValue)
         }
     }
@@ -95,8 +99,22 @@ struct SettingsView: View {
         case .alerts: AlertSettingsView()
         case .wifi: WiFiSettingsView()
         case .vendors: VendorSettingsView()
-        case .colors: ColorRulesSettingsView(viewModel: analyzer)
-        case .columns: ExpressionColumnsSettingsView(viewModel: analyzer)
+        case .colors, .columns:
+            VStack(spacing: 0) {
+                ToolkitHeaderBar {
+                    AppTabBar(
+                        items: [
+                            .init(id: SettingsSection.columns.rawValue, title: "Columns", icon: "tablecells"),
+                            .init(id: SettingsSection.colors.rawValue, title: "Colors", icon: "paintpalette"),
+                        ],
+                        selection: Binding(get: { section.rawValue }, set: { storedSection = $0 }))
+                }
+                if section == .colors {
+                    ColorRulesSettingsView(viewModel: analyzer)
+                } else {
+                    ExpressionColumnsSettingsView(viewModel: analyzer)
+                }
+            }
         case .diagnostics: DiagnosticsSettingsView()
         case .hardware: HardwareSettingsView()
         case .automation: AutomationSettingsView(viewModel: analyzer)

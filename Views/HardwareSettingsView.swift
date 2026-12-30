@@ -158,7 +158,12 @@ struct HardwareSettingsView: View {
         }
         .formStyle(.grouped)
         .padding(DesignToken.Spacing.large)
-        .onAppear { if devices.isEmpty { refresh() } }
+        .onAppear {
+            #if DEBUG
+                if DemoData.isEnabled { return }
+            #endif
+            if devices.isEmpty { refresh() }
+        }
     }
 
     private var snmpCounterRows: [(String, String)] {

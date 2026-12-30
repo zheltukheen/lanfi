@@ -36,7 +36,7 @@ final class DNSResolverSwitchModel: ObservableObject {
         loadID += 1
         let token = loadID
         isWorking = true
-        defer { isWorking = false }
+        defer { if token == loadID { isWorking = false } }
         do {
             let names = try await service.services()
             guard token == loadID else { return }
@@ -58,20 +58,21 @@ final class DNSResolverSwitchModel: ObservableObject {
     }
 
     func selectService(_ name: String) async {
-        selectedService = name
+        guard !pendingApply else { return }
+        pendingPlan = nil
+        stage = .idle
+        message = nil
+        errorMessage = nil
         loadID += 1
         let token = loadID
         isWorking = true
-        defer { isWorking = false }
+        defer { if token == loadID { isWorking = false } }
         do {
             let servers = try await service.currentServers(service: name)
             guard token == loadID else { return }
+            selectedService = name
             currentServers = servers
             errorMessage = nil
-            if stage.plan != nil, stage.plan?.service != name {
-                pendingPlan = nil
-                stage = .idle
-            }
         } catch {
             guard token == loadID else { return }
             errorMessage = error.localizedDescription
@@ -80,8 +81,10 @@ final class DNSResolverSwitchModel: ObservableObject {
 
     /// Opens the confirmation sheet; no authorization is requested here.
     func prepare(servers: [String], name: String) {
+        guard !isWorking else { return }
         errorMessage = nil
         message = nil
+        restoring = false
         if let problem = DNSResolverSwitch.validate(servers) {
             errorMessage = problem
             return
@@ -97,7 +100,10 @@ final class DNSResolverSwitchModel: ObservableObject {
         stage = .preview(plan)
     }
 
-    func prepareRevert() {
+    private var restoring = false
+
+    func prepareRevert() async {
+        guard !isWorking else { return }
         errorMessage = nil
         message = nil
         guard let backup else {
@@ -105,6 +111,9 @@ final class DNSResolverSwitchModel: ObservableObject {
                 localized: "LanFi has not changed DNS on this Mac, so there is nothing to revert.")
             return
         }
+        await selectService(backup.service)
+        guard !isWorking, errorMessage == nil, selectedService == backup.service else { return }
+        restoring = true
         let plan = DNSResolverPlan(
             service: backup.service,
             currentServers: currentServers,
@@ -125,6 +134,10 @@ final class DNSResolverSwitchModel: ObservableObject {
 
     func apply() async {
         guard let plan = pendingPlan, !pendingApply else { return }
+        if restoring {
+            await revert()
+            return
+        }
         if plan.isNoOp {
             pendingPlan = nil
             stage = .noChange(plan)
@@ -172,7 +185,13 @@ final class DNSResolverSwitchModel: ObservableObject {
     func revert() async {
         guard !isWorking else { return }
         isWorking = true
-        defer { isWorking = false }
+        pendingApply = true
+        if let plan = pendingPlan { stage = .applying(plan) }
+        defer {
+            pendingPlan = nil
+            pendingApply = false
+            isWorking = false
+        }
         do {
             let plan = try await service.revert()
             pendingPlan = nil
